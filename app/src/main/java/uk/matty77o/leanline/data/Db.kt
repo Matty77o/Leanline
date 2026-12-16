@@ -32,6 +32,7 @@ interface LeanDao {
     @Query("SELECT * FROM food_log WHERE epochDay = :day ORDER BY minuteOfDay") fun logsFor(day: Long): Flow<List<FoodLogEntity>>
     @Query("SELECT * FROM food_log WHERE epochDay BETWEEN :from AND :to") fun logsBetween(from: Long, to: Long): Flow<List<FoodLogEntity>>
     @Insert suspend fun insertLog(l: FoodLogEntity): Long
+    @androidx.room.Update suspend fun updateLog(l: FoodLogEntity)
     @Delete suspend fun deleteLog(l: FoodLogEntity)
 
     @Query("SELECT * FROM weight ORDER BY epochDay, minuteOfDay") fun weights(): Flow<List<WeightEntity>>
@@ -46,6 +47,9 @@ interface LeanDao {
     @Query("SELECT * FROM exercise WHERE epochDay = :day ORDER BY minuteOfDay") fun exercisesFor(day: Long): Flow<List<ExerciseEntity>>
     @Query("SELECT * FROM exercise WHERE epochDay BETWEEN :from AND :to") fun exercisesBetween(from: Long, to: Long): Flow<List<ExerciseEntity>>
     @Insert suspend fun insertExercise(e: ExerciseEntity): Long
+    @androidx.room.Update suspend fun updateExercise(e: ExerciseEntity)
+    @Query("SELECT * FROM exercise WHERE id = :id") fun exercise(id: Long): Flow<ExerciseEntity?>
+    @Query("SELECT * FROM exercise WHERE epochDay = :day") suspend fun exercisesOn(day: Long): List<ExerciseEntity>
     @Delete suspend fun deleteExercise(e: ExerciseEntity)
 
     // ---- backup / restore ----
@@ -100,13 +104,26 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+/** v2 → v3: workout calorie type, screenshot verification, GPS walk details. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `claimedType` TEXT")
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `verifiedBy` TEXT")
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `avgSpeedKmh` REAL")
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `sessionSteps` INTEGER")
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `route` TEXT")
+        // Health Connect workouts were imported with ACTIVE calories
+        db.execSQL("UPDATE `exercise` SET `claimedType` = 'ACTIVE' WHERE `externalId` IS NOT NULL AND `claimedKcal` IS NOT NULL")
+    }
+}
+
 /**
  * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -115,7 +132,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { inst = it }
         }
     }
 }

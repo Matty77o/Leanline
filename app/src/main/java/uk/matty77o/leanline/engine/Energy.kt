@@ -46,7 +46,7 @@ enum class ExerciseType(val label: String, val metLow: Double, val metMid: Doubl
     fun met(i: Intensity) = when (i) { Intensity.LOW -> metLow; Intensity.MODERATE -> metMid; Intensity.VIGOROUS -> metHigh }
 }
 
-data class Body(val sex: Sex, val ageYears: Int, val heightCm: Double, val weightKg: Double, val bodyFatPct: Double? = null)
+data class Body(val sex: Sex, val ageYears: Int, val heightCm: Double, val weightKg: Double, val bodyFatPct: Double? = null, val strideM: Double? = null)
 
 object Energy {
     const val KJ_PER_KCAL = 4.184
@@ -66,7 +66,8 @@ object Energy {
     fun stepsToKm(steps: Int, sex: Sex, heightCm: Double) = steps * strideMetres(sex, heightCm) / 1000.0
 
     /** Net (above resting) walking cost ≈ 0.5 kcal per kg per km. */
-    fun walkingNetKcal(steps: Int, b: Body): Double = 0.5 * b.weightKg * stepsToKm(steps, b.sex, b.heightCm)
+    fun stepsToKm(steps: Int, b: Body) = steps * (b.strideM ?: strideMetres(b.sex, b.heightCm)) / 1000.0
+    fun walkingNetKcal(steps: Int, b: Body): Double = 0.5 * b.weightKg * stepsToKm(steps, b)
 
     /** Gross exercise energy from METs (1 MET ≈ 1 kcal/kg/h). */
     fun exerciseGrossKcal(met: Double, weightKg: Double, minutes: Double) = met * weightKg * minutes / 60.0
@@ -101,7 +102,9 @@ data class ExerciseInput(
     val claimedKcal: Double? = null,
     val useClaimed: Boolean = false,
     /** True when the step counter already recorded this activity (walks, runs, hikes). */
-    val countedInSteps: Boolean = type.stepBased
+    val countedInSteps: Boolean = type.stepBased,
+    /** Fitness apps usually report ACTIVE calories (above resting); some show TOTAL. */
+    val claimedIsActive: Boolean = true
 )
 
 data class ExerciseResult(
@@ -116,28 +119,64 @@ enum class ClaimVerdict(val label: String) {
     PLAUSIBLE("Looks reasonable"), HIGH("Higher than expected"), LOW("Lower than expected")
 }
 
-data class ClaimCheck(val claimed: Double, val expectedLow: Double, val expectedHigh: Double, val verdict: ClaimVerdict)
+data class ClaimCheck(val claimed: Double, val expectedLow: Double, val expectedHigh: Double, val verdict: ClaimVerdict, val active: Boolean) {
+    /** Plain-English reasons, shown on the workout detail screen. */
+    val reasons: List<String> get() = when (verdict) {
+        ClaimVerdict.PLAUSIBLE -> listOf("The app's figure is within the range expected for this activity, duration and your weight.")
+        ClaimVerdict.LOW -> listOf(
+            "The effort may have been lighter than the intensity chosen. Try setting it to Light.",
+            "The app may have paused recording, so its time is shorter than the session.",
+            if (active) "Fitness apps count only calories above resting, which is lower than total burn." else "Check whether the app's figure is active or total calories.",
+            "Watches often underestimate strength and gym work because your heart rate doesn't rise much."
+        )
+        ClaimVerdict.HIGH -> listOf(
+            "The effort may have been harder than the intensity chosen. Try Vigorous.",
+            if (active) "Check this is active calories. Total calories include resting energy and look bigger." else "Total calories include resting energy you'd burn anyway, so only the part above resting is added.",
+            "Gym machines and some apps are known to overestimate, often by 20-40 %.",
+            "If the app's duration includes warm-up or rests, enter the same duration here."
+        )
+    }
+}
 
 object Exercise {
+    /** Expected range for what an app would report: active (above resting) or total. */
+    fun expectedRange(b: Body, e: ExerciseInput, active: Boolean, hrGross: Double?): Pair<Double, Double> {
+        val rest = Energy.restingDuring(b, e.minutes)
+        fun conv(gross: Double) = if (active) maxOf(0.0, gross - rest) else gross
+        var low = conv(Energy.exerciseGrossKcal(e.type.metLow, b.weightKg, e.minutes)) * 0.75
+        var high = conv(Energy.exerciseGrossKcal(e.type.metHigh, b.weightKg, e.minutes)) * 1.25
+        if (hrGross != null) { low = minOf(low, conv(hrGross) * 0.75); high = maxOf(high, conv(hrGross) * 1.25) }
+        return low to high
+    }
+
     fun evaluate(b: Body, e: ExerciseInput): ExerciseResult {
         val hrGross = e.avgHr?.takeIf { it in 80.0..200.0 }?.let { Energy.keytelGrossKcal(b, it, e.minutes) }
         val metGross = Energy.exerciseGrossKcal(e.type.met(e.intensity), b.weightKg, e.minutes)
         val restDuring = Energy.restingDuring(b, e.minutes)
         val check = e.claimedKcal?.let { claimed ->
-            var low = Energy.exerciseGrossKcal(e.type.metLow, b.weightKg, e.minutes) * 0.75
-            var high = Energy.exerciseGrossKcal(e.type.metHigh, b.weightKg, e.minutes) * 1.25
-            if (hrGross != null) { low = minOf(low, hrGross * 0.75); high = maxOf(high, hrGross * 1.25) }
+            val (low, high) = expectedRange(b, e, e.claimedIsActive, hrGross)
             val v = when { claimed > high -> ClaimVerdict.HIGH; claimed < low -> ClaimVerdict.LOW; else -> ClaimVerdict.PLAUSIBLE }
-            ClaimCheck(claimed, low, high, v)
+            ClaimCheck(claimed, low, high, v, e.claimedIsActive)
         }
         val (gross, method) = when {
-            e.useClaimed && e.claimedKcal != null -> e.claimedKcal to "App-reported figure (you chose to use it)"
+            e.useClaimed && e.claimedKcal != null ->
+                (if (e.claimedIsActive) e.claimedKcal + restDuring else e.claimedKcal) to "Your app's figure (you chose to use it)"
             hrGross != null -> hrGross to "Heart-rate estimate (Keytel equation)"
             else -> metGross to "MET estimate (${e.type.label}, ${e.intensity.label.lowercase()})"
         }
         val net = max(0.0, gross - restDuring)
         return ExerciseResult(gross, net, method, !e.countedInSteps, check)
     }
+}
+
+/** Walking/running energy from GPS speed (ACSM metabolic equations, level ground). */
+object Gait {
+    fun met(speedKmh: Double): Double {
+        val mPerMin = speedKmh * 1000 / 60
+        val vo2 = if (speedKmh >= 8.0) 0.2 * mPerMin + 3.5 else 0.1 * mPerMin + 3.5
+        return vo2 / 3.5
+    }
+    fun intensity(speedKmh: Double): Intensity = when { speedKmh < 4.0 -> Intensity.LOW; speedKmh < 6.0 -> Intensity.MODERATE; else -> Intensity.VIGOROUS }
 }
 
 data class DayInput(
@@ -180,7 +219,7 @@ object Expenditure {
         val steps = d.steps ?: d.typicalSteps
         list += Component(STEPS, Energy.walkingNetKcal(steps, b),
             if (d.steps != null) Basis.MEASURED else Basis.ESTIMATED,
-            if (d.steps != null) "$steps steps, net of resting (~${fmt(Energy.stepsToKm(steps, b.sex, b.heightCm), 2)} km)"
+            if (d.steps != null) "$steps steps, net of resting (~${fmt(Energy.stepsToKm(steps, b), 2)} km${if (b.strideM != null) ", your GPS-measured stride" else ""})"
             else "Using your typical $steps steps until today's are entered")
         list += Component(NEAT_OTHER, Energy.bmrMifflin(b) * d.activity.nonStepNeatFraction, Basis.ESTIMATED,
             "Standing, chores and general movement (${d.activity.label.lowercase()})")

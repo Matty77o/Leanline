@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -106,7 +107,13 @@ import uk.matty77o.leanline.update.UpdateInfo
 import uk.matty77o.leanline.update.Updater
 import java.io.File
 
-class LeanApp : Application()
+class LeanApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        uk.matty77o.leanline.track.ensureChannel(this)
+        uk.matty77o.leanline.remind.WaterPrefs.get(this).let { if (it.remind) uk.matty77o.leanline.remind.WaterPrefs.schedule(this, true) }
+    }
+}
 
 /** An update APK waiting for the "install unknown apps" permission. */
 object PendingInstall { var file: File? = null }
@@ -124,6 +131,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         vm.refreshDate()
         vm.syncAll(false)
+        vm.refreshStride()
         PendingInstall.file?.let { f ->
             if (Updater.canInstall(this)) { PendingInstall.file = null; Updater.install(this, f) }
         }
@@ -193,6 +201,9 @@ private fun Root(vm: AppViewModel) {
                             Route.Layout -> LayoutScreen(vm)
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
+                            is Route.ExerciseDetail -> uk.matty77o.leanline.ui.screens.ExerciseDetailScreen(vm, m, route)
+                            Route.Track -> uk.matty77o.leanline.ui.screens.TrackScreen(vm)
+                            Route.Reminders -> uk.matty77o.leanline.ui.screens.RemindersScreen(vm)
                         }
                     }
                 }
@@ -260,6 +271,11 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                 SheetButton({ IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 54.dp) }, "Exercise", Modifier.weight(1f)) {
                     onDismiss(); nav.push(Route.AddExercise(today))
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetButton({ IconBadge(Icons.Rounded.MyLocation, OneUi.Green, 54.dp) }, "GPS\nwalk", Modifier.weight(1f)) { onDismiss(); nav.push(Route.Track) }
+                Spacer(Modifier.weight(3f))
             }
         }
     }

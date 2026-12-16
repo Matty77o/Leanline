@@ -74,15 +74,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val importedWorkouts = dao.importedExerciseCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private data class TodayBundle(val logs: List<FoodLogEntity>, val day: DayEntity?, val ex: List<ExerciseEntity>)
-    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>)
+    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, val stride: Double?)
 
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
-        combine(logs28, ex28, glucose48) { a, b, g -> HistBundle(a, b, g) },
+        combine(logs28, ex28, glucose48, stride) { a, b, g, st -> HistBundle(a, b, g, st) },
         today
     ) { p, w, t, h, d ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d, h.glucose) }
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d, h.glucose, h.stride) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
@@ -103,7 +103,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- food ----------
-    fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value) = viewModelScope.launch {
+    fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value, minute: Int = Dates.nowMinute()) = viewModelScope.launch {
         val existing = food.barcode?.let { dao.foodByBarcode(it) }
         val id = when {
             food.id != 0L -> food.id
@@ -112,7 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         dao.touchFood(id, System.currentTimeMillis())
         val n: Nutrients = Nutrition.forQuantity(food.per100(), grams)
-        dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = Dates.nowMinute(), meal = meal.name, foodId = id, name = displayName(food),
+        dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
             fibre = n.fibre, salt = n.salt, polyols = n.polyols))
         message.value = "Added ${displayName(food)}"
@@ -120,6 +120,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food)
     fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l) }
+    /** Change amount (nutrients rescale), time or meal of a logged item. */
+    fun editLog(l: FoodLogEntity, grams: Double, minute: Int, meal: Meal) = viewModelScope.launch {
+        val f = if (l.grams > 0) grams / l.grams else 1.0
+        dao.updateLog(l.copy(grams = grams, minuteOfDay = minute, meal = meal.name, kcal = l.kcal * f, protein = l.protein * f, fat = l.fat * f,
+            satFat = l.satFat * f, carbs = l.carbs * f, sugars = l.sugars * f, fibre = l.fibre * f, salt = l.salt * f, polyols = l.polyols * f))
+    }
     fun toggleFavourite(f: FoodEntity) = viewModelScope.launch { dao.setFavourite(f.id, !f.favourite) }
     fun deleteFood(f: FoodEntity) = viewModelScope.launch { dao.deleteFood(f) }
     fun copyMeal(from: Long, meal: Meal, to: Long) = viewModelScope.launch {
@@ -153,6 +159,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.saveDay(f(dao.dayNow(day) ?: DayEntity(day)))
     }
     fun addExercise(e: ExerciseEntity) = viewModelScope.launch { dao.insertExercise(e) }
+    suspend fun addExerciseNow(e: ExerciseEntity): Long = dao.insertExercise(e)
+    fun updateExercise(e: ExerciseEntity) = viewModelScope.launch { dao.updateExercise(e) }
+    fun exercise(id: Long) = dao.exercise(id)
+
+    // ---------- GPS stride + water ----------
+    val stride = MutableStateFlow(uk.matty77o.leanline.track.Stride.get(app))
+    fun refreshStride() { stride.value = uk.matty77o.leanline.track.Stride.get(getApplication()) }
+    val water = MutableStateFlow(uk.matty77o.leanline.remind.WaterPrefs.get(app))
+    fun saveWater(s: uk.matty77o.leanline.remind.WaterSettings) { uk.matty77o.leanline.remind.WaterPrefs.save(getApplication(), s); water.value = s }
     fun deleteExercise(e: ExerciseEntity) = viewModelScope.launch { dao.deleteExercise(e) }
 
     // ---------- dashboard layout ----------

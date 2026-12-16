@@ -43,7 +43,7 @@ class MigrationTest {
             db.execSQL("INSERT INTO exercise (epochDay, minuteOfDay, type, intensity, minutes, distanceKm, avgHr, claimedKcal, useClaimed, countedInSteps, notes, source) VALUES (20000, 600, 'CYCLING', 'MODERATE', 30, NULL, NULL, NULL, 0, 0, '', 'Manual')")
             db.version = 1
         }
-        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2).allowMainThreadQueries().build()
+        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3).allowMainThreadQueries().build()
         runBlocking {
             val d = room.dao()
             val w = d.allWeights().single()
@@ -51,6 +51,7 @@ class MigrationTest {
             val day = d.allDays().single()
             assertEquals(8000, day.steps); assertEquals(0, day.hcWaterMl); assertEquals(500, day.totalWaterMl)
             assertEquals(1, d.allExercises().size)
+            assertNull(d.allExercises().single().claimedType)
             // new v2 features work after the upgrade
             assertEquals(1L, d.insertWeightIgnore(WeightEntity(epochDay = 20001, minuteOfDay = 400, kg = 77.0, source = "Samsung Health", externalId = "hc:x")).let { if (it > 0) 1L else 0L })
             assertEquals(-1L, d.insertWeightIgnore(WeightEntity(epochDay = 20001, minuteOfDay = 400, kg = 77.0, source = "Samsung Health", externalId = "hc:x")))

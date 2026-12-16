@@ -113,7 +113,12 @@ data class ExerciseEntity(
     val countedInSteps: Boolean,
     val notes: String = "",
     val source: String = "Manual",
-    val externalId: String? = null
+    val externalId: String? = null,
+    val claimedType: String? = null,     // ACTIVE (above resting, what most apps report) or TOTAL
+    val verifiedBy: String? = null,      // e.g. "Screenshot 16/12/2026"
+    val avgSpeedKmh: Double? = null,     // GPS-tracked sessions
+    val sessionSteps: Int? = null,       // Health Connect steps during the session
+    val route: String? = null            // encoded GPS track "lat,lng;lat,lng;…"
 )
 
 /** Nightscout CGM reading. Display only. */

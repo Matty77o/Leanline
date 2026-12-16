@@ -229,6 +229,10 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val food = r.food
     var grams by remember { mutableStateOf(f0(food.servingG ?: 100.0).replace(",", "")) }
     var meal by remember { mutableStateOf(r.meal) }
+    var minute by remember {
+        mutableStateOf(if (r.day == Dates.today() && r.meal == uk.matty77o.leanline.ui.mealForNow()) Dates.nowMinute()
+            else when (r.meal) { Meal.BREAKFAST -> 8 * 60; Meal.LUNCH -> 12 * 60 + 30; Meal.DINNER -> 18 * 60 + 30; Meal.SNACKS -> if (r.day == Dates.today()) Dates.nowMinute() else 15 * 60 })
+    }
     val g = grams.toDoubleUk()
     val per100 = food.per100()
     val n = g?.let { Nutrition.forQuantity(per100, it) }
@@ -267,6 +271,8 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                     Pill("100 $unit", false) { grams = "100" }
                 }
                 food.servingLabel?.let { Note("Pack serving: $it") }
+                Spacer(Modifier.height(18.dp))
+                uk.matty77o.leanline.ui.TimeChip(minute, "Eaten at") { minute = it }
                 Spacer(Modifier.height(18.dp))
                 Text("Meal", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
@@ -313,7 +319,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
         item {
             Button(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                vm.logFood(food, g!!, meal, r.day)
+                vm.logFood(food, g!!, meal, r.day, minute)
                 nav.home(Tab.DIARY); vm.selectedDay.value = r.day
             }, enabled = g != null && g > 0, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text(n?.let { "Add ${f0(it.kcal)} kcal to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)

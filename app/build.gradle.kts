@@ -76,6 +76,12 @@ dependencies {
     // Health Connect (read-only)
     implementation("androidx.health.connect:connect-client:1.1.0")
 
+    // On-device text recognition for workout screenshots, location for GPS walks, scheduled reminders/backups
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+
     // Google code scanner: camera barcode scanning without the app needing camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 

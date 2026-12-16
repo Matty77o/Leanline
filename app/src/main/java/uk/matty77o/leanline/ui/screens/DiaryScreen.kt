@@ -92,7 +92,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         }
         item { ExerciseCard(vm, m, day, ex) }
         item { StepsSleepCard(vm, de, day) }
-        item { WaterCard(vm, de?.waterMl ?: 0, de?.hcWaterMl ?: 0, day) }
+        item { WaterCard(vm, de?.waterMl ?: 0, de?.hcWaterMl ?: 0, day, vm.water.collectAsState().value.targetMl) }
     }
 }
 
@@ -147,13 +147,14 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            items.forEach { LogRow(it) { vm.deleteLog(it) } }
+            items.forEach { LogRow(vm, it) { vm.deleteLog(it) } }
             if (glucose.isNotEmpty()) {
                 val first = items.minOf { it.minuteOfDay }
                 val t0 = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + first * 60_000L
                 val before = Glucose.near(glucose, t0); val after = Glucose.near(glucose, t0 + 2 * 3_600_000L)
                 if (before != null || after != null) Text(
-                    "Glucose ${before?.let { f1(it.mmol) } ?: "-"} → ${after?.let { f1(it.mmol) } ?: "-"} mmol/L (2 h after)",
+                    if (after != null) "Glucose ${before?.let { f1(it.mmol) } ?: "?"} → ${f1(after.mmol)} mmol/L two hours later"
+                    else "Glucose ${f1(before!!.mmol)} mmol/L at the meal · 2-hour reading not available yet",
                     style = MaterialTheme.typography.labelLarge, color = OneUi.Red, modifier = Modifier.padding(top = 10.dp))
             }
         } else if (day <= Dates.today()) {
@@ -164,10 +165,11 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
 }
 
 @Composable
-private fun LogRow(l: FoodLogEntity, onDelete: () -> Unit) {
+private fun LogRow(vm: AppViewModel, l: FoodLogEntity, onDelete: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
+    var edit by remember { mutableStateOf(false) }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { edit = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -176,42 +178,77 @@ private fun LogRow(l: FoodLogEntity, onDelete: () -> Unit) {
         if (confirm) TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
     }
+    if (edit) EditLogDialog(vm, l) { edit = false }
 }
 
 @Composable
+fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
+    var grams by remember { mutableStateOf(f0(l.grams).replace(",", "")) }
+    var minute by remember { mutableStateOf(l.minuteOfDay) }
+    var meal by remember { mutableStateOf(runCatching { Meal.valueOf(l.meal) }.getOrDefault(Meal.SNACKS)) }
+    val g = grams.toDoubleUk()
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column {
+                NumField("Amount", grams, { grams = it }, suffix = "g", error = g == null || g <= 0)
+                g?.takeIf { it > 0 && l.grams > 0 }?.let { Note("${f0(l.kcal * it / l.grams)} kcal") }
+                Spacer(Modifier.height(10.dp))
+                uk.matty77o.leanline.ui.TimeChip(minute, "Eaten at") { minute = it }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Meal.entries.forEach { m -> uk.matty77o.leanline.ui.Pill(m.label.take(5), m == meal, Modifier.weight(1f)) { meal = m } } }
+            }
+        },
+        confirmButton = { TextButton(onClick = { vm.editLog(l, g!!, minute, meal); onDismiss() }, enabled = g != null && g > 0) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
 private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: List<ExerciseEntity>) {
     val nav = LocalNav.current
+    val body = m.metabolic.body(m.trendKg)
+    val results = ex.map { it to Exercise.evaluate(body, it.toInput()) }
     AppCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 46.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Exercise", style = MaterialTheme.typography.titleLarge)
-                val body = m.metabolic.body(m.trendKg)
-                val net = ex.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal }
-                Text(if (ex.isEmpty()) "Workouts from Samsung Health appear here" else "${f0(net)} kcal above resting", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                val added = results.filter { it.second.counted }.sumOf { it.second.netKcal }
+                val inSteps = results.count { !it.second.counted }
+                Text(when {
+                    ex.isEmpty() -> "Add any workout, or track a walk with GPS"
+                    inSteps > 0 && added < 1 -> "Walks are counted in your steps"
+                    inSteps > 0 -> "${f0(added)} kcal added · walks counted in steps"
+                    else -> "${f0(added)} kcal above resting"
+                }, style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddExercise(day)) },
                 contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add exercise", tint = Color.White) }
         }
-        ex.forEach { e ->
-            val r = Exercise.evaluate(m.metabolic.body(m.trendKg), e.toInput())
-            var confirm by remember(e.id) { mutableStateOf(false) }
+        results.forEach { (e, r) ->
             HorizontalDivider(Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.push(Route.ExerciseDetail(e.id)) }.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(runCatching { ExerciseType.valueOf(e.type).label }.getOrDefault(e.type) + " · ${f0(e.minutes)} min", style = MaterialTheme.typography.bodyLarge)
-                    Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(runCatching { ExerciseType.valueOf(e.type).label }.getOrDefault(e.type) + " · ${f0(e.minutes)} min · ${Dates.time(e.minuteOfDay)}",
+                        style = MaterialTheme.typography.bodyLarge)
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Tag(e.source, if (e.externalId != null) OneUi.Blue else OneUi.Purple)
                         r.check?.let { Tag(it.verdict.label, if (it.verdict.name == "PLAUSIBLE") OneUi.Green else OneUi.Orange) }
-                        if (!r.counted) Tag("in steps", OneUi.Orange)
+                        if (e.verifiedBy != null) Tag("Verified", OneUi.Green)
+                        if (!r.counted) Tag("in steps", Muted)
                     }
                 }
-                Text("${f0(r.netKcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                if (confirm) TextButton(onClick = { vm.deleteExercise(e) }) { Text("Delete", color = OneUi.Red) }
-                else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("${f0(r.netKcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = if (r.counted) MaterialTheme.colorScheme.onSurface else Muted)
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Muted)
+                }
             }
         }
+        Text("Track a walk with GPS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).clickable { nav.push(Route.Track) }.padding(horizontal = 4.dp, vertical = 6.dp))
     }
 }
 
@@ -261,23 +298,24 @@ fun StepsSleepDialog(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEntity?,
         }) { Text("Use Health Connect") } })
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long) {
+private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long, target: Int) {
     val haptic = LocalHapticFeedback.current
     val total = manual + hc
-    val glasses = 8
+    val glasses = (target / 250).coerceIn(4, 16)
     val full = (total / 250).coerceAtMost(glasses)
     AppCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 46.dp); Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Water", style = MaterialTheme.typography.titleLarge)
-                Text("${f1(total / 1000.0)} of 2.0 L" + if (hc > 0) " · ${f0(hc.toDouble())} ml from Health Connect" else "",
+                Text("${f1(total / 1000.0)} of ${f1(target / 1000.0)} L" + if (hc > 0) " · ${f0(hc.toDouble())} ml from Health Connect" else "",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (0 until glasses).forEach { i ->
                 val filled = i < full
                 Box(Modifier.size(34.dp, 44.dp).clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp, topStart = 4.dp, topEnd = 4.dp))

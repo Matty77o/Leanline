@@ -2,7 +2,9 @@ package uk.matty77o.leanline.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,6 +17,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Restore
@@ -102,6 +106,10 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         item { SectionLabel("App") }
         item {
             GroupCard {
+                ListRow("Water and reminders", "Daily target and reminder notifications", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = { nav.push(Route.Reminders) })
+                RowDivider()
+                ListRow("GPS walks and stride", "Track a walk to measure your real stride", Icons.Rounded.MyLocation, OneUi.Orange, onClick = { nav.push(Route.Track) })
+                RowDivider()
                 ListRow("Today screen layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Purple, onClick = { nav.push(Route.Layout) })
                 RowDivider()
                 ListRow("Backup and data", "Back up, restore, export or delete", Icons.Rounded.Backup, OneUi.Teal, onClick = { nav.push(Route.Data) })
@@ -237,6 +245,61 @@ fun AboutScreen() {
                     "The deficit is capped at 25 % of maintenance, and calories never go below 1,500 (men) or 1,200 (women).",
                     "After 2 weeks of logging, maintenance adapts to what your own intake and weight trend show."
                 ).forEach { Note("• $it") }
+            }
+        }
+    }
+}
+
+@Composable
+fun RemindersScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val w by vm.water.collectAsState()
+    var target by remember { mutableStateOf(w.targetMl.toString()) }
+    var start by remember { mutableStateOf(w.startHour) }
+    var end by remember { mutableStateOf(w.endHour) }
+    var every by remember { mutableStateOf(w.everyHours) }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        vm.saveWater(w.copy(remind = ok)); if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
+    }
+    SubPage("Water and reminders", { nav.pop() }) {
+        item {
+            AppCard {
+                CardTitle("Daily water target")
+                uk.matty77o.leanline.ui.NumField("Target", target, { target = it.filter(Char::isDigit) }, suffix = "ml", decimal = false)
+                Note("UK guidance (NHS) is 6-8 glasses a day, about 1.5-2 litres, more when it's hot or you exercise.")
+            }
+        }
+        item {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Water reminders", style = MaterialTheme.typography.titleLarge)
+                        Text("Only when you're behind pace for the day", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(w.remind, { on ->
+                        if (on && android.os.Build.VERSION.SDK_INT >= 33) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        else vm.saveWater(w.copy(remind = on))
+                    })
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("Between", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("7:00", "8:00", "9:00", "10:00"), listOf(7, 8, 9, 10).indexOf(start)) { start = listOf(7, 8, 9, 10)[it] }
+                Spacer(Modifier.height(8.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("19:00", "20:00", "21:00", "22:00"), listOf(19, 20, 21, 22).indexOf(end)) { end = listOf(19, 20, 21, 22)[it] }
+                Spacer(Modifier.height(16.dp))
+                Text("At most every", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("1 h", "2 h", "3 h"), every - 1) { every = it + 1 }
+                Note("Each reminder has a \"+250 ml\" button, so you can log a glass without opening the app.")
+            }
+        }
+        item {
+            androidx.compose.material3.Button(onClick = {
+                vm.saveWater(w.copy(targetMl = target.toIntOrNull()?.coerceIn(500, 6000) ?: w.targetMl, startHour = start, endHour = end, everyHours = every))
+                vm.message.value = "Saved"; nav.pop()
+            }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
+                Text("Save", style = MaterialTheme.typography.titleMedium)
             }
         }
     }

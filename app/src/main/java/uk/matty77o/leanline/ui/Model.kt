@@ -44,7 +44,7 @@ fun ProfileEntity.shares(): Map<Meal, Double> {
 fun ExerciseEntity.toInput() = ExerciseInput(
     runCatching { ExerciseType.valueOf(type) }.getOrDefault(ExerciseType.OTHER),
     runCatching { Intensity.valueOf(intensity) }.getOrDefault(Intensity.MODERATE),
-    minutes, avgHr, claimedKcal, useClaimed, countedInSteps
+    minutes, avgHr, claimedKcal, useClaimed, countedInSteps, claimedType != "TOTAL"
 )
 
 data class DashboardModel(
@@ -93,8 +93,8 @@ object Glucose {
 }
 
 object Calc {
-    fun metabolic(p: ProfileEntity, weeklyEx: Double, bodyFat: Double?) =
-        Metabolic(p.sexEnum(), Dates.age(p.birthYear), p.heightCm, p.activityEnum(), p.typicalSteps, weeklyEx, bodyFat)
+    fun metabolic(p: ProfileEntity, weeklyEx: Double, bodyFat: Double?, strideM: Double? = null) =
+        Metabolic(p.sexEnum(), Dates.age(p.birthYear), p.heightCm, p.activityEnum(), p.typicalSteps, weeklyEx, bodyFat, strideM)
 
     fun dashboard(
         p: ProfileEntity,
@@ -105,7 +105,8 @@ object Calc {
         logs28: List<FoodLogEntity>,
         exercises28: List<ExerciseEntity>,
         today: Long,
-        glucose: List<GlucoseEntity> = emptyList()
+        glucose: List<GlucoseEntity> = emptyList(),
+        strideM: Double? = null
     ): DashboardModel {
         val weighIns = weights.map { WeighIn(it.epochDay, it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
@@ -113,11 +114,11 @@ object Calc {
         val bodyFat = weights.lastOrNull { it.bodyFatPct != null }?.bodyFatPct
 
         // Exercise for planning: real logged average if there's any in the last 4 weeks, otherwise what was given at setup.
-        val bodyNow = metabolic(p, 0.0, bodyFat).body(latest.trend)
+        val bodyNow = metabolic(p, 0.0, bodyFat, strideM).body(latest.trend)
         val loggedWeekly = exercises28.map { Exercise.evaluate(bodyNow, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal } / 4.0
         val (weeklyEx, exSource) = if (exercises28.isNotEmpty()) loggedWeekly to "your logged sessions (last 4 weeks)"
         else p.weeklyExerciseKcal to "your setup estimate"
-        val m = metabolic(p, weeklyEx, bodyFat)
+        val m = metabolic(p, weeklyEx, bodyFat, strideM)
 
         // Adaptive maintenance from the last 28 days: only days with a realistic amount logged count as complete days.
         val byDay = logs28.groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.kcal } }.filterKeys { it < today }

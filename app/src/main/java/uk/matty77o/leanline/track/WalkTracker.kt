@@ -1,0 +1,190 @@
+package uk.matty77o.leanline.track
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.os.Build
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import uk.matty77o.leanline.MainActivity
+import uk.matty77o.leanline.R
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.ExerciseEntity
+import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.engine.ExerciseType
+import uk.matty77o.leanline.engine.Gait
+import java.time.Instant
+
+data class TrackState(
+    val running: Boolean = false,
+    val startMs: Long = 0,
+    val distanceM: Double = 0.0,
+    val points: Int = 0,
+    val lastAccuracyM: Float? = null,
+    val result: String? = null
+) {
+    val elapsedMin get() = if (startMs > 0) (System.currentTimeMillis() - startMs) / 60000.0 else 0.0
+    val speedKmh get() = if (elapsedMin > 0.5) distanceM / 1000 / (elapsedMin / 60) else 0.0
+}
+
+/** Personal stride learned from GPS walks paired with Health Connect steps. */
+object Stride {
+    private const val PREFS = "stride"
+    fun get(ctx: Context): Double? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("m", 0f).takeIf { it > 0.3f }?.toDouble()
+    fun samples(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("n", 0)
+    /** Weighted running average, so one odd walk can't swing it much. */
+    fun add(ctx: Context, metres: Double) {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val n = p.getInt("n", 0); val cur = p.getFloat("m", 0f).toDouble()
+        val next = if (n == 0) metres else cur + (metres - cur) / (minOf(n, 9) + 1)
+        p.edit().putFloat("m", next.toFloat()).putInt("n", n + 1).apply()
+    }
+    fun reset(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+}
+
+/**
+ * Foreground service that records a walk or run with GPS. On stop it saves a workout with distance, pace and route,
+ * asks Health Connect how many steps were taken in the same window, and from distance ÷ steps learns your real stride.
+ */
+class WalkTrackerService : Service() {
+    companion object {
+        val state = MutableStateFlow(TrackState())
+        const val CHANNEL = "tracking"
+        private const val ACTION_STOP = "stop"
+        fun start(ctx: Context) {
+            val i = Intent(ctx, WalkTrackerService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }
+        fun stop(ctx: Context) = ctx.startService(Intent(ctx, WalkTrackerService::class.java).setAction(ACTION_STOP))
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val track = ArrayList<Location>()
+    private var last: Location? = null
+    private val client by lazy { LocationServices.getFusedLocationProviderClient(this) }
+    private val callback = object : LocationCallback() {
+        override fun onLocationResult(r: LocationResult) {
+            for (loc in r.locations) {
+                if (loc.accuracy > 25f) continue                       // too vague to trust
+                val prev = last
+                if (prev != null) {
+                    val d = prev.distanceTo(loc)
+                    val dt = (loc.time - prev.time) / 1000.0
+                    if (dt <= 0 || d / dt > 12.0) continue              // >43 km/h: a GPS jump, not you
+                    if (d < 2.0) continue                               // standing still / jitter
+                    state.value = state.value.copy(distanceM = state.value.distanceM + d)
+                }
+                last = loc; track += loc
+                state.value = state.value.copy(points = track.size, lastAccuracyM = loc.accuracy)
+            }
+            updateNotification()
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { finish(); return START_NOT_STICKY }
+        if (state.value.running) return START_STICKY
+        ensureChannel(this)
+        val n = notification("Starting GPS…")
+        if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(42, n)
+        track.clear(); last = null
+        state.value = TrackState(running = true, startMs = System.currentTimeMillis())
+        try {
+            client.requestLocationUpdates(LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 3000L).setMinUpdateDistanceMeters(3f).build(),
+                callback, Looper.getMainLooper())
+        } catch (e: SecurityException) {
+            state.value = TrackState(result = "Location permission is needed to track a walk")
+            stopSelf()
+        }
+        return START_STICKY
+    }
+
+    private fun notification(text: String): Notification {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, WalkTrackerService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_leanline).setContentTitle("Tracking your walk")
+            .setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
+            .addAction(0, "Stop and save", stop).build()
+    }
+
+    private fun updateNotification() {
+        val s = state.value
+        val text = String.format(java.util.Locale.UK, "%.2f km · %.0f min · %.1f km/h", s.distanceM / 1000, s.elapsedMin, s.speedKmh)
+        getSystemService(NotificationManager::class.java).notify(42, notification(text))
+    }
+
+    private fun finish() {
+        runCatching { client.removeLocationUpdates(callback) }
+        val s = state.value
+        val endMs = System.currentTimeMillis()
+        val minutes = (endMs - s.startMs) / 60000.0
+        val pts = ArrayList(track)
+        scope.launch {
+            val msg = try { save(s, endMs, minutes, pts) } catch (e: Exception) { "Couldn't save the walk: ${e.message}" }
+            state.value = TrackState(result = msg)
+            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+        }
+    }
+
+    private suspend fun save(s: TrackState, endMs: Long, minutes: Double, pts: List<Location>): String {
+        if (minutes < 2 || s.distanceM < 100) return "Walk too short to save (needs 2 min and 100 m)"
+        val speed = s.distanceM / 1000 / (minutes / 60)
+        // Steps from Health Connect for the same window
+        var steps: Int? = null
+        runCatching {
+            if (HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) {
+                val hc = HealthConnectClient.getOrCreate(this)
+                if (HealthPermission.getReadPermission(StepsRecord::class) in hc.permissionController.getGrantedPermissions())
+                    steps = hc.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL),
+                        TimeRangeFilter.between(Instant.ofEpochMilli(s.startMs), Instant.ofEpochMilli(endMs))))[StepsRecord.COUNT_TOTAL]?.toInt()
+            }
+        }
+        var strideNote = ""
+        steps?.takeIf { it > 150 }?.let { st ->
+            val stride = s.distanceM / st
+            if (stride in 0.4..1.6) { Stride.add(this, stride); strideNote = String.format(java.util.Locale.UK, " Stride %.2f m from %d steps.", stride, st) }
+        }
+        val route = pts.filterIndexed { i, _ -> i % 3 == 0 }.joinToString(";") { String.format(java.util.Locale.US, "%.5f,%.5f", it.latitude, it.longitude) }
+        val start = Instant.ofEpochMilli(s.startMs).atZone(Dates.zone)
+        LeanDb.get(this).dao().insertExercise(ExerciseEntity(
+            epochDay = start.toLocalDate().toEpochDay(), minuteOfDay = start.hour * 60 + start.minute,
+            type = (if (speed >= 8.0) ExerciseType.RUNNING else ExerciseType.WALKING).name, intensity = Gait.intensity(speed).name,
+            minutes = minutes, distanceKm = s.distanceM / 1000, countedInSteps = true, source = "Leanline GPS",
+            avgSpeedKmh = speed, sessionSteps = steps, route = route, notes = String.format(java.util.Locale.UK, "≈ %.1f MET from pace", Gait.met(speed))))
+        return String.format(java.util.Locale.UK, "Saved: %.2f km in %.0f min (%.1f km/h).", s.distanceM / 1000, minutes, speed) + strideNote
+    }
+
+    override fun onDestroy() { runCatching { client.removeLocationUpdates(callback) }; super.onDestroy() }
+}
+
+fun ensureChannel(ctx: Context) {
+    val nm = ctx.getSystemService(NotificationManager::class.java)
+    if (nm.getNotificationChannel(WalkTrackerService.CHANNEL) == null)
+        nm.createNotificationChannel(NotificationChannel(WalkTrackerService.CHANNEL, "Walk tracking", NotificationManager.IMPORTANCE_LOW))
+    if (nm.getNotificationChannel("water") == null)
+        nm.createNotificationChannel(NotificationChannel("water", "Water reminders", NotificationManager.IMPORTANCE_DEFAULT))
+}

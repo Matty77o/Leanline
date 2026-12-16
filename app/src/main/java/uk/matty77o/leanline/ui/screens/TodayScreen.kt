@@ -183,7 +183,8 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     }
     TileRow {
         val water = m.day?.totalWaterMl ?: 0
-        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", "${f1(water / 1000.0)} L", "of 2.0 L", Modifier.weight(1f), extra = {
+        val wt = vm.water.collectAsState().value.targetMl
+        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", "${f1(water / 1000.0)} L", "of ${f1(wt / 1000.0)} L", Modifier.weight(1f), extra = {
             Row(Modifier.padding(top = 10.dp)) {
                 Text("+ 250 ml", style = MaterialTheme.typography.labelLarge, color = OneUi.Teal,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Teal.copy(alpha = 0.14f)).clickable {

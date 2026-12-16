@@ -50,6 +50,7 @@ object Backup {
             JSONObject().put("id", e.id).put("epochDay", e.epochDay).put("minuteOfDay", e.minuteOfDay).put("type", e.type).put("intensity", e.intensity)
                 .put("minutes", e.minutes).putN("distanceKm", e.distanceKm).putN("avgHr", e.avgHr).putN("claimedKcal", e.claimedKcal)
                 .put("useClaimed", e.useClaimed).put("countedInSteps", e.countedInSteps).put("notes", e.notes).put("source", e.source).putN("externalId", e.externalId)
+                .putN("claimedType", e.claimedType).putN("verifiedBy", e.verifiedBy).putN("avgSpeedKmh", e.avgSpeedKmh).putN("sessionSteps", e.sessionSteps).putN("route", e.route)
         }))
         return root.toString(1)
     }
@@ -84,7 +85,8 @@ object Backup {
         val ex = r.optJSONArray("exercises").mapObj { o ->
             ExerciseEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getString("type"), o.getString("intensity"),
                 o.getDouble("minutes"), o.optD("distanceKm"), o.optD("avgHr"), o.optD("claimedKcal"), o.optBoolean("useClaimed"),
-                o.getBoolean("countedInSteps"), o.optString("notes"), o.optString("source", "Manual"), o.optS("externalId"))
+                o.getBoolean("countedInSteps"), o.optString("notes"), o.optString("source", "Manual"), o.optS("externalId"),
+                o.optS("claimedType"), o.optS("verifiedBy"), o.optD("avgSpeedKmh"), o.optI("sessionSteps"), o.optS("route"))
         }
         val p = r.optJSONObject("profile")?.let { o ->
             ProfileEntity(1, o.getString("sex"), o.getInt("birthYear"), o.getDouble("heightCm"), o.getDouble("startWeightKg"), o.getLong("startEpochDay"),

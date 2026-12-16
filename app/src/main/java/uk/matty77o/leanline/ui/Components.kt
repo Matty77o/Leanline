@@ -433,3 +433,26 @@ fun Legend(items: List<Pair<String, Color>>) {
 fun heroBrush(): Brush = if (LocalDark.current)
     Brush.linearGradient(listOf(Color(0xFF173A7A), Color(0xFF0E5560)))
 else Brush.linearGradient(listOf(Color(0xFF3E7BFA), Color(0xFF20B3C4)))
+
+/** 24-hour time picker dialog (UK). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun TimeDialog(initialMinute: Int, title: String = "Time", onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val st = androidx.compose.material3.rememberTimePickerState(initialMinute / 60, initialMinute % 60, is24Hour = true)
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+        text = { androidx.compose.material3.TimePicker(st) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(st.hour * 60 + st.minute) }) { Text("OK") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+/** Tappable "Time 08:15" chip that opens the picker. */
+@Composable
+fun TimeChip(minute: Int, label: String = "Time", onChange: (Int) -> Unit) {
+    var open by androidx.compose.runtime.remember { mutableStateOf(false) }
+    Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).clickable { open = true }
+        .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$label  ", style = MaterialTheme.typography.labelLarge, color = Muted)
+        Text(uk.matty77o.leanline.data.Dates.time(minute), style = MaterialTheme.typography.titleMedium)
+    }
+    if (open) TimeDialog(minute, label, { open = false }) { onChange(it); open = false }
+}

@@ -47,8 +47,33 @@ class EngineTest {
     @Test fun exerciseClaimPlausibility() {
         val high = Exercise.evaluate(body, ExerciseInput(ExerciseType.WALKING, Intensity.MODERATE, 30.0, claimedKcal = 900.0))
         assertEquals(ClaimVerdict.HIGH, high.check!!.verdict)
-        val ok = Exercise.evaluate(body, ExerciseInput(ExerciseType.WALKING, Intensity.MODERATE, 30.0, claimedKcal = 140.0))
+        val ok = Exercise.evaluate(body, ExerciseInput(ExerciseType.WALKING, Intensity.MODERATE, 30.0, claimedKcal = 100.0))
         assertEquals(ClaimVerdict.PLAUSIBLE, ok.check!!.verdict)
+    }
+
+    @Test fun activeCaloriesFromAppsAreNotFlaggedLow() {
+        // 43 min walk, app reports 142 active kcal: reasonable once compared with ACTIVE rather than total energy
+        val r = Exercise.evaluate(body, ExerciseInput(ExerciseType.WALKING, Intensity.MODERATE, 43.0, claimedKcal = 142.0, claimedIsActive = true))
+        assertEquals(ClaimVerdict.PLAUSIBLE, r.check!!.verdict)
+        val low = Exercise.evaluate(body, ExerciseInput(ExerciseType.WEIGHTS, Intensity.MODERATE, 60.0, claimedKcal = 40.0))
+        assertEquals(ClaimVerdict.LOW, low.check!!.verdict)
+    }
+
+    @Test fun usingActiveClaimAddsItAsNet() {
+        val r = Exercise.evaluate(body, ExerciseInput(ExerciseType.CYCLING, Intensity.MODERATE, 60.0, claimedKcal = 400.0, useClaimed = true, claimedIsActive = true))
+        assertEquals(400.0, r.netKcal, 1e-9)
+        val t = Exercise.evaluate(body, ExerciseInput(ExerciseType.CYCLING, Intensity.MODERATE, 60.0, claimedKcal = 400.0, useClaimed = true, claimedIsActive = false))
+        assertEquals(400.0 - 1729.0 / 24.0, t.netKcal, 1e-9)
+    }
+
+    @Test fun gpsSpeedGivesSensibleMets() {
+        assertEquals(1.0 + 0.1 * 5000.0 / 60.0 / 3.5, Gait.met(5.0), 1e-9)   // ~3.4 MET brisk-ish walk
+        assertTrue(Gait.met(10.0) > Gait.met(7.9) * 1.5)                       // running equation kicks in
+    }
+
+    @Test fun calibratedStrideChangesDistance() {
+        val b = body.copy(strideM = 0.80)
+        assertEquals(8.0, Energy.stepsToKm(10000, b), 1e-9)
     }
 
     @Test fun thermicEffectFavoursProtein() {

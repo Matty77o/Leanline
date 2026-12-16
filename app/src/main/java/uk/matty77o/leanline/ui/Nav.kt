@@ -15,6 +15,9 @@ sealed interface Route {
     data class Portion(val food: FoodEntity, val meal: Meal, val day: Long) : Route
     data class ManualFood(val meal: Meal, val day: Long, val prefill: FoodEntity?, val note: String?, val blanks: Set<String> = emptySet()) : Route
     data class AddExercise(val day: Long) : Route
+    data class ExerciseDetail(val id: Long, val askScreenshot: Boolean = false) : Route
+    data object Track : Route
+    data object Reminders : Route
     data object Goals : Route
     data object Connections : Route
     data object Layout : Route

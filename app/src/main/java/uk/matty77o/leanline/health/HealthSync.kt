@@ -99,6 +99,12 @@ object HealthSync {
         else -> ExerciseType.OTHER
     }
 
+    /** Share of the shorter session that overlaps the other (0-1). */
+    fun overlap(aStart: Int, aMin: Double, bStart: Int, bMin: Double): Double {
+        val s = maxOf(aStart.toDouble(), bStart.toDouble()); val e = minOf(aStart + aMin, bStart + bMin)
+        return if (e <= s) 0.0 else (e - s) / minOf(aMin, bMin).coerceAtLeast(1.0)
+    }
+
     private fun dayStart(d: Long): Instant = LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant()
     private fun epochDay(i: Instant): Long = i.atZone(Dates.zone).toLocalDate().toEpochDay()
     private fun minuteOf(i: Instant): Int = i.atZone(Dates.zone).toLocalTime().let { it.hour * 60 + it.minute }
@@ -198,11 +204,24 @@ object HealthSync {
                 val origin = appName(s.metadata.dataOrigin.packageName); sources += origin
                 val minutes = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
                 if (minutes < 1) continue
-                if (dao.insertExerciseIgnore(ExerciseEntity(epochDay = epochDay(s.startTime), minuteOfDay = minuteOf(s.startTime), type = type.name,
+                val day = epochDay(s.startTime); val start = minuteOf(s.startTime)
+                // Same workout recorded by two apps (e.g. Google Fit and Samsung Health): skip if it overlaps an existing one by > 50 %
+                if (dao.exercisesOn(day).any { it.externalId != "hc:" + s.metadata.id && overlap(it.minuteOfDay, it.minutes, start, minutes) > 0.5 }) continue
+                if (dao.insertExerciseIgnore(ExerciseEntity(epochDay = day, minuteOfDay = start, type = type.name,
                         intensity = Intensity.MODERATE.name, minutes = minutes, distanceKm = dist, avgHr = hr, claimedKcal = kcal, useClaimed = false,
-                        countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id)) > 0) workouts++
+                        countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id,
+                        claimedType = if (kcal != null) "ACTIVE" else null)) > 0) workouts++
             }
         } catch (e: Exception) { errors += "Workouts: ${e.message}" }
+
+        // Clean up duplicates imported before de-duplication existed (keeps the first one recorded)
+        for (d in (today - days + 1)..today) {
+            val list = dao.exercisesOn(d).filter { it.externalId != null }.sortedBy { it.id }
+            val kept = mutableListOf<ExerciseEntity>()
+            for (e in list) {
+                if (kept.any { overlap(it.minuteOfDay, it.minutes, e.minuteOfDay, e.minutes) > 0.5 }) dao.deleteExercise(e) else kept += e
+            }
+        }
 
         val summary = "Updated $dayCount days, $weights new weigh-ins, $workouts new workouts"
         prefs.edit().putLong("last", System.currentTimeMillis()).putStringSet("sources", sources)
