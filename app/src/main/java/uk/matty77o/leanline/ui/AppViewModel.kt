@@ -48,6 +48,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val today = MutableStateFlow(Dates.today())
     val selectedDay = MutableStateFlow(Dates.today())
+    val stride = MutableStateFlow(uk.matty77o.leanline.track.Stride.get(app))
 
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val profileLoaded = MutableStateFlow(false)
@@ -164,7 +165,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun exercise(id: Long) = dao.exercise(id)
 
     // ---------- GPS stride + water ----------
-    val stride = MutableStateFlow(uk.matty77o.leanline.track.Stride.get(app))
     fun refreshStride() { stride.value = uk.matty77o.leanline.track.Stride.get(getApplication()) }
     val water = MutableStateFlow(uk.matty77o.leanline.remind.WaterPrefs.get(app))
     fun saveWater(s: uk.matty77o.leanline.remind.WaterSettings) { uk.matty77o.leanline.remind.WaterPrefs.save(getApplication(), s); water.value = s }
