@@ -1,0 +1,179 @@
+package uk.matty77o.leanline.ui
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import uk.matty77o.leanline.data.Backup
+import uk.matty77o.leanline.data.DayEntity
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.ExerciseEntity
+import uk.matty77o.leanline.data.FoodEntity
+import uk.matty77o.leanline.data.FoodLogEntity
+import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.data.ProfileEntity
+import uk.matty77o.leanline.data.WeightEntity
+import uk.matty77o.leanline.engine.Meal
+import uk.matty77o.leanline.engine.Nutrients
+import uk.matty77o.leanline.engine.Nutrition
+import uk.matty77o.leanline.net.FoundProduct
+import uk.matty77o.leanline.net.OpenFoodFacts
+import uk.matty77o.leanline.update.UpdateInfo
+import uk.matty77o.leanline.update.Updater
+
+sealed interface SearchState {
+    data object Idle : SearchState
+    data object Loading : SearchState
+    data class Results(val items: List<FoundProduct>, val query: String) : SearchState
+    data class Error(val message: String) : SearchState
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    val db = LeanDb.get(app)
+    private val dao = db.dao()
+    private val prefs = app.getSharedPreferences("ui", Context.MODE_PRIVATE)
+
+    val today = MutableStateFlow(Dates.today())
+    val selectedDay = MutableStateFlow(Dates.today())
+
+    val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val profileLoaded = MutableStateFlow(false)
+    val weights = dao.weights().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val library = dao.library().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val dayLogs = selectedDay.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val dayEntity = selectedDay.flatMapLatest { dao.day(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val dayExercises = selectedDay.flatMapLatest { dao.exercisesFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val todayLogs = today.flatMapLatest { dao.logsFor(it) }
+    private val todayDay = today.flatMapLatest { dao.day(it) }
+    private val todayEx = today.flatMapLatest { dao.exercisesFor(it) }
+    private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
+    private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
+
+    private data class TodayBundle(val logs: List<FoodLogEntity>, val day: DayEntity?, val ex: List<ExerciseEntity>)
+    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>)
+
+    val dashboard: StateFlow<DashboardModel?> = combine(
+        profile, weights,
+        combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
+        combine(logs28, ex28) { a, b -> HistBundle(a, b) },
+        today
+    ) { p, w, t, h, d ->
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val search = MutableStateFlow<SearchState>(SearchState.Idle)
+    val message = MutableStateFlow<String?>(null)
+    val update = MutableStateFlow<UpdateInfo?>(null)
+
+    init {
+        viewModelScope.launch { dao.profileNow(); profileLoaded.value = true }
+    }
+
+    fun refreshDate() { val t = Dates.today(); if (today.value != t) { today.value = t } }
+    fun shiftDay(by: Int) { selectedDay.value = (selectedDay.value + by).coerceAtMost(Dates.today()) }
+
+    // ---------- profile ----------
+    fun saveProfile(p: ProfileEntity, firstWeight: Boolean) = viewModelScope.launch {
+        dao.saveProfile(p)
+        if (firstWeight) dao.insertWeight(WeightEntity(epochDay = p.startEpochDay, minuteOfDay = Dates.nowMinute(), kg = p.startWeightKg, source = "Setup"))
+    }
+
+    // ---------- food ----------
+    fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value) = viewModelScope.launch {
+        val existing = food.barcode?.let { dao.foodByBarcode(it) }
+        val id = when {
+            food.id != 0L -> food.id
+            existing != null -> existing.id
+            else -> dao.insertFood(food)
+        }
+        dao.touchFood(id, System.currentTimeMillis())
+        val n: Nutrients = Nutrition.forQuantity(food.per100(), grams)
+        dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = Dates.nowMinute(), meal = meal.name, foodId = id, name = displayName(food),
+            grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
+            fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+        message.value = "Added ${displayName(food)}"
+    }
+
+    suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food)
+    fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l) }
+    fun toggleFavourite(f: FoodEntity) = viewModelScope.launch { dao.setFavourite(f.id, !f.favourite) }
+    fun deleteFood(f: FoodEntity) = viewModelScope.launch { dao.deleteFood(f) }
+    fun copyMeal(from: Long, meal: Meal, to: Long) = viewModelScope.launch {
+        dao.allLogs().filter { it.epochDay == from && it.meal == meal.name }.forEach { dao.insertLog(it.copy(id = 0, epochDay = to)) }
+    }
+
+    suspend fun searchLocal(q: String) = if (q.isBlank()) library.value else dao.searchLocal(q.trim())
+
+    fun searchOnline(q: String) {
+        if (q.isBlank()) return
+        search.value = SearchState.Loading
+        viewModelScope.launch {
+            search.value = try { SearchState.Results(OpenFoodFacts.searchUk(q), q) }
+            catch (e: Exception) { SearchState.Error(e.message ?: "Couldn't reach Open Food Facts. Check your connection.") }
+        }
+    }
+
+    /** Barcode → saved food if already in the library (works offline), otherwise Open Food Facts. */
+    suspend fun lookupBarcode(code: String): Pair<FoodEntity?, FoundProduct?> {
+        dao.foodByBarcode(code)?.let { return it to null }
+        return null to OpenFoodFacts.byBarcode(code)
+    }
+
+    // ---------- weight / activity ----------
+    fun addWeight(kg: Double, bodyFat: Double?, day: Long) = viewModelScope.launch {
+        dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = Dates.nowMinute(), kg = kg, bodyFatPct = bodyFat))
+    }
+    fun deleteWeight(w: WeightEntity) = viewModelScope.launch { dao.deleteWeight(w) }
+
+    fun updateDay(day: Long, f: (DayEntity) -> DayEntity) = viewModelScope.launch {
+        dao.saveDay(f(dao.dayNow(day) ?: DayEntity(day)))
+    }
+    fun addExercise(e: ExerciseEntity) = viewModelScope.launch { dao.insertExercise(e) }
+    fun deleteExercise(e: ExerciseEntity) = viewModelScope.launch { dao.deleteExercise(e) }
+
+    // ---------- dashboard layout ----------
+    val allCards = listOf("journey", "energy", "macros", "meals", "prediction", "activity")
+    val cardOrder = MutableStateFlow(prefs.getString("cards", null)?.split(',')?.filter { it in allCards } ?: allCards)
+    val hiddenCards = MutableStateFlow(prefs.getStringSet("hidden", emptySet())!!.toSet())
+    fun moveCard(key: String, by: Int) {
+        val l = cardOrder.value.toMutableList(); val i = l.indexOf(key); val j = i + by
+        if (i < 0 || j !in l.indices) return
+        l.removeAt(i); l.add(j, key); cardOrder.value = l
+        prefs.edit().putString("cards", l.joinToString(",")).apply()
+    }
+    fun toggleCard(key: String) {
+        val s = hiddenCards.value.toMutableSet(); if (!s.add(key)) s.remove(key)
+        hiddenCards.value = s; prefs.edit().putStringSet("hidden", s).apply()
+    }
+
+    // ---------- backup ----------
+    suspend fun exportJson() = Backup.export(db)
+    suspend fun exportCsv() = Backup.csvFoodLog(db)
+    suspend fun restore(json: String) = Backup.restore(db, json)
+    fun deleteEverything() = viewModelScope.launch {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
+        message.value = "All data deleted"
+    }
+
+    // ---------- updates ----------
+    fun checkUpdate(force: Boolean) = viewModelScope.launch {
+        val u = Updater.check(getApplication(), force)
+        update.value = u
+        if (force && u == null) message.value = "You're on the latest version (build ${Updater.installedBuild})"
+    }
+
+    companion object {
+        fun displayName(f: FoodEntity) = if (f.brand.isNotBlank() && !f.name.contains(f.brand, true)) "${f.brand} ${f.name}" else f.name
+    }
+}

@@ -1,0 +1,15 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+# Signing material and personal data must never be committed
+*.jks
+*.keystore
+*.p12
+secrets/
+*.leanline.json
+leanline-backup*.json
