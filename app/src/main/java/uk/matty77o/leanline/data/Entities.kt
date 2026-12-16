@@ -130,3 +130,54 @@ data class GlucoseEntity(
     val direction: String?,
     val externalId: String
 )
+
+/** One toilet visit. Every detail is optional. Mass leaving the body is shown for scale context only, never as calories. */
+@Entity(tableName = "toilet", indices = [Index("epochDay")])
+data class ToiletEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val minuteOfDay: Int,
+    val urine: Boolean,
+    val bowel: Boolean,
+    val other: Boolean = false,
+    val urineMl: Int? = null,
+    val urineColour: Int? = null,      // 1 (very pale) … 8 (dark) on the usual urine colour chart
+    val urgency: Int? = null,          // 0 none, 1 some, 2 urgent
+    val overnight: Boolean = false,
+    val bristol: Int? = null,          // Bristol Stool Chart 1-7
+    val stoolSize: String? = null,     // SMALL / MEDIUM / LARGE
+    val straining: Boolean? = null,
+    val notes: String = ""
+)
+
+/** A drink with its time, so hydration can be compared with toilet visits and sleep. */
+@Entity(tableName = "water_log", indices = [Index("epochDay")])
+data class WaterLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val minuteOfDay: Int,
+    val ml: Int,
+    val kind: String = "WATER"
+)
+
+/** Recipe metadata. The recipe itself is a FoodEntity (source RECIPE) so it logs like any food. */
+@Entity(tableName = "recipe")
+data class RecipeEntity(
+    @PrimaryKey val foodId: Long,
+    val portions: Int,
+    val cookedWeightG: Double? = null
+)
+
+/** An ingredient. Nutrients are per 100 g of the ingredient (snapshot). */
+@Entity(tableName = "recipe_item", indices = [Index("recipeFoodId")])
+data class RecipeItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recipeFoodId: Long,
+    val name: String,
+    val grams: Double,
+    val kcal: Double, val protein: Double, val fat: Double, val satFat: Double,
+    val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
+    val polyols: Double = 0.0
+) {
+    fun per100() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
+}

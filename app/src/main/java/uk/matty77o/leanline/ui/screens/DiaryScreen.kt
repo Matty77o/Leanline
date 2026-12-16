@@ -84,15 +84,25 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     val glucose by vm.glucose.collectAsState()
     val total = Nutrients.sum(logs.map { it.nutrients() })
     val isToday = day == Dates.today()
+    var timeline by remember { mutableStateOf(false) }
 
     TabPage("Diary", "${f0(total.kcal)} kcal eaten" + if (isToday) " · ${f0(m.targets.kcal - total.kcal)} left" else "") {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
-        Meal.entries.forEach { meal ->
-            item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday) m.meals.first { it.meal == meal }.adjusted.kcal else null) }
+        item {
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                uk.matty77o.leanline.ui.PillRow(listOf("Diary", "Timeline"), if (timeline) 1 else 0) { timeline = it == 1 }
+            }
         }
-        item { ExerciseCard(vm, m, day, ex) }
-        item { StepsSleepCard(vm, de, day) }
-        item { WaterCard(vm, de?.waterMl ?: 0, de?.hcWaterMl ?: 0, day, vm.water.collectAsState().value.targetMl) }
+        if (timeline) item { TimelineView(vm, m, day) }
+        else {
+            Meal.entries.forEach { meal ->
+                item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday) m.meals.first { it.meal == meal }.adjusted.kcal else null) }
+            }
+            item { ExerciseCard(vm, m, day, ex) }
+            item { StepsSleepCard(vm, de, day) }
+            item { DrinksCard(vm, day) }
+            item { ToiletCard(vm, day) }
+        }
     }
 }
 

@@ -83,6 +83,45 @@ interface LeanDao {
     @Query("SELECT MAX(epochMs) FROM glucose") suspend fun latestGlucoseMs(): Long?
     @Query("DELETE FROM glucose WHERE epochMs < :before") suspend fun pruneGlucose(before: Long)
     @Query("DELETE FROM glucose") suspend fun clearGlucose()
+
+    // ---- toilet ----
+    @Query("SELECT * FROM toilet WHERE epochDay = :day ORDER BY minuteOfDay") fun toiletFor(day: Long): Flow<List<ToiletEntity>>
+    @Query("SELECT * FROM toilet WHERE epochDay BETWEEN :from AND :to ORDER BY epochDay, minuteOfDay") suspend fun toiletRange(from: Long, to: Long): List<ToiletEntity>
+    @Upsert suspend fun saveToilet(t: ToiletEntity): Long
+    @Delete suspend fun deleteToilet(t: ToiletEntity)
+    @Query("SELECT * FROM toilet") suspend fun allToilet(): List<ToiletEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putToilet(l: List<ToiletEntity>)
+    @Query("DELETE FROM toilet") suspend fun clearToilet()
+
+    // ---- drinks ----
+    @Insert suspend fun insertWater(w: WaterLogEntity): Long
+    @Delete suspend fun deleteWater(w: WaterLogEntity)
+    @Query("SELECT * FROM water_log WHERE epochDay = :day ORDER BY minuteOfDay") fun waterFor(day: Long): Flow<List<WaterLogEntity>>
+    @Query("SELECT * FROM water_log WHERE epochDay = :day ORDER BY minuteOfDay DESC, id DESC LIMIT 1") suspend fun lastWater(day: Long): WaterLogEntity?
+    @Query("SELECT * FROM water_log WHERE epochDay BETWEEN :from AND :to") suspend fun waterRange(from: Long, to: Long): List<WaterLogEntity>
+    @Query("SELECT * FROM water_log") suspend fun allWater(): List<WaterLogEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putWater(l: List<WaterLogEntity>)
+    @Query("DELETE FROM water_log") suspend fun clearWater()
+
+    // ---- recipes ----
+    @Query("SELECT * FROM recipe WHERE foodId = :id") suspend fun recipe(id: Long): RecipeEntity?
+    @Upsert suspend fun saveRecipe(r: RecipeEntity)
+    @Query("SELECT * FROM recipe_item WHERE recipeFoodId = :id ORDER BY id") fun recipeItems(id: Long): Flow<List<RecipeItemEntity>>
+    @Query("SELECT * FROM recipe_item WHERE recipeFoodId = :id") suspend fun recipeItemsNow(id: Long): List<RecipeItemEntity>
+    @Upsert suspend fun saveRecipeItem(i: RecipeItemEntity)
+    @Delete suspend fun deleteRecipeItem(i: RecipeItemEntity)
+    @Query("SELECT * FROM food WHERE id = :id") suspend fun foodById(id: Long): FoodEntity?
+    @Query("SELECT * FROM recipe") suspend fun allRecipes(): List<RecipeEntity>
+    @Query("SELECT * FROM recipe_item") suspend fun allRecipeItems(): List<RecipeItemEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putRecipes(l: List<RecipeEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putRecipeItems(l: List<RecipeItemEntity>)
+    @Query("DELETE FROM recipe") suspend fun clearRecipes()
+    @Query("DELETE FROM recipe_item") suspend fun clearRecipeItems()
+
+    // ---- reports ----
+    @Query("SELECT * FROM food_log WHERE epochDay BETWEEN :from AND :to") suspend fun logsRange(from: Long, to: Long): List<FoodLogEntity>
+    @Query("SELECT * FROM day WHERE epochDay BETWEEN :from AND :to") suspend fun daysRange(from: Long, to: Long): List<DayEntity>
+    @Query("SELECT * FROM exercise WHERE epochDay BETWEEN :from AND :to") suspend fun exercisesRange(from: Long, to: Long): List<ExerciseEntity>
 }
 
 /** v1 → v2: Health Connect sources and de-duplication ids, device-reported energy, Nightscout glucose table. */
@@ -117,13 +156,27 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** v3 → v4: toilet tracking, timestamped drinks, recipes. Existing daily water totals become a midday entry. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `toilet` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `urine` INTEGER NOT NULL, `bowel` INTEGER NOT NULL, `other` INTEGER NOT NULL, `urineMl` INTEGER, `urineColour` INTEGER, `urgency` INTEGER, `overnight` INTEGER NOT NULL, `bristol` INTEGER, `stoolSize` TEXT, `straining` INTEGER, `notes` TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_toilet_epochDay` ON `toilet` (`epochDay`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `water_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `ml` INTEGER NOT NULL, `kind` TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_water_log_epochDay` ON `water_log` (`epochDay`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `recipe` (`foodId` INTEGER NOT NULL, `portions` INTEGER NOT NULL, `cookedWeightG` REAL, PRIMARY KEY(`foodId`))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `recipe_item` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `recipeFoodId` INTEGER NOT NULL, `name` TEXT NOT NULL, `grams` REAL NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `satFat` REAL NOT NULL, `carbs` REAL NOT NULL, `sugars` REAL NOT NULL, `fibre` REAL NOT NULL, `salt` REAL NOT NULL, `polyols` REAL NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_recipe_item_recipeFoodId` ON `recipe_item` (`recipeFoodId`)")
+        db.execSQL("INSERT INTO `water_log` (`epochDay`, `minuteOfDay`, `ml`, `kind`) SELECT `epochDay`, 720, `waterMl`, 'WATER' FROM `day` WHERE `waterMl` > 0")
+    }
+}
+
 /**
  * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
-    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class],
-    version = 3,
+    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class],
+    version = 4,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -132,7 +185,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { inst = it }
         }
     }
 }

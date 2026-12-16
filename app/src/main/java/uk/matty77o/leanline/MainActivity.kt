@@ -204,6 +204,8 @@ private fun Root(vm: AppViewModel) {
                             is Route.ExerciseDetail -> uk.matty77o.leanline.ui.screens.ExerciseDetailScreen(vm, m, route)
                             Route.Track -> uk.matty77o.leanline.ui.screens.TrackScreen(vm)
                             Route.Reminders -> uk.matty77o.leanline.ui.screens.RemindersScreen(vm)
+                            is Route.ToiletEdit -> uk.matty77o.leanline.ui.screens.ToiletEditScreen(vm, route)
+                            is Route.RecipeEditor -> uk.matty77o.leanline.ui.screens.RecipeEditorScreen(vm, route)
                         }
                     }
                 }
@@ -266,7 +268,7 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                 }
                 SheetButton({ IconBadge(Icons.Rounded.MonitorWeight, OneUi.Purple, 54.dp) }, "Weigh-in", Modifier.weight(1f)) { onWeight() }
                 SheetButton({ IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 54.dp) }, "250 ml\nwater", Modifier.weight(1f)) {
-                    vm.updateDay(today) { it.copy(waterMl = it.waterMl + 250) }; vm.message.value = "Added 250 ml water"; onDismiss()
+                    vm.addWater(250, today); vm.message.value = "Added 250 ml water"; onDismiss()
                 }
                 SheetButton({ IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 54.dp) }, "Exercise", Modifier.weight(1f)) {
                     onDismiss(); nav.push(Route.AddExercise(today))

@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -125,8 +126,8 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
 
     fun handleFound(found: FoundProduct) {
         val f = found.toFood()
-        if (found.usable) nav.push(Route.Portion(f, r.meal, r.day))
-        else nav.push(Route.ManualFood(r.meal, r.day, f, "Open Food Facts is missing ${found.missing.joinToString()}. Copy those from the pack.", found.missing.toSet()))
+        if (found.usable) nav.push(Route.Portion(f, r.meal, r.day, r.recipeId))
+        else nav.push(Route.ManualFood(r.meal, r.day, f, "Open Food Facts is missing ${found.missing.joinToString()}. Copy those from the pack.", found.missing.toSet(), r.recipeId))
     }
     fun startScan() {
         status = "Opening scanner…"
@@ -137,11 +138,11 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                     val (saved, found) = vm.lookupBarcode(code)
                     status = null
                     when {
-                        saved != null -> nav.push(Route.Portion(saved, r.meal, r.day))
+                        saved != null -> nav.push(Route.Portion(saved, r.meal, r.day, r.recipeId))
                         found != null -> handleFound(found.copy(barcode = found.barcode ?: code))
                         else -> nav.push(Route.ManualFood(r.meal, r.day, FoodEntity(name = "", barcode = code, kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0,
                             carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0, source = "MANUAL", reliability = "Entered by you"),
-                            "Barcode $code isn't on Open Food Facts UK yet. Enter it from the label and it'll be remembered.", ALL_FIELDS))
+                            "Barcode $code isn't on Open Food Facts UK yet. Enter it from the label and it'll be remembered.", ALL_FIELDS, r.recipeId))
                     }
                 } catch (e: Exception) { status = e.message ?: "Lookup failed. Check your connection." }
             }
@@ -150,7 +151,8 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
     LaunchedEffect(q) { local = vm.searchLocal(q) }
     LaunchedEffect(Unit) { vm.search.value = SearchState.Idle; if (r.scan) startScan() }
 
-    SubPage("Add to ${r.meal.label.lowercase()}", { nav.pop() }, Dates.friendly(r.day)) {
+    var newRecipe by remember { mutableStateOf(false) }
+    SubPage(if (r.recipeId != null) "Add ingredient" else "Add to ${r.meal.label.lowercase()}", { nav.pop() }, if (r.recipeId != null) "To your recipe" else Dates.friendly(r.day)) {
         item {
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 placeholder = { Text("Search foods and UK products") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true,
@@ -163,8 +165,10 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionButton(Icons.Rounded.QrCodeScanner, "Scan\nbarcode", OneUi.Blue, Modifier.weight(1f)) { startScan() }
                 ActionButton(Icons.Rounded.TravelExplore, "Search\nUK shops", OneUi.Green, Modifier.weight(1f), enabled = q.isNotBlank()) { vm.searchOnline(q) }
-                ActionButton(Icons.Rounded.EditNote, "Enter\nfrom label", OneUi.Purple, Modifier.weight(1f)) { nav.push(Route.ManualFood(r.meal, r.day, null, null)) }
+                ActionButton(Icons.Rounded.EditNote, "Enter\nfrom label", OneUi.Purple, Modifier.weight(1f)) { nav.push(Route.ManualFood(r.meal, r.day, null, null, recipeId = r.recipeId)) }
             }
+            if (r.recipeId == null) Text("Create a recipe or meal", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 28.dp).clip(RoundedCornerShape(50)).clickable { newRecipe = true }.padding(vertical = 6.dp))
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }
         when (val s = search) {
@@ -190,9 +194,9 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
             item {
                 GroupCard {
                     local.forEachIndexed { i, f ->
-                        FoodRow(AppViewModel.displayName(f), "${f0(f.kcal)} kcal per 100${if (f.isLiquid) " ml" else " g"}" + (f.servingG?.let { " · serving ${f0(it)} g" } ?: ""),
-                            f.ukConfirmed, f.source == "MANUAL", f.reliability.startsWith("Manufacturer"), f.favourite, { vm.toggleFavourite(f) }) {
-                            nav.push(Route.Portion(f, r.meal, r.day))
+                        FoodRow(AppViewModel.displayName(f), (if (f.source == "RECIPE") "Recipe · ${f.packageSize ?: ""} · " else "") + "${f0(f.kcal)} kcal per 100${if (f.isLiquid) " ml" else " g"}" + (f.servingG?.let { " · serving ${f0(it)} g" } ?: ""),
+                            f.ukConfirmed, f.source == "MANUAL" || f.source == "RECIPE", f.reliability.startsWith("Manufacturer"), f.favourite, { vm.toggleFavourite(f) }) {
+                            nav.push(Route.Portion(f, r.meal, r.day, r.recipeId))
                         }
                         if (i < local.size - 1) RowDivider(20.dp)
                     }
@@ -200,6 +204,16 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
             }
         } else if (search == SearchState.Idle) item {
             Note("Scan a barcode or search to get started. Foods you add are saved here so they work offline next time.", Modifier.padding(horizontal = 28.dp))
+        }
+        if (newRecipe) item {
+            var name by remember { mutableStateOf("") }
+            var portions by remember { mutableStateOf("2") }
+            androidx.compose.material3.AlertDialog(onDismissRequest = { newRecipe = false }, title = { Text("New recipe or meal") },
+                text = { Column { TextFieldRow("Name", name, { name = it }); NumField("Portions it makes", portions, { portions = it.filter(Char::isDigit) }, decimal = false) } },
+                confirmButton = { androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+                    scope.launch { val id = vm.newRecipe(name.trim(), portions.toIntOrNull()?.coerceAtLeast(1) ?: 1); newRecipe = false; nav.push(Route.RecipeEditor(id)) }
+                }) { Text("Create") } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { newRecipe = false }) { Text("Cancel") } })
         }
         item { Note("UK product data from Open Food Facts (ODbL). Community data can contain mistakes, so check against the pack.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
@@ -212,7 +226,8 @@ private fun FoodRow(title: String, sub: String, uk: Boolean, mine: Boolean, mfr:
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (mine) Tag("Your entry", OneUi.Purple)
+                if (sub.startsWith("Recipe")) Tag("Recipe", OneUi.Green)
+                else if (mine) Tag("Your entry", OneUi.Purple)
                 else { if (uk) Tag("UK", OneUi.Blue); Tag(if (mfr) "Manufacturer" else "Community", if (mfr) OneUi.Green else OneUi.Orange) }
             }
         }
@@ -319,11 +334,17 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
         item {
             Button(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                vm.logFood(food, g!!, meal, r.day, minute)
-                nav.home(Tab.DIARY); vm.selectedDay.value = r.day
+                if (r.recipeId != null) {
+                    vm.addIngredient(r.recipeId, food, g!!)
+                    while (nav.stack.lastOrNull() !is Route.RecipeEditor && nav.stack.isNotEmpty()) nav.pop()
+                } else {
+                    vm.logFood(food, g!!, meal, r.day, minute)
+                    nav.home(Tab.DIARY); vm.selectedDay.value = r.day
+                }
             }, enabled = g != null && g > 0, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
-                Text(n?.let { "Add ${f0(it.kcal)} kcal to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
+                Text(if (r.recipeId != null) "Add ${g?.let { f0(it) } ?: "-"} $unit to recipe" else n?.let { "Add ${f0(it.kcal)} kcal to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
             }
+            if (food.source == "RECIPE") TextButton(onClick = { nav.push(Route.RecipeEditor(food.id)) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Edit recipe") }
         }
     }
 }
@@ -407,7 +428,7 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                     sugars = per100.sugars, fibre = per100.fibre, salt = per100.salt, polyols = per100.polyols, source = "MANUAL",
                     reliability = if (prefill != null && prefill.source == "OFF") "Entered by you (corrected from Open Food Facts)" else "Entered by you",
                     ukConfirmed = true, imageUrl = prefill?.imageUrl, lastVerifiedEpochSec = System.currentTimeMillis() / 1000, favourite = prefill?.favourite ?: false)
-                scope.launch { val id = vm.saveFoodNow(f); nav.replace(Route.Portion(f.copy(id = id), r.meal, r.day)) }
+                scope.launch { val id = vm.saveFoodNow(f); nav.replace(Route.Portion(f.copy(id = id), r.meal, r.day, r.recipeId)) }
             }, enabled = required, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text(if (odd && confirmOdd) "Save anyway: I've checked the label" else if (odd) "Check the values" else "Save food", style = MaterialTheme.typography.titleMedium)
             }

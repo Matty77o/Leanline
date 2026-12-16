@@ -62,9 +62,15 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
     var logOpen by remember { mutableStateOf(false) }
     val today = Dates.today()
 
+    var mode by remember { mutableIntStateOf(0) }
+    val reports = remember { ReportsState() }
+    var change by remember { mutableStateOf<Pair<String, List<uk.matty77o.leanline.engine.Factor>>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(weights.size, m.latestKg) { change = vm.explainLastChange() }
     TabPage("Progress", "${f2(m.remainingKg)} kg to ${f1(m.profile.targetWeightKg)} kg", action = {
         IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
     }) {
+        item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Reports"), mode) { mode = it } } }
+        if (mode == 1) { reportsSection(vm, m, reports); return@TabPage }
         item {
             AppCard {
                 Row {
@@ -107,6 +113,27 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     Stat("per week now", "${f2(m.prediction.weeklyLossKg)} kg", Modifier.weight(1f))
                     Stat("goal date", m.prediction.central.daysToTarget?.let { Dates.uk(today + it) } ?: "-", Modifier.weight(1f))
                 }
+            }
+        }
+        change?.let { (title, factors) -> item {
+            AppCard {
+                CardTitle("Why the scales moved")
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                factors.forEach { f ->
+                    KeyValue(f.label, f.kg?.let { signedKg(it) } ?: "unknown", f.note, when (f.kind) { "fat" -> OneUi.Green; "water" -> OneUi.Teal; "gut" -> OneUi.Amber; else -> Muted })
+                }
+                Note("Only the first line is fat or lean tissue. Everything else is water, food and waste moving through, which is why one day's reading says little about fat loss.")
+            }
+        } }
+        item {
+            val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)
+            AppCard {
+                CardTitle("Milestones")
+                if (ms.isEmpty()) Note("Your first milestone is 1 kg down on the trend line.")
+                ms.takeLast(8).reversed().forEach { (kg, day) -> KeyValue("$kg kg lost", Dates.uk(day), null, OneUi.Green) }
+                val total = (m.profile.startWeightKg - m.profile.targetWeightKg)
+                listOf(0.25, 0.5, 0.75).forEach { q -> if (m.lostKg >= total * q) KeyValue("${f0(q * 100)} % of the way", "reached", null, OneUi.Green) }
             }
         }
         item {

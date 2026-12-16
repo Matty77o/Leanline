@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.room.withTransaction
 import uk.matty77o.leanline.data.Backup
 import uk.matty77o.leanline.data.DayEntity
 import uk.matty77o.leanline.data.Dates
@@ -194,6 +195,112 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteEverything() = viewModelScope.launch {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
         message.value = "All data deleted"
+    }
+
+    // ---------- drinks / toilet ----------
+    val dayWater = selectedDay.flatMapLatest { dao.waterFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val dayToilet = selectedDay.flatMapLatest { dao.toiletFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun addWater(ml: Int, day: Long = Dates.today(), minute: Int = Dates.nowMinute(), kind: String = "WATER") =
+        viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.add(db, day, ml, minute, kind) }
+    fun removeLastWater(day: Long) = viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.removeLast(db, day) }
+    fun deleteDrink(w: uk.matty77o.leanline.data.WaterLogEntity) = viewModelScope.launch {
+        db.withTransaction {
+            dao.deleteWater(w)
+            val d = dao.dayNow(w.epochDay) ?: DayEntity(w.epochDay)
+            dao.saveDay(d.copy(waterMl = (d.waterMl - w.ml).coerceAtLeast(0)))
+        }
+    }
+    fun saveToilet(t: uk.matty77o.leanline.data.ToiletEntity) = viewModelScope.launch { dao.saveToilet(t) }
+    fun deleteToilet(t: uk.matty77o.leanline.data.ToiletEntity) = viewModelScope.launch { dao.deleteToilet(t) }
+
+    // ---------- recipes ----------
+    fun recipeItems(id: Long) = dao.recipeItems(id)
+    suspend fun recipeMeta(id: Long) = dao.recipe(id)
+    suspend fun food(id: Long) = dao.foodById(id)
+    /** Creates an empty recipe and returns its food id. */
+    suspend fun newRecipe(name: String, portions: Int): Long {
+        val id = dao.insertFood(FoodEntity(name = name, kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0,
+            source = "RECIPE", reliability = "Your recipe (calculated from its ingredients)", ukConfirmed = true, lastUsed = System.currentTimeMillis()))
+        dao.saveRecipe(uk.matty77o.leanline.data.RecipeEntity(id, portions)); return id
+    }
+    fun addIngredient(recipeId: Long, f: FoodEntity, grams: Double) = viewModelScope.launch {
+        val n = f.per100()
+        dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = displayName(f), grams = grams, kcal = n.kcal, protein = n.protein,
+            fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+        recalcRecipe(recipeId)
+    }
+    fun updateIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.saveRecipeItem(i); recalcRecipe(i.recipeFoodId) }
+    fun deleteIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.deleteRecipeItem(i); recalcRecipe(i.recipeFoodId) }
+    fun saveRecipeMeta(id: Long, name: String, portions: Int, cooked: Double?) = viewModelScope.launch {
+        dao.saveRecipe(uk.matty77o.leanline.data.RecipeEntity(id, portions.coerceAtLeast(1), cooked)); dao.foodById(id)?.let { dao.insertFood(it.copy(name = name)) }
+        recalcRecipe(id)
+    }
+    /** Ingredient totals ÷ cooked (or raw) weight → per 100 g; one portion = weight ÷ portions. */
+    private suspend fun recalcRecipe(id: Long) {
+        val items = dao.recipeItemsNow(id); val meta = dao.recipe(id) ?: return; val food = dao.foodById(id) ?: return
+        val total = uk.matty77o.leanline.engine.Recipes.total(items.map { it.per100() to it.grams })
+        val weight = meta.cookedWeightG?.takeIf { it > 0 } ?: items.sumOf { it.grams }
+        val per100 = if (weight > 0) total.scale(100.0 / weight) else uk.matty77o.leanline.engine.Nutrients.ZERO
+        dao.insertFood(food.copy(kcal = per100.kcal, protein = per100.protein, fat = per100.fat, satFat = per100.satFat, carbs = per100.carbs,
+            sugars = per100.sugars, fibre = per100.fibre, salt = per100.salt, polyols = per100.polyols,
+            servingG = if (weight > 0) weight / meta.portions else null, servingLabel = "1 of ${meta.portions} portions",
+            packageSize = "Makes ${meta.portions} portion${if (meta.portions == 1) "" else "s"} · ${uk.matty77o.leanline.ui.f0(weight)} g"))
+    }
+
+    // ---------- reports ----------
+    suspend fun buildDays(from: Long, to: Long): List<uk.matty77o.leanline.engine.DaySummary> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val p = profile.value ?: return@withContext emptyList()
+        val dash = dashboard.value ?: return@withContext emptyList()
+        val logs = dao.logsRange(from, to).groupBy { it.epochDay }
+        val days = dao.daysRange(from, to).associateBy { it.epochDay }
+        val ex = dao.exercisesRange(from, to).groupBy { it.epochDay }
+        val toilet = dao.toiletRange(from, to + 1).groupBy { it.epochDay }
+        val water = dao.waterRange(from, to).groupBy { it.epochDay }
+        val trend = dash.trend.associate { it.epochDay to it.trend }
+        val m = dash.metabolic
+        (from..minOf(to, Dates.today())).map { d ->
+            val l = logs[d].orEmpty(); val n = uk.matty77o.leanline.engine.Nutrients.sum(l.map { it.nutrients() })
+            val de = days[d]; val exl = ex[d].orEmpty()
+            val body = m.body(trend[d] ?: dash.trendKg)
+            val exp = uk.matty77o.leanline.engine.Expenditure.day(uk.matty77o.leanline.engine.DayInput(body, m.activity, de?.steps, p.typicalSteps, de?.sleepHours,
+                exl.map { it.toInput() }, n.protein, n.carbs, n.fat))
+            val t = toilet[d].orEmpty()
+            val night = t.count { it.minuteOfDay >= 23 * 60 } + toilet[d + 1].orEmpty().count { it.minuteOfDay < 7 * 60 }
+            uk.matty77o.leanline.engine.DaySummary(d, if (l.isEmpty()) null else n.kcal, exp.total, n.protein, n.fat, n.satFat, n.carbs, n.sugars, n.fibre, n.salt,
+                de?.totalWaterMl ?: 0, water[d].orEmpty().filter { it.minuteOfDay >= 18 * 60 }.sumOf { it.ml }, de?.steps, de?.sleepHours,
+                exl.map { uk.matty77o.leanline.engine.Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
+                t.count { it.urine }, t.count { it.bowel }, night, t.mapNotNull { it.urineMl }.takeIf { it.isNotEmpty() }?.sum(), trend[d])
+        }
+    }
+
+    /** Why the scales moved between the last two weigh-ins. */
+    suspend fun explainLastChange(): Pair<String, List<uk.matty77o.leanline.engine.Factor>>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val ws = weights.value.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        if (ws.size < 2) return@withContext null
+        val a = ws[ws.size - 2]; val b = ws.last()
+        val aT = a.epochDay * 1440 + a.minuteOfDay; val bT = b.epochDay * 1440 + b.minuteOfDay
+        if (bT <= aT) return@withContext null
+        fun inWin(day: Long, min: Int) = (day * 1440 + min).let { it > aT && it <= bT }
+        val dash = dashboard.value ?: return@withContext null
+        val logs = dao.logsRange(a.epochDay, b.epochDay).filter { inWin(it.epochDay, it.minuteOfDay) }
+        val water = dao.waterRange(a.epochDay, b.epochDay).filter { inWin(it.epochDay, it.minuteOfDay) }
+        val toilet = dao.toiletRange(a.epochDay, b.epochDay).filter { inWin(it.epochDay, it.minuteOfDay) }
+        val ex = dao.exercisesRange(a.epochDay, b.epochDay).filter { inWin(it.epochDay, it.minuteOfDay) }
+        val prior = dao.logsRange(b.epochDay - 8, b.epochDay - 1).groupBy { it.epochDay }.values.map { d -> d.sumOf { it.carbs } to d.sumOf { it.salt } }
+        val hours = (bT - aT) / 60.0
+        val n = uk.matty77o.leanline.engine.Nutrients.sum(logs.map { it.nutrients() })
+        val out = dash.expenditure.total * hours / 24.0
+        val stool = toilet.filter { it.bowel }.map { when (it.stoolSize) { "SMALL" -> 100.0; "LARGE" -> 300.0; else -> 200.0 } }
+        val urine = toilet.filter { it.urine }
+        val inputs = uk.matty77o.leanline.engine.BalanceInputs(hours, water.sumOf { it.ml }.toDouble(), logs.sumOf { it.grams },
+            urine.mapNotNull { it.urineMl }.takeIf { it.isNotEmpty() && it.size == urine.size }?.sum()?.toDouble(), urine.size,
+            stool.takeIf { it.isNotEmpty() }?.sum(),
+            ex.sumOf { e -> uk.matty77o.leanline.engine.Sweat.estimateMl(e.minutes, runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(e.intensity) }.getOrDefault(uk.matty77o.leanline.engine.Intensity.MODERATE)) },
+            n.carbs * 24 / hours.coerceAtLeast(1.0), prior.map { it.first }.takeIf { it.isNotEmpty() }?.average() ?: n.carbs,
+            n.salt * 24 / hours.coerceAtLeast(1.0), prior.map { it.second }.takeIf { it.isNotEmpty() }?.average() ?: n.salt,
+            n.kcal - out, uk.matty77o.leanline.engine.BodyComposition.fatMassKg(dash.metabolic.body(dash.trendKg)))
+        val title = "${uk.matty77o.leanline.ui.signedKg(b.kg - a.kg)} from ${Dates.uk(a.epochDay)} ${Dates.time(a.minuteOfDay)} to ${Dates.uk(b.epochDay)} ${Dates.time(b.minuteOfDay)}"
+        title to uk.matty77o.leanline.engine.ScaleChange.explain(b.kg - a.kg, inputs)
     }
 
     // ---------- connections ----------

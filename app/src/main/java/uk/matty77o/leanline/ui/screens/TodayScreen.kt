@@ -189,7 +189,7 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
                 Text("+ 250 ml", style = MaterialTheme.typography.labelLarge, color = OneUi.Teal,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Teal.copy(alpha = 0.14f)).clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        vm.updateDay(Dates.today()) { it.copy(waterMl = it.waterMl + 250) }
+                        vm.addWater(250)
                     }.padding(horizontal = 12.dp, vertical = 7.dp))
             }
         })

@@ -66,3 +66,8 @@ object Nutrition {
     fun kcalFromKj(kj: Double) = kj / Energy.KJ_PER_KCAL
     fun saltFromSodium(sodiumG: Double) = sodiumG * 2.5
 }
+
+object Recipes {
+    /** Sum of each ingredient's per-100 g values scaled to the grams used. */
+    fun total(items: List<Pair<Nutrients, Double>>): Nutrients = Nutrients.sum(items.map { (per100, g) -> Nutrition.forQuantity(per100, g) })
+}

@@ -166,6 +166,9 @@ object Calc {
         val prot7 = logs28.filter { it.epochDay >= today - 7 && it.epochDay < today }.groupBy { it.epochDay }
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.protein } }.average() < targets.protein * 0.75)
             alerts += "Protein has averaged under 75 % of target this week."
+        uk.matty77o.leanline.engine.Plateau.check(Trend.rate(weighIns), targets.plannedKgPerWeek)?.let { alerts += it }
+        if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.sugars } }.average() > targets.sugars * 1.2)
+            alerts += "Sugars have been consistently above target this week."
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.satFat } }.average() > targets.satFat * 1.2)
             alerts += "Saturated fat has been consistently above target this week."
 

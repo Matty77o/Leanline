@@ -11,12 +11,14 @@ import uk.matty77o.leanline.engine.Meal
 
 /** Pages that open on top of the tabs, each with a back arrow. */
 sealed interface Route {
-    data class AddFood(val meal: Meal, val day: Long, val scan: Boolean = false) : Route
-    data class Portion(val food: FoodEntity, val meal: Meal, val day: Long) : Route
-    data class ManualFood(val meal: Meal, val day: Long, val prefill: FoodEntity?, val note: String?, val blanks: Set<String> = emptySet()) : Route
+    data class AddFood(val meal: Meal, val day: Long, val scan: Boolean = false, val recipeId: Long? = null) : Route
+    data class Portion(val food: FoodEntity, val meal: Meal, val day: Long, val recipeId: Long? = null) : Route
+    data class ManualFood(val meal: Meal, val day: Long, val prefill: FoodEntity?, val note: String?, val blanks: Set<String> = emptySet(), val recipeId: Long? = null) : Route
     data class AddExercise(val day: Long) : Route
     data class ExerciseDetail(val id: Long, val askScreenshot: Boolean = false) : Route
     data object Track : Route
+    data class ToiletEdit(val day: Long, val id: Long? = null, val urine: Boolean = true, val bowel: Boolean = false) : Route
+    data class RecipeEditor(val id: Long) : Route
     data object Reminders : Route
     data object Goals : Route
     data object Connections : Route
