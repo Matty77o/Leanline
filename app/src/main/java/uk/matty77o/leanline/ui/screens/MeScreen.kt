@@ -284,14 +284,14 @@ fun RemindersScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(16.dp))
                 Text("Between", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
-                uk.matty77o.leanline.ui.PillRow(listOf("7:00", "8:00", "9:00", "10:00"), listOf(7, 8, 9, 10).indexOf(start)) { start = listOf(7, 8, 9, 10)[it] }
+                uk.matty77o.leanline.ui.PillRow(listOf("8:00", "9:00", "10:00", "11:00"), listOf(8, 9, 10, 11).indexOf(start)) { start = listOf(8, 9, 10, 11)[it] }
                 Spacer(Modifier.height(8.dp))
-                uk.matty77o.leanline.ui.PillRow(listOf("19:00", "20:00", "21:00", "22:00"), listOf(19, 20, 21, 22).indexOf(end)) { end = listOf(19, 20, 21, 22)[it] }
+                uk.matty77o.leanline.ui.PillRow(listOf("20:00", "21:00", "22:00", "23:00"), listOf(20, 21, 22, 23).indexOf(end)) { end = listOf(20, 21, 22, 23)[it] }
                 Spacer(Modifier.height(16.dp))
                 Text("At most every", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 uk.matty77o.leanline.ui.PillRow(listOf("1 h", "2 h", "3 h"), every - 1) { every = it + 1 }
-                Note("Each reminder has a \"+250 ml\" button, so you can log a glass without opening the app.")
+                Note("Never between 23:00 and 08:00. Each reminder has a \"+250 ml\" button, so you can log a glass without opening the app.")
             }
         }
         item {

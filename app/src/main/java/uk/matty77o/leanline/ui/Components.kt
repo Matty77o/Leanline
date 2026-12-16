@@ -353,8 +353,8 @@ fun SkeletonRows(n: Int = 5) {
 
 /** Small tappable summary tile for the dashboard grid. */
 @Composable
-fun Tile(icon: ImageVector, tint: Color, label: String, value: String, sub: String?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
-         extra: (@Composable () -> Unit)? = null) {
+fun Tile(icon: ImageVector, tint: Color, label: String, value: String, sub: String?, modifier: Modifier = Modifier,
+         extra: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Surface(modifier.clip(RoundedCornerShape(24.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp)) {
         Column(Modifier.padding(18.dp)) {

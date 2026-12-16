@@ -30,7 +30,7 @@ data class WaterSettings(val targetMl: Int, val remind: Boolean, val startHour: 
 object WaterPrefs {
     private const val P = "water"
     fun get(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).let {
-        WaterSettings(it.getInt("target", 2000), it.getBoolean("remind", false), it.getInt("start", 9), it.getInt("end", 21), it.getInt("every", 2))
+        WaterSettings(it.getInt("target", 2000), it.getBoolean("remind", false), it.getInt("start", 9).coerceIn(8, 22), it.getInt("end", 21).coerceIn(9, 23), it.getInt("every", 2))
     }
     fun save(ctx: Context, s: WaterSettings) {
         ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("target", s.targetMl).putBoolean("remind", s.remind)
@@ -57,12 +57,17 @@ object WaterPrefs {
 }
 
 /** Nudges only when you're behind pace, inside your hours, and not more often than you chose. */
+const val QUIET_START = 23
+const val QUIET_END = 8
+
 class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val s = WaterPrefs.get(ctx)
         if (!s.remind) return Result.success()
         val now = Dates.nowMinute()
+        // Hard quiet hours: never between 23:00 and 08:00, whatever the settings say
+        if (now < QUIET_END * 60 || now >= QUIET_START * 60) return Result.success()
         if (now < s.startHour * 60 || now >= s.endHour * 60) return Result.success()
         if (System.currentTimeMillis() - WaterPrefs.lastNotified(ctx) < s.everyHours * 3_600_000L - 5 * 60_000L) return Result.success()
         val day = LeanDb.get(ctx).dao().dayNow(Dates.today())
