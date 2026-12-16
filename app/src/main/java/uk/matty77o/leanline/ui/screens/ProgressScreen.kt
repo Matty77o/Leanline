@@ -50,6 +50,7 @@ import uk.matty77o.leanline.ui.RowDivider
 import uk.matty77o.leanline.ui.SectionLabel
 import uk.matty77o.leanline.ui.Stat
 import uk.matty77o.leanline.ui.TabPage
+import uk.matty77o.leanline.ui.f0
 import uk.matty77o.leanline.ui.f1
 import uk.matty77o.leanline.ui.f2
 import uk.matty77o.leanline.ui.signedKg
