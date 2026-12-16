@@ -39,15 +39,17 @@ object Backup {
         }))
         root.put("weights", JSONArray(d.allWeights().map { w ->
             JSONObject().put("id", w.id).put("epochDay", w.epochDay).put("minuteOfDay", w.minuteOfDay).put("kg", w.kg)
-                .putN("bodyFatPct", w.bodyFatPct).put("source", w.source)
+                .putN("bodyFatPct", w.bodyFatPct).put("source", w.source).putN("externalId", w.externalId)
         }))
         root.put("days", JSONArray(d.allDays().map { x ->
             JSONObject().put("epochDay", x.epochDay).putN("steps", x.steps).putN("sleepHours", x.sleepHours).put("waterMl", x.waterMl)
+                .putN("stepsSource", x.stepsSource).putN("sleepSource", x.sleepSource).putN("distanceKm", x.distanceKm).put("hcWaterMl", x.hcWaterMl)
+                .putN("hcActiveKcal", x.hcActiveKcal).putN("hcTotalKcal", x.hcTotalKcal)
         }))
         root.put("exercises", JSONArray(d.allExercises().map { e ->
             JSONObject().put("id", e.id).put("epochDay", e.epochDay).put("minuteOfDay", e.minuteOfDay).put("type", e.type).put("intensity", e.intensity)
                 .put("minutes", e.minutes).putN("distanceKm", e.distanceKm).putN("avgHr", e.avgHr).putN("claimedKcal", e.claimedKcal)
-                .put("useClaimed", e.useClaimed).put("countedInSteps", e.countedInSteps).put("notes", e.notes).put("source", e.source)
+                .put("useClaimed", e.useClaimed).put("countedInSteps", e.countedInSteps).put("notes", e.notes).put("source", e.source).putN("externalId", e.externalId)
         }))
         return root.toString(1)
     }
@@ -75,13 +77,14 @@ object Backup {
                 o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0))
         }
         val weights = r.optJSONArray("weights").mapObj { o ->
-            WeightEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getDouble("kg"), o.optD("bodyFatPct"), o.optString("source", "Manual"))
+            WeightEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getDouble("kg"), o.optD("bodyFatPct"), o.optString("source", "Manual"), o.optS("externalId"))
         }
-        val days = r.optJSONArray("days").mapObj { o -> DayEntity(o.getLong("epochDay"), o.optI("steps"), o.optD("sleepHours"), o.optInt("waterMl", 0)) }
+        val days = r.optJSONArray("days").mapObj { o -> DayEntity(o.getLong("epochDay"), o.optI("steps"), o.optD("sleepHours"), o.optInt("waterMl", 0),
+            o.optS("stepsSource"), o.optS("sleepSource"), o.optD("distanceKm"), o.optInt("hcWaterMl", 0), o.optD("hcActiveKcal"), o.optD("hcTotalKcal")) }
         val ex = r.optJSONArray("exercises").mapObj { o ->
             ExerciseEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getString("type"), o.getString("intensity"),
                 o.getDouble("minutes"), o.optD("distanceKm"), o.optD("avgHr"), o.optD("claimedKcal"), o.optBoolean("useClaimed"),
-                o.getBoolean("countedInSteps"), o.optString("notes"), o.optString("source", "Manual"))
+                o.getBoolean("countedInSteps"), o.optString("notes"), o.optString("source", "Manual"), o.optS("externalId"))
         }
         val p = r.optJSONObject("profile")?.let { o ->
             ProfileEntity(1, o.getString("sex"), o.getInt("birthYear"), o.getDouble("heightCm"), o.getDouble("startWeightKg"), o.getLong("startEpochDay"),

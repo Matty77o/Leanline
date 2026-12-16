@@ -10,6 +10,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -63,15 +65,48 @@ interface LeanDao {
     @Query("DELETE FROM day") suspend fun clearDays()
     @Query("DELETE FROM exercise") suspend fun clearExercises()
     @Query("DELETE FROM profile") suspend fun clearProfile()
+
+    // ---- Health Connect ----
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertWeightIgnore(w: WeightEntity): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertExerciseIgnore(e: ExerciseEntity): Long
+    @Query("SELECT * FROM weight WHERE epochDay = :day") suspend fun weightsOn(day: Long): List<WeightEntity>
+    @Query("SELECT COUNT(*) FROM weight WHERE externalId IS NOT NULL") fun importedWeightCount(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM exercise WHERE externalId IS NOT NULL") fun importedExerciseCount(): Flow<Int>
+
+    // ---- Nightscout ----
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertGlucose(l: List<GlucoseEntity>)
+    @Query("SELECT * FROM glucose WHERE epochMs BETWEEN :from AND :to ORDER BY epochMs") fun glucoseBetween(from: Long, to: Long): Flow<List<GlucoseEntity>>
+    @Query("SELECT MAX(epochMs) FROM glucose") suspend fun latestGlucoseMs(): Long?
+    @Query("DELETE FROM glucose WHERE epochMs < :before") suspend fun pruneGlucose(before: Long)
+    @Query("DELETE FROM glucose") suspend fun clearGlucose()
+}
+
+/** v1 → v2: Health Connect sources and de-duplication ids, device-reported energy, Nightscout glucose table. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `weight` ADD COLUMN `externalId` TEXT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_weight_externalId` ON `weight` (`externalId`)")
+        db.execSQL("ALTER TABLE `exercise` ADD COLUMN `externalId` TEXT")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exercise_externalId` ON `exercise` (`externalId`)")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `stepsSource` TEXT")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `sleepSource` TEXT")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `distanceKm` REAL")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `hcWaterMl` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `hcActiveKcal` REAL")
+        db.execSQL("ALTER TABLE `day` ADD COLUMN `hcTotalKcal` REAL")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `glucose` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochMs` INTEGER NOT NULL, `mmol` REAL NOT NULL, `direction` TEXT, `externalId` TEXT NOT NULL)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_glucose_externalId` ON `glucose` (`externalId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_glucose_epochMs` ON `glucose` (`epochMs`)")
+    }
 }
 
 /**
- * Schema version 1. Future versions MUST add explicit Migrations (never fallbackToDestructiveMigration),
- * so updates installed over the top keep every record.
+ * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
+ * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
-    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class],
-    version = 1,
+    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class],
+    version = 2,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -80,7 +115,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2).build().also { inst = it }
         }
     }
 }

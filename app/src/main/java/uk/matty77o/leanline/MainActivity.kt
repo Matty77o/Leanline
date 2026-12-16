@@ -3,59 +3,105 @@ package uk.matty77o.leanline
 import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.engine.Meal
 import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.EmojiBadge
+import uk.matty77o.leanline.ui.IconBadge
 import uk.matty77o.leanline.ui.LeanTheme
-import uk.matty77o.leanline.ui.OCard
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.LocalReducedMotion
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Nav
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.Route
 import uk.matty77o.leanline.ui.SkeletonRows
-import uk.matty77o.leanline.ui.screens.ActivityScreen
-import uk.matty77o.leanline.ui.screens.DashboardScreen
-import uk.matty77o.leanline.ui.screens.FoodScreen
+import uk.matty77o.leanline.ui.Tab
+import uk.matty77o.leanline.ui.emoji
+import uk.matty77o.leanline.ui.mealForNow
+import uk.matty77o.leanline.ui.screens.AboutScreen
+import uk.matty77o.leanline.ui.screens.AddExerciseScreen
+import uk.matty77o.leanline.ui.screens.AddFoodScreen
+import uk.matty77o.leanline.ui.screens.ConnectionsScreen
+import uk.matty77o.leanline.ui.screens.DataScreen
+import uk.matty77o.leanline.ui.screens.DiaryScreen
+import uk.matty77o.leanline.ui.screens.LayoutScreen
+import uk.matty77o.leanline.ui.screens.LogWeightDialog
+import uk.matty77o.leanline.ui.screens.ManualFoodScreen
+import uk.matty77o.leanline.ui.screens.MeScreen
+import uk.matty77o.leanline.ui.screens.PortionScreen
 import uk.matty77o.leanline.ui.screens.ProfileScreen
-import uk.matty77o.leanline.ui.screens.SettingsScreen
-import uk.matty77o.leanline.ui.screens.WeightScreen
+import uk.matty77o.leanline.ui.screens.ProgressScreen
+import uk.matty77o.leanline.ui.screens.TodayScreen
+import uk.matty77o.leanline.ui.tint
 import uk.matty77o.leanline.update.UpdateInfo
 import uk.matty77o.leanline.update.Updater
 import java.io.File
@@ -77,15 +123,15 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.refreshDate()
+        vm.syncAll(false)
         PendingInstall.file?.let { f ->
             if (Updater.canInstall(this)) { PendingInstall.file = null; Updater.install(this, f) }
         }
     }
 }
 
-private data class Tab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
-private val TABS = listOf(Tab("Today", Icons.Filled.Home), Tab("Food", Icons.Filled.ShoppingCart), Tab("Weight", Icons.Filled.DateRange),
-    Tab("Activity", Icons.Filled.PlayArrow), Tab("Settings", Icons.Filled.Settings))
+/** What's on screen: the top page (if any), the tab underneath, and how deep we are (for slide direction). */
+private data class PageKey(val route: Route?, val tab: Tab, val depth: Int)
 
 @Composable
 private fun Root(vm: AppViewModel) {
@@ -94,45 +140,137 @@ private fun Root(vm: AppViewModel) {
     val dash by vm.dashboard.collectAsState()
     val msg by vm.message.collectAsState()
     val update by vm.update.collectAsState()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val nav = remember { Nav() }
     val snack = remember { SnackbarHostState() }
+    var quickAdd by remember { mutableStateOf(false) }
+    var logWeight by remember { mutableStateOf(false) }
+    val reduced = LocalReducedMotion.current
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val p = profile
-        if (!loaded) {
-            // waiting for the database
-        } else if (p == null) {
-            Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-                Box(Modifier.padding(pad)) { ProfileScreen(null) { np, first -> vm.saveProfile(np, first) } }
-            }
-        } else Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snack) },
-            bottomBar = {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    TABS.forEachIndexed { i, t ->
-                        NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(t.icon, null) }, label = { Text(t.label) },
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.secondaryContainer))
+    CompositionLocalProvider(LocalNav provides nav) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            val p = profile
+            val m = dash
+            if (!loaded) {
+                // waiting for the database
+            } else if (p == null) {
+                ProfileScreen(null) { np, first -> vm.saveProfile(np, first) }
+            } else if (m == null) {
+                Box(Modifier.padding(top = 120.dp, start = 24.dp, end = 24.dp)) { SkeletonRows(6) }
+            } else {
+                BackHandler(nav.stack.isNotEmpty() || nav.tab != Tab.TODAY) { if (!nav.pop()) nav.home(Tab.TODAY) }
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    snackbarHost = { SnackbarHost(snack) },
+                    bottomBar = { if (nav.stack.isEmpty()) BottomBar(nav) { quickAdd = true } }
+                ) { pad ->
+                    AnimatedContent(
+                        targetState = PageKey(nav.stack.lastOrNull(), nav.tab, nav.stack.size), label = "page",
+                        transitionSpec = {
+                            when {
+                                reduced || targetState.depth == initialState.depth -> fadeIn() togetherWith fadeOut()
+                                targetState.depth > initialState.depth -> (slideInHorizontally { it / 4 } + fadeIn()) togetherWith fadeOut()
+                                else -> fadeIn() togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = pad.calculateBottomPadding())
+                    ) { key ->
+                        when (val route = key.route) {
+                            null -> when (key.tab) {
+                                Tab.TODAY -> TodayScreen(m, vm)
+                                Tab.DIARY -> DiaryScreen(vm, m)
+                                Tab.PROGRESS -> ProgressScreen(vm, m)
+                                Tab.ME -> MeScreen(vm, m)
+                            }
+                            is Route.AddFood -> AddFoodScreen(vm, route)
+                            is Route.Portion -> PortionScreen(vm, route)
+                            is Route.ManualFood -> ManualFoodScreen(vm, route)
+                            is Route.AddExercise -> AddExerciseScreen(vm, m, route)
+                            Route.Goals -> ProfileScreen(p, onBack = { nav.pop() }) { np, _ -> vm.saveProfile(np, false); nav.pop(); vm.message.value = "Saved. Targets recalculated" }
+                            Route.Connections -> ConnectionsScreen(vm)
+                            Route.Layout -> LayoutScreen(vm)
+                            Route.Data -> DataScreen(vm)
+                            Route.About -> AboutScreen()
+                        }
                     }
                 }
+                if (quickAdd) QuickAddSheet(vm, nav, onDismiss = { quickAdd = false }, onWeight = { quickAdd = false; logWeight = true })
+                if (logWeight) LogWeightDialog(onDismiss = { logWeight = false }) { kg, bf ->
+                    vm.addWeight(kg, bf, Dates.today()); logWeight = false; vm.message.value = "Weigh-in saved"
+                }
             }
-        ) { pad ->
-            Box(Modifier.padding(pad).fillMaxSize()) {
-                val m = dash
-                if (m == null && tab != 1 && tab != 4) OCard { SkeletonRows(6) }
-                else when (tab) {
-                    0 -> DashboardScreen(m!!, vm.cardOrder.collectAsState().value, vm.hiddenCards.collectAsState().value, vm)
-                    1 -> FoodScreen(vm)
-                    2 -> WeightScreen(vm, m!!)
-                    3 -> ActivityScreen(vm, m!!)
-                    4 -> SettingsScreen(vm, p)
+            update?.let { UpdatePrompt(it) { vm.update.value = null } }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(nav: Nav, onAdd: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(76.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
+            NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(58.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
+                }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(30.dp)) }
+            }
+            NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
+            NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, Modifier.weight(1f)) { nav.home(Tab.ME) }
+        }
+    }
+}
+
+@Composable
+private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val color = if (selected) MaterialTheme.colorScheme.primary else Muted
+    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .padding(horizontal = 18.dp, vertical = 4.dp)) { Icon(icon, label, tint = color) }
+        Spacer(Modifier.height(3.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = color)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onWeight: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val today = Dates.today()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("Add food", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Meal.entries.forEach { meal ->
+                    SheetButton({ EmojiBadge(meal.emoji, meal.tint, 54.dp) }, meal.label, Modifier.weight(1f)) { onDismiss(); nav.push(Route.AddFood(meal, today)) }
+                }
+            }
+            Text("Quick add", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetButton({ IconBadge(Icons.Rounded.QrCodeScanner, OneUi.Blue, 54.dp) }, "Scan\nbarcode", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.AddFood(mealForNow(), today, scan = true))
+                }
+                SheetButton({ IconBadge(Icons.Rounded.MonitorWeight, OneUi.Purple, 54.dp) }, "Weigh-in", Modifier.weight(1f)) { onWeight() }
+                SheetButton({ IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 54.dp) }, "250 ml\nwater", Modifier.weight(1f)) {
+                    vm.updateDay(today) { it.copy(waterMl = it.waterMl + 250) }; vm.message.value = "Added 250 ml water"; onDismiss()
+                }
+                SheetButton({ IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 54.dp) }, "Exercise", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.AddExercise(today))
                 }
             }
         }
-        update?.let { UpdatePrompt(it) { vm.update.value = null } }
+    }
+}
+
+@Composable
+private fun SheetButton(icon: @Composable () -> Unit, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        icon()
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -155,8 +293,8 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
                     (if (required) "You've skipped it ${Updater.MAX_SKIPS} times, so it needs installing now. " else "") +
                     "Android will ask you to confirm. All your data is kept.")
                 progress?.let {
-                    LinearProgressIndicator(progress = { it / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp))
-                    Text("Downloading… $it %", style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(progress = { it / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp))
+                    Text("Downloading… $it %", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 }
                 status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp)) }
             }
@@ -179,9 +317,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
             }) { Text(if (status != null && !busy) "Try again" else "Update now") }
         },
         dismissButton = if (required) null else ({
-            TextButton(enabled = !busy, onClick = { Updater.skip(ctx, info.build); onClose() }) {
-                Text("Skip (${Updater.MAX_SKIPS - skips} left)")
-            }
+            TextButton(enabled = !busy, onClick = { Updater.skip(ctx, info.build); onClose() }) { Text("Skip (${Updater.MAX_SKIPS - skips} left)") }
         })
     )
 }

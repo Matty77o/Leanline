@@ -22,6 +22,10 @@ import uk.matty77o.leanline.data.LeanDb
 import uk.matty77o.leanline.data.ProfileEntity
 import uk.matty77o.leanline.data.WeightEntity
 import uk.matty77o.leanline.engine.Meal
+import uk.matty77o.leanline.health.HcStatus
+import uk.matty77o.leanline.health.HealthSync
+import uk.matty77o.leanline.net.Nightscout
+import uk.matty77o.leanline.net.NsConfig
 import uk.matty77o.leanline.engine.Nutrients
 import uk.matty77o.leanline.engine.Nutrition
 import uk.matty77o.leanline.net.FoundProduct
@@ -60,16 +64,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
 
+    private val glucose48 = today.flatMapLatest { t ->
+        val start = java.time.LocalDate.ofEpochDay(t - 1).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        dao.glucoseBetween(start, Long.MAX_VALUE)
+    }
+    val glucose: StateFlow<List<uk.matty77o.leanline.data.GlucoseEntity>> = glucose48.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val importedWeights = dao.importedWeightCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val importedWorkouts = dao.importedExerciseCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     private data class TodayBundle(val logs: List<FoodLogEntity>, val day: DayEntity?, val ex: List<ExerciseEntity>)
-    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>)
+    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>)
 
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
-        combine(logs28, ex28) { a, b -> HistBundle(a, b) },
+        combine(logs28, ex28, glucose48) { a, b, g -> HistBundle(a, b, g) },
         today
     ) { p, w, t, h, d ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d) }
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d, h.glucose) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
@@ -143,18 +155,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteExercise(e: ExerciseEntity) = viewModelScope.launch { dao.deleteExercise(e) }
 
     // ---------- dashboard layout ----------
-    val allCards = listOf("journey", "energy", "macros", "meals", "prediction", "activity")
-    val cardOrder = MutableStateFlow(prefs.getString("cards", null)?.split(',')?.filter { it in allCards } ?: allCards)
-    val hiddenCards = MutableStateFlow(prefs.getStringSet("hidden", emptySet())!!.toSet())
+    val allCards = listOf("hero", "tiles", "meals", "glucose", "journey", "nutrients", "prediction")
+    val cardOrder = MutableStateFlow((prefs.getString("cards2", null)?.split(',')?.filter { it in allCards } ?: emptyList()).let { saved ->
+        saved + allCards.filter { it !in saved }
+    })
+    val hiddenCards = MutableStateFlow(prefs.getStringSet("hidden2", emptySet())!!.toSet())
     fun moveCard(key: String, by: Int) {
         val l = cardOrder.value.toMutableList(); val i = l.indexOf(key); val j = i + by
         if (i < 0 || j !in l.indices) return
         l.removeAt(i); l.add(j, key); cardOrder.value = l
-        prefs.edit().putString("cards", l.joinToString(",")).apply()
+        prefs.edit().putString("cards2", l.joinToString(",")).apply()
     }
     fun toggleCard(key: String) {
         val s = hiddenCards.value.toMutableSet(); if (!s.add(key)) s.remove(key)
-        hiddenCards.value = s; prefs.edit().putStringSet("hidden", s).apply()
+        hiddenCards.value = s; prefs.edit().putStringSet("hidden2", s).apply()
     }
 
     // ---------- backup ----------
@@ -164,6 +178,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteEverything() = viewModelScope.launch {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
         message.value = "All data deleted"
+    }
+
+    // ---------- connections ----------
+    val hcStatus = MutableStateFlow<HcStatus?>(null)
+    val nsConfig = MutableStateFlow(Nightscout.config(app))
+    val syncing = MutableStateFlow(false)
+    private var lastAutoSync = 0L
+
+    fun refreshHcStatus() = viewModelScope.launch { hcStatus.value = HealthSync.status(getApplication()) }
+
+    /** Runs on app open/resume (at most every 5 minutes) and from the Sync buttons. */
+    fun syncAll(force: Boolean) {
+        if (syncing.value) return
+        if (!force && System.currentTimeMillis() - lastAutoSync < 5 * 60_000) return
+        lastAutoSync = System.currentTimeMillis()
+        syncing.value = true
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            val out = mutableListOf<String>()
+            try {
+                if (HealthSync.isAvailable(ctx) && HealthSync.granted(ctx).isNotEmpty())
+                    out += kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HealthSync.sync(ctx, dao) }
+                if (Nightscout.config(ctx) != null) out += Nightscout.sync(ctx, dao)
+            } catch (e: Exception) { out += "Sync failed: ${e.message}" }
+            hcStatus.value = HealthSync.status(ctx)
+            syncing.value = false
+            if (force) message.value = out.joinToString("\n").ifBlank { "Nothing connected yet" }
+        }
+    }
+
+    suspend fun testNightscout(cfg: NsConfig) = Nightscout.test(cfg)
+    fun saveNightscout(url: String, cred: String, secret: Boolean) {
+        Nightscout.save(getApplication(), url, cred, secret); nsConfig.value = Nightscout.config(getApplication()); syncAll(true)
+    }
+    fun disconnectNightscout() = viewModelScope.launch {
+        Nightscout.disconnect(getApplication()); nsConfig.value = null; dao.clearGlucose(); message.value = "Nightscout disconnected"
     }
 
     // ---------- updates ----------

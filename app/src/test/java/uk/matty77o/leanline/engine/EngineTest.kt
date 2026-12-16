@@ -119,6 +119,21 @@ class EngineTest {
         assertEquals(1900.0, t.kcal, eps); assertEquals(1900.0, t.reconciledKcal, 1e-6)
     }
 
+    @Test fun activeDayRaisesBudgetWithoutChangingDeficit() {
+        val base = TargetCalculator.compute(meta, 77.4, 70.0, 0.5)
+        val active = TargetCalculator.compute(meta, 77.4, 70.0, 0.5, activityAdjustKcal = 300.0)
+        assertEquals(base.kcal + 300.0, active.kcal, 1e-9)
+        assertEquals(base.deficitKcal, active.deficitKcal, 1e-9)
+        assertEquals(active.kcal, active.reconciledKcal, 1e-6)
+        val lazy = TargetCalculator.compute(meta, 77.4, 70.0, 0.5, activityAdjustKcal = -5000.0)
+        assertEquals(1500.0, lazy.kcal, 1e-9)
+    }
+
+    @Test fun manualOverrideIgnoresActivityAdjustment() {
+        val t = TargetCalculator.compute(meta, 77.4, 70.0, 0.5, overrides = Overrides(kcal = 1800.0), activityAdjustKcal = 400.0)
+        assertEquals(1800.0, t.kcal, 1e-9)
+    }
+
     // ---------- meal allocation ----------
     private val daily = MacroSet(2000.0, 120.0, 65.0, 220.0, 80.0)
 

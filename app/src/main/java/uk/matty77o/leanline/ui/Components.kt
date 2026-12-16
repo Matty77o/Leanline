@@ -8,6 +8,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,27 +19,38 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,11 +59,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -63,75 +81,152 @@ fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
 fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
 fun f2(v: Double) = String.format(Locale.UK, "%.2f", v)
 fun String.toDoubleUk(): Double? = trim().replace(',', '.').toDoubleOrNull()
+fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f2(abs(v)) + " kg"
 
 @Composable
 fun animSpec(ms: Int = 900) = if (LocalReducedMotion.current) snap<Float>() else tween(ms)
 
-/** One UI "viewing area": a tall, airy header with a large title that sits low, near your thumb. */
+val CardShape = RoundedCornerShape(28.dp)
+val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+
+// ------------------------------------------------------------------ page structure
+
+/** Top-level tab page: One UI large title that sits low, then content. */
 @Composable
-fun ScreenHeader(title: String, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null) {
-    Box(Modifier.fillMaxWidth().height(190.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.BottomStart) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp))
+fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = 56.dp, bottom = 20.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.displaySmall)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
+                }
+                action?.invoke()
             }
-            trailing?.invoke()
         }
+        content()
+    }
+}
+
+/** Sub-page with a back arrow. */
+@Composable
+fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content: LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
+                IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp))
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp))
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        content()
     }
 }
 
 @Composable
-fun OCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun SectionLabel(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 20.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.weight(1f))
+        if (action != null && onAction != null) Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction).padding(horizontal = 10.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(26.dp))
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(CardShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(26.dp)
-    ) { Column(Modifier.padding(20.dp), content = content) }
+        color = MaterialTheme.colorScheme.surface, shape = CardShape
+    ) { Column(Modifier.padding(padding), content = content) }
 }
 
+/** Backwards-compatible name. */
 @Composable
-fun CardTitle(text: String, trailing: String? = null) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+fun OCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = AppCard(modifier, onClick, content = content)
+
+@Composable
+fun CardTitle(text: String, trailing: String? = null, icon: ImageVector? = null, tint: Color = OneUi.Blue) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { IconBadge(icon, tint, 34.dp); Spacer(Modifier.width(12.dp)) }
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = Muted)
     }
 }
 
-/** Expand/collapse block with a One UI-style chevron. */
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color, size: Dp = 40.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.55f))
+    }
+}
+
+@Composable
+fun EmojiBadge(emoji: String, tint: Color, size: Dp = 44.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+        Text(emoji, fontSize = (size.value * 0.45f).sp)
+    }
+}
+
+// ------------------------------------------------------------------ grouped lists (One UI settings style)
+
+@Composable
+fun GroupCard(content: @Composable ColumnScope.() -> Unit) = AppCard(padding = 0.dp) { Column(Modifier.padding(vertical = 6.dp), content = content) }
+
+@Composable
+fun ListRow(title: String, subtitle: String? = null, icon: ImageVector? = null, tint: Color = OneUi.Blue, value: String? = null,
+            chevron: Boolean = true, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { IconBadge(icon, tint, 38.dp); Spacer(Modifier.width(16.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 2.dp))
+        }
+        if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(start = 8.dp))
+        trailing?.invoke()
+        if (chevron && onClick != null && trailing == null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Muted)
+    }
+}
+
+@Composable
+fun RowDivider(inset: Dp = 74.dp) = HorizontalDivider(Modifier.padding(start = inset, end = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
+
+// ------------------------------------------------------------------ data display
+
 @Composable
 fun Expandable(title: String, initiallyOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = !open }.padding(vertical = 10.dp),
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { open = !open }.padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-            Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.primary)
         }
-        AnimatedVisibility(open) { Column(content = content) }
+        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(content = content) }
     }
 }
 
 @Composable
-fun Ring(progress: Double, size: Dp, stroke: Dp, color: Color, modifier: Modifier = Modifier, center: @Composable () -> Unit = {}) {
+fun Ring(progress: Double, size: Dp, stroke: Dp, color: Color, modifier: Modifier = Modifier, track: Color = MaterialTheme.colorScheme.surfaceVariant,
+         brush: Brush? = null, center: @Composable () -> Unit = {}) {
     val p by animateFloatAsState(progress.toFloat().coerceIn(0f, 1f), animSpec(1100), label = "ring")
-    val track = MaterialTheme.colorScheme.surfaceVariant
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val sw = stroke.toPx()
-            val d = this.size.minDimension - sw
-            val tl = Offset(sw / 2, sw / 2)
+            val sw = stroke.toPx(); val d = this.size.minDimension - sw; val tl = Offset(sw / 2, sw / 2)
             drawArc(track, -90f, 360f, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
-            if (p > 0f) drawArc(color, -90f, 360f * p, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
+            if (p > 0f) {
+                if (brush != null) drawArc(brush, -90f, 360f * p, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
+                else drawArc(color, -90f, 360f * p, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
+            }
         }
         center()
     }
 }
 
 @Composable
-fun AnimatedNumber(value: Double, format: (Double) -> String, style: androidx.compose.ui.text.TextStyle, color: Color = Color.Unspecified) {
+fun AnimatedNumber(value: Double, format: (Double) -> String, style: TextStyle, color: Color = Color.Unspecified) {
     val v by animateFloatAsState(value.toFloat(), animSpec(900), label = "num")
     Text(format(v.toDouble()), style = style, color = color)
 }
@@ -139,65 +234,79 @@ fun AnimatedNumber(value: Double, format: (Double) -> String, style: androidx.co
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified, small: String? = null) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor)
-        if (small != null) Text(small, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Muted)
+        if (small != null) Text(small, style = MaterialTheme.typography.labelSmall, color = Muted)
     }
 }
 
 @Composable
 fun KeyValue(label: String, value: String, note: String? = null, valueColor: Color = Color.Unspecified) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = valueColor)
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = valueColor)
         }
-        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+@Composable
+fun Bar(fraction: Double, color: Color, track: Color = MaterialTheme.colorScheme.surfaceVariant, height: Dp = 8.dp) {
+    val p by animateFloatAsState(fraction.toFloat().coerceIn(0f, 1f), animSpec(), label = "bar")
+    Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50)).background(track)) {
+        Box(Modifier.fillMaxWidth(p).height(height).clip(RoundedCornerShape(50)).background(color))
     }
 }
 
 @Composable
 fun MacroBar(label: String, consumed: Double, target: Double, unit: String, color: Color, limit: Boolean = false, dp: Int = 0) {
-    val frac = if (target > 0) consumed / target else 0.0
-    val p by animateFloatAsState(frac.toFloat().coerceIn(0f, 1f), animSpec(), label = "bar")
     val over = consumed > target && target > 0
     val fmt: (Double) -> String = { if (dp == 1) f1(it) else f0(it) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Row {
-            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text("${fmt(consumed)} / ${fmt(target)} $unit", style = MaterialTheme.typography.labelMedium,
-                color = if (over && limit) OneUi.Red else MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text("${fmt(consumed)} / ${fmt(target)} $unit", style = MaterialTheme.typography.labelLarge,
+                color = if (over && limit) OneUi.Red else MaterialTheme.colorScheme.onSurface)
         }
-        Spacer(Modifier.height(5.dp))
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(p).height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (over && limit) OneUi.Red else color))
-        }
-        Text(
-            if (over) "${fmt(consumed - target)} $unit over" else "${fmt(target - consumed)} $unit left",
-            style = MaterialTheme.typography.labelSmall,
-            color = if (over && limit) OneUi.Red else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        Spacer(Modifier.height(8.dp))
+        Bar(if (target > 0) consumed / target else 0.0, if (over && limit) OneUi.Red else color)
+    }
+}
+
+/** Compact macro column used in the hero card. */
+@Composable
+fun MacroMini(label: String, consumed: Double, target: Double, color: Color, onColor: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = onColor.copy(alpha = 0.85f))
+        Spacer(Modifier.height(6.dp))
+        Bar(if (target > 0) consumed / target else 0.0, color, track = onColor.copy(alpha = 0.25f), height = 6.dp)
+        Spacer(Modifier.height(6.dp))
+        Text("${f0(consumed)} / ${f0(target)} g", style = MaterialTheme.typography.labelMedium, color = onColor)
     }
 }
 
 @Composable
 fun Tag(text: String, color: Color) {
-    Text(text, style = MaterialTheme.typography.labelSmall, color = color,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = 8.dp, vertical = 3.dp))
+    Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = 9.dp, vertical = 4.dp))
 }
+
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = modifier.padding(top = 8.dp))
 
 @Composable
 fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Text(text, color = fg, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp))
+    Text(text, color = fg, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp))
 }
 
 @Composable
 fun PillRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { i, s -> Pill(s, i == selected, Modifier.weight(1f)) { onSelect(i) } }
     }
 }
@@ -210,8 +319,17 @@ fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier:
         label = { Text(label) }, singleLine = true, isError = error,
         suffix = if (suffix != null) ({ Text(suffix) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-        shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()
+        shape = RoundedCornerShape(18.dp), modifier = modifier.fillMaxWidth().padding(vertical = 5.dp),
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline)
     )
+}
+
+@Composable
+fun TextFieldRow(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String? = null,
+                 visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None) {
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth().padding(vertical = 5.dp), label = { Text(label) }, singleLine = true,
+        placeholder = placeholder?.let { { Text(it) } }, visualTransformation = visual, shape = RoundedCornerShape(18.dp),
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
 }
 
 @Composable
@@ -220,12 +338,12 @@ fun SkeletonRows(n: Int = 5) {
     val a by t.animateFloat(0.35f, 0.8f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "a")
     Column {
         repeat(n) {
-            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).alpha(a).background(MaterialTheme.colorScheme.surfaceVariant))
-                Spacer(Modifier.width(12.dp))
+            Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).alpha(a).background(MaterialTheme.colorScheme.surfaceVariant))
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Box(Modifier.fillMaxWidth(0.7f).height(14.dp).clip(RoundedCornerShape(7.dp)).alpha(a).background(MaterialTheme.colorScheme.surfaceVariant))
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Box(Modifier.fillMaxWidth(0.4f).height(10.dp).clip(RoundedCornerShape(5.dp)).alpha(a).background(MaterialTheme.colorScheme.surfaceVariant))
                 }
             }
@@ -233,59 +351,85 @@ fun SkeletonRows(n: Int = 5) {
     }
 }
 
+/** Small tappable summary tile for the dashboard grid. */
+@Composable
+fun Tile(icon: ImageVector, tint: Color, label: String, value: String, sub: String?, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
+         extra: (@Composable () -> Unit)? = null) {
+    Surface(modifier.clip(RoundedCornerShape(24.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp)) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(icon, tint, 32.dp); Spacer(Modifier.width(10.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp))
+            extra?.invoke()
+        }
+    }
+}
+
+@Composable
+fun TileRow(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
+
 data class ChartSeries(val points: List<Pair<Double, Double>>, val color: Color, val dots: Boolean = false, val dashed: Boolean = false, val width: Float = 3f)
 
-/** Lightweight line chart (x = day number, y = kg) with an optional horizontal target line. */
+/** Lightweight line chart with optional target line and shaded band. */
 @Composable
-fun LineChart(series: List<ChartSeries>, target: Double?, modifier: Modifier = Modifier, height: Dp = 200.dp) {
-    val grid = MaterialTheme.colorScheme.outline
+fun LineChart(series: List<ChartSeries>, target: Double?, modifier: Modifier = Modifier, height: Dp = 220.dp, band: Pair<Double, Double>? = null,
+              unit: String = "kg", emptyText: String = "Add a few weigh-ins to see your chart", markers: List<Double> = emptyList()) {
+    val grid = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
     val all = series.flatMap { it.points }
     if (all.size < 2) {
-        Box(modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
-            Text("Add a few weigh-ins to see your chart", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Box(modifier.fillMaxWidth().height(height / 2), contentAlignment = Alignment.Center) { Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = Muted) }
         return
     }
-    val reveal by animateFloatAsState(1f, animSpec(1200), label = "reveal")
-    val xs = all.map { it.first }; val ys = all.map { it.second } + listOfNotNull(target)
+    val xs = all.map { it.first }; val ys = all.map { it.second } + listOfNotNull(target) + (band?.toList() ?: emptyList())
     val minX = xs.min(); val maxX = xs.max().let { if (it == minX) it + 1 else it }
-    val minY = ys.min() - 0.5; val maxY = ys.max() + 0.5
+    val pad = (ys.max() - ys.min()) * 0.1 + 0.3
+    val minY = ys.min() - pad; val maxY = ys.max() + pad
+    val markerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     Column(modifier) {
-        Row {
-            Text("${f1(maxY)} kg", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Canvas(Modifier.fillMaxWidth().height(height)) {
+        Text("${f1(maxY)} $unit", fontSize = 10.sp, color = Muted)
+        Canvas(Modifier.fillMaxWidth().height(height).padding(vertical = 4.dp)) {
             fun px(x: Double) = ((x - minX) / (maxX - minX) * size.width).toFloat()
             fun py(y: Double) = (size.height - (y - minY) / (maxY - minY) * size.height).toFloat()
-            for (i in 0..4) { val y = size.height * i / 4f; drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f) }
-            if (target != null) drawLine(OneUi.Green, Offset(0f, py(target)), Offset(size.width, py(target)), 3f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
+            if (band != null) drawRect(OneUi.Green.copy(alpha = 0.10f), Offset(0f, py(band.second)), Size(size.width, py(band.first) - py(band.second)))
+            for (i in 0..3) { val y = size.height * i / 3f; drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f) }
+            markers.forEach { mx -> if (mx in minX..maxX) drawLine(markerColor, Offset(px(mx), 0f), Offset(px(mx), size.height), 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))) }
+            if (target != null) drawLine(OneUi.Green, Offset(0f, py(target)), Offset(size.width, py(target)), 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
             for (s in series) {
                 val pts = s.points.sortedBy { it.first }
-                val n = (pts.size * reveal).toInt().coerceAtLeast(1)
-                if (s.dots) pts.take(n).forEach { drawCircle(s.color, 5f, Offset(px(it.first), py(it.second))) }
+                if (s.dots) pts.forEach { drawCircle(s.color, 6f, Offset(px(it.first), py(it.second))) }
                 else if (pts.size > 1) {
                     val path = Path()
-                    pts.take(n).forEachIndexed { i, p -> if (i == 0) path.moveTo(px(p.first), py(p.second)) else path.lineTo(px(p.first), py(p.second)) }
+                    pts.forEachIndexed { i, p -> if (i == 0) path.moveTo(px(p.first), py(p.second)) else path.lineTo(px(p.first), py(p.second)) }
                     drawPath(path, s.color, style = Stroke(s.width * density / 2f, cap = StrokeCap.Round,
                         pathEffect = if (s.dashed) PathEffect.dashPathEffect(floatArrayOf(12f, 10f)) else null))
                 }
             }
         }
-        Text("${f1(minY)} kg", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${f1(minY)} $unit", fontSize = 10.sp, color = Muted)
     }
 }
 
 @Composable
 fun Legend(items: List<Pair<String, Color>>) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items.forEach { (t, c) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(9.dp).clip(RoundedCornerShape(50)).background(c)); Spacer(Modifier.width(4.dp))
-                Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.size(10.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(5.dp))
+                Text(t, style = MaterialTheme.typography.labelMedium, color = Muted, maxLines = 1)
             }
         }
     }
 }
 
-fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f2(abs(v)) + " kg"
+/** Big soft gradient used for the hero card. */
+@Composable
+fun heroBrush(): Brush = if (LocalDark.current)
+    Brush.linearGradient(listOf(Color(0xFF173A7A), Color(0xFF0E5560)))
+else Brush.linearGradient(listOf(Color(0xFF3E7BFA), Color(0xFF20B3C4)))

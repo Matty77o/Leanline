@@ -1,0 +1,212 @@
+package uk.matty77o.leanline.health
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.DayEntity
+import uk.matty77o.leanline.data.ExerciseEntity
+import uk.matty77o.leanline.data.LeanDao
+import uk.matty77o.leanline.data.WeightEntity
+import uk.matty77o.leanline.engine.ExerciseType
+import uk.matty77o.leanline.engine.Intensity
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.abs
+
+/** What the last sync did, for the Connections screen. */
+data class HcStatus(
+    val available: Boolean,
+    val needsUpdate: Boolean,
+    val granted: Set<String>,
+    val lastSyncMs: Long,
+    val lastError: String?,
+    val sources: Set<String>,
+    val summary: String?
+)
+
+object HealthSync {
+    /** Read-only access. Leanline never writes to Health Connect in this version. */
+    val PERMISSIONS: Map<String, String> = linkedMapOf(
+        HealthPermission.getReadPermission(StepsRecord::class) to "Steps",
+        HealthPermission.getReadPermission(DistanceRecord::class) to "Distance",
+        HealthPermission.getReadPermission(ExerciseSessionRecord::class) to "Workouts",
+        HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) to "Active calories",
+        HealthPermission.getReadPermission(TotalCaloriesBurnedRecord::class) to "Total calories",
+        HealthPermission.getReadPermission(WeightRecord::class) to "Weight",
+        HealthPermission.getReadPermission(BodyFatRecord::class) to "Body fat",
+        HealthPermission.getReadPermission(SleepSessionRecord::class) to "Sleep",
+        HealthPermission.getReadPermission(HydrationRecord::class) to "Water",
+        HealthPermission.getReadPermission(HeartRateRecord::class) to "Heart rate"
+    )
+
+    private val KNOWN_APPS = mapOf(
+        "com.sec.android.app.shealth" to "Samsung Health",
+        "com.etekcity.vesyncplatform" to "VeSync",
+        "com.google.android.apps.fitness" to "Google Fit",
+        "com.fitbit.FitbitMobile" to "Fitbit",
+        "com.myfitnesspal.android" to "MyFitnessPal",
+        "com.yazio.android" to "YAZIO",
+        "com.google.android.apps.healthdata" to "Health Connect",
+        "com.android.healthconnect.controller" to "Health Connect"
+    )
+
+    fun appName(pkg: String) = KNOWN_APPS[pkg] ?: pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+
+    private const val PREFS = "health_connect"
+
+    fun sdkStatus(ctx: Context) = HealthConnectClient.getSdkStatus(ctx)
+    fun isAvailable(ctx: Context) = sdkStatus(ctx) == HealthConnectClient.SDK_AVAILABLE
+    fun needsProviderUpdate(ctx: Context) = sdkStatus(ctx) == HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED
+
+    suspend fun granted(ctx: Context): Set<String> =
+        if (!isAvailable(ctx)) emptySet()
+        else runCatching { HealthConnectClient.getOrCreate(ctx).permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+
+    suspend fun status(ctx: Context): HcStatus {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return HcStatus(isAvailable(ctx), needsProviderUpdate(ctx), granted(ctx), p.getLong("last", 0), p.getString("error", null),
+            p.getStringSet("sources", emptySet())!!.toSet(), p.getString("summary", null))
+    }
+
+    private fun mapType(t: Int): ExerciseType = when (t) {
+        ExerciseSessionRecord.EXERCISE_TYPE_WALKING -> ExerciseType.WALKING
+        ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL -> ExerciseType.RUNNING
+        ExerciseSessionRecord.EXERCISE_TYPE_HIKING -> ExerciseType.HIKING
+        ExerciseSessionRecord.EXERCISE_TYPE_BIKING, ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY -> ExerciseType.CYCLING
+        ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL, ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_OPEN_WATER -> ExerciseType.SWIMMING
+        ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING -> ExerciseType.WEIGHTS
+        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING, ExerciseSessionRecord.EXERCISE_TYPE_CALISTHENICS -> ExerciseType.HOME_WORKOUT
+        ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE -> ExerciseType.ROWING
+        ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL -> ExerciseType.ELLIPTICAL
+        ExerciseSessionRecord.EXERCISE_TYPE_SOCCER -> ExerciseType.FOOTBALL
+        ExerciseSessionRecord.EXERCISE_TYPE_DANCING -> ExerciseType.DANCING
+        ExerciseSessionRecord.EXERCISE_TYPE_YOGA -> ExerciseType.YOGA
+        else -> ExerciseType.OTHER
+    }
+
+    private fun dayStart(d: Long): Instant = LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant()
+    private fun epochDay(i: Instant): Long = i.atZone(Dates.zone).toLocalDate().toEpochDay()
+    private fun minuteOf(i: Instant): Int = i.atZone(Dates.zone).toLocalTime().let { it.hour * 60 + it.minute }
+
+    /**
+     * Pulls the last [days] days. Daily totals use Health Connect's own aggregation, which de-duplicates overlapping
+     * data from several apps by your Health Connect app priority. Weights and workouts are de-duplicated by record id,
+     * and against your own manual entries.
+     */
+    suspend fun sync(ctx: Context, dao: LeanDao, days: Int = 14): String {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!isAvailable(ctx)) return "Health Connect isn't available on this phone"
+        val client = HealthConnectClient.getOrCreate(ctx)
+        val granted = client.permissionController.getGrantedPermissions()
+        if (granted.isEmpty()) return "No Health Connect permissions granted yet"
+        fun has(r: kotlin.reflect.KClass<out androidx.health.connect.client.records.Record>) = HealthPermission.getReadPermission(r) in granted
+
+        val sources = prefs.getStringSet("sources", emptySet())!!.toMutableSet()
+        val today = Dates.today()
+        var weights = 0; var workouts = 0; var dayCount = 0
+        val errors = mutableListOf<String>()
+
+        // ---- daily totals ----
+        for (d in (today - days + 1)..today) {
+            val range = TimeRangeFilter.between(dayStart(d), dayStart(d + 1))
+            val existing = dao.dayNow(d) ?: DayEntity(d)
+            var upd = existing
+            try {
+                if (has(StepsRecord::class) && existing.stepsSource != "Manual") {
+                    val r = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))
+                    r[StepsRecord.COUNT_TOTAL]?.let { steps ->
+                        val origins = r.dataOrigins.map { appName(it.packageName) }
+                        sources += origins
+                        upd = upd.copy(steps = steps.toInt(), stepsSource = origins.firstOrNull() ?: "Health Connect")
+                    }
+                }
+                if (has(DistanceRecord::class)) client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]
+                    ?.let { upd = upd.copy(distanceKm = it.inKilometers) }
+                if (has(HydrationRecord::class)) client.aggregate(AggregateRequest(setOf(HydrationRecord.VOLUME_TOTAL), range))[HydrationRecord.VOLUME_TOTAL]
+                    ?.let { upd = upd.copy(hcWaterMl = it.inMilliliters.toInt()) }
+                if (has(ActiveCaloriesBurnedRecord::class)) client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]
+                    ?.let { upd = upd.copy(hcActiveKcal = it.inKilocalories) }
+                if (has(TotalCaloriesBurnedRecord::class)) client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), range))[TotalCaloriesBurnedRecord.ENERGY_TOTAL]
+                    ?.let { upd = upd.copy(hcTotalKcal = it.inKilocalories) }
+            } catch (e: Exception) { errors += "Daily totals: ${e.message}" }
+            if (upd != existing) { dao.saveDay(upd); dayCount++ }
+        }
+
+        val all = TimeRangeFilter.between(dayStart(today - days + 1).minus(Duration.ofHours(12)), Instant.now())
+
+        // ---- sleep: sessions are assigned to the day you wake up; overlapping sessions from different apps are merged ----
+        if (has(SleepSessionRecord::class)) try {
+            val sessions = client.readRecords(ReadRecordsRequest(SleepSessionRecord::class, all)).records
+            sessions.groupBy { epochDay(it.endTime) }.forEach { (d, list) ->
+                val merged = mutableListOf<Pair<Instant, Instant>>()
+                list.map { it.startTime to it.endTime }.sortedBy { it.first }.forEach { (s, e) ->
+                    val last = merged.lastOrNull()
+                    if (last != null && !s.isAfter(last.second)) merged[merged.size - 1] = last.first to maxOf(last.second, e) else merged += s to e
+                }
+                val hours = merged.sumOf { Duration.between(it.first, it.second).toMinutes() } / 60.0
+                val existing = dao.dayNow(d) ?: DayEntity(d)
+                if (existing.sleepSource != "Manual" && hours > 0) {
+                    val origin = appName(list.first().metadata.dataOrigin.packageName); sources += origin
+                    dao.saveDay(existing.copy(sleepHours = hours, sleepSource = origin))
+                }
+            }
+        } catch (e: Exception) { errors += "Sleep: ${e.message}" }
+
+        // ---- weight + body fat ----
+        if (has(WeightRecord::class)) try {
+            val fats = if (has(BodyFatRecord::class)) client.readRecords(ReadRecordsRequest(BodyFatRecord::class, all)).records else emptyList()
+            for (w in client.readRecords(ReadRecordsRequest(WeightRecord::class, all)).records) {
+                val d = epochDay(w.time); val kg = w.weight.inKilograms
+                val manualSame = dao.weightsOn(d).any { it.externalId == null && abs(it.kg - kg) < 0.15 }
+                if (manualSame) continue
+                val bf = fats.firstOrNull { abs(Duration.between(it.time, w.time).toMinutes()) <= 10 }?.percentage?.value
+                val origin = appName(w.metadata.dataOrigin.packageName); sources += origin
+                if (dao.insertWeightIgnore(WeightEntity(epochDay = d, minuteOfDay = minuteOf(w.time), kg = kg, bodyFatPct = bf,
+                        source = origin, externalId = "hc:" + w.metadata.id)) > 0) weights++
+            }
+        } catch (e: Exception) { errors += "Weight: ${e.message}" }
+
+        // ---- workouts ----
+        if (has(ExerciseSessionRecord::class)) try {
+            for (s in client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, all)).records) {
+                val range = TimeRangeFilter.between(s.startTime, s.endTime)
+                val kcal = if (has(ActiveCaloriesBurnedRecord::class)) runCatching {
+                    client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
+                }.getOrNull() else null
+                val hr = if (has(HeartRateRecord::class)) runCatching {
+                    client.aggregate(AggregateRequest(setOf(HeartRateRecord.BPM_AVG), range))[HeartRateRecord.BPM_AVG]?.toDouble()
+                }.getOrNull() else null
+                val dist = if (has(DistanceRecord::class)) runCatching {
+                    client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]?.inKilometers
+                }.getOrNull() else null
+                val type = mapType(s.exerciseType)
+                val origin = appName(s.metadata.dataOrigin.packageName); sources += origin
+                val minutes = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
+                if (minutes < 1) continue
+                if (dao.insertExerciseIgnore(ExerciseEntity(epochDay = epochDay(s.startTime), minuteOfDay = minuteOf(s.startTime), type = type.name,
+                        intensity = Intensity.MODERATE.name, minutes = minutes, distanceKm = dist, avgHr = hr, claimedKcal = kcal, useClaimed = false,
+                        countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id)) > 0) workouts++
+            }
+        } catch (e: Exception) { errors += "Workouts: ${e.message}" }
+
+        val summary = "Updated $dayCount days, $weights new weigh-ins, $workouts new workouts"
+        prefs.edit().putLong("last", System.currentTimeMillis()).putStringSet("sources", sources)
+            .putString("error", errors.takeIf { it.isNotEmpty() }?.joinToString("\n")).putString("summary", summary).apply()
+        return if (errors.isEmpty()) summary else "$summary (some data couldn't be read)"
+    }
+}

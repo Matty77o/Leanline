@@ -34,7 +34,7 @@ val LocalDark = staticCompositionLocalOf { false }
 
 private val LightColors = lightColorScheme(
     primary = OneUi.BlueDark, onPrimary = Color.White,
-    background = Color(0xFFF6F6F6), onBackground = Color(0xFF111111),
+    background = Color(0xFFF3F4F8), onBackground = Color(0xFF111111),
     surface = Color.White, onSurface = Color(0xFF111111),
     surfaceVariant = Color(0xFFEDEDF0), onSurfaceVariant = Color(0xFF6B6B70),
     secondaryContainer = Color(0xFFE3EEFF), onSecondaryContainer = Color(0xFF0B3C8C),

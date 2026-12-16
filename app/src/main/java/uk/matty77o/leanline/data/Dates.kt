@@ -20,5 +20,11 @@ object Dates {
         else -> LocalDate.ofEpochDay(epochDay).format(nice)
     }
     fun time(minute: Int): String = String.format(Locale.UK, "%02d:%02d", minute / 60, minute % 60)
+    fun clock(ms: Long): String = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalTime().let { String.format(Locale.UK, "%02d:%02d", it.hour, it.minute) }
+    fun ago(ms: Long): String {
+        if (ms <= 0) return "never"
+        val min = (System.currentTimeMillis() - ms) / 60000
+        return when { min < 1 -> "just now"; min < 60 -> "$min min ago"; min < 1440 -> "${min / 60} h ago"; else -> uk(java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()) + " " + clock(ms) }
+    }
     fun age(birthYear: Int): Int = LocalDate.now(zone).year - birthYear
 }

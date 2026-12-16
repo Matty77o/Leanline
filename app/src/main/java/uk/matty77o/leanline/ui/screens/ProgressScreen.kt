@@ -1,0 +1,174 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.ChartSeries
+import uk.matty77o.leanline.ui.DashboardModel
+import uk.matty77o.leanline.ui.Expandable
+import uk.matty77o.leanline.ui.GroupCard
+import uk.matty77o.leanline.ui.KeyValue
+import uk.matty77o.leanline.ui.Legend
+import uk.matty77o.leanline.ui.LineChart
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.NumField
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.RowDivider
+import uk.matty77o.leanline.ui.SectionLabel
+import uk.matty77o.leanline.ui.Stat
+import uk.matty77o.leanline.ui.TabPage
+import uk.matty77o.leanline.ui.f1
+import uk.matty77o.leanline.ui.f2
+import uk.matty77o.leanline.ui.signedKg
+import uk.matty77o.leanline.ui.toDoubleUk
+
+@Composable
+fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
+    val weights by vm.weights.collectAsState()
+    var range by remember { mutableIntStateOf(1) }
+    var logOpen by remember { mutableStateOf(false) }
+    val today = Dates.today()
+
+    TabPage("Progress", "${f2(m.remainingKg)} kg to ${f1(m.profile.targetWeightKg)} kg", action = {
+        IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
+    }) {
+        item {
+            AppCard {
+                Row {
+                    Column(Modifier.weight(1f)) {
+                        Text("${f1(m.trendKg)} kg", style = MaterialTheme.typography.displaySmall)
+                        Text("trend weight", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(signedKg(-m.lostKg), style = MaterialTheme.typography.headlineSmall, color = if (m.lostKg >= 0) OneUi.Green else OneUi.Orange)
+                        Text("since ${Dates.uk(m.profile.startEpochDay)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                PillRow(listOf("30 days", "90 days", "1 year", "All"), range) { range = it }
+                Spacer(Modifier.height(16.dp))
+                val days = listOf(30, 90, 365, 100000)[range]
+                val pts = m.trend.filter { it.epochDay >= today - days }
+                val base = (pts.firstOrNull()?.epochDay ?: today).toDouble()
+                val forecast = m.prediction.central.curve.map { (d, w) -> (today - base + d) to w }.filter { it.first <= today - base + days / 2.0 + 14 }
+                LineChart(listOf(
+                    ChartSeries(pts.map { (it.epochDay - base) to it.actual }, OneUi.Blue.copy(alpha = 0.45f), dots = true),
+                    ChartSeries(pts.map { (it.epochDay - base) to it.trend }, OneUi.Blue, width = 6f),
+                    ChartSeries(forecast, OneUi.Purple, dashed = true)
+                ), target = m.profile.targetWeightKg)
+                Legend(listOf("Scale" to OneUi.Blue.copy(alpha = 0.45f), "Trend" to OneUi.Blue, "Forecast" to OneUi.Purple, "Goal" to OneUi.Green))
+                Button(onClick = { logOpen = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp)) {
+                    Text("Log weigh-in", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("Your numbers")
+                Row {
+                    Stat("lost on trend", "${f2(m.lostKg)} kg", Modifier.weight(1f), OneUi.Green)
+                    Stat("fat (estimate)", m.meaning?.let { "${f2(it.estFatLostKg)} kg" } ?: "-", Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(16.dp))
+                Row {
+                    Stat("per week now", "${f2(m.prediction.weeklyLossKg)} kg", Modifier.weight(1f))
+                    Stat("goal date", m.prediction.central.daysToTarget?.let { Dates.uk(today + it) } ?: "-", Modifier.weight(1f))
+                }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("What the scales mean")
+                m.meaning?.let { w ->
+                    KeyValue("Scale reading", "${f2(w.actualKg)} kg", "Measured")
+                    KeyValue("Trend weight", "${f2(w.trendKg)} kg", "Daily noise smoothed out")
+                    KeyValue("Fat lost (estimate)", "${f2(w.estFatLostKg)} kg", "The leaner you get, the smaller the fat share", OneUi.Green)
+                    KeyValue("Lean tissue and its water (estimate)", "${f2(w.estLeanLostKg)} kg")
+                    KeyValue("Today vs trend", signedKg(w.shortTermKg), "Water, glycogen and gut contents. Temporary")
+                    w.notes.forEach { Note(it) }
+                }
+                Expandable("Why the scales jump around") {
+                    listOf(
+                        "Glycogen: each gram of stored carbohydrate holds about 3 g of water, so a high-carb day can add 1-2 kg overnight.",
+                        "Salt makes the body hold on to extra water for a day or two.",
+                        "Food not yet digested, and a wee or a bowel movement, all change the scales without any change in fat.",
+                        "Sweat loss comes straight back when you drink.",
+                        "Real fat loss is slow and steady: about 7-9 kcal per gram, so a good deficit is only tens of grams a day."
+                    ).forEach { Note("• $it") }
+                }
+            }
+        }
+        item { SectionLabel("History") }
+        item {
+            GroupCard {
+                val list = weights.reversed().take(60)
+                if (list.isEmpty()) Note("No weigh-ins yet", Modifier.padding(20.dp))
+                list.forEachIndexed { i, w ->
+                    var confirm by remember(w.id) { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${f2(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)} % fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                            Text("${Dates.uk(w.epochDay)} ${Dates.time(w.minuteOfDay)} · ${w.source}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        }
+                        if (confirm) TextButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
+                        else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
+                    }
+                    if (i < list.size - 1) RowDivider(20.dp)
+                }
+            }
+        }
+    }
+    if (logOpen) LogWeightDialog(onDismiss = { logOpen = false }) { kg, bf -> vm.addWeight(kg, bf, today); logOpen = false }
+}
+
+@Composable
+fun LogWeightDialog(onDismiss: () -> Unit, onSave: (Double, Double?) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    var kg by remember { mutableStateOf("") }
+    var bf by remember { mutableStateOf("") }
+    val v = kg.toDoubleUk(); val bfv = bf.toDoubleUk()
+    val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0))
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Log weigh-in") },
+        text = {
+            Column {
+                NumField("Weight", kg, { kg = it }, suffix = "kg")
+                NumField("Body fat (optional)", bf, { bf = it }, suffix = "%")
+                Note("For comparable readings, weigh first thing in the morning after the toilet, before eating or drinking.")
+            }
+        },
+        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv) }, enabled = valid) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}

@@ -1,0 +1,46 @@
+package uk.matty77o.leanline.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.FoodEntity
+import uk.matty77o.leanline.engine.Meal
+
+/** Pages that open on top of the tabs, each with a back arrow. */
+sealed interface Route {
+    data class AddFood(val meal: Meal, val day: Long, val scan: Boolean = false) : Route
+    data class Portion(val food: FoodEntity, val meal: Meal, val day: Long) : Route
+    data class ManualFood(val meal: Meal, val day: Long, val prefill: FoodEntity?, val note: String?, val blanks: Set<String> = emptySet()) : Route
+    data class AddExercise(val day: Long) : Route
+    data object Goals : Route
+    data object Connections : Route
+    data object Layout : Route
+    data object Data : Route
+    data object About : Route
+}
+
+enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), PROGRESS("Progress"), ME("Me") }
+
+class Nav {
+    val stack = mutableStateListOf<Route>()
+    var tab: Tab by mutableStateOf(Tab.TODAY)
+    fun push(r: Route) { stack.add(r) }
+    fun pop(): Boolean = if (stack.isNotEmpty()) { stack.removeAt(stack.size - 1); true } else false
+    /** Replace the top page (e.g. search → portion → back to diary). */
+    fun replace(r: Route) { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1); stack.add(r) }
+    fun home(tab: Tab) { stack.clear(); this.tab = tab }
+}
+
+val LocalNav = staticCompositionLocalOf<Nav> { error("No Nav") }
+
+fun mealForNow(): Meal {
+    val m = Dates.nowMinute()
+    return when { m < 10 * 60 + 30 -> Meal.BREAKFAST; m < 15 * 60 -> Meal.LUNCH; m < 17 * 60 -> Meal.SNACKS; m < 21 * 60 -> Meal.DINNER; else -> Meal.SNACKS }
+}
+
+val Meal.emoji get() = when (this) { Meal.BREAKFAST -> "🍳"; Meal.LUNCH -> "🥗"; Meal.DINNER -> "🍝"; Meal.SNACKS -> "🍎" }
+
+val Meal.tint get() = when (this) { Meal.BREAKFAST -> OneUi.Amber; Meal.LUNCH -> OneUi.Green; Meal.DINNER -> OneUi.Purple; Meal.SNACKS -> OneUi.Pink }

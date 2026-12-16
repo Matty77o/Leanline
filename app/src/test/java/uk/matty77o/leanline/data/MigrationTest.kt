@@ -1,0 +1,62 @@
+package uk.matty77o.leanline.data
+
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Builds a database exactly as version 1 (the first release) created it, fills it, then opens it with the
+ * current Room database. Room validates every table and index after migrating, so this fails if an update
+ * would lose data or crash on start-up.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class MigrationTest {
+    private val v1 = listOf(
+        "CREATE TABLE IF NOT EXISTS `profile` (`id` INTEGER NOT NULL, `sex` TEXT NOT NULL, `birthYear` INTEGER NOT NULL, `heightCm` REAL NOT NULL, `startWeightKg` REAL NOT NULL, `startEpochDay` INTEGER NOT NULL, `targetWeightKg` REAL NOT NULL, `activity` TEXT NOT NULL, `typicalSteps` INTEGER NOT NULL, `goalKgPerWeek` REAL NOT NULL, `weeklyExerciseKcal` REAL NOT NULL, `usesInsulin` INTEGER NOT NULL, `overrideKcal` REAL, `overrideProtein` REAL, `overrideFat` REAL, `overrideCarbs` REAL, `mealShares` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `food` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `brand` TEXT NOT NULL, `barcode` TEXT, `servingG` REAL, `servingLabel` TEXT, `packageSize` TEXT, `isLiquid` INTEGER NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `satFat` REAL NOT NULL, `carbs` REAL NOT NULL, `sugars` REAL NOT NULL, `fibre` REAL NOT NULL, `salt` REAL NOT NULL, `polyols` REAL NOT NULL, `source` TEXT NOT NULL, `reliability` TEXT NOT NULL, `ukConfirmed` INTEGER NOT NULL, `imageUrl` TEXT, `lastVerifiedEpochSec` INTEGER, `favourite` INTEGER NOT NULL, `lastUsed` INTEGER NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_food_barcode` ON `food` (`barcode`)",
+        "CREATE INDEX IF NOT EXISTS `index_food_lastUsed` ON `food` (`lastUsed`)",
+        "CREATE TABLE IF NOT EXISTS `food_log` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `meal` TEXT NOT NULL, `foodId` INTEGER, `name` TEXT NOT NULL, `grams` REAL NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `satFat` REAL NOT NULL, `carbs` REAL NOT NULL, `sugars` REAL NOT NULL, `fibre` REAL NOT NULL, `salt` REAL NOT NULL, `polyols` REAL NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_food_log_epochDay` ON `food_log` (`epochDay`)",
+        "CREATE TABLE IF NOT EXISTS `weight` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `kg` REAL NOT NULL, `bodyFatPct` REAL, `source` TEXT NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_weight_epochDay` ON `weight` (`epochDay`)",
+        "CREATE TABLE IF NOT EXISTS `day` (`epochDay` INTEGER NOT NULL, `steps` INTEGER, `sleepHours` REAL, `waterMl` INTEGER NOT NULL, PRIMARY KEY(`epochDay`))",
+        "CREATE TABLE IF NOT EXISTS `exercise` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `type` TEXT NOT NULL, `intensity` TEXT NOT NULL, `minutes` REAL NOT NULL, `distanceKm` REAL, `avgHr` REAL, `claimedKcal` REAL, `useClaimed` INTEGER NOT NULL, `countedInSteps` INTEGER NOT NULL, `notes` TEXT NOT NULL, `source` TEXT NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_exercise_epochDay` ON `exercise` (`epochDay`)"
+    )
+
+    @Test fun v1DataSurvivesUpgrade() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val file = ctx.getDatabasePath("migration-test.db"); file.parentFile?.mkdirs(); file.delete()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            v1.forEach { db.execSQL(it) }
+            db.execSQL("INSERT INTO weight (epochDay, minuteOfDay, kg, bodyFatPct, source) VALUES (20000, 420, 77.4, NULL, 'Manual')")
+            db.execSQL("INSERT INTO day (epochDay, steps, sleepHours, waterMl) VALUES (20000, 8000, 7.5, 500)")
+            db.execSQL("INSERT INTO exercise (epochDay, minuteOfDay, type, intensity, minutes, distanceKm, avgHr, claimedKcal, useClaimed, countedInSteps, notes, source) VALUES (20000, 600, 'CYCLING', 'MODERATE', 30, NULL, NULL, NULL, 0, 0, '', 'Manual')")
+            db.version = 1
+        }
+        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2).allowMainThreadQueries().build()
+        runBlocking {
+            val d = room.dao()
+            val w = d.allWeights().single()
+            assertEquals(77.4, w.kg, 1e-9); assertNull(w.externalId)
+            val day = d.allDays().single()
+            assertEquals(8000, day.steps); assertEquals(0, day.hcWaterMl); assertEquals(500, day.totalWaterMl)
+            assertEquals(1, d.allExercises().size)
+            // new v2 features work after the upgrade
+            assertEquals(1L, d.insertWeightIgnore(WeightEntity(epochDay = 20001, minuteOfDay = 400, kg = 77.0, source = "Samsung Health", externalId = "hc:x")).let { if (it > 0) 1L else 0L })
+            assertEquals(-1L, d.insertWeightIgnore(WeightEntity(epochDay = 20001, minuteOfDay = 400, kg = 77.0, source = "Samsung Health", externalId = "hc:x")))
+            d.insertGlucose(listOf(GlucoseEntity(epochMs = 1L, mmol = 6.0, direction = null, externalId = "ns:1")))
+            assertEquals(1L, d.latestGlucoseMs())
+        }
+        room.close()
+    }
+}

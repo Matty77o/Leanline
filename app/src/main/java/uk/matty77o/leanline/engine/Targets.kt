@@ -59,7 +59,9 @@ object TargetCalculator {
         goalKgPerWeek: Double,
         observedTdee: Double? = null,
         observedDays: Int = 0,
-        overrides: Overrides = Overrides()
+        overrides: Overrides = Overrides(),
+        /** Today's expenditure minus what the plan assumes for a typical day (more steps or a workout → positive). */
+        activityAdjustKcal: Double = 0.0
     ): Targets {
         val notes = mutableListOf<String>()
         var maint = m.maintenance(weightKg)
@@ -90,6 +92,12 @@ object TargetCalculator {
         }
         var kcal = maint - deficit
         if (overrides.kcal != null) { kcal = overrides.kcal; notes += "Calorie target set manually (recommended: ${fmt(maint - deficit, 0)} kcal)." }
+        else if (activityAdjustKcal != 0.0) {
+            val before = kcal
+            kcal = max(floor, kcal + activityAdjustKcal)
+            notes += if (kcal >= before) "Today's budget is up ${fmt(kcal - before, 0)} kcal because you've been more active than a typical day."
+            else "Today's budget is down ${fmt(before - kcal, 0)} kcal because you've been less active than a typical day so far."
+        }
 
         val protein = overrides.protein ?: min(1.6 * weightKg, 0.35 * kcal / 4.0)
         val fat = overrides.fat ?: max(0.6 * weightKg, 0.30 * kcal / 9.0)

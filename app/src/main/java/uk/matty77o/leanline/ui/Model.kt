@@ -4,6 +4,7 @@ import uk.matty77o.leanline.data.DayEntity
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.data.ExerciseEntity
 import uk.matty77o.leanline.data.FoodLogEntity
+import uk.matty77o.leanline.data.GlucoseEntity
 import uk.matty77o.leanline.data.ProfileEntity
 import uk.matty77o.leanline.data.WeightEntity
 import uk.matty77o.leanline.engine.ActivityLevel
@@ -65,8 +66,31 @@ data class DashboardModel(
     val day: DayEntity?,
     val weeklyExerciseSource: String,
     val loggedDays28: Int,
-    val alerts: List<String>
+    val alerts: List<String>,
+    val baseKcal: Double,              // plan for a typical day
+    val activityBonusKcal: Double,     // added today because you're more active than typical
+    val activeKcal: Double,            // steps + exercise + other movement (above resting)
+    val glucose: GlucoseSummary?
 )
+
+data class GlucoseSummary(val latest: GlucoseEntity, val minutesAgo: Long, val avgToday: Double?, val tirPct: Double?, val today: List<GlucoseEntity>)
+
+object Glucose {
+    const val LOW = 3.9; const val HIGH = 10.0
+    fun arrow(dir: String?) = when (dir) {
+        "DoubleUp" -> "⇈"; "SingleUp" -> "↑"; "FortyFiveUp" -> "↗"; "Flat" -> "→"
+        "FortyFiveDown" -> "↘"; "SingleDown" -> "↓"; "DoubleDown" -> "⇊"; else -> ""
+    }
+    fun summary(all: List<GlucoseEntity>, todayStartMs: Long, now: Long): GlucoseSummary? {
+        val latest = all.maxByOrNull { it.epochMs } ?: return null
+        val today = all.filter { it.epochMs >= todayStartMs }.sortedBy { it.epochMs }
+        val tir = if (today.size >= 6) today.count { it.mmol in LOW..HIGH } * 100.0 / today.size else null
+        return GlucoseSummary(latest, (now - latest.epochMs) / 60000, today.map { it.mmol }.average().takeIf { today.isNotEmpty() }, tir, today)
+    }
+    /** Reading nearest to [ms] within ±[windowMin] minutes. */
+    fun near(all: List<GlucoseEntity>, ms: Long, windowMin: Long = 20): GlucoseEntity? =
+        all.filter { kotlin.math.abs(it.epochMs - ms) <= windowMin * 60000 }.minByOrNull { kotlin.math.abs(it.epochMs - ms) }
+}
 
 object Calc {
     fun metabolic(p: ProfileEntity, weeklyEx: Double, bodyFat: Double?) =
@@ -80,7 +104,8 @@ object Calc {
         todayExercises: List<ExerciseEntity>,
         logs28: List<FoodLogEntity>,
         exercises28: List<ExerciseEntity>,
-        today: Long
+        today: Long,
+        glucose: List<GlucoseEntity> = emptyList()
     ): DashboardModel {
         val weighIns = weights.map { WeighIn(it.epochDay, it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
@@ -104,12 +129,21 @@ object Calc {
             observed = TargetCalculator.observedTdee(fullDays.values.average(), trend28.first().trend - trend28.last().trend, span,
                 BodyComposition.fatMassKg(m.body(latest.trend)))
         }
-        val targets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size,
-            Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs))
+        val overrides = Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs)
+        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides)
 
         val eaten = Nutrients.sum(todayLogs.map { it.nutrients() })
         val exp = Expenditure.day(DayInput(m.body(latest.trend), m.activity, day?.steps, p.typicalSteps, day?.sleepHours,
             todayExercises.map { it.toInput() }, eaten.protein, eaten.carbs, eaten.fat, eaten.alcohol))
+
+        // Budget follows today's real activity. The plan already assumes a typical day (typical steps + average exercise),
+        // so only activity ABOVE that is added: nothing is counted twice. It never drops during the day just because
+        // the step count is still low in the morning.
+        val nonTefToday = exp.total - exp.kcalOf(Expenditure.TEF)
+        val hasActivity = day?.steps != null || todayExercises.isNotEmpty()
+        val bonus = if (hasActivity && p.overrideKcal == null) ((nonTefToday - m.nonTefExpenditure(latest.trend)) / 0.9).coerceAtLeast(0.0) else 0.0
+        val targets = if (bonus > 0.5) TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, bonus) else baseTargets
+        val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
 
         val eatenByMeal = Meal.entries.associateWith { meal ->
             MacroSet.of(Nutrients.sum(todayLogs.filter { it.meal == meal.name }.map { it.nutrients() }))
@@ -137,7 +171,9 @@ object Calc {
         return DashboardModel(
             p, latest.actual, latest.trend, trend, WeightAnalysis.explain(p.startWeightKg, trend, m),
             lost, (latest.trend - p.targetWeightKg).coerceAtLeast(0.0), (lost / totalToLose).coerceIn(0.0, 1.0),
-            targets, eaten, exp, eaten.kcal - exp.total, meals, prediction, m, day, exSource, fullDays.size, alerts
+            targets, eaten, exp, eaten.kcal - exp.total, meals, prediction, m, day, exSource, fullDays.size, alerts,
+            baseTargets.kcal, targets.kcal - baseTargets.kcal, active,
+            Glucose.summary(glucose, java.time.LocalDate.ofEpochDay(today).atStartOfDay(Dates.zone).toInstant().toEpochMilli(), System.currentTimeMillis())
         )
     }
 }

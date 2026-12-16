@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -30,12 +29,11 @@ import uk.matty77o.leanline.ui.OCard
 import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.Pill
 import uk.matty77o.leanline.ui.PillRow
-import uk.matty77o.leanline.ui.ScreenHeader
 import uk.matty77o.leanline.ui.toDoubleUk
 
 /** Setup and profile editing. Only asks for measurements; nothing is assumed. */
 @Composable
-fun ProfileScreen(existing: ProfileEntity?, onSave: (ProfileEntity, Boolean) -> Unit) {
+fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave: (ProfileEntity, Boolean) -> Unit) {
     val first = existing == null
     var sex by remember { mutableStateOf(existing?.sex ?: "") }
     var birthYear by remember { mutableStateOf(existing?.birthYear?.toString() ?: "") }
@@ -58,8 +56,7 @@ fun ProfileScreen(existing: ProfileEntity?, onSave: (ProfileEntity, Boolean) -> 
         h != null && h in 120.0..230.0 && w != null && w in 35.0..300.0 && t != null && t in 35.0..300.0 &&
         activity.isNotEmpty() && st != null && st in 0..60000 && sharesOk
 
-    LazyColumn {
-        item { ScreenHeader(if (first) "Welcome to Leanline" else "Your details", if (first) "A few measurements so the maths is yours, not a guess" else null) }
+    val body: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         item {
             OCard {
                 CardTitle("About you")
@@ -140,7 +137,7 @@ fun ProfileScreen(existing: ProfileEntity?, onSave: (ProfileEntity, Boolean) -> 
                     mealShares = shareNums.joinToString(",") { (it / 100).toString() }
                 )
                 onSave(p, first)
-            }, enabled = valid, modifier = Modifier.fillMaxWidth().padding(16.dp).height(54.dp)) {
+            }, enabled = valid, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(16.dp).height(58.dp)) {
                 Text(if (first) "Start" else "Save")
             }
         }
@@ -150,4 +147,6 @@ fun ProfileScreen(existing: ProfileEntity?, onSave: (ProfileEntity, Boolean) -> 
         }
         item { Spacer(Modifier.height(32.dp)) }
     }
+    if (first || onBack == null) uk.matty77o.leanline.ui.TabPage("Welcome to Leanline", "A few measurements so the maths fits you", content = body)
+    else uk.matty77o.leanline.ui.SubPage("Goals and details", onBack, "Targets recalculate as soon as you save", content = body)
 }

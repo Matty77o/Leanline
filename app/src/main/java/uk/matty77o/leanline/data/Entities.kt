@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -68,14 +69,16 @@ data class FoodLogEntity(
     fun nutrients() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }
 
-@Entity(tableName = "weight", indices = [Index("epochDay")])
+@Entity(tableName = "weight", indices = [Index("epochDay"), Index(value = ["externalId"], unique = true)])
 data class WeightEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val epochDay: Long,
     val minuteOfDay: Int,
     val kg: Double,
     val bodyFatPct: Double? = null,
-    val source: String = "Manual"
+    val source: String = "Manual",
+    /** Health Connect record id, so the same reading is never imported twice. */
+    val externalId: String? = null
 )
 
 /** Per-day activity context. */
@@ -84,10 +87,18 @@ data class DayEntity(
     @PrimaryKey val epochDay: Long,
     val steps: Int? = null,
     val sleepHours: Double? = null,
-    val waterMl: Int = 0
-)
+    val waterMl: Int = 0,
+    val stepsSource: String? = null,       // "Manual" or the app that recorded them (via Health Connect)
+    val sleepSource: String? = null,
+    val distanceKm: Double? = null,
+    @ColumnInfo(defaultValue = "0") val hcWaterMl: Int = 0,
+    val hcActiveKcal: Double? = null,      // device-reported, shown for comparison only
+    val hcTotalKcal: Double? = null
+) {
+    val totalWaterMl get() = waterMl + hcWaterMl
+}
 
-@Entity(tableName = "exercise", indices = [Index("epochDay")])
+@Entity(tableName = "exercise", indices = [Index("epochDay"), Index(value = ["externalId"], unique = true)])
 data class ExerciseEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val epochDay: Long,
@@ -101,5 +112,16 @@ data class ExerciseEntity(
     val useClaimed: Boolean = false,
     val countedInSteps: Boolean,
     val notes: String = "",
-    val source: String = "Manual"
+    val source: String = "Manual",
+    val externalId: String? = null
+)
+
+/** Nightscout CGM reading. Display only. */
+@Entity(tableName = "glucose", indices = [Index(value = ["externalId"], unique = true), Index("epochMs")])
+data class GlucoseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochMs: Long,
+    val mmol: Double,
+    val direction: String?,
+    val externalId: String
 )
