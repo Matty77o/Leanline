@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Wc
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -277,7 +278,9 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton({ IconBadge(Icons.Rounded.MyLocation, OneUi.Green, 54.dp) }, "GPS\nwalk", Modifier.weight(1f)) { onDismiss(); nav.push(Route.Track) }
-                Spacer(Modifier.weight(3f))
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 54.dp) }, "Wee", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = false)) }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Amber, 54.dp) }, "Poo", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = false, bowel = true)) }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Purple, 54.dp) }, "Both", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = true)) }
             }
         }
     }

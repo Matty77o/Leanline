@@ -4,7 +4,14 @@ import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BasalMetabolicRateRecord
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.BodyWaterMassRecord
+import androidx.health.connect.client.records.BoneMassRecord
+import androidx.health.connect.client.records.LeanBodyMassRecord
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Volume
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -40,7 +47,7 @@ data class HcStatus(
 )
 
 object HealthSync {
-    /** Read-only access. Leanline never writes to Health Connect in this version. */
+    /** Reads activity, sleep and body data; writes back only water and weigh-ins you enter in Leanline. */
     val PERMISSIONS: Map<String, String> = linkedMapOf(
         HealthPermission.getReadPermission(StepsRecord::class) to "Steps",
         HealthPermission.getReadPermission(DistanceRecord::class) to "Distance",
@@ -51,7 +58,13 @@ object HealthSync {
         HealthPermission.getReadPermission(BodyFatRecord::class) to "Body fat",
         HealthPermission.getReadPermission(SleepSessionRecord::class) to "Sleep",
         HealthPermission.getReadPermission(HydrationRecord::class) to "Water",
-        HealthPermission.getReadPermission(HeartRateRecord::class) to "Heart rate"
+        HealthPermission.getReadPermission(HeartRateRecord::class) to "Heart rate",
+        HealthPermission.getReadPermission(LeanBodyMassRecord::class) to "Lean mass (scale)",
+        HealthPermission.getReadPermission(BoneMassRecord::class) to "Bone mass (scale)",
+        HealthPermission.getReadPermission(BodyWaterMassRecord::class) to "Body water (scale)",
+        HealthPermission.getReadPermission(BasalMetabolicRateRecord::class) to "BMR (scale)",
+        HealthPermission.getWritePermission(HydrationRecord::class) to "Write: water you log in Leanline",
+        HealthPermission.getWritePermission(WeightRecord::class) to "Write: weigh-ins you type in Leanline"
     )
 
     private val KNOWN_APPS = mapOf(
@@ -105,6 +118,24 @@ object HealthSync {
         return if (e <= s) 0.0 else (e - s) / minOf(aMin, bMin).coerceAtLeast(1.0)
     }
 
+    /** Writes water logged in Leanline to Health Connect, if allowed. Failures are silent: Leanline's own record is the source of truth. */
+    suspend fun writeWater(ctx: Context, epochDay: Long, minute: Int, ml: Int, id: Long) = runCatching {
+        if (!isAvailable(ctx)) return@runCatching
+        val client = HealthConnectClient.getOrCreate(ctx)
+        if (HealthPermission.getWritePermission(HydrationRecord::class) !in client.permissionController.getGrantedPermissions()) return@runCatching
+        val t = LocalDate.ofEpochDay(epochDay).atStartOfDay(Dates.zone).plusMinutes(minute.toLong())
+        client.insertRecords(listOf(HydrationRecord(t.toInstant(), t.offset, t.plusMinutes(1).toInstant(), t.offset, Volume.milliliters(ml.toDouble()),
+            Metadata.manualEntry(clientRecordId = "leanline-water-$id"))))
+    }
+
+    suspend fun writeWeight(ctx: Context, epochDay: Long, minute: Int, kg: Double, id: Long) = runCatching {
+        if (!isAvailable(ctx)) return@runCatching
+        val client = HealthConnectClient.getOrCreate(ctx)
+        if (HealthPermission.getWritePermission(WeightRecord::class) !in client.permissionController.getGrantedPermissions()) return@runCatching
+        val t = LocalDate.ofEpochDay(epochDay).atStartOfDay(Dates.zone).plusMinutes(minute.toLong())
+        client.insertRecords(listOf(WeightRecord(t.toInstant(), t.offset, Mass.kilograms(kg), Metadata.manualEntry(clientRecordId = "leanline-weight-$id"))))
+    }
+
     private fun dayStart(d: Long): Instant = LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant()
     private fun epochDay(i: Instant): Long = i.atZone(Dates.zone).toLocalDate().toEpochDay()
     private fun minuteOf(i: Instant): Int = i.atZone(Dates.zone).toLocalTime().let { it.hour * 60 + it.minute }
@@ -143,8 +174,11 @@ object HealthSync {
                 }
                 if (has(DistanceRecord::class)) client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]
                     ?.let { upd = upd.copy(distanceKm = it.inKilometers) }
-                if (has(HydrationRecord::class)) client.aggregate(AggregateRequest(setOf(HydrationRecord.VOLUME_TOTAL), range))[HydrationRecord.VOLUME_TOTAL]
-                    ?.let { upd = upd.copy(hcWaterMl = it.inMilliliters.toInt()) }
+                if (has(HydrationRecord::class)) {
+                    // Sum other apps' drinks only, so water logged in Leanline (and written to Health Connect) isn't counted twice
+                    val recs = client.readRecords(ReadRecordsRequest(HydrationRecord::class, range)).records.filter { it.metadata.dataOrigin.packageName != ctx.packageName }
+                    upd = upd.copy(hcWaterMl = recs.sumOf { it.volume.inMilliliters }.toInt())
+                }
                 if (has(ActiveCaloriesBurnedRecord::class)) client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]
                     ?.let { upd = upd.copy(hcActiveKcal = it.inKilocalories) }
                 if (has(TotalCaloriesBurnedRecord::class)) client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), range))[TotalCaloriesBurnedRecord.ENERGY_TOTAL]
@@ -168,7 +202,16 @@ object HealthSync {
                 val existing = dao.dayNow(d) ?: DayEntity(d)
                 if (existing.sleepSource != "Manual" && hours > 0) {
                     val origin = appName(list.first().metadata.dataOrigin.packageName); sources += origin
-                    dao.saveDay(existing.copy(sleepHours = hours, sleepSource = origin))
+                    val main = list.maxByOrNull { Duration.between(it.startTime, it.endTime) }!!
+                    val stages = list.flatMap { it.stages }
+                    fun mins(vararg t: Int) = stages.filter { it.stage in t }.sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }.toInt().takeIf { stages.isNotEmpty() }
+                    val bedLocal = main.startTime.atZone(Dates.zone); val wakeLocal = main.endTime.atZone(Dates.zone)
+                    val bedMin = bedLocal.hour * 60 + bedLocal.minute + if (bedLocal.toLocalDate().toEpochDay() == d) 1440 else 0
+                    dao.saveDay(existing.copy(sleepHours = hours, sleepSource = origin, bedtimeMin = bedMin, wakeMin = wakeLocal.hour * 60 + wakeLocal.minute,
+                        deepMin = mins(SleepSessionRecord.STAGE_TYPE_DEEP), remMin = mins(SleepSessionRecord.STAGE_TYPE_REM),
+                        lightMin = mins(SleepSessionRecord.STAGE_TYPE_LIGHT, SleepSessionRecord.STAGE_TYPE_SLEEPING),
+                        awakeMin = mins(SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED),
+                        sleepInterruptions = stages.count { it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE || it.stage == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED }.takeIf { stages.isNotEmpty() }))
                 }
             }
         } catch (e: Exception) { errors += "Sleep: ${e.message}" }
@@ -176,14 +219,24 @@ object HealthSync {
         // ---- weight + body fat ----
         if (has(WeightRecord::class)) try {
             val fats = if (has(BodyFatRecord::class)) client.readRecords(ReadRecordsRequest(BodyFatRecord::class, all)).records else emptyList()
+            val lean = if (has(LeanBodyMassRecord::class)) runCatching { client.readRecords(ReadRecordsRequest(LeanBodyMassRecord::class, all)).records }.getOrDefault(emptyList()) else emptyList()
+            val bone = if (has(BoneMassRecord::class)) runCatching { client.readRecords(ReadRecordsRequest(BoneMassRecord::class, all)).records }.getOrDefault(emptyList()) else emptyList()
+            val water = if (has(BodyWaterMassRecord::class)) runCatching { client.readRecords(ReadRecordsRequest(BodyWaterMassRecord::class, all)).records }.getOrDefault(emptyList()) else emptyList()
+            val bmr = if (has(BasalMetabolicRateRecord::class)) runCatching { client.readRecords(ReadRecordsRequest(BasalMetabolicRateRecord::class, all)).records }.getOrDefault(emptyList()) else emptyList()
+            fun near(t: Instant, other: Instant) = abs(Duration.between(other, t).toMinutes()) <= 10
             for (w in client.readRecords(ReadRecordsRequest(WeightRecord::class, all)).records) {
+                if (w.metadata.dataOrigin.packageName == ctx.packageName) continue   // our own write-back
                 val d = epochDay(w.time); val kg = w.weight.inKilograms
                 val manualSame = dao.weightsOn(d).any { it.externalId == null && abs(it.kg - kg) < 0.15 }
                 if (manualSame) continue
                 val bf = fats.firstOrNull { abs(Duration.between(it.time, w.time).toMinutes()) <= 10 }?.percentage?.value
                 val origin = appName(w.metadata.dataOrigin.packageName); sources += origin
                 if (dao.insertWeightIgnore(WeightEntity(epochDay = d, minuteOfDay = minuteOf(w.time), kg = kg, bodyFatPct = bf,
-                        source = origin, externalId = "hc:" + w.metadata.id)) > 0) weights++
+                        source = origin, externalId = "hc:" + w.metadata.id,
+                        leanKg = lean.firstOrNull { near(it.time, w.time) }?.mass?.inKilograms,
+                        boneKg = bone.firstOrNull { near(it.time, w.time) }?.mass?.inKilograms,
+                        waterKg = water.firstOrNull { near(it.time, w.time) }?.mass?.inKilograms,
+                        bmrKcal = bmr.firstOrNull { near(it.time, w.time) }?.basalMetabolicRate?.inKilocaloriesPerDay)) > 0) weights++
             }
         } catch (e: Exception) { errors += "Weight: ${e.message}" }
 

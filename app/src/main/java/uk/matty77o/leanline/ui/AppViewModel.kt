@@ -153,7 +153,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- weight / activity ----------
     fun addWeight(kg: Double, bodyFat: Double?, day: Long) = viewModelScope.launch {
-        dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = Dates.nowMinute(), kg = kg, bodyFatPct = bodyFat))
+        val min = Dates.nowMinute()
+        val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat))
+        uk.matty77o.leanline.health.HealthSync.writeWeight(getApplication(), day, min, kg, id)
     }
     fun deleteWeight(w: WeightEntity) = viewModelScope.launch { dao.deleteWeight(w) }
 
@@ -201,7 +203,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val dayWater = selectedDay.flatMapLatest { dao.waterFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val dayToilet = selectedDay.flatMapLatest { dao.toiletFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     fun addWater(ml: Int, day: Long = Dates.today(), minute: Int = Dates.nowMinute(), kind: String = "WATER") =
-        viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.add(db, day, ml, minute, kind) }
+        viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.add(db, day, ml, minute, kind, getApplication()) }
     fun removeLastWater(day: Long) = viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.removeLast(db, day) }
     fun deleteDrink(w: uk.matty77o.leanline.data.WaterLogEntity) = viewModelScope.launch {
         db.withTransaction {

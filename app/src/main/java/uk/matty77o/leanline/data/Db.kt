@@ -74,6 +74,7 @@ interface LeanDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertWeightIgnore(w: WeightEntity): Long
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertExerciseIgnore(e: ExerciseEntity): Long
     @Query("SELECT * FROM weight WHERE epochDay = :day") suspend fun weightsOn(day: Long): List<WeightEntity>
+    @androidx.room.Update suspend fun updateWeight(w: WeightEntity)
     @Query("SELECT COUNT(*) FROM weight WHERE externalId IS NOT NULL") fun importedWeightCount(): Flow<Int>
     @Query("SELECT COUNT(*) FROM exercise WHERE externalId IS NOT NULL") fun importedExerciseCount(): Flow<Int>
 
@@ -170,13 +171,22 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/** v4 → v5: sleep timing and stages, smart-scale body composition. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        listOf("bedtimeMin", "wakeMin", "deepMin", "remMin", "lightMin", "awakeMin", "sleepInterruptions")
+            .forEach { db.execSQL("ALTER TABLE `day` ADD COLUMN `$it` INTEGER") }
+        listOf("leanKg", "boneKg", "waterKg", "bmrKcal").forEach { db.execSQL("ALTER TABLE `weight` ADD COLUMN `$it` REAL") }
+    }
+}
+
 /**
  * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -185,7 +195,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { inst = it }
         }
     }
 }

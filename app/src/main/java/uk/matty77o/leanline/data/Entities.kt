@@ -78,7 +78,11 @@ data class WeightEntity(
     val bodyFatPct: Double? = null,
     val source: String = "Manual",
     /** Health Connect record id, so the same reading is never imported twice. */
-    val externalId: String? = null
+    val externalId: String? = null,
+    val leanKg: Double? = null,        // smart-scale estimates (via Health Connect), shown with caution
+    val boneKg: Double? = null,
+    val waterKg: Double? = null,
+    val bmrKcal: Double? = null
 )
 
 /** Per-day activity context. */
@@ -93,7 +97,14 @@ data class DayEntity(
     val distanceKm: Double? = null,
     @ColumnInfo(defaultValue = "0") val hcWaterMl: Int = 0,
     val hcActiveKcal: Double? = null,      // device-reported, shown for comparison only
-    val hcTotalKcal: Double? = null
+    val hcTotalKcal: Double? = null,
+    val bedtimeMin: Int? = null,           // minutes after midnight of the previous evening (can be > 1440 when after midnight)
+    val wakeMin: Int? = null,
+    val deepMin: Int? = null,
+    val remMin: Int? = null,
+    val lightMin: Int? = null,
+    val awakeMin: Int? = null,
+    val sleepInterruptions: Int? = null
 ) {
     val totalWaterMl get() = waterMl + hcWaterMl
 }

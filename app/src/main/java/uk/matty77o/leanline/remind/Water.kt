@@ -98,7 +98,7 @@ class WaterActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                uk.matty77o.leanline.data.WaterRepo.add(LeanDb.get(ctx), Dates.today(), 250)
+                uk.matty77o.leanline.data.WaterRepo.add(LeanDb.get(ctx), Dates.today(), 250, ctx = ctx)
                 NotificationManagerCompat.from(ctx).cancel(7)
             } finally { pending.finish() }
         }
