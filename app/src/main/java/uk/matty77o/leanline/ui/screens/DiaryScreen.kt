@@ -236,26 +236,29 @@ private fun StepsSleepCard(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEn
             }
         }
     }
-    if (edit) {
-        var steps by remember { mutableStateOf(de?.steps?.toString() ?: "") }
-        var sleep by remember { mutableStateOf(de?.sleepHours?.let { f1(it) } ?: "") }
-        AlertDialog(onDismissRequest = { edit = false }, title = { Text("Steps and sleep") },
-            text = {
-                Column {
-                    NumField("Steps", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
-                    NumField("Sleep", sleep, { sleep = it }, suffix = "hours")
-                    Note("Your own entry takes priority over Health Connect for this day.")
-                }
-            },
-            confirmButton = { TextButton(onClick = {
-                vm.updateDay(day) { it.copy(steps = steps.toIntOrNull(), stepsSource = if (steps.isNotBlank()) "Manual" else null,
-                    sleepHours = sleep.toDoubleUk()?.takeIf { h -> h in 0.0..24.0 }, sleepSource = if (sleep.isNotBlank()) "Manual" else null) }
-                edit = false
-            }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = {
-                vm.updateDay(day) { it.copy(stepsSource = null, sleepSource = null) }; vm.syncAll(true); edit = false
-            }) { Text("Use Health Connect") } })
-    }
+    if (edit) StepsSleepDialog(vm, de, day) { edit = false }
+}
+
+@Composable
+fun StepsSleepDialog(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEntity?, day: Long, onDismiss: () -> Unit) {
+    var steps by remember { mutableStateOf(de?.steps?.toString() ?: "") }
+    var sleep by remember { mutableStateOf(de?.sleepHours?.let { f1(it) } ?: "") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Steps and sleep") },
+        text = {
+            Column {
+                NumField("Steps", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
+                NumField("Sleep", sleep, { sleep = it }, suffix = "hours")
+                Note("Your own entry takes priority over Health Connect for this day.")
+            }
+        },
+        confirmButton = { TextButton(onClick = {
+            vm.updateDay(day) { it.copy(steps = steps.toIntOrNull(), stepsSource = if (steps.isNotBlank()) "Manual" else null,
+                sleepHours = sleep.toDoubleUk()?.takeIf { h -> h in 0.0..24.0 }, sleepSource = if (sleep.isNotBlank()) "Manual" else null) }
+            onDismiss()
+        }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = {
+            vm.updateDay(day) { it.copy(stepsSource = null, sleepSource = null) }; vm.syncAll(true); onDismiss()
+        }) { Text("Use Health Connect") } })
 }
 
 @Composable

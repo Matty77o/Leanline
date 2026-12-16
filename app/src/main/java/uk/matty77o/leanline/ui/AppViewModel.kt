@@ -60,6 +60,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val todayLogs = today.flatMapLatest { dao.logsFor(it) }
     private val todayDay = today.flatMapLatest { dao.day(it) }
+    val todayLogsState = today.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val todayEx = today.flatMapLatest { dao.exercisesFor(it) }
     private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }

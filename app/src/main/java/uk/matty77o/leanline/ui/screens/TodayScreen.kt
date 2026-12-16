@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,7 +96,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             when (key) {
                 "hero" -> item(key = key) { Hero(m) }
                 "tiles" -> item(key = key) { Tiles(m, vm) }
-                "meals" -> item(key = key) { Meals(m) }
+                "meals" -> item(key = key) { Meals(m, vm) }
                 "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
                 "journey" -> item(key = key) { Journey(m) }
                 "nutrients" -> item(key = key) { Nutrients(m) }
@@ -161,18 +164,22 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     val hc by vm.hcStatus.collectAsState()
     val connected = (hc?.granted?.isNotEmpty() == true)
     val goalDays = m.prediction.central.daysToTarget
+    var editDay by remember { mutableStateOf(false) }
+    var logWeight by remember { mutableStateOf(false) }
+    if (editDay) StepsSleepDialog(vm, m.day, Dates.today()) { editDay = false }
+    if (logWeight) LogWeightDialog(onDismiss = { logWeight = false }) { kg, bf -> vm.addWeight(kg, bf, Dates.today()); logWeight = false; vm.message.value = "Weigh-in saved" }
     TileRow {
         Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f1(m.trendKg)} kg",
-            "${signedKg(-m.lostKg)} since start", Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
+            "${signedKg(-m.lostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
         Tile(Icons.Rounded.Flag, OneUi.Green, "${f0(m.profile.targetWeightKg)} kg goal",
             goalDays?.let { Dates.uk(Dates.today() + it) } ?: "-", goalDays?.let { "~${f0(it / 7.0)} weeks · ${f2(m.prediction.weeklyLossKg)} kg/wk" } ?: "not on current trend",
             Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
     }
     TileRow {
         Tile(Icons.AutoMirrored.Rounded.DirectionsWalk, OneUi.Orange, "Steps", m.day?.steps?.let { f0(it.toDouble()) } ?: "-",
-            m.day?.stepsSource?.let { "from $it" } ?: "typical ${f0(m.profile.typicalSteps.toDouble())} assumed", Modifier.weight(1f)) { nav.home(Tab.DIARY) }
+            m.day?.stepsSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { "${f1(it)} h" } ?: "-",
-            m.day?.sleepSource?.let { "from $it" } ?: "not recorded", Modifier.weight(1f)) { nav.home(Tab.DIARY) }
+            m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
     }
     TileRow {
         val water = m.day?.totalWaterMl ?: 0
@@ -200,22 +207,40 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
 }
 
 @Composable
-private fun Meals(m: DashboardModel) {
+private fun Meals(m: DashboardModel, vm: AppViewModel) {
     val nav = LocalNav.current
+    val logs by vm.todayLogsState.collectAsState()
+    var open by remember { mutableStateOf<String?>(null) }
     AppCard(padding = 8.dp) {
         m.meals.forEachIndexed { i, b ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable { nav.home(Tab.DIARY) }.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            val items = logs.filter { it.meal == b.meal.name }
+            val isOpen = open == b.meal.name
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable { open = if (isOpen) null else b.meal.name }
+                .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 EmojiBadge(b.meal.emoji, b.meal.tint)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(b.meal.label, style = MaterialTheme.typography.titleMedium)
-                    Text(if (b.eaten.kcal > 0) "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal" else "Suggested ${f0(b.adjusted.kcal)} kcal",
-                        style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(if (b.eaten.kcal > 0) "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal · ${items.size} item${if (items.size == 1) "" else "s"}"
+                        else "Suggested ${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
                     nav.push(Route.AddFood(b.meal, Dates.today()))
                 }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${b.meal.label}", tint = Color.White) }
+            }
+            androidx.compose.animation.AnimatedVisibility(isOpen) {
+                Column(Modifier.padding(start = 72.dp, end = 18.dp, bottom = 10.dp)) {
+                    if (items.isEmpty()) Text("Nothing logged yet. Tap + to add.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    items.forEach { l ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                            Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        }
+                    }
+                }
             }
             if (i < m.meals.size - 1) HorizontalDivider(Modifier.padding(start = 72.dp, end = 14.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
         }
