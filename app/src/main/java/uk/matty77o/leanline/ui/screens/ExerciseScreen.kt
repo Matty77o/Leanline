@@ -268,14 +268,17 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 Note(if (res.counted) "This is what's added to today's energy use." else "Not added: your step count already includes this ${type.label.lowercase()}, so adding it would count it twice.")
                 Spacer(Modifier.height(8.dp))
                 KeyValue("Total burned during the session", "${f0(res.grossKcal)} kcal", "Includes the ${f0(res.grossKcal - res.netKcal)} kcal you'd have burned resting anyway")
-                KeyValue("How it's estimated", res.method)
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
+                    Text("How it's estimated", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(res.method, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 3.dp))
+                }
                 ex.claimedKcal?.let { KeyValue("${ex.source} says", "${f0(it)} ${if (ex.claimedType == "TOTAL") "total" else "active"} kcal") }
                 ex.verifiedBy?.let { Row(Modifier.padding(top = 6.dp)) { Tag("Verified: $it", OneUi.Green) } }
             }
         }
         res.check?.let { c -> item {
             AppCard {
-                CardTitle("Why it's ${c.verdict.label.lowercase()}")
+                CardTitle(if (c.verdict == ClaimVerdict.PLAUSIBLE) "Why this looks reasonable" else "Why this needs a second look")
                 Bar3(c.claimed, c.expectedLow, c.expectedHigh)
                 Text("For ${f0(ex.minutes)} min of ${type.label.lowercase()} at ${f1(m.trendKg)} kg, ${if (c.active) "active" else "total"} energy is normally ${f0(c.expectedLow)}-${f0(c.expectedHigh)} kcal" +
                     (ex.avgHr?.let { ", including what your average heart rate of ${f0(it)} bpm suggests" } ?: "") + ".",
