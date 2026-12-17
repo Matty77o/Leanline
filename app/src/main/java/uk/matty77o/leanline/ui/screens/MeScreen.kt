@@ -393,6 +393,7 @@ fun RemindersScreen(vm: AppViewModel) {
     var usageAccess by remember { mutableStateOf(uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(context)) }
     var pendingWaterEnable by remember { mutableStateOf(false) }
     var pendingMorningEnable by remember { mutableStateOf(false) }
+    var pendingWeighInEnable by remember { mutableStateOf(false) }
     var morningWater by remember { mutableStateOf(w.morning) }
     var target by remember { mutableStateOf(w.targetMl.toString()) }
     var start by remember { mutableStateOf(w.startHour) }
@@ -401,9 +402,14 @@ fun RemindersScreen(vm: AppViewModel) {
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (pendingWaterEnable) vm.saveWater(w.copy(remind = ok))
         if (pendingMorningEnable) { morningWater = ok; vm.saveWater(w.copy(morning = ok)) }
+        if (pendingWeighInEnable) {
+            mealSettings = mealSettings.copy(weeklyWeighIn = ok)
+            uk.matty77o.leanline.remind.MealReminderPrefs.save(context, mealSettings)
+        }
         if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
         pendingWaterEnable = false
         pendingMorningEnable = false
+        pendingWeighInEnable = false
     }
     SubPage("Water and reminders", { nav.pop() }) {
         item {
@@ -488,7 +494,14 @@ fun RemindersScreen(vm: AppViewModel) {
                         Text("Weekly weigh-in reminder", style = MaterialTheme.typography.titleMedium)
                         Text("At 09:15, once at least 7 days have passed since your last recorded weigh-in.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
                     }
-                    Switch(mealSettings.weeklyWeighIn, { mealSettings = mealSettings.copy(weeklyWeighIn = it) })
+                    Switch(mealSettings.weeklyWeighIn, { enabled ->
+                        if (enabled && android.os.Build.VERSION.SDK_INT >= 33) {
+                            pendingWeighInEnable = true
+                            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            mealSettings = mealSettings.copy(weeklyWeighIn = enabled)
+                        }
+                    })
                 }
                 Note("For a fair comparison, use the same scales on a firm, level floor, preferably in the morning, after using the toilet and before eating or drinking. Keep clothing similar. Weekly weighing is a reasonable routine; daily weighing is not required.")
                 Spacer(Modifier.height(14.dp))
