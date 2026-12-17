@@ -81,6 +81,22 @@ def read_sheet(ws, required):
         out[code] = item
     return out
 
+def read_inorganics_aligned(ws):
+    """CoFID 2021 Inorganics has no food-code column; rows follow Proximates order."""
+    headers = header_map(ws)
+    name_col = find_col(headers, "NAME")
+    sodium_col = find_col(headers, "NA")
+    if name_col is None or sodium_col is None:
+        raise RuntimeError(f"Could not identify food name and sodium columns in {ws.title}: {headers}")
+    rows = []
+    for row in ws.iter_rows(min_row=4, values_only=True):
+        name = row[name_col] if name_col < len(row) else None
+        if name is None:
+            continue
+        sodium, status = parse_value(row[sodium_col] if sodium_col < len(row) else None)
+        rows.append({"name": str(name).strip(), "sodium": sodium, "sodium_status": status})
+    return rows
+
 def main(src, dst):
     wb = load_workbook(src, read_only=True, data_only=True)
     # The official workbook prefixes worksheet titles with table numbers (e.g. "1.3 Proximates").
@@ -88,42 +104,42 @@ def main(src, dst):
     normalized = {s: norm(s) for s in wb.sheetnames}
     prox_name = next((s for s, n in normalized.items() if n.endswith("PROXIMATES")), None)
     inorganic_name = next((s for s, n in normalized.items() if n.endswith("INORGANICS")), None)
-    sat_name = next((s for s, n in normalized.items()
-                     if ("SFA" in n and "100GFOOD" in n) or "SATURATED FATTY ACIDS PER 100G FOOD" in n), None)
-    if not prox_name or not inorganic_name or not sat_name:
+    if not prox_name or not inorganic_name:
         raise RuntimeError("Official workbook is missing one of the expected CoFID nutrient worksheets: " + ", ".join(wb.sheetnames))
     prox = read_sheet(wb[prox_name], {
         "code": ("NUMB", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
-        "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",)
+        "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",),
+        "satFat": ("SATFOD",)
     })
-    minerals = read_sheet(wb[inorganic_name], {"code": ("NUMB", "CODE"), "sodium": ("NA",)})
-    saturates = read_sheet(wb[sat_name], {"code": ("NUMB", "CODE"), "satFat": ("SATFOD",)})
-    print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)}, saturated-fat={len(saturates)}")
+    minerals = read_inorganics_aligned(wb[inorganic_name])
+    if len(prox) != len(minerals):
+        raise RuntimeError(f"CoFID worksheet row counts do not align: proximates={len(prox)}, inorganics={len(minerals)}")
+    for (code, food), mineral in zip(prox.items(), minerals):
+        if norm(food.get("name")) != norm(mineral.get("name")):
+            raise RuntimeError(f"CoFID worksheet order mismatch at food code {code}: {food.get('name')!r} != {mineral.get('name')!r}")
+    print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)} (aligned by exact food name)")
     if prox:
         first_code = next(iter(prox))
         print(f"CoFID sample: code={first_code!r}, fields={prox[first_code]}")
-        print("CoFID header maps:")
-        for sheet_name in (prox_name, inorganic_name, sat_name):
-            print(sheet_name, header_map(wb[sheet_name]))
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
-        for code, p in prox.items():
-            m, s = minerals.get(code), saturates.get(code)
-            if not p.get("name") or m is None or s is None:
+        for (code, p), m in zip(prox.items(), minerals):
+            if not p.get("name"):
                 continue
-            fields = ("kcal", "protein", "fat", "carbs", "sugars")
-            if any(p.get(k) is None for k in fields) or m.get("sodium") is None or s.get("satFat") is None:
+            fields = ("kcal", "protein", "fat", "carbs", "sugars", "satFat")
+            if any(p.get(k) is None for k in fields) or m.get("sodium") is None:
                 continue
             # CoFID sodium is mg/100 g; UK salt equivalent is sodium x 2.5 / 1000.
             salt = m["sodium"] * 2.5 / 1000.0
             trace = [k for k, v in p.items() if k.endswith("_status") and v == "trace"]
             if p.get("fibre") is None:
                 trace.append("fibre not reported in CoFID for this food")
-            trace += [k for d in (m, s) for k, v in d.items() if k.endswith("_status") and v == "trace"]
+            if m.get("sodium_status") == "trace":
+                trace.append("sodium")
             record = {
                 "code": code, "name": str(p["name"]).strip(), "kcal": p["kcal"], "protein": p["protein"],
-                "fat": p["fat"], "satFat": s["satFat"], "carbs": p["carbs"], "sugars": p["sugars"],
+                "fat": p["fat"], "satFat": p["satFat"], "carbs": p["carbs"], "sugars": p["sugars"],
                 "fibre": p.get("fibre"), "salt": salt, "source": SOURCE, "licence": LICENCE,
                 "traceValues": trace
             }
