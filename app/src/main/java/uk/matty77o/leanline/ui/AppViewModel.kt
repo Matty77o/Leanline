@@ -371,6 +371,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Leanline's current daily target is ${g(m.targets.sugars)}."
             "saturat" in q || "fat" in q -> "Today: ${g(m.eaten.fat)} total fat and ${g(m.eaten.satFat)} saturates. Targets: ${g(m.targets.fat)} fat and ${g(m.targets.satFat)} saturates."
             "carb" in q -> "Today's logged carbohydrate: ${g(m.eaten.carbs)} against ${g(m.targets.carbs)}."
+            "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
             "calor" in q || "eaten" in q || "intake" in q -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${if (total <= m.targets.kcal) "${kcal(m.targets.kcal - total)} remains in the planned allowance." else "You're ${kcal(total - m.targets.kcal)} above the planned allowance."} This only reflects entries you've logged."
             "highest" in q || "most calories" in q || "calorie dense" in q -> {
                 val top = weekLogs.groupBy { it.name }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }.entries.sortedByDescending { it.value }.take(5)
@@ -382,7 +383,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val entries = logs.filter { it.meal.equals(meal, true) }
                 "Today, ${meal.replaceFirstChar { it.uppercase() }}: ${kcal(entries.sumOf { it.kcal })} across ${entries.size} logged items. ${if (entries.isEmpty()) "Nothing has been recorded for this meal." else entries.joinToString { it.name }}."
             }
-            "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
             "weight" in q || "scale" in q || "weigh" in q -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
             "lost" in q || "progress" in q || "goal" in q || "target" in q || "prediction" in q -> {
                 val date = m.prediction.central.daysToTarget?.let { Dates.uk(d + it) } ?: "not currently predictable"
