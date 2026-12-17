@@ -34,6 +34,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -70,6 +73,9 @@ import uk.matty77o.leanline.companion.LeanCompanion
 import uk.matty77o.leanline.companion.CompanionState
 import uk.matty77o.leanline.companion.LeanScreenReaderService
 import uk.matty77o.leanline.companion.ScanSnapshot
+import uk.matty77o.leanline.companion.TakeawayNutrition
+import uk.matty77o.leanline.companion.TakeawayDishMatch
+import uk.matty77o.leanline.companion.RestaurantNutritionSources
 import uk.matty77o.leanline.ui.LocalNav
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
@@ -324,6 +330,7 @@ fun CompanionScreen() {
                                         Text("${match.kcal.toInt()} kcal · ${"%.1f".format(match.carbs)}g carbohydrates per 100g", fontWeight = FontWeight.SemiBold)
                                         Text("Protein ${"%.1f".format(match.protein)}g · Fat ${"%.1f".format(match.fat)}g · Fibre ${match.fibre?.let { "%.1f".format(it) } ?: "not reported"}g", style = MaterialTheme.typography.bodySmall)
                                         Text("CoFID 2021 · generic reference only · code ${match.cofidCode}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                        TakeawayPortionCard(match)
                                     }
                                 }
                             }
@@ -362,6 +369,21 @@ fun CompanionScreen() {
                             Text("These are broad food-composition estimates, not the package or restaurant's nutrition figures. Check the exact product label.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                         } else if (result.productCandidates.isNotEmpty()) {
                             Text("No confident match found. Scan the product barcode or add its label nutrition in Leanline to save an exact match for future scans.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                        }
+                        val officialSources = RestaurantNutritionSources.forMenuText(result.lines.joinToString(" "))
+                        if (officialSources.isNotEmpty()) {
+                            Text("Official restaurant nutrition sources", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            officialSources.forEach { source ->
+                                TextButton(onClick = {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.url))) }
+                                }) {
+                                    Column(horizontalAlignment = Alignment.Start) {
+                                        Text(source.title)
+                                        Text(source.checkedLabel, color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            Text("These links open the restaurant's own published information. The scanned dish is not automatically treated as an exact match unless its name and serving basis can be confirmed.", color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
                         if (result.priceLines.isNotEmpty()) {
                             Text("Prices found", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
@@ -407,4 +429,32 @@ private fun isLeanScreenReaderEnabled(context: Context): Boolean {
     val expected = ComponentName(context, uk.matty77o.leanline.companion.LeanScreenReaderService::class.java).flattenToString()
     val enabled = Secure.getString(context.contentResolver, Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
     return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+}
+
+@Composable
+private fun TakeawayPortionCard(match: TakeawayDishMatch) {
+    var gramsText by remember(match.menuName, match.cofidCode) { mutableStateOf("") }
+    val grams = gramsText.toDoubleOrNull()
+    val portion = grams?.let {
+        TakeawayNutrition.portion(it, match.kcal, match.carbs, match.protein, match.fat, match.fibre)
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        OutlinedTextField(
+            value = gramsText,
+            onValueChange = { value -> if (value.length <= 5 && value.all { it.isDigit() || it == '.' || it == ',' }) gramsText = value.replace(',', '.') },
+            label = { Text("Your portion weight (grams)") },
+            supportingText = { Text("Enter the weight from the pack/menu or your own estimate. Lean won't guess it.") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (portion != null) {
+            Text("For ${portion.grams.toInt()}g: ${portion.kcal.toInt()} kcal · ${"%.1f".format(portion.carbs)}g carbs",
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            Text("Protein ${"%.1f".format(portion.protein)}g · Fat ${"%.1f".format(portion.fat)}g · Fibre ${portion.fibre?.let { "%.1f".format(it) } ?: "not reported"}g",
+                style = MaterialTheme.typography.bodySmall)
+        } else if (gramsText.isNotBlank()) {
+            Text("Enter a portion from 1 to 3,000 grams.", color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
