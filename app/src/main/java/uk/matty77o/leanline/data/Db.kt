@@ -182,13 +182,21 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/** v5 → v6: user-selected weekly active-day calorie allocation. */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `profile` ADD COLUMN `activeDaysOfWeek` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `profile` ADD COLUMN `activeDayBonusKcal` REAL NOT NULL DEFAULT 0.0")
+    }
+}
+
 /**
  * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -197,7 +205,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { inst = it }
         }
     }
 }
