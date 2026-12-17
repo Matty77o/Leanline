@@ -3,6 +3,15 @@ package uk.matty77o.leanline.companion
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.os.Build
+import android.view.Display
+import android.graphics.Bitmap
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import uk.matty77o.leanline.data.LeanDb
@@ -49,6 +58,34 @@ class LeanScreenReaderService : AccessibilityService() {
     @Suppress("DEPRECATION")
     private fun recycleNode(node: AccessibilityNodeInfo) { node.recycle() }
 
+    /** Screenshot OCR runs only after the user taps Lean's cave. */
+    fun scanScreenshotOnce() {
+        if (Build.VERSION.SDK_INT < 30) {
+            publish(scanCurrentPage().copy(message = "Screenshot OCR needs Android 11 or newer; visible-text scan remains available."))
+            return
+        }
+        takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                val bitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                result.hardwareBuffer.close()
+                if (bitmap == null) { publish(scanCurrentPage()); return }
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { visionText ->
+                        val ocr = visionText.textBlocks.flatMap { block -> block.lines.map { it.text } }
+                        scanOnce(applicationContext, ocr)
+                        bitmap.recycle(); recognizer.close()
+                    }
+                    .addOnFailureListener {
+                        bitmap.recycle(); recognizer.close()
+                        publish(scanCurrentPage().copy(message = "OCR could not read this screen; showing accessible text where available."))
+                    }
+            }
+            override fun onFailure(errorCode: Int) {
+                publish(scanCurrentPage().copy(message = "Android blocked screenshot capture on this screen; showing accessible text where available."))
+            }
+        })
+    }
     override fun onServiceConnected() { super.onServiceConnected(); connected = this }
     override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
 
@@ -56,11 +93,17 @@ class LeanScreenReaderService : AccessibilityService() {
         private val ALLOWED_PACKAGES = setOf("com.sainsburys.gol", "uk.co.sainsburys.groceries",
             "com.deliveroo.orderapp", "com.justeat.app.uk", "com.ubercab.eats")
         @Volatile private var connected: LeanScreenReaderService? = null
+        private val _scanResults = MutableStateFlow<ScanSnapshot?>(null)
+        val scanResults: StateFlow<ScanSnapshot?> = _scanResults.asStateFlow()
         @Volatile var lastScan: ScanSnapshot? = null
+            private set
+        private fun publish(snapshot: ScanSnapshot) { lastScan = snapshot; _scanResults.value = snapshot }
+        fun clearScan() { lastScan = null; _scanResults.value = null }
         fun isConnected(): Boolean = connected != null
-        fun scanOnce(context: android.content.Context): ScanSnapshot {
-            val extracted = connected?.scanCurrentPage()
+        fun scanOnce(context: android.content.Context, ocrLines: List<String>? = null): ScanSnapshot {
+            val base = connected?.scanCurrentPage()
                 ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
+            val extracted = if (ocrLines.isNullOrEmpty()) base else base.copy(lines = (base.lines + ocrLines).distinct(), message = null)
             val lookup = runBlocking(Dispatchers.IO) {
                 val dao = LeanDb.get(context.applicationContext).dao()
                 val matches = extracted.productCandidates.flatMap { candidate ->
@@ -93,7 +136,7 @@ class LeanScreenReaderService : AccessibilityService() {
                 }.distinctBy { it.code }.take(5) else emptyList()
                 Triple(matches, generic, takeaway)
             }
-            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second, takeawayMatches = lookup.third).also { lastScan = it }
+            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second, takeawayMatches = lookup.third).also(::publish)
         }
     }
 }
