@@ -120,7 +120,7 @@ class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         uk.matty77o.leanline.track.ensureChannel(this)
-        uk.matty77o.leanline.remind.WaterPrefs.get(this).let { if (it.remind) uk.matty77o.leanline.remind.WaterPrefs.schedule(this, true) }
+        uk.matty77o.leanline.remind.WaterPrefs.get(this).let { if (it.remind || it.morning) uk.matty77o.leanline.remind.WaterPrefs.schedule(this, true) }
         uk.matty77o.leanline.remind.MealReminderPrefs.schedule(this)
         uk.matty77o.leanline.remind.SleepTracking.schedule(this)
         uk.matty77o.leanline.data.AutoBackup.configure(this, uk.matty77o.leanline.data.AutoBackup.enabled(this))
