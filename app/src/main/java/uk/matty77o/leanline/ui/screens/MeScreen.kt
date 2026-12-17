@@ -186,7 +186,8 @@ fun DataScreen(vm: AppViewModel) {
                 AutoBackup.setDestination(ctx, uri)
                 externalBackup = true
                 externalBackupError = null
-                vm.message.value = "Encrypted backup copies will be saved to the selected folder."
+                if (autoBackup) AutoBackup.backupNow(ctx)
+                vm.message.value = if (autoBackup) "Backup folder saved. An encrypted copy is being created now." else "Backup folder saved. Turn on automatic backups to create scheduled copies."
             } catch (e: Exception) {
                 vm.message.value = "Could not use that folder: ${e.message}"
             }
@@ -199,7 +200,7 @@ fun DataScreen(vm: AppViewModel) {
         }
     }
 
-    SubPage("Backup and data", { nav.pop() }, "Everything is stored only on this phone") {
+    SubPage("Backup and data", { nav.pop() }, "On-device storage with optional encrypted off-device copies") {
         item {
             GroupCard {
                 ListRow("Automatic encrypted backups", if (autoBackup) "Daily on this phone · last backup: ${Dates.ago(AutoBackup.lastBackupMs(ctx))}" else "Off · backups are not being created", Icons.Rounded.Backup, OneUi.Teal,
