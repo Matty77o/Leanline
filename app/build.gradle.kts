@@ -52,29 +52,29 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Bundle a genuine field recording of a kitchen tap running slowly and filling a glass.
-        // Source: finalCrystine (Freesound), mirrored on Pixabay; Pixabay Content License.
-        // The source recording is a real 2012 field recording, not AI-generated audio. Downloaded during CI.
-        val pageUrl = URL("https://pixabay.com/sound-effects/household-kitchen-faucet-running-fast-and-slow-and-filling-glass-of-water-33987/")
-        val pageConnection = pageUrl.openConnection()
-        pageConnection.connectTimeout = 20000
-        pageConnection.readTimeout = 30000
-        pageConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LeanlineAndroidBuild/1.0)")
-        val pageHtml = pageConnection.getInputStream().bufferedReader().use { it.readText() }
-            .replace("\\/", "/")
-            .replace("&amp;", "&")
-        val audioPattern = Regex("""https://cdn\.pixabay\.com/audio/[^\s"<>]+?\.mp3(?:\?[^\s"<>]*)?""")
-        val audioUrl = audioPattern.findAll(pageHtml).map { it.value.trimEnd('\\') }.firstOrNull()
-            ?: error("Could not find the public MP3 preview for the recorded Pixabay tap-and-glass sound")
-        val waterSound = raw.resolve("water_pour.mp3")
-        val soundConnection = URL(audioUrl).openConnection()
-        soundConnection.connectTimeout = 20000
-        soundConnection.readTimeout = 30000
-        soundConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LeanlineAndroidBuild/1.0)")
-        soundConnection.getInputStream().use { input ->
-            waterSound.outputStream().use { output -> input.copyTo(output) }
+        // Bundle a genuine public-domain field recording of a slowly running tap.
+        // Source: Stephan, "Faucet water into sink", PDSounds/Wikimedia Commons, public domain.
+        // Download once during CI, then trim it to a short notification-length recording.
+        val source = raw.resolve("water_source.ogg")
+        val sourceConnection = URL("https://upload.wikimedia.org/wikipedia/commons/1/19/Faucet_water_into_sink.ogg").openConnection()
+        sourceConnection.connectTimeout = 20000
+        sourceConnection.readTimeout = 30000
+        sourceConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0 (public-domain notification audio)")
+        sourceConnection.getInputStream().use { input ->
+            source.outputStream().use { output -> input.copyTo(output) }
         }
-        check(waterSound.length() > 100000L) { "Downloaded recorded tap-and-glass sound is missing or unexpectedly small" }
+        check(source.length() > 500000L) { "Public-domain tap recording download is missing or unexpectedly small" }
+        val waterSound = raw.resolve("water_pour.mp3")
+        val trim = ProcessBuilder(
+            "ffmpeg", "-y", "-v", "error", "-i", source.absolutePath,
+            "-t", "4.5", "-ac", "1", "-ar", "44100", "-codec:a", "libmp3lame", "-b:a", "96k",
+            waterSound.absolutePath
+        ).redirectErrorStream(true).start()
+        val trimOutput = trim.inputStream.bufferedReader().use { it.readText() }
+        check(trim.waitFor() == 0 && waterSound.length() > 10000L) {
+            "Could not trim the recorded tap sound with ffmpeg: $trimOutput"
+        }
+        source.delete()
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }
