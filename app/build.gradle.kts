@@ -61,10 +61,10 @@ val generateNotificationSounds by tasks.registering {
         pageConnection.readTimeout = 30000
         pageConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LeanlineAndroidBuild/1.0)")
         val pageHtml = pageConnection.getInputStream().bufferedReader().use { it.readText() }
-            .replace("\\\\/", "/")
+            .replace("\\/", "/")
             .replace("&amp;", "&")
-        val audioPattern = Regex("""https://cdn\\.pixabay\\.com/audio/[^\\s"'< >]+?\\.mp3(?:\\?[^\\s"'< >]*)?""".replace("< >", ""))
-        val audioUrl = audioPattern.findAll(pageHtml).map { it.value.trimEnd('\\\\') }.firstOrNull()
+        val audioPattern = Regex("""https://cdn\.pixabay\.com/audio/[^\s"<>]+?\.mp3(?:\?[^\s"<>]*)?""")
+        val audioUrl = audioPattern.findAll(pageHtml).map { it.value.trimEnd('\\') }.firstOrNull()
             ?: error("Could not find the public MP3 preview for the recorded Pixabay tap-and-glass sound")
         val waterSound = raw.resolve("water_pour.mp3")
         val soundConnection = URL(audioUrl).openConnection()
