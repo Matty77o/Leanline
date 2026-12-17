@@ -62,6 +62,11 @@ object Backup {
         root.put("drinks", JSONArray(d.allWater().map { w ->
             JSONObject().put("id", w.id).put("epochDay", w.epochDay).put("minuteOfDay", w.minuteOfDay).put("ml", w.ml).put("kind", w.kind)
         }))
+        // Nightscout records are personal data too: include them in full backups and restores.
+        root.put("glucose", JSONArray(d.allGlucose().map { g ->
+            JSONObject().put("id", g.id).put("epochMs", g.epochMs).put("mmol", g.mmol)
+                .putN("direction", g.direction).put("externalId", g.externalId)
+        }))
         root.put("recipes", JSONArray(d.allRecipes().map { r -> JSONObject().put("foodId", r.foodId).put("portions", r.portions).putN("cookedWeightG", r.cookedWeightG) }))
         root.put("recipeItems", JSONArray(d.allRecipeItems().map { i ->
             JSONObject().put("id", i.id).put("recipeFoodId", i.recipeFoodId).put("name", i.name).put("grams", i.grams).put("kcal", i.kcal)
@@ -123,14 +128,18 @@ object Backup {
             RecipeItemEntity(o.getLong("id"), o.getLong("recipeFoodId"), o.getString("name"), o.getDouble("grams"), o.getDouble("kcal"), o.getDouble("protein"),
                 o.getDouble("fat"), o.getDouble("satFat"), o.getDouble("carbs"), o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0))
         }
+        // Optional for older format-1 backups created before glucose was included.
+        val glucose = r.optJSONArray("glucose").mapObj { o ->
+            GlucoseEntity(o.getLong("id"), o.getLong("epochMs"), o.getDouble("mmol"), o.optS("direction"), o.getString("externalId"))
+        }
         db.withTransaction {
             d.clearLogs(); d.clearFoods(); d.clearWeights(); d.clearDays(); d.clearExercises(); d.clearProfile()
-            d.clearToilet(); d.clearWater(); d.clearRecipes(); d.clearRecipeItems()
-            d.putToilet(toilet); d.putWater(drinks); d.putRecipes(recipes); d.putRecipeItems(items)
+            d.clearToilet(); d.clearWater(); d.clearRecipes(); d.clearRecipeItems(); d.clearGlucose()
+            d.putToilet(toilet); d.putWater(drinks); d.putRecipes(recipes); d.putRecipeItems(items); d.putGlucose(glucose)
             p?.let { d.saveProfile(it) }
             d.putFoods(foods); d.putLogs(logs); d.putWeights(weights); d.putDays(days); d.putExercises(ex)
         }
-        return "Restored ${logs.size} food entries, ${weights.size} weigh-ins, ${ex.size} workouts, ${toilet.size} toilet visits, ${drinks.size} drinks and ${foods.size} saved foods."
+        return "Restored ${logs.size} food entries, ${weights.size} weigh-ins, ${ex.size} workouts, ${toilet.size} toilet visits, ${drinks.size} drinks, ${glucose.size} glucose readings and ${foods.size} saved foods."
     }
 
     private fun csv(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
