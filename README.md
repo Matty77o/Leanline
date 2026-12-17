@@ -16,19 +16,24 @@ Leanline checks GitHub Releases every few hours, the same way BudgetApp does. Wh
 
 You can also install any newer `Leanline.apk` from the Releases page by hand.
 
-## What's in this release (Stage 1)
+## What's implemented
 
 - **Dashboard**: journey ring, scale reading vs trend vs estimated fat lost vs short-term water, today's calories and remaining, an estimated expenditure breakdown labelled measured/estimated/included, nutrients, adaptive meal budgets, target-date prediction with conservative and best-case ranges. Cards can be reordered and hidden.
 - **Food**: UK-only Open Food Facts search, barcode scanner, manual label entry with energy consistency checks, personal food library with favourites and recents that works offline, copy yesterday's meal.
 - **Weight**: weigh-ins with optional body fat, trend chart with forecast, and an explanation of what the scales mean.
 - **Activity**: steps, sleep, exercise with MET or heart-rate estimates and a plausibility check on app-reported calories. Walks already counted in steps aren't counted twice.
-- **Settings**: profile and targets, manual overrides, meal split, JSON backup and restore, CSV export, delete all data, update check, and "how the numbers work".
+- **Daily tracking**: hydration, toilet events, recipes, chronological timeline and daily/weekly/monthly/custom reports.
+- **Connections**: Health Connect, optional read-only Nightscout glucose and on-device workout screenshot OCR.
+- **UK foods**: offline CoFID 2021 generic foods, UK-filtered Open Food Facts search and exact-product nutrition comparison. Live retailer prices are not shown without a reliable feed.
+- **Assistant and widget**: local answers based on saved records, a floating Today-screen help button and a home-screen widget.
+- **Backups**: daily encrypted backups in Leanline's private app storage, plus manual JSON/CSV export and restore. A user-selected backup folder remains outstanding.
+- **Settings**: profile and targets, manual overrides, meal split, data deletion, update check and "how the numbers work".
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next (Health Connect, toilet/hydration tracking, reports, timeline, Nightscout, assistant).
+See [docs/ROADMAP.md](docs/ROADMAP.md) for implemented features, remaining work and device-validation requirements.
 
 ## Build
 
-CI does everything. Every push to `main` runs the unit tests, builds a release APK, signs it and publishes a GitHub Release.
+CI does everything. Every push to `main` packages official CoFID data, runs unit tests and builds a release APK; signed builds are published as GitHub Releases when the permanent signing secrets are available.
 
 Repository secrets required for signed releases (Settings → Secrets and variables → Actions):
 
@@ -45,7 +50,7 @@ Local build (needs JDK 17 + Android SDK 35): `gradle testDebugUnitTest assembleD
 
 ## Privacy
 
-All data stays on the phone (Room database, `allowBackup=false`). The only network calls are: Open Food Facts (your search words or barcode) and GitHub (update check). No personal data or keys are in this repository.
+All data stays on the phone (Room database, `allowBackup=false`). The app's network calls include Open Food Facts (search words or barcode), GitHub (update checks), the official CoFID workbook during CI builds, and Nightscout only if you choose to connect it. No personal data or keys are in this repository.
 
 ## Docs
 
