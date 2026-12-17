@@ -46,6 +46,15 @@ data class MealReminderSettings(
     val weeklyWeighIn: Boolean = true
 )
 
+object WeighInReminderSchedule {
+    /** Remind weekly only after a week without a new reading, and never more than once per seven days. */
+    fun shouldRemind(today: Long, latestWeightDay: Long, lastReminderDay: Long?): Boolean {
+        if (today - latestWeightDay < 7L) return false
+        if (lastReminderDay != null && today - lastReminderDay < 7L) return false
+        return true
+    }
+}
+
 object MealReminderPrefs {
     private const val PREFS = "meal_reminders"
     fun get(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
@@ -194,10 +203,10 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val profile = dao.profileNow() ?: return
         val weights = dao.allWeights()
         val latestDay = weights.maxOfOrNull { it.epochDay } ?: profile.startEpochDay
-        if (today - latestDay < 7L) return
         val prefs = ctx.getSharedPreferences("meal_reminders", Context.MODE_PRIVATE)
-        val lastReminderDay = prefs.getLong("last_weekly_weigh_in_reminder", Long.MIN_VALUE)
-        if (lastReminderDay != Long.MIN_VALUE && today - lastReminderDay < 7L) return
+        val savedReminderDay = prefs.getLong("last_weekly_weigh_in_reminder", Long.MIN_VALUE)
+        val lastReminderDay = savedReminderDay.takeUnless { it == Long.MIN_VALUE }
+        if (!WeighInReminderSchedule.shouldRemind(today, latestDay, lastReminderDay)) return
         val message = "It's been at least a week since your last weigh-in. For a consistent comparison, use the same scales in the morning, after the toilet and before food or drink, wearing similar light clothing."
         if (post(ctx, 26, "Time for your weekly weigh-in", message, "weight")) {
             prefs.edit().putLong("last_weekly_weigh_in_reminder", today).apply()
