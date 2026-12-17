@@ -47,6 +47,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = db.dao()
     private val prefs = app.getSharedPreferences("ui", Context.MODE_PRIVATE)
 
+    private fun refreshWidget() = uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(getApplication())
+
     val today = MutableStateFlow(Dates.today())
     val selectedDay = MutableStateFlow(Dates.today())
     val stride = MutableStateFlow(uk.matty77o.leanline.track.Stride.get(app))
@@ -102,6 +104,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveProfile(p: ProfileEntity, firstWeight: Boolean) = viewModelScope.launch {
         dao.saveProfile(p)
         if (firstWeight) dao.insertWeight(WeightEntity(epochDay = p.startEpochDay, minuteOfDay = Dates.nowMinute(), kg = p.startWeightKg, source = "Setup"))
+        refreshWidget()
     }
 
     // ---------- food ----------
@@ -118,20 +121,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
             fibre = n.fibre, salt = n.salt, polyols = n.polyols))
         message.value = "Added ${displayName(food)}"
+        if (day == Dates.today()) refreshWidget()
     }
 
     suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food)
-    fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l) }
+    fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l); if (l.epochDay == Dates.today()) refreshWidget() }
     /** Change amount (nutrients rescale), time or meal of a logged item. */
     fun editLog(l: FoodLogEntity, grams: Double, minute: Int, meal: Meal) = viewModelScope.launch {
         val f = if (l.grams > 0) grams / l.grams else 1.0
         dao.updateLog(l.copy(grams = grams, minuteOfDay = minute, meal = meal.name, kcal = l.kcal * f, protein = l.protein * f, fat = l.fat * f,
             satFat = l.satFat * f, carbs = l.carbs * f, sugars = l.sugars * f, fibre = l.fibre * f, salt = l.salt * f, polyols = l.polyols * f))
+        if (l.epochDay == Dates.today()) refreshWidget()
     }
     fun toggleFavourite(f: FoodEntity) = viewModelScope.launch { dao.setFavourite(f.id, !f.favourite) }
     fun deleteFood(f: FoodEntity) = viewModelScope.launch { dao.deleteFood(f) }
     fun copyMeal(from: Long, meal: Meal, to: Long) = viewModelScope.launch {
         dao.allLogs().filter { it.epochDay == from && it.meal == meal.name }.forEach { dao.insertLog(it.copy(id = 0, epochDay = to)) }
+        if (to == Dates.today()) refreshWidget()
     }
 
     suspend fun searchLocal(q: String) = if (q.isBlank()) library.value else dao.searchLocal(q.trim())
@@ -156,8 +162,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val min = Dates.nowMinute()
         val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat))
         uk.matty77o.leanline.health.HealthSync.writeWeight(getApplication(), day, min, kg, id)
+        refreshWidget()
     }
-    fun deleteWeight(w: WeightEntity) = viewModelScope.launch { dao.deleteWeight(w) }
+    fun deleteWeight(w: WeightEntity) = viewModelScope.launch { dao.deleteWeight(w); refreshWidget() }
 
     fun updateDay(day: Long, f: (DayEntity) -> DayEntity) = viewModelScope.launch {
         dao.saveDay(f(dao.dayNow(day) ?: DayEntity(day)))
