@@ -185,9 +185,24 @@ object AutoBackup {
         return generator.generateKey()
     }
 
+    internal fun isRestorableBackupJson(json: String): Boolean = runCatching {
+        val root = org.json.JSONObject(json)
+        root.optString("app") == "Leanline" &&
+            root.optInt("format", 1) in 1..Backup.FORMAT &&
+            listOf("foods", "foodLog", "weights", "days", "exercises", "toilet", "drinks",
+                "glucose", "recipes", "recipeItems").all { root.optJSONArray(it) != null }
+    }.getOrDefault(false)
+
     suspend fun latestJson(ctx: Context): String? = withContext(Dispatchers.IO) {
-        val file = folder(ctx).listFiles()?.filter { it.extension == "llbak" }?.maxByOrNull { it.lastModified() } ?: return@withContext null
-        decrypt(ctx, file.readBytes()).toString(Charsets.UTF_8)
+        val files = folder(ctx).listFiles()?.filter { it.extension == "llbak" }
+            ?.sortedByDescending { it.lastModified() } ?: return@withContext null
+        // A power loss or storage-provider issue can leave the newest file unreadable.
+        // Try older retained backups rather than making the user lose the restore option.
+        for (file in files) {
+            val json = runCatching { decrypt(ctx, file.readBytes()).toString(Charsets.UTF_8) }.getOrNull() ?: continue
+            if (isRestorableBackupJson(json)) return@withContext json
+        }
+        null
     }
 }
 
