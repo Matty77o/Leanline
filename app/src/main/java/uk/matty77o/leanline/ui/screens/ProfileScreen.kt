@@ -116,6 +116,8 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                     else "Selected: ${activeDays.size} active day(s). Rest days are adjusted automatically. Choose up to six active days.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (existing?.overrideKcal != null) Text("Your manual calorie override takes priority, so weekly redistribution is paused until you clear it.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!weeklyPlanOk) Text("Choose no more than six active days and enter an allowance from 0 to 500 kcal.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
             }
         }
