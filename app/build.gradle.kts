@@ -54,7 +54,7 @@ val generateNotificationSounds by tasks.registering {
         }
         // Bundle a genuine field recording of a kitchen tap running slowly and filling a glass.
         // Source: finalCrystine (Freesound), mirrored on Pixabay; Pixabay Content License.
-        // The source recording is a real 2012 field recording, not AI-generated audio.
+        // The source recording is a real 2012 field recording, not AI-generated audio. Downloaded during CI.
         val pageUrl = URL("https://pixabay.com/sound-effects/household-kitchen-faucet-running-fast-and-slow-and-filling-glass-of-water-33987/")
         val pageConnection = pageUrl.openConnection()
         pageConnection.connectTimeout = 20000
