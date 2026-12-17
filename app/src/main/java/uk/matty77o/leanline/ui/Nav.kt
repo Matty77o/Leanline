@@ -26,6 +26,8 @@ sealed interface Route {
     data object Data : Route
     data object About : Route
     data object Assistant : Route
+    data class CofidFoods(val meal: Meal, val day: Long) : Route
+    data object ProductCompare : Route
 }
 
 enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), PROGRESS("Progress"), ME("Me") }
