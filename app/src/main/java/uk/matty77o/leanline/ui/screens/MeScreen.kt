@@ -392,14 +392,18 @@ fun RemindersScreen(vm: AppViewModel) {
     var mealSettings by remember { mutableStateOf(uk.matty77o.leanline.remind.MealReminderPrefs.get(context)) }
     var usageAccess by remember { mutableStateOf(uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(context)) }
     var pendingWaterEnable by remember { mutableStateOf(false) }
+    var pendingMorningEnable by remember { mutableStateOf(false) }
+    var morningWater by remember { mutableStateOf(w.morning) }
     var target by remember { mutableStateOf(w.targetMl.toString()) }
     var start by remember { mutableStateOf(w.startHour) }
     var end by remember { mutableStateOf(w.endHour) }
     var every by remember { mutableStateOf(w.everyHours) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (pendingWaterEnable) vm.saveWater(w.copy(remind = ok))
+        if (pendingMorningEnable) { morningWater = ok; vm.saveWater(w.copy(morning = ok)) }
         if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
         pendingWaterEnable = false
+        pendingMorningEnable = false
     }
     SubPage("Water and reminders", { nav.pop() }) {
         item {
@@ -411,6 +415,22 @@ fun RemindersScreen(vm: AppViewModel) {
         }
         item {
             AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("First-thing morning water", style = MaterialTheme.typography.titleMedium)
+                        Text("A separate once-a-day nudge at your chosen start time, without waiting for you to fall behind your target.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(morningWater, { on ->
+                        if (on && android.os.Build.VERSION.SDK_INT >= 33) {
+                            pendingMorningEnable = true
+                            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            morningWater = on
+                            vm.saveWater(w.copy(morning = on))
+                        }
+                    })
+                }
+                Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Water reminders", style = MaterialTheme.typography.titleLarge)
