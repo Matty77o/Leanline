@@ -12,7 +12,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Health Connect: steps, sleep, exercise, weight/body fat (VeSync via Samsung Health), hydration and HR; permissions, source labels, sync status and de-duplication (real-device verification still required)
 - [x] Hydration tracker with targets, history and reminders
 - [x] Toilet tracking (urination volume/colour/urgency, Bristol 1–7 bowel movements, multi-event visits) linked to weight and hydration, informational only
-- [x] CoFID 2021 generic UK foods bundled offline from the official OGL workbook during CI builds
+- [x] CoFID 2021 generic UK foods bundled offline from the official OGL workbook during CI builds; trace qualifiers are preserved and shown explicitly instead of appearing as measured zero
 - [x] Recipes and custom meals with ingredient-based nutrition and portion recalculation
 - [x] Encrypted daily on-device backups, optional encrypted folder/cloud copies, portable passphrase mode, restore and 14-backup retention
 

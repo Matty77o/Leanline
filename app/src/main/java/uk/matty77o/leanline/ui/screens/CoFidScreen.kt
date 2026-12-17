@@ -26,6 +26,7 @@ import uk.matty77o.leanline.data.CoFidDatabase
 import uk.matty77o.leanline.data.CoFidFood
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.engine.Meal
+import uk.matty77o.leanline.engine.CoFidNutrientLabels
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.AppViewModel
 import uk.matty77o.leanline.ui.LocalNav
@@ -66,7 +67,7 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
                 }
             }
         }
-        item { Note("CoFID contains typical analytical values for generic foods, not current branded product labels. Values are per 100 g. For packaged products, use the exact UK pack or manufacturer information.") }
+        item { Note("CoFID contains typical analytical values for generic foods, not current branded product labels. Values are per 100 g. A source value marked 'trace' is displayed as trace rather than misleadingly as zero; fibre not reported by CoFID remains unknown. For packaged products, use the exact UK pack or manufacturer information.") }
         if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp)) }
         items(results) { food ->
             AppCard(modifier = Modifier.clickable {
@@ -77,8 +78,13 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
             }) {
                 Text(food.name, style = MaterialTheme.typography.titleMedium)
                 Text("CoFID code ${food.code}", color = Muted, style = MaterialTheme.typography.labelSmall)
-                Text("Per 100 g · ${f0(food.kcal)} kcal · Protein ${f1(food.protein)} g · Carbs ${f1(food.carbs)} g · Fat ${f1(food.fat)} g", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                Text("Saturates ${f1(food.satFat)} g · Sugars ${f1(food.sugars)} g · Fibre ${food.fibre?.let { f1(it) } ?: "—"} g · Salt ${f1(food.salt)} g", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("Per 100 g · ${f0(food.kcal)} kcal · Protein ${food.nutrientLabel("protein", food.protein)} g · Carbs ${food.nutrientLabel("carbs", food.carbs)} g · Fat ${food.nutrientLabel("fat", food.fat)} g", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                val fibreLabel = when {
+                    food.fibre == null -> "not reported"
+                    food.nutrientIsTrace("fibre") -> "trace"
+                    else -> f1(food.fibre)
+                }
+                Text("Saturates ${food.nutrientLabel("satFat", food.satFat)} g · Sugars ${food.nutrientLabel("sugars", food.sugars)} g · Fibre $fibreLabel g · Salt ${food.nutrientLabel("salt", food.salt)} g", style = MaterialTheme.typography.bodySmall, color = Muted)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text("${f0(food.kcal)} kcal", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Text("P ${f1(food.protein)} g  C ${f1(food.carbs)} g  F ${f1(food.fat)} g", style = MaterialTheme.typography.bodySmall)
@@ -89,3 +95,9 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
         item { Note(CoFidDatabase.ATTRIBUTION) }
     }
 }
+
+private fun CoFidFood.nutrientIsTrace(nutrient: String): Boolean =
+    CoFidNutrientLabels.isTrace(nutrient, traceValues)
+
+private fun CoFidFood.nutrientLabel(nutrient: String, value: Double): String =
+    if (nutrientIsTrace(nutrient)) "trace" else f1(value)
