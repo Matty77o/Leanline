@@ -40,6 +40,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.app.AppOpsManager
 import android.content.Context
+import android.content.ComponentName
+import android.provider.Settings.Secure
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -99,6 +101,10 @@ fun CompanionScreen() {
         state = LeanCompanion.state(context)
     }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
+    var screenReaderEnabled by remember { mutableStateOf(isLeanScreenReaderEnabled(context)) }
+    val accessibilitySettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        screenReaderEnabled = isLeanScreenReaderEnabled(context)
+    }
     val bob by rememberInfiniteTransition(label = "lean_bob").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -260,6 +266,25 @@ fun CompanionScreen() {
             }
         }
         item {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Let Lean read food pages", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (screenReaderEnabled) "Accessibility is enabled. Lean can be given permission to read visible text when you request a scan."
+                        else "Android needs one more setting before Lean can read product names and menu text in the supported apps.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)
+                    )
+                    Button(onClick = {
+                        accessibilitySettings.launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (screenReaderEnabled) "Open accessibility settings" else "Enable screen-reading permission")
+                    }
+                    Text("On the next page, open Installed apps (or Installed services), choose Leanline screen reader, switch it on and approve Android's warning. Return here afterwards.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    Text("The service is restricted to Sainsbury's, Deliveroo, Just Eat and Uber Eats. It will not inspect screen text in the background; scanning will be a separate action you choose.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+        item {
             Note("Lean will only float over Sainsbury's, Deliveroo, Just Eat and Uber Eats. Android Usage Access is used only to identify which app is in front; this feature does not read screen contents. Lean celebrates consistency, not restriction. XP is for engaging with healthy habits — never for skipping meals, undereating or hitting an unsafe calorie target. The floating shopping helper will only inspect a screen after you choose to scan it.")
         }
     }
@@ -284,4 +309,10 @@ private fun hasLeanUsageAccess(context: Context): Boolean {
     val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     @Suppress("DEPRECATION")
     return appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
+}
+
+private fun isLeanScreenReaderEnabled(context: Context): Boolean {
+    val expected = ComponentName(context, uk.matty77o.leanline.companion.LeanScreenReaderService::class.java).flattenToString()
+    val enabled = Secure.getString(context.contentResolver, Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+    return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
 }
