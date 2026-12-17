@@ -35,8 +35,8 @@ class MacroActivityAdjustmentTest {
 
     @Test fun balancedWeeklyAdjustmentsPreserveWeeklyMacroTotals() {
         val active = TargetCalculator.withActivityAdjustment(base, 150.0)
-        val rest = TargetCalculator.withActivityAdjustment(base, -90.0)
-        // Two active days and five rest days: +300 kcal and -300 kcal overall.
+        val rest = TargetCalculator.withActivityAdjustment(base, -60.0)
+        // Two active days (+300 kcal) and five rest days (-300 kcal) balance the week.
         assertEquals(0.0, 2 * active.kcal + 5 * rest.kcal - 7 * base.kcal, 1e-9)
         assertEquals(7 * base.protein, 2 * active.protein + 5 * rest.protein, 1e-9)
         assertEquals(7 * base.fat, 2 * active.fat + 5 * rest.fat, 1e-9)
