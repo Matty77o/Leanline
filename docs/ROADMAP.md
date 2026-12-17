@@ -14,7 +14,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Toilet tracking (urination volume/colour/urgency, Bristol 1–7 bowel movements, multi-event visits) linked to weight and hydration, informational only
 - [x] CoFID 2021 generic UK foods bundled offline from the official OGL workbook during CI builds
 - [x] Recipes and custom meals with ingredient-based nutrition and portion recalculation
-- [x] Encrypted daily on-device automatic backups with restore-latest and 14-backup retention (user-selected folder/cloud copy remains outstanding)
+- [x] Encrypted daily on-device backups, optional encrypted folder/cloud copies, portable passphrase mode, restore and 14-backup retention
 
 ## Stage 3: insight
 - [x] Reports (daily/weekly/monthly, comparisons and custom ranges) and weekly summary
@@ -28,9 +28,8 @@ Each stage ships as a signed release that installs over the previous one and kee
 
 ## Remaining work
 
-- Passphrase-based portable encryption for cloud backups, so copies can be restored after reinstall or on another phone; current Android Keystore encryption is installation-bound.
 - Real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore. Keep the passphrase safe; it cannot be recovered.
-- Explicit weekly active-day/rest-day nutrient budgets.
-- Further assistant coverage and cross-factor explanations beyond the current sleep, hydration, salt, carbohydrate and toilet/weight comparisons.
+- Explicit weekly active-day/rest-day nutrient budgets (calorie redistribution is implemented; per-day macro budgets remain outstanding).
+- Expand assistant coverage for additional cross-factor explanations and richer historical comparisons. A highest-calorie-food question routing issue has been corrected.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
