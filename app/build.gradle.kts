@@ -51,36 +51,33 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Water cue: deliberately noise-free synthesis. A smooth, gently modulated stream
-        // with little rounded liquid plips and a soft glass resonance; no broadband/static layer.
-        val plipTimes = doubleArrayOf(0.18, 0.43, 0.71, 0.96, 1.24, 1.53, 1.82, 2.08, 2.36, 2.62, 2.83)
-        val plipPitches = doubleArrayOf(1180.0, 940.0, 1320.0, 1080.0, 1460.0, 1120.0, 1540.0, 1260.0, 1640.0, 1380.0, 1720.0)
-        writeWav("water_pour", 3.1) { t, _ ->
-            val progress = (t / 3.1).coerceIn(0.0, 1.0)
-            val fadeIn = (t / 0.12).coerceIn(0.0, 1.0)
-            val fadeOut = ((3.1 - t) / 0.32).coerceIn(0.0, 1.0)
-            val wobble = 1.0 + 0.10 * sin(2.0 * PI * 3.1 * t) + 0.035 * sin(2.0 * PI * 6.7 * t)
-            val pitch = 560.0 + 170.0 * progress
-            val stream = (
-                0.105 * sin(2.0 * PI * pitch * t) +
-                0.038 * sin(2.0 * PI * pitch * 2.02 * t + 0.4) +
-                0.014 * sin(2.0 * PI * pitch * 3.01 * t + 1.1)
-            ) * wobble
-            var plips = 0.0
-            for (k in plipTimes.indices) {
-                val age = t - plipTimes[k]
-                if (age in 0.0..0.095) {
-                    val envelope = exp(-age * 38.0) * (1.0 - age / 0.095)
-                    plips += 0.045 * envelope * (
-                        sin(2.0 * PI * plipPitches[k] * age) +
-                        0.22 * sin(2.0 * PI * plipPitches[k] * 1.73 * age)
-                    )
+        // Water cue: a quiet, steady tap stream into a glass. Use heavily softened,
+        // low-pass water texture rather than rising tones, chimes or sharp broadband hiss.
+        // The deterministic noise is filtered twice so it sounds like liquid, not TV static.
+        var waterNoiseA = 0.0
+        var waterNoiseB = 0.0
+        var waterSeed = 0x13579B
+        writeWav("water_pour", 3.2) { t, _ ->
+            waterSeed = (waterSeed * 1103515245 + 12345) and 0x7fffffff
+            val white = (waterSeed / 1073741823.5) - 1.0
+            waterNoiseA += 0.16 * (white - waterNoiseA)
+            waterNoiseB += 0.24 * (waterNoiseA - waterNoiseB)
+            val fadeIn = (t / 0.18).coerceIn(0.0, 1.0)
+            val fadeOut = ((3.2 - t) / 0.42).coerceIn(0.0, 1.0)
+            val gentleFlow = 0.88 + 0.08 * sin(2.0 * PI * 1.7 * t) +
+                0.035 * sin(2.0 * PI * 3.2 * t)
+            // Tiny soft splashes, spaced irregularly; no pitch sweep or glassy rising sound.
+            var drops = 0.0
+            val dropTimes = doubleArrayOf(0.31, 0.79, 1.36, 1.91, 2.48, 2.86)
+            val dropPitches = doubleArrayOf(520.0, 610.0, 470.0, 570.0, 490.0, 540.0)
+            for (k in dropTimes.indices) {
+                val age = t - dropTimes[k]
+                if (age in 0.0..0.055) {
+                    val env = (1.0 - age / 0.055) * exp(-age * 24.0)
+                    drops += 0.012 * env * sin(2.0 * PI * dropPitches[k] * age)
                 }
             }
-            val glassPitch = 690.0 + progress * 115.0
-            val glass = 0.012 * exp(-maxOf(0.0, t - 2.45) * 7.0) *
-                sin(2.0 * PI * glassPitch * maxOf(0.0, t - 2.45))
-            (stream + plips + glass) * fadeIn * fadeOut
+            (waterNoiseB * 0.19 * gentleFlow + drops) * fadeIn * fadeOut
         }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
