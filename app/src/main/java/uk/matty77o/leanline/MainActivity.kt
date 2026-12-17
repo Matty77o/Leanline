@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        uk.matty77o.leanline.track.AutoWalkDetection.register(this)
         uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
         vm.refreshDate()
         vm.syncAll(false)
