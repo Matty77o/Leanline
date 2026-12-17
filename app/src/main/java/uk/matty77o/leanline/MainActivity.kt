@@ -95,6 +95,7 @@ import uk.matty77o.leanline.ui.emoji
 import uk.matty77o.leanline.ui.mealForNow
 import uk.matty77o.leanline.ui.screens.AboutScreen
 import uk.matty77o.leanline.ui.screens.AssistantScreen
+import uk.matty77o.leanline.ui.screens.CompanionScreen
 import uk.matty77o.leanline.ui.screens.CoFidScreen
 import uk.matty77o.leanline.ui.screens.ProductCompareScreen
 import uk.matty77o.leanline.ui.screens.AddExerciseScreen
@@ -219,6 +220,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
                             Route.Assistant -> AssistantScreen(vm)
+                            Route.Companion -> CompanionScreen()
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
                             Route.ProductCompare -> ProductCompareScreen()
