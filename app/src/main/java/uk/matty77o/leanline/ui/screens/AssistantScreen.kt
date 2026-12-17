@@ -49,7 +49,11 @@ fun AssistantScreen(vm: AppViewModel) {
         "Calorie balance" to "What is my estimated calorie deficit?",
         "Weight change" to "Why has my weight gone up?",
         "Weekly summary" to "How am I doing this week?",
-        "Target date" to "When might I reach my target?"
+        "Target date" to "When might I reach my target?",
+        "Average steps" to "What were my average steps this week?",
+        "Average sleep" to "How much sleep did I average this week?",
+        "Exercise this week" to "How much exercise did I log this week?",
+        "Water this week" to "How much water did I drink this week?"
     )
 
     fun ask(text: String) {
