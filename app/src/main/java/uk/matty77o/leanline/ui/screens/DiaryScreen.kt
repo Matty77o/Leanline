@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +75,8 @@ import uk.matty77o.leanline.ui.toDoubleUk
 import uk.matty77o.leanline.ui.toInput
 import java.time.DayOfWeek
 import java.time.LocalDate
+
+private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
 
 @Composable
 fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
@@ -347,7 +350,7 @@ private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long, target:
             IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 46.dp); Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Water", style = MaterialTheme.typography.titleLarge)
-                Text("${f1(total / 1000.0)} of ${f1(target / 1000.0)} L" + if (hc > 0) " · ${f0(hc.toDouble())} ml from Health Connect" else "",
+                Text("${waterLabel(total)} of ${waterLabel(target)}" + if (hc > 0) " · ${f0(hc.toDouble())} ml from Health Connect" else "",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }

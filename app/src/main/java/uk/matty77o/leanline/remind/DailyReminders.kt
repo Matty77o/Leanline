@@ -1,0 +1,208 @@
+package uk.matty77o.leanline.remind
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.app.PendingIntent
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import uk.matty77o.leanline.MainActivity
+import uk.matty77o.leanline.R
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.DayEntity
+import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.engine.Overrides
+import uk.matty77o.leanline.engine.PhoneSleepEstimator
+import uk.matty77o.leanline.engine.ScreenStateEvent
+import uk.matty77o.leanline.engine.TargetCalculator
+import uk.matty77o.leanline.ui.Calc
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+
+data class MealReminderSettings(
+    val breakfast: Boolean = true,
+    val lunch: Boolean = true,
+    val dinner: Boolean = true,
+    val calorieNudge: Boolean = true,
+    val breakfastHour: Int = 8,
+    val lunchHour: Int = 13,
+    val dinnerHour: Int = 18,
+    val calorieHour: Int = 20
+)
+
+object MealReminderPrefs {
+    private const val PREFS = "meal_reminders"
+    fun get(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
+        MealReminderSettings(
+            it.getBoolean("breakfast", true), it.getBoolean("lunch", true),
+            it.getBoolean("dinner", true), it.getBoolean("calories", true),
+            it.getInt("breakfast_hour", 8).coerceIn(5, 11),
+            it.getInt("lunch_hour", 13).coerceIn(11, 15),
+            it.getInt("dinner_hour", 18).coerceIn(16, 22),
+            it.getInt("calorie_hour", 20).coerceIn(17, 22)
+        )
+    }
+    fun save(ctx: Context, s: MealReminderSettings) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("breakfast", s.breakfast).putBoolean("lunch", s.lunch)
+            .putBoolean("dinner", s.dinner).putBoolean("calories", s.calorieNudge)
+            .putInt("breakfast_hour", s.breakfastHour).putInt("lunch_hour", s.lunchHour)
+            .putInt("dinner_hour", s.dinnerHour).putInt("calorie_hour", s.calorieHour).apply()
+        schedule(ctx)
+    }
+    fun schedule(ctx: Context) {
+        val s = get(ctx)
+        val wm = WorkManager.getInstance(ctx)
+        if (!s.breakfast && !s.lunch && !s.dinner && !s.calorieNudge) {
+            wm.cancelUniqueWork("meal-reminders")
+        } else {
+            wm.enqueueUniquePeriodicWork(
+                "meal-reminders", ExistingPeriodicWorkPolicy.UPDATE,
+                PeriodicWorkRequestBuilder<MealReminderWorker>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES).build()
+            )
+        }
+    }
+    fun markSent(ctx: Context, key: String, day: Long) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("sent_$key", day).apply()
+    }
+    fun wasSent(ctx: Context, key: String, day: Long) =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("sent_$key", Long.MIN_VALUE) == day
+}
+
+object SleepTracking {
+    private const val PREFS = "phone_sleep_tracking"
+    fun enabled(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)
+    fun hasUsageAccess(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 28) return false
+        val ops = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        return ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName) == AppOpsManager.MODE_ALLOWED
+    }
+    fun enable(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", true).apply()
+        schedule(ctx)
+    }
+    fun openAccessSettings(ctx: Context) {
+        ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    fun schedule(ctx: Context) {
+        val wm = WorkManager.getInstance(ctx)
+        if (!enabled(ctx)) {
+            wm.cancelUniqueWork("sleep-capture")
+            return
+        }
+        wm.enqueueUniquePeriodicWork(
+            "sleep-capture", ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<SleepCaptureWorker>(6, TimeUnit.HOURS).build()
+        )
+        captureSoon(ctx)
+    }
+    fun captureSoon(ctx: Context) {
+        if (!enabled(ctx)) return
+        WorkManager.getInstance(ctx).enqueueUniqueWork(
+            "sleep-capture-now", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<SleepCaptureWorker>().build()
+        )
+    }
+    suspend fun capture(ctx: Context): Boolean {
+        if (!enabled(ctx) || !hasUsageAccess(ctx)) return false
+        val manager = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val stream = manager.queryEvents(now - 36L * 60 * 60 * 1000, now)
+        val event = UsageEvents.Event()
+        val states = mutableListOf<ScreenStateEvent>()
+        while (stream.hasNextEvent()) {
+            stream.getNextEvent(event)
+            when (event.eventType) {
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE -> states += ScreenStateEvent(event.timeStamp, false)
+                UsageEvents.Event.SCREEN_INTERACTIVE -> states += ScreenStateEvent(event.timeStamp, true)
+            }
+        }
+        val window = PhoneSleepEstimator.infer(states, now, ZoneId.systemDefault()) ?: return false
+        val dao = LeanDb.get(ctx).dao()
+        val old = dao.dayNow(window.wakeEpochDay) ?: DayEntity(window.wakeEpochDay)
+        // Never replace a Health Connect or manually recorded sleep value.
+        if (old.sleepHours != null && old.sleepSource?.startsWith("Phone-use estimate") != true) return false
+        dao.saveDay(old.copy(
+            sleepHours = window.hours,
+            bedtimeMin = window.bedtimeMinute,
+            wakeMin = window.wakeMinute,
+            sleepSource = "Phone-use estimate · screen-off window"
+        ))
+        return true
+    }
+}
+
+class SleepCaptureWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result =
+        runCatching { SleepTracking.capture(applicationContext); Result.success() }.getOrElse { Result.retry() }
+}
+
+class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
+        val s = MealReminderPrefs.get(ctx)
+        val minute = Dates.nowMinute()
+        val day = Dates.today()
+        if (s.breakfast) due(ctx, "breakfast", day, minute, s.breakfastHour * 60, 30, 21,
+            "Breakfast has left three voicemails. It would quite like a reply.",
+            "The breakfast committee is meeting. You're invited. 🥐")
+        if (s.lunch) due(ctx, "lunch", day, minute, s.lunchHour * 60, 30, 22,
+            "Lunch called. It says this meeting could have been a sandwich.",
+            "A tiny lunchtime plot twist? Your fork is standing by. 🥪")
+        if (s.dinner) due(ctx, "dinner", day, minute, s.dinnerHour * 60, 30, 23,
+            "Dinner o'clock. The peas are getting impatient.",
+            "Your evening meal would like to make a brief appearance. 🍽️")
+        if (s.calorieNudge && minute in (s.calorieHour * 60)..(s.calorieHour * 60 + 20) && !MealReminderPrefs.wasSent(ctx, "calories", day)) {
+            calorieNudge(ctx, day)
+        }
+        return Result.success()
+    }
+
+    private fun due(ctx: Context, key: String, day: Long, minute: Int, at: Int, window: Int, id: Int, vararg messages: String) {
+        if (minute !in at..(at + window) || MealReminderPrefs.wasSent(ctx, key, day)) return
+        val title = when (key) { "breakfast" -> "Breakfast o'clock"; "lunch" -> "Lunch o'clock"; else -> "Dinner o'clock" }
+        post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1])
+        MealReminderPrefs.markSent(ctx, key, day)
+    }
+
+    private suspend fun calorieNudge(ctx: Context, day: Long) {
+        val dao = LeanDb.get(ctx).dao()
+        val profile = dao.profileNow() ?: return
+        val logs = dao.logsRange(day, day)
+        if (logs.isEmpty()) return
+        val weights = dao.allWeights()
+        val latest = weights.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        val metabolic = Calc.metabolic(profile, profile.weeklyExerciseKcal, latest?.bodyFatPct)
+        val targets = TargetCalculator.compute(
+            metabolic, latest?.kg ?: profile.startWeightKg, profile.targetWeightKg, profile.goalKgPerWeek,
+            overrides = Overrides(profile.overrideKcal, profile.overrideProtein, profile.overrideFat, profile.overrideCarbs)
+        )
+        val remaining = (targets.kcal - logs.sumOf { it.kcal }).toInt()
+        if (remaining !in 150..1000) return
+        post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.")
+        MealReminderPrefs.markSent(ctx, "calories", day)
+    }
+
+    private fun post(ctx: Context, id: Int, title: String, message: String) {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        uk.matty77o.leanline.track.ensureChannel(ctx)
+        val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(ctx, "meals").setSmallIcon(R.drawable.ic_stat_leanline)
+            .setContentTitle(title).setContentText(message).setContentIntent(open).setAutoCancel(true).build()
+        NotificationManagerCompat.from(ctx).notify(id, notification)
+    }
+}

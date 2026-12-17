@@ -121,6 +121,8 @@ class LeanApp : Application() {
         super.onCreate()
         uk.matty77o.leanline.track.ensureChannel(this)
         uk.matty77o.leanline.remind.WaterPrefs.get(this).let { if (it.remind) uk.matty77o.leanline.remind.WaterPrefs.schedule(this, true) }
+        uk.matty77o.leanline.remind.MealReminderPrefs.schedule(this)
+        uk.matty77o.leanline.remind.SleepTracking.schedule(this)
         uk.matty77o.leanline.data.AutoBackup.configure(this, uk.matty77o.leanline.data.AutoBackup.enabled(this))
         uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this)
     }
@@ -131,6 +133,11 @@ object PendingInstall { var file: File? = null }
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+
+    override fun onResume() {
+        super.onResume()
+        uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

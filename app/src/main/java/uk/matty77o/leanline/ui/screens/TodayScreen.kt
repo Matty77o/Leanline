@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +84,8 @@ import uk.matty77o.leanline.ui.f2
 import uk.matty77o.leanline.ui.heroBrush
 import uk.matty77o.leanline.ui.signedKg
 import uk.matty77o.leanline.ui.tint
+
+private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
 
 @Composable
 fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
@@ -205,12 +208,12 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
         Tile(Icons.AutoMirrored.Rounded.DirectionsWalk, OneUi.Orange, "Steps", m.day?.steps?.let { f0(it.toDouble()) } ?: "-",
             m.day?.stepsSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { "${f1(it)} h" } ?: "-",
-            m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
+            m.day?.sleepSource?.let { "from $it" } ?: "set up automatic phone tracking", Modifier.weight(1f)) { nav.push(Route.Reminders) }
     }
     TileRow {
         val water = m.day?.totalWaterMl ?: 0
         val wt = vm.water.collectAsState().value.targetMl
-        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", "${f1(water / 1000.0)} L", "of ${f1(wt / 1000.0)} L", Modifier.weight(1f), extra = {
+        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", waterLabel(water), "of ${waterLabel(wt)}", Modifier.weight(1f), extra = {
             Row(Modifier.padding(top = 10.dp)) {
                 Text("+ 250 ml", style = MaterialTheme.typography.labelLarge, color = OneUi.Teal,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Teal.copy(alpha = 0.14f)).clickable {
