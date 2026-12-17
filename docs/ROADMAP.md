@@ -28,6 +28,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 
 ## Remaining work
 
+- Passphrase-based portable encryption for cloud backups, so copies can be restored after reinstall or on another phone; current Android Keystore encryption is installation-bound.
 - Real-device verification of selected backup folders/cloud providers and encrypted off-device restore.
 - Explicit weekly active-day/rest-day nutrient budgets.
 - Further assistant coverage and cross-factor explanations beyond the current sleep, hydration, salt, carbohydrate and toilet/weight comparisons.
