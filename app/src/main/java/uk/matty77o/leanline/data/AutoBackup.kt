@@ -72,13 +72,15 @@ object AutoBackup {
     fun setDestination(ctx: Context, uri: Uri?) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val old = prefs.getString(DESTINATION, null)?.let(Uri::parse)
-        if (old != null && old != uri) runCatching {
-            ctx.contentResolver.releasePersistableUriPermission(old, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        }
+        val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         if (uri == null) {
+            if (old != null) runCatching { ctx.contentResolver.releasePersistableUriPermission(old, flags) }
             prefs.edit().remove(DESTINATION).remove(LAST_EXTERNAL).remove(EXTERNAL_ERROR).apply()
         } else {
-            ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            // Acquire the new permission before releasing the old one. If the provider
+            // refuses access, the existing backup destination remains usable.
+            ctx.contentResolver.takePersistableUriPermission(uri, flags)
+            if (old != null && old != uri) runCatching { ctx.contentResolver.releasePersistableUriPermission(old, flags) }
             prefs.edit().putString(DESTINATION, uri.toString()).remove(EXTERNAL_ERROR).apply()
         }
     }
