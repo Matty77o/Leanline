@@ -56,7 +56,10 @@ def read_sheet(ws, required):
         code = row[cols["code"]] if cols["code"] < len(row) else None
         if code is None:
             continue
-        code = str(code).strip().replace(".0", "")
+        raw_code = str(code).strip()
+        if raw_code.endswith(".0") and raw_code[:-2].isdigit():
+            raw_code = raw_code[:-2]
+        code = re.sub(r"[^0-9]", "", raw_code)
         item = {}
         for key, col in cols.items():
             if key == "code" or col is None:
@@ -80,7 +83,7 @@ def main(src, dst):
     if not prox_name or not inorganic_name or not sat_name:
         raise RuntimeError("Official workbook is missing one of the expected CoFID nutrient worksheets: " + ", ".join(wb.sheetnames))
     prox = read_sheet(wb[prox_name], {
-        "code": ("NUMB", "FOOD", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
+        "code": ("NUMB", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
         "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",)
     })
     minerals = read_sheet(wb[inorganic_name], {"code": ("FOOD", "CODE"), "sodium": ("NA",)})
@@ -89,6 +92,9 @@ def main(src, dst):
     if prox:
         first_code = next(iter(prox))
         print(f"CoFID sample: code={first_code!r}, fields={prox[first_code]}")
+        print("CoFID header maps:")
+        for sheet_name in (prox_name, inorganic_name, sat_name):
+            print(sheet_name, header_map(wb[sheet_name]))
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
