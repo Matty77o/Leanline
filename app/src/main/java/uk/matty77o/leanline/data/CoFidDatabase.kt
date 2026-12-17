@@ -9,13 +9,13 @@ import java.util.zip.GZIPInputStream
 
 data class CoFidFood(
     val code: String, val name: String, val kcal: Double, val protein: Double, val fat: Double,
-    val satFat: Double, val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
+    val satFat: Double, val carbs: Double, val sugars: Double, val fibre: Double?, val salt: Double,
     val traceValues: List<String>
 ) {
     fun toFood() = FoodEntity(
         name = name, kcal = kcal, protein = protein, fat = fat, satFat = satFat, carbs = carbs,
         sugars = sugars, fibre = fibre, salt = salt, source = "COFID_2021",
-        reliability = "CoFID 2021 · typical analytical food-composition value · code $code",
+        reliability = "CoFID 2021 · typical analytical food-composition value · code $code" + if (fibre == null) " · fibre not reported" else "",
         ukConfirmed = true, lastVerifiedEpochSec = null
     )
 }
@@ -48,7 +48,7 @@ object CoFidDatabase {
                     val trace = o.optJSONArray("traceValues")
                     CoFidFood(o.getString("code"), o.getString("name"), o.getDouble("kcal"), o.getDouble("protein"),
                         o.getDouble("fat"), o.getDouble("satFat"), o.getDouble("carbs"), o.getDouble("sugars"),
-                        o.getDouble("fibre"), o.getDouble("salt"),
+                        if (o.isNull("fibre")) null else o.optDouble("fibre"), o.getDouble("salt"),
                         if (trace == null) emptyList() else (0 until trace.length()).map { trace.getString(it) })
                 }.getOrNull()
             }.toList()
