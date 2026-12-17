@@ -22,7 +22,13 @@ class LeanScreenReaderService : AccessibilityService() {
             collectText(root, found, 0)
             val lines = found.map { it.replace(Regex("\\s+"), " ").trim() }
                 .filter { it.length in 2..180 }.take(100)
-            return ScanSnapshot(lines, if (lines.isEmpty()) "This page does not expose readable text to Android." else null)
+            return ScanSnapshot(lines, if (lines.isEmpty()) "This page does not expose readable text to Android." else null,
+                platform = when (activePackage) {
+                    "com.deliveroo.orderapp" -> "Deliveroo"
+                    "com.justeat.app.uk" -> "Just Eat"
+                    "com.ubercab.eats" -> "Uber Eats"
+                    else -> "Sainsbury's"
+                })
         } finally {
             recycleNode(root)
         }
@@ -66,23 +72,44 @@ class LeanScreenReaderService : AccessibilityService() {
                             food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
                     }
                 }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
-                val generic = if (matches.isEmpty()) extracted.productCandidates.flatMap { candidate ->
+                val takeaway = extracted.takeawayDishCandidates.flatMap { dish ->
+                    val direct = CoFidDatabase.search(context.applicationContext, dish, 5)
+                    val fallback = if (direct.isEmpty()) {
+                        val keywords = dish.split(Regex("[^A-Za-z0-9]+"))
+                            .filter { it.length >= 4 && it.lowercase() !in setOf("with", "from", "meal", "large", "small", "regular") }
+                            .take(2)
+                        if (keywords.isEmpty()) emptyList() else CoFidDatabase.search(context.applicationContext, keywords.last(), 8)
+                    } else emptyList()
+                    (direct + fallback).map { food ->
+                        TakeawayDishMatch(dish, food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code)
+                    }
+                }.distinctBy { it.menuName.lowercase() + "|" + it.cofidCode }.take(10)
+                val generic = if (matches.isEmpty() && takeaway.isEmpty()) extracted.productCandidates.flatMap { candidate ->
                     val words = candidate.split(Regex("[^A-Za-z0-9]+"))
                         .filter { it.length >= 3 && it.lowercase() !in setOf("fresh", "pack", "with", "and", "the", "large", "small") }.take(4)
                     if (words.isEmpty()) emptyList() else CoFidDatabase.search(context.applicationContext, words.joinToString(" "), 5)
                         .map { food -> GenericFoodMatch(food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code) }
                 }.distinctBy { it.code }.take(5) else emptyList()
-                Pair(matches, generic)
+                Triple(matches, generic, takeaway)
             }
-            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second).also { lastScan = it }
+            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second, takeawayMatches = lookup.third).also { lastScan = it }
         }
     }
 }
 
 data class LocalFoodMatch(val name: String, val brand: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double, val confidence: Int, val source: String)
 data class GenericFoodMatch(val name: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double?, val code: String)
+data class TakeawayDishMatch(val menuName: String, val referenceFood: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double?, val cofidCode: String)
 
-data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList(), val genericMatches: List<GenericFoodMatch> = emptyList()) {
+data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList(), val genericMatches: List<GenericFoodMatch> = emptyList(), val takeawayMatches: List<TakeawayDishMatch> = emptyList(), val platform: String = "Supported app") {
+    val takeawayDishCandidates: List<String> get() {
+        val dishWords = listOf("chicken", "beef", "pork", "lamb", "fish", "chips", "pizza", "burger", "kebab", "curry", "tikka", "masala", "biryani", "noodle", "rice", "wrap", "sandwich", "salad", "sushi", "ramen", "soup", "pasta", "lasagne", "fries", "wings", "doner", "gyro", "falafel", "shawarma", " fajita", "taco", "burrito", "quesadilla", "paneer", "korma", "vindaloo", "pad thai")
+        return lines.filter { line ->
+            val s = line.lowercase()
+            s.length in 5..110 && dishWords.any { s.contains(it.trim()) } &&
+                !s.contains("kcal") && !s.contains("carbohydrate") && !s.contains("protein")
+        }.distinct().take(12)
+    }
     val nutritionLines: List<String> get() = lines.filter {
         val s = it.lowercase()
         listOf("kcal", "kj", "carbohydrate", "protein", "fat", "fibre", "saturates", "sugars", "salt").any(s::contains)
