@@ -54,4 +54,12 @@
         android:textStyle="bold"
         android:textColor="#FFFFFF"
         android:paddingTop="10dp" />
+    <TextView
+        android:id="@+id/widget_steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Steps not recorded today"
+        android:textSize="13sp"
+        android:textColor="#D5DCE8"
+        android:paddingTop="5dp" />
 </LinearLayout>
