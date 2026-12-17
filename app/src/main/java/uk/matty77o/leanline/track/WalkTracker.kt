@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -185,12 +187,22 @@ fun ensureChannel(ctx: Context) {
     val nm = ctx.getSystemService(NotificationManager::class.java)
     if (nm.getNotificationChannel(WalkTrackerService.CHANNEL) == null)
         nm.createNotificationChannel(NotificationChannel(WalkTrackerService.CHANNEL, "Walk tracking", NotificationManager.IMPORTANCE_LOW))
-    if (nm.getNotificationChannel("water") == null)
-        nm.createNotificationChannel(NotificationChannel("water", "Water reminders", NotificationManager.IMPORTANCE_DEFAULT))
-    if (nm.getNotificationChannel("meals") == null)
-        nm.createNotificationChannel(NotificationChannel("meals", "Meal and food-budget reminders", NotificationManager.IMPORTANCE_DEFAULT))
-    if (nm.getNotificationChannel("sleep") == null)
-        nm.createNotificationChannel(NotificationChannel("sleep", "Bedtime reminder", NotificationManager.IMPORTANCE_DEFAULT))
-    if (nm.getNotificationChannel("weight") == null)
-        nm.createNotificationChannel(NotificationChannel("weight", "Weigh-in reminders", NotificationManager.IMPORTANCE_DEFAULT))
+
+    // Channel IDs are versioned because Android does not allow an app to change
+    // the sound of a notification channel after it has been created.
+    val audio = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+    fun soundChannel(id: String, name: String, sound: Int) {
+        if (nm.getNotificationChannel(id) != null) return
+        val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT)
+        channel.setSound(Uri.parse("android.resource://${ctx.packageName}/$sound"), audio)
+        nm.createNotificationChannel(channel)
+    }
+    soundChannel("water_v2", "Water reminders · pouring glass", R.raw.water_pour)
+    soundChannel("meals_v2", "Meal reminders · gentle chime", R.raw.meal_chime)
+    soundChannel("sleep_v2", "Bedtime · soft wind-down", R.raw.bedtime_soft)
+    soundChannel("weight_v2", "Weigh-in · gentle double ding", R.raw.weighin_ding)
+    soundChannel("calories_v2", "Calorie nudge · light pop", R.raw.calorie_pop)
 }
