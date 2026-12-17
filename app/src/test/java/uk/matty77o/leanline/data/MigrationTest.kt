@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.data
 
+import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -17,7 +18,7 @@ import org.robolectric.annotation.Config
  * would lose data or crash on start-up.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(application = MigrationTestApplication::class, sdk = [34])
 class MigrationTest {
     private val v1 = listOf(
         "CREATE TABLE IF NOT EXISTS `profile` (`id` INTEGER NOT NULL, `sex` TEXT NOT NULL, `birthYear` INTEGER NOT NULL, `heightCm` REAL NOT NULL, `startWeightKg` REAL NOT NULL, `startEpochDay` INTEGER NOT NULL, `targetWeightKg` REAL NOT NULL, `activity` TEXT NOT NULL, `typicalSteps` INTEGER NOT NULL, `goalKgPerWeek` REAL NOT NULL, `weeklyExerciseKcal` REAL NOT NULL, `usesInsulin` INTEGER NOT NULL, `overrideKcal` REAL, `overrideProtein` REAL, `overrideFat` REAL, `overrideCarbs` REAL, `mealShares` TEXT NOT NULL, PRIMARY KEY(`id`))",
@@ -67,3 +68,6 @@ class MigrationTest {
         room.close()
     }
 }
+
+/** Migration tests need a neutral Application: WorkManager scheduling is unrelated to Room schema migration. */
+class MigrationTestApplication : Application()
