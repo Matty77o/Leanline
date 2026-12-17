@@ -156,44 +156,70 @@ class LeanScreenReaderService : AccessibilityService() {
             }
         }
         fun scanOnce(context: android.content.Context, ocrLines: List<String>? = null): ScanSnapshot {
-            val base = connected?.scanCurrentPage()
-                ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
-            val extracted = if (ocrLines.isNullOrEmpty()) base else base.copy(lines = (base.lines + ocrLines).distinct(), message = null)
-            val lookup = runBlocking(Dispatchers.IO) {
-                val dao = LeanDb.get(context.applicationContext).dao()
-                val matches = extracted.productCandidates.flatMap { candidate ->
-                    val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
-                    val query = words.take(4).joinToString(" ")
-                    if (query.isBlank()) emptyList() else dao.searchLocal(query).mapNotNull { food ->
-                        val haystack = (food.name + " " + food.brand).lowercase()
-                        val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
-                        if (overlap >= 0.60) LocalFoodMatch(food.name, food.brand, food.kcal, food.carbs,
-                            food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
-                    }
-                }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
-                val takeaway = extracted.takeawayDishCandidates.flatMap { dish ->
-                    val direct = CoFidDatabase.search(context.applicationContext, dish, 5)
-                    val fallback = if (direct.isEmpty()) {
-                        val keywords = dish.split(Regex("[^A-Za-z0-9]+"))
-                            .filter { it.length >= 4 && it.lowercase() !in setOf("with", "from", "meal", "large", "small", "regular") }
-                            .take(2)
-                        if (keywords.isEmpty()) emptyList() else CoFidDatabase.search(context.applicationContext, keywords.last(), 8)
-                    } else emptyList()
-                    (direct + fallback).map { food ->
-                        TakeawayDishMatch(dish, food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code)
-                    }
-                }.distinctBy { it.menuName.lowercase() + "|" + it.cofidCode }.take(10)
-                val generic = if (matches.isEmpty() && takeaway.isEmpty()) extracted.productCandidates.flatMap { candidate ->
-                    val words = candidate.split(Regex("[^A-Za-z0-9]+"))
-                        .filter { it.length >= 3 && it.lowercase() !in setOf("fresh", "pack", "with", "and", "the", "large", "small") }.take(4)
-                    if (words.isEmpty()) emptyList() else CoFidDatabase.search(context.applicationContext, words.joinToString(" "), 5)
-                        .map { food -> GenericFoodMatch(food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code) }
-                }.distinctBy { it.code }.take(5) else emptyList()
-                Triple(matches, generic, takeaway)
+            val base = runCatching { connected?.scanCurrentPage() }.getOrNull()
+                ?: ScanSnapshot(emptyList(), if (connected == null)
+                    "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app."
+                else "The shopping page text could not be read; screenshot text is being checked.")
+            val extracted = if (ocrLines.isNullOrEmpty()) base else
+                base.copy(lines = (base.lines + ocrLines).distinct(), message = null)
+
+            var lookupProblem: String? = null
+            val lookup = runCatching {
+                runBlocking(Dispatchers.IO) {
+                    val dao = runCatching { LeanDb.get(context.applicationContext).dao() }
+                        .onFailure { lookupProblem = it.javaClass.simpleName }
+                        .getOrNull()
+                    val matches = if (dao == null) emptyList() else extracted.productCandidates.flatMap { candidate ->
+                        val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
+                        val query = words.take(4).joinToString(" ")
+                        if (query.isBlank()) emptyList() else runCatching { dao.searchLocal(query) }
+                            .onFailure { lookupProblem = it.javaClass.simpleName }
+                            .getOrDefault(emptyList()).mapNotNull { food ->
+                                val haystack = (food.name + " " + food.brand).lowercase()
+                                val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
+                                if (overlap >= 0.60) LocalFoodMatch(food.name, food.brand, food.kcal, food.carbs,
+                                    food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
+                            }
+                    }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
+
+                    fun cofidSearch(query: String, limit: Int) =
+                        runCatching { CoFidDatabase.search(context.applicationContext, query, limit) }
+                            .onFailure { if (lookupProblem == null) lookupProblem = it.javaClass.simpleName }
+                            .getOrDefault(emptyList())
+
+                    val takeaway = extracted.takeawayDishCandidates.flatMap { dish ->
+                        val direct = cofidSearch(dish, 5)
+                        val fallback = if (direct.isEmpty()) {
+                            val keywords = dish.split(Regex("[^A-Za-z0-9]+"))
+                                .filter { it.length >= 4 && it.lowercase() !in setOf("with", "from", "meal", "large", "small", "regular") }
+                                .take(2)
+                            if (keywords.isEmpty()) emptyList() else cofidSearch(keywords.last(), 8)
+                        } else emptyList()
+                        (direct + fallback).map { food ->
+                            TakeawayDishMatch(dish, food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code)
+                        }
+                    }.distinctBy { it.menuName.lowercase() + "|" + it.cofidCode }.take(10)
+                    val generic = if (matches.isEmpty() && takeaway.isEmpty()) extracted.productCandidates.flatMap { candidate ->
+                        val words = candidate.split(Regex("[^A-Za-z0-9]+"))
+                            .filter { it.length >= 3 && it.lowercase() !in setOf("fresh", "pack", "with", "and", "the", "large", "small") }.take(4)
+                        if (words.isEmpty()) emptyList() else cofidSearch(words.joinToString(" "), 5)
+                            .map { food -> GenericFoodMatch(food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code) }
+                    }.distinctBy { it.code }.take(5) else emptyList()
+                    Triple(matches, generic, takeaway)
+                }
+            }.getOrElse {
+                lookupProblem = it.javaClass.simpleName
+                Triple(emptyList(), emptyList(), emptyList())
             }
-            val officialMatches = RestaurantNutritionCatalog.match(extracted.lines)
-            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second,
-                takeawayMatches = if (officialMatches.isNotEmpty()) emptyList() else lookup.third, officialMenuMatches = officialMatches).also(::publish)
+
+            val officialMatches = runCatching { RestaurantNutritionCatalog.match(extracted.lines) }
+                .getOrDefault(emptyList())
+            val message = extracted.message ?: lookupProblem?.let {
+                "Page text was scanned, but food matching is temporarily unavailable ($it). You can still review the scanned text."
+            }
+            return extracted.copy(message = message, localMatches = lookup.first, genericMatches = lookup.second,
+                takeawayMatches = if (officialMatches.isNotEmpty()) emptyList() else lookup.third,
+                officialMenuMatches = officialMatches).also(::publish)
         }
     }
 }
