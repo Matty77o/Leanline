@@ -70,7 +70,7 @@ val generateNotificationSounds by tasks.registering {
             for (k in dripTimes.indices) {
                 val age = t - dripTimes[k]
                 if (age in 0.0..0.075) {
-                    val env = (1.0 - age / 0.075) * kotlin.math.exp(-age * 23.0)
+                    val env = (1.0 - age / 0.075) * exp(-age * 23.0)
                     splashes += 0.035 * env * sin(2.0 * PI * dripFreqs[k] * age)
                 }
             }
@@ -80,7 +80,7 @@ val generateNotificationSounds by tasks.registering {
                 val age = t - resonances[k]
                 if (age in 0.0..0.32) {
                     val pitch = 720.0 + k * 115.0
-                    glass += 0.018 * kotlin.math.exp(-age * 13.0) *
+                    glass += 0.018 * exp(-age * 13.0) *
                         sin(2.0 * PI * pitch * age)
                 }
             }
