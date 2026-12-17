@@ -58,45 +58,63 @@ class LeanScreenReaderService : AccessibilityService() {
     @Suppress("DEPRECATION")
     private fun recycleNode(node: AccessibilityNodeInfo) { node.recycle() }
 
-    /** Screenshot OCR runs only after the user taps Lean's cave. */
+    /** Screenshot OCR runs only after the user taps Lean's cave. Every callback is guarded
+     * because an exception inside an asynchronous ML Kit callback would otherwise crash
+     * the whole app process (outside the caller's try/catch). */
     fun scanScreenshotOnce(onComplete: (() -> Unit)? = null) {
-        if (Build.VERSION.SDK_INT < 30) {
-            publish(scanCurrentPage().copy(message = "Screenshot OCR needs Android 11 or newer; visible-text scan remains available."))
-            onComplete?.invoke()
-            return
+        var completed = false
+        fun finish() { if (!completed) { completed = true; runCatching { onComplete?.invoke() } } }
+        fun fallback(message: String) {
+            val readable = runCatching { scanCurrentPage() }.getOrNull()
+            publish((readable ?: lastScan ?: ScanSnapshot(emptyList(), message)).copy(message = message))
+            finish()
         }
-        takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
-            override fun onSuccess(result: ScreenshotResult) {
-                val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-                if (hardwareBitmap == null) {
-                    result.hardwareBuffer.close()
-                    publish(scanCurrentPage())
-                    onComplete?.invoke()
-                    return
+        try {
+            if (Build.VERSION.SDK_INT < 30) {
+                fallback("Screenshot OCR needs Android 11 or newer; visible-text scan remains available.")
+                return
+            }
+            takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    var bitmap: Bitmap? = null
+                    var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
+                    try {
+                        val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                        result.hardwareBuffer.close()
+                        if (hardware == null) { fallback("Screenshot unavailable; showing readable page text."); return }
+                        bitmap = hardware.copy(Bitmap.Config.ARGB_8888, false)
+                        hardware.recycle()
+                        if (bitmap == null) { fallback("Screenshot unavailable; showing readable page text."); return }
+                        recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                        recognizer.process(InputImage.fromBitmap(bitmap!!, 0))
+                            .addOnSuccessListener { visionText ->
+                                try {
+                                    val lines = visionText.textBlocks.flatMap { block -> block.lines.map { it.text } }
+                                    runCatching { scanOnce(applicationContext, lines) }
+                                        .onFailure { publish(ScanSnapshot(emptyList(), "Lean couldn't process the scanned page. Try again.")) }
+                                } catch (_: Exception) {
+                                    publish(ScanSnapshot(emptyList(), "Lean couldn't process the scanned page. Try again."))
+                                } finally {
+                                    runCatching { bitmap?.recycle() }; runCatching { recognizer?.close() }; finish()
+                                }
+                            }
+                            .addOnFailureListener {
+                                runCatching { bitmap?.recycle() }; runCatching { recognizer?.close() }
+                                fallback("OCR couldn't read this screen; showing accessible text where available.")
+                            }
+                    } catch (_: Exception) {
+                        runCatching { bitmap?.recycle() }; runCatching { recognizer?.close() }
+                        runCatching { result.hardwareBuffer.close() }
+                        fallback("Screenshot scanning failed; showing accessible text where available.")
+                    }
                 }
-                val bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
-                hardwareBitmap.recycle()
-                result.hardwareBuffer.close()
-                if (bitmap == null) { publish(scanCurrentPage()); onComplete?.invoke(); return }
-                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                recognizer.process(InputImage.fromBitmap(bitmap, 0))
-                    .addOnSuccessListener { visionText ->
-                        val ocr = visionText.textBlocks.flatMap { block -> block.lines.map { it.text } }
-                        scanOnce(applicationContext, ocr)
-                        onComplete?.invoke()
-                        bitmap.recycle(); recognizer.close()
-                    }
-                    .addOnFailureListener {
-                        bitmap.recycle(); recognizer.close()
-                        publish(scanCurrentPage().copy(message = "OCR could not read this screen; showing accessible text where available."))
-                        onComplete?.invoke()
-                    }
-            }
-            override fun onFailure(errorCode: Int) {
-                publish(scanCurrentPage().copy(message = "Android blocked screenshot capture on this screen; showing accessible text where available."))
-                onComplete?.invoke()
-            }
-        })
+                override fun onFailure(errorCode: Int) {
+                    fallback("Android blocked screenshot capture on this screen; showing accessible text where available.")
+                }
+            })
+        } catch (_: Exception) {
+            fallback("Screenshot scanning is unavailable; showing accessible text where available.")
+        }
     }
     override fun onServiceConnected() { super.onServiceConnected(); connected = this }
     override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
