@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.Button
@@ -34,6 +35,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +58,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -64,6 +70,7 @@ import uk.matty77o.leanline.data.FoodEntity
 import uk.matty77o.leanline.engine.Meal
 import uk.matty77o.leanline.engine.Nutrients
 import uk.matty77o.leanline.engine.Nutrition
+import uk.matty77o.leanline.engine.NutritionLabelOcr
 import uk.matty77o.leanline.net.FoundProduct
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.AppViewModel
@@ -369,6 +376,38 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
     var salt by remember { mutableStateOf(s(prefill?.salt, "salt")) }
     var polyols by remember { mutableStateOf(if ((prefill?.polyols ?: 0.0) > 0) prefill!!.polyols.toString() else "") }
     var confirmOdd by remember { mutableStateOf(false) }
+    var scanStatus by remember { mutableStateOf<String?>(null) }
+    val labelCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap == null) {
+            scanStatus = "No photo was taken."
+        } else {
+            scanStatus = "Reading the nutrition table…"
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                .addOnSuccessListener { result ->
+                    val values = NutritionLabelOcr.parse(result.text)
+                    if (values.isEmpty()) {
+                        scanStatus = "Couldn't identify the nutrition rows. Try a clear, straight-on photo of the table."
+                    } else {
+                        values["energy"]?.let { kcal = f0(it) }
+                        values["protein"]?.let { protein = f2(it) }
+                        values["fat"]?.let { fat = f2(it) }
+                        values["saturates"]?.let { sat = f2(it) }
+                        values["carbohydrate"]?.let { carbs = f2(it) }
+                        values["sugars"]?.let { sugars = f2(it) }
+                        values["fibre"]?.let { fibre = f2(it) }
+                        values["salt"]?.let { salt = f2(it) }
+                        confirmOdd = false
+                        scanStatus = "Read ${values.keys.joinToString()} per 100 ${if (liquid) "ml" else "g"}. Check every value against the pack before saving."
+                    }
+                    recognizer.close()
+                }
+                .addOnFailureListener {
+                    scanStatus = "Couldn't read that photo. Try again with better lighting."
+                    recognizer.close()
+                }
+        }
+    }
 
     val per100 = Nutrients(kcal.toDoubleUk() ?: 0.0, protein.toDoubleUk() ?: 0.0, fat.toDoubleUk() ?: 0.0, sat.toDoubleUk() ?: 0.0,
         carbs.toDoubleUk() ?: 0.0, sugars.toDoubleUk() ?: 0.0, fibre.toDoubleUk() ?: 0.0, salt.toDoubleUk() ?: 0.0, polyols.toDoubleUk() ?: 0.0)
@@ -390,6 +429,11 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 }
                 NumField("Serving size (optional)", serving, { serving = it }, suffix = unit)
                 prefill?.barcode?.let { Note("Barcode $it") }
+                Button(onClick = { labelCamera.launch(null) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                    Text("Photograph nutrition label")
+                }
+                scanStatus?.let { Note(it) }
             }
         }
         item {
