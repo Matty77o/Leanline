@@ -36,19 +36,19 @@ object RestaurantNutritionCatalog {
 
     // KFC UK & Ireland Allergen & Nutrition Information, March 2026 V2.
     private val kfc = listOf(
-        kfc("Fillet Burger", 463, 43.0, 28.8, 18.7),
-        kfc("Zinger Burger", 468, 43.0, 23.0, 22.0),
-        kfc("Fillet Tower Burger", 604, 55.5, 32.1, 27.0),
-        kfc("BBQ Fillet Tower Burger", 612, 57.0, 32.1, 27.2),
-        kfc("Zinger Supercharger Tower Burger", 652, 53.5, 26.2, 35.9),
-        kfc("Zinger Stacker Burger", 831, 62.0, 47.0, 43.0),
-        kfc("Mini Fillet Burger", 277, 28.0, 18.0, 10.0),
-        kfc("Kids Mini Fillet Burger", 258, 28.0, 18.0, 7.0),
-        kfc("Pickle Burger", 541, 48.0, 29.4, 24.8),
-        kfc("Original Recipe Chicken Fillet Roll", 662, 78.7, 28.6, 24.5),
-        kfc("Zinger Fillet Roll", 751, 91.0, 23.0, 36.0),
-        kfc("Kentucky Mayo Twister", 520, 46.1, 28.4, 24.0),
-        kfc("Sweet Chilli Twister", 492, 53.1, 28.7, 17.6)
+        kfcEntry("Fillet Burger", 463, 43.0, 28.8, 18.7),
+        kfcEntry("Zinger Burger", 468, 43.0, 23.0, 22.0),
+        kfcEntry("Fillet Tower Burger", 604, 55.5, 32.1, 27.0),
+        kfcEntry("BBQ Fillet Tower Burger", 612, 57.0, 32.1, 27.2),
+        kfcEntry("Zinger Supercharger Tower Burger", 652, 53.5, 26.2, 35.9),
+        kfcEntry("Zinger Stacker Burger", 831, 62.0, 47.0, 43.0),
+        kfcEntry("Mini Fillet Burger", 277, 28.0, 18.0, 10.0),
+        kfcEntry("Kids Mini Fillet Burger", 258, 28.0, 18.0, 7.0),
+        kfcEntry("Pickle Burger", 541, 48.0, 29.4, 24.8),
+        kfcEntry("Original Recipe Chicken Fillet Roll", 662, 78.7, 28.6, 24.5),
+        kfcEntry("Zinger Fillet Roll", 751, 91.0, 23.0, 36.0),
+        kfcEntry("Kentucky Mayo Twister", 520, 46.1, 28.4, 24.0),
+        kfcEntry("Sweet Chilli Twister", 492, 53.1, 28.7, 17.6)
     )
 
     // Domino's UK Nutrition Information Guide, correct as of 13 April 2026.
@@ -93,7 +93,7 @@ object RestaurantNutritionCatalog {
             .replace(Regex("[^a-z0-9]+"), " ")
             .trim().replace(Regex("\\s+"), " ")
 
-    private fun kfc(name: String, kcal: Double, carbs: Double, protein: Double, fat: Double) = OfficialMenuNutrition(
+    private fun kfcEntry(name: String, kcal: Double, carbs: Double, protein: Double, fat: Double) = OfficialMenuNutrition(
         restaurant = "KFC", item = name, variant = "Standard serving", serving = "1 menu item",
         kcal = kcal, carbs = carbs, protein = protein, fat = fat, fibre = null,
         sourceTitle = "KFC UK & Ireland Allergen & Nutrition Information",
