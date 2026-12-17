@@ -91,6 +91,8 @@ import uk.matty77o.leanline.ui.emoji
 import uk.matty77o.leanline.ui.mealForNow
 import uk.matty77o.leanline.ui.screens.AboutScreen
 import uk.matty77o.leanline.ui.screens.AssistantScreen
+import uk.matty77o.leanline.ui.screens.CoFidScreen
+import uk.matty77o.leanline.ui.screens.ProductCompareScreen
 import uk.matty77o.leanline.ui.screens.AddExerciseScreen
 import uk.matty77o.leanline.ui.screens.AddFoodScreen
 import uk.matty77o.leanline.ui.screens.ConnectionsScreen
@@ -114,6 +116,8 @@ class LeanApp : Application() {
         super.onCreate()
         uk.matty77o.leanline.track.ensureChannel(this)
         uk.matty77o.leanline.remind.WaterPrefs.get(this).let { if (it.remind) uk.matty77o.leanline.remind.WaterPrefs.schedule(this, true) }
+        uk.matty77o.leanline.data.AutoBackup.configure(this, uk.matty77o.leanline.data.AutoBackup.enabled(this))
+        uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this)
     }
 }
 
@@ -134,6 +138,7 @@ class MainActivity : ComponentActivity() {
         vm.refreshDate()
         vm.syncAll(false)
         vm.refreshStride()
+        uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this)
         PendingInstall.file?.let { f ->
             if (Updater.canInstall(this)) { PendingInstall.file = null; Updater.install(this, f) }
         }
@@ -204,6 +209,8 @@ private fun Root(vm: AppViewModel) {
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
                             Route.Assistant -> AssistantScreen(vm)
+                            is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
+                            Route.ProductCompare -> ProductCompareScreen()
                             is Route.ExerciseDetail -> uk.matty77o.leanline.ui.screens.ExerciseDetailScreen(vm, m, route)
                             Route.Track -> uk.matty77o.leanline.ui.screens.TrackScreen(vm)
                             Route.Reminders -> uk.matty77o.leanline.ui.screens.RemindersScreen(vm)
