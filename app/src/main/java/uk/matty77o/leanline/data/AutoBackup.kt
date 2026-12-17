@@ -67,6 +67,36 @@ object AutoBackup {
             ?: throw java.io.IOException("The selected backup provider could not open the new file")
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(LAST_EXTERNAL, System.currentTimeMillis()).remove(EXTERNAL_ERROR).apply()
+        pruneExternalBackups(ctx, tree)
+    }
+
+    private fun pruneExternalBackups(ctx: Context, tree: Uri) {
+        runCatching {
+            val resolver = ctx.contentResolver
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val columns = arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED
+            )
+            val files = mutableListOf<Pair<Long, Uri>>()
+            resolver.query(children, columns, null, null, null)?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val modifiedCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(nameCol) ?: continue
+                    if (name.startsWith("leanline-") && name.endsWith(".llbak")) {
+                        val id = cursor.getString(idCol)
+                        val modified = if (modifiedCol >= 0 && !cursor.isNull(modifiedCol)) cursor.getLong(modifiedCol) else 0L
+                        files += modified to DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                    }
+                }
+            }
+            files.sortedByDescending { it.first }.drop(14).forEach { (_, uri) ->
+                DocumentsContract.deleteDocument(resolver, uri)
+            }
+        }
     }
 
     fun configure(ctx: Context, enabled: Boolean) {
