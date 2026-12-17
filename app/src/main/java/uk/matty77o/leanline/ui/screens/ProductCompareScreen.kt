@@ -1,0 +1,131 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import uk.matty77o.leanline.net.FoundProduct
+import uk.matty77o.leanline.net.OpenFoodFacts
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.SubPage
+import uk.matty77o.leanline.ui.f1
+
+@Composable
+fun ProductCompareScreen() {
+    val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
+    var queryA by remember { mutableStateOf("") }
+    var queryB by remember { mutableStateOf("") }
+    var resultsA by remember { mutableStateOf<List<FoundProduct>>(emptyList()) }
+    var resultsB by remember { mutableStateOf<List<FoundProduct>>(emptyList()) }
+    var selectedA by remember { mutableStateOf<FoundProduct?>(null) }
+    var selectedB by remember { mutableStateOf<FoundProduct?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun search(slot: Int) {
+        val q = if (slot == 1) queryA else queryB
+        if (q.isBlank()) return
+        loading = true; error = null
+        scope.launch {
+            try {
+                val found = OpenFoodFacts.searchUk(q)
+                if (slot == 1) resultsA = found else resultsB = found
+                if (found.isEmpty()) error = "No UK products found for “$q”. Try the exact brand or product name."
+            } catch (e: Exception) { error = e.message ?: "Product search failed" }
+            loading = false
+        }
+    }
+    fun choose(p: FoundProduct, slot: Int) {
+        if (slot == 1) { selectedA = p; resultsA = emptyList() } else { selectedB = p; resultsB = emptyList() }
+    }
+    val metrics = listOf(
+        "Energy (kcal/100 g)" to { p: FoundProduct -> p.kcal },
+        "Protein (g/100 g)" to { p: FoundProduct -> p.protein },
+        "Fat (g/100 g)" to { p: FoundProduct -> p.fat },
+        "Saturates (g/100 g)" to { p: FoundProduct -> p.satFat },
+        "Carbohydrate (g/100 g)" to { p: FoundProduct -> p.carbs },
+        "Sugars (g/100 g)" to { p: FoundProduct -> p.sugars },
+        "Fibre (g/100 g)" to { p: FoundProduct -> p.fibre },
+        "Salt (g/100 g)" to { p: FoundProduct -> p.salt }
+    )
+    SubPage("Compare UK products", { nav.pop() }, "Exact products · per 100 g · source-labelled") {
+        item {
+            AppCard {
+                Text("Product 1", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(queryA, { queryA = it }, Modifier.fillMaxWidth(), label = { Text("Search first product") }, singleLine = true)
+                Button(onClick = { search(1) }, enabled = queryA.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 1") }
+                selectedA?.let { TextButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}") } }
+                resultsA.forEach { p ->
+                    TextButton(onClick = { choose(p, 1) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Text("Product 2", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(queryB, { queryB = it }, Modifier.fillMaxWidth(), label = { Text("Search second product") }, singleLine = true)
+                Button(onClick = { search(2) }, enabled = queryB.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 2") }
+                selectedB?.let { TextButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}") } }
+                resultsB.forEach { p ->
+                    TextButton(onClick = { choose(p, 2) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        if (error != null) item { Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp)) }
+        if (selectedA != null && selectedB != null) {
+            item {
+                AppCard {
+                    Text("Nutrition comparison", style = MaterialTheme.typography.titleLarge)
+                    Text("Per 100 g (or per 100 ml for drinks)", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    metrics.forEach { (label, get) ->
+                        val a = get(selectedA!!); val b = get(selectedB!!)
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                            Text(label, modifier = Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium)
+                            Text(a?.let { f1(it) } ?: "—", modifier = Modifier.weight(0.7f), style = MaterialTheme.typography.bodyMedium)
+                            Text(b?.let { f1(it) } ?: "—", modifier = Modifier.weight(0.7f), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            item {
+                AppCard {
+                    Text("Product sources", style = MaterialTheme.typography.titleMedium)
+                    listOf(selectedA!!, selectedB!!).forEachIndexed { i, p ->
+                        Text("Product ${i + 1}: ${p.brand} ${p.name}", style = MaterialTheme.typography.bodyMedium)
+                        Text("UK confirmed: ${if (p.ukConfirmed) "yes" else "no"} · ${p.reliability}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Retailer tags: ${p.stores.takeIf { it.isNotEmpty() }?.joinToString() ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        item {
+            Note("Open Food Facts product records do not provide a reliable live UK supermarket price or stock feed. Leanline therefore does not invent prices or availability. Missing nutrient values are shown as —, not zero. Community-submitted and manufacturer-sourced records are labelled separately.")
+        }
+    }
+}
