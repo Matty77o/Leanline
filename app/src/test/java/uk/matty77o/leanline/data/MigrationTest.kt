@@ -39,14 +39,18 @@ class MigrationTest {
         val file = ctx.getDatabasePath("migration-test.db"); file.parentFile?.mkdirs(); file.delete()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             v1.forEach { db.execSQL(it) }
+            db.execSQL("INSERT INTO profile (id, sex, birthYear, heightCm, startWeightKg, startEpochDay, targetWeightKg, activity, typicalSteps, goalKgPerWeek, weeklyExerciseKcal, usesInsulin, mealShares) VALUES (1, 'MALE', 1990, 175, 80, 19999, 70, 'LIGHT', 5000, 0.5, 0, 0, '0.25,0.35,0.30,0.10')")
             db.execSQL("INSERT INTO weight (epochDay, minuteOfDay, kg, bodyFatPct, source) VALUES (20000, 420, 77.4, NULL, 'Manual')")
             db.execSQL("INSERT INTO day (epochDay, steps, sleepHours, waterMl) VALUES (20000, 8000, 7.5, 500)")
             db.execSQL("INSERT INTO exercise (epochDay, minuteOfDay, type, intensity, minutes, distanceKm, avgHr, claimedKcal, useClaimed, countedInSteps, notes, source) VALUES (20000, 600, 'CYCLING', 'MODERATE', 30, NULL, NULL, NULL, 0, 0, '', 'Manual')")
             db.version = 1
         }
-        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).allowMainThreadQueries().build()
+        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).allowMainThreadQueries().build()
         runBlocking {
             val d = room.dao()
+            val migratedProfile = d.profileNow()!!
+            assertEquals("", migratedProfile.activeDaysOfWeek)
+            assertEquals(0.0, migratedProfile.activeDayBonusKcal, 1e-9)
             val w = d.allWeights().single()
             assertEquals(77.4, w.kg, 1e-9); assertNull(w.externalId)
             val day = d.allDays().single()
