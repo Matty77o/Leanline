@@ -118,7 +118,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    sourceSets.getByName("main").res.srcDir(notificationSoundsDir)\n    buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("main").res.srcDir(notificationSoundsDir)
+    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
 }
 
