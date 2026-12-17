@@ -15,7 +15,11 @@ data class CoFidFood(
     fun toFood() = FoodEntity(
         name = name, kcal = kcal, protein = protein, fat = fat, satFat = satFat, carbs = carbs,
         sugars = sugars, fibre = fibre ?: 0.0, salt = salt, source = "COFID_2021",
-        reliability = "CoFID 2021 · typical analytical food-composition value · code $code" + if (fibre == null) " · fibre not reported" else "",
+        reliability = buildString {
+            append("CoFID 2021 · typical analytical food-composition value · code $code")
+            if (traceValues.isNotEmpty()) append(" · source trace flags: ${traceValues.joinToString()}")
+            if (fibre == null) append(" · fibre not reported")
+        },
         ukConfirmed = true, lastVerifiedEpochSec = null
     )
 }
