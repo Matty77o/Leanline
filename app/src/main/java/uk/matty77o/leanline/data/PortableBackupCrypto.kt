@@ -22,10 +22,14 @@ object PortableBackupCrypto {
         require(passphrase.length >= 12) { "Use a backup passphrase of at least 12 characters" }
         val salt = ByteArray(SALT_BYTES).also { SecureRandom().nextBytes(it) }
         val key = derive(passphrase, salt)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, ByteArray(IV_BYTES).also { SecureRandom().nextBytes(it) }))
-        val iv = cipher.iv
-        return magic + salt + iv + cipher.doFinal(plain)
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, ByteArray(IV_BYTES).also { SecureRandom().nextBytes(it) }))
+            val iv = cipher.iv
+            magic + salt + iv + cipher.doFinal(plain)
+        } finally {
+            key.fill(0)
+        }
     }
 
     fun decrypt(envelope: ByteArray, passphrase: String): ByteArray {
@@ -37,9 +41,13 @@ object PortableBackupCrypto {
         val salt = envelope.copyOfRange(saltStart, ivStart)
         val iv = envelope.copyOfRange(ivStart, dataStart)
         val key = derive(passphrase, salt)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
-        return cipher.doFinal(envelope.copyOfRange(dataStart, envelope.size))
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+            cipher.doFinal(envelope.copyOfRange(dataStart, envelope.size))
+        } finally {
+            key.fill(0)
+        }
     }
 
     private fun derive(passphrase: String, salt: ByteArray): ByteArray {
