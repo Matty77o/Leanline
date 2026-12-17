@@ -52,36 +52,27 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Bundle an actual field recording of slow individual drops landing in a glass.
-        // Source: "Drips_slow" by zimbot, via SoundSpool/Freesound, CC BY 4.0.
-        // SoundSpool mirrors the Freesound recording; discover its direct audio URL from the page.
-        val pageUrl = URL("https://soundspool.com/sounds/drips-slow")
-        val pageConnection = pageUrl.openConnection()
-        pageConnection.connectTimeout = 20000
-        pageConnection.readTimeout = 30000
-        pageConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
-        val page = pageConnection.getInputStream().bufferedReader().use { it.readText() }
-        val audioUrl = Regex("""https?://[^\\s"'<>]+\\.(?:mp3|wav)(?:\\?[^\\s"'<>]*)?""", RegexOption.IGNORE_CASE)
-            .find(page)?.value?.replace("&amp;", "&")
-            ?: error("Could not find the Drips_slow audio file on SoundSpool")
-        val source = raw.resolve("water_source.wav")
-        val audioConnection = URL(audioUrl).openConnection()
+        // Bundle a genuine recording of individual water drops (not generated audio).
+        // Source: "Water drops dripping.ogg" by ZooFari, Wikimedia Commons, CC BY-SA 3.0.
+        // Recorded sound of water dripping from a faucet into a bowl; trimmed for notification use.
+        val source = raw.resolve("water_source.ogg")
+        val audioConnection = URL("https://upload.wikimedia.org/wikipedia/commons/1/1c/Water_drops_dripping.ogg").openConnection()
         audioConnection.connectTimeout = 20000
         audioConnection.readTimeout = 60000
         audioConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
         audioConnection.getInputStream().use { input ->
             source.outputStream().use { output -> input.copyTo(output) }
         }
-        check(source.length() > 100000L) { "The recorded glass-drip audio download is missing or unexpectedly small" }
+        check(source.length() > 100000L) { "The recorded water-drip audio download is missing or unexpectedly small" }
         val waterSound = raw.resolve("water_pour.mp3")
         val trim = ProcessBuilder(
             "ffmpeg", "-y", "-v", "error", "-i", source.absolutePath,
-            "-t", "4.5", "-ac", "1", "-ar", "44100", "-af", "volume=0.75",
+            "-t", "4.5", "-ac", "1", "-ar", "44100", "-af", "volume=0.70",
             "-codec:a", "libmp3lame", "-b:a", "96k", waterSound.absolutePath
         ).redirectErrorStream(true).start()
         val trimOutput = trim.inputStream.bufferedReader().use { it.readText() }
         check(trim.waitFor() == 0 && waterSound.length() > 10000L) {
-            "Could not package the recorded glass-drip sound with ffmpeg: $trimOutput"
+            "Could not package the recorded water-drip sound with ffmpeg: $trimOutput"
         }
         source.delete()
         writeWav("meal_chime", 0.9) { t, _ ->
