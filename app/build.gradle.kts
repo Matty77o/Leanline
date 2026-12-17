@@ -1,8 +1,79 @@
+
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+
+// Build small original notification sounds as WAV resources. Keeping the synthesis here
+// avoids third-party audio assets and gives each notification category its own cue.
+val notificationSoundsDir = layout.buildDirectory.dir("generated/res/notificationSounds")
+val generateNotificationSounds by tasks.registering {
+    val output = notificationSoundsDir
+    outputs.dir(output)
+    doLast {
+        val raw = output.get().dir("raw").asFile
+        raw.mkdirs()
+        val rate = 11025
+        fun writeWav(name: String, seconds: Double, sample: (Double, Int) -> Double) {
+            val count = (rate * seconds).toInt()
+            val pcm = ByteArrayOutputStream(count * 2)
+            val data = DataOutputStream(pcm)
+            for (i in 0 until count) {
+                val v = (sample(i.toDouble() / rate, i).coerceIn(-1.0, 1.0) * 32767.0).toInt()
+                data.writeByte(v and 0xff)
+                data.writeByte((v shr 8) and 0xff)
+            }
+            data.flush()
+            val bytes = pcm.toByteArray()
+            val file = raw.resolve("$name.wav")
+            DataOutputStream(file.outputStream()).use { out ->
+                fun ascii(s: String) = s.forEach { out.writeByte(it.code) }
+                fun le16(v: Int) { out.writeByte(v and 255); out.writeByte((v shr 8) and 255) }
+                fun le32(v: Int) { le16(v and 65535); le16((v ushr 16) and 65535) }
+                ascii("RIFF"); le32(36 + bytes.size); ascii("WAVE")
+                ascii("fmt "); le32(16); le16(1); le16(1); le32(rate)
+                le32(rate * 2); le16(2); le16(16)
+                ascii("data"); le32(bytes.size); out.write(bytes)
+            }
+        }
+        fun bell(t: Double, start: Double, frequency: Double, amplitude: Double, length: Double): Double {
+            val x = t - start
+            if (x < 0.0 || x > length) return 0.0
+            return amplitude * (sin(2.0 * PI * frequency * x) +
+                0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * kotlin.math.exp(-x * 4.0)
+        }
+        writeWav("water_pour", 2.0) { t, i ->
+            // Filtered rushing water with gentle, irregular glass-filling bubbles.
+            val random = Random(721 + i / 12).nextDouble(-1.0, 1.0)
+            val pulse = (0.55 + 0.45 * sin(2.0 * PI * 2.7 * t)).coerceAtLeast(0.0)
+            val fadeIn = (t / 0.08).coerceAtMost(1.0)
+            val fadeOut = ((2.0 - t) / 0.35).coerceIn(0.0, 1.0)
+            val glug = sin(2.0 * PI * (155.0 + 20.0 * sin(2.0 * PI * 3.0 * t)) * t)
+            (0.17 * random * pulse + 0.07 * glug * kotlin.math.exp(-t * 1.5)) * fadeIn * fadeOut
+        }
+        writeWav("meal_chime", 0.9) { t, _ ->
+            bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
+        }
+        writeWav("bedtime_soft", 1.5) { t, _ ->
+            bell(t, 0.0, 660.0, 0.18, 0.65) + bell(t, 0.28, 523.0, 0.15, 0.75) +
+                bell(t, 0.58, 392.0, 0.12, 0.85)
+        }
+        writeWav("weighin_ding", 0.85) { t, _ ->
+            bell(t, 0.0, 740.0, 0.18, 0.45) + bell(t, 0.16, 587.0, 0.15, 0.55)
+        }
+        writeWav("calorie_pop", 0.55) { t, _ ->
+            bell(t, 0.0, 988.0, 0.16, 0.22) + bell(t, 0.12, 1318.0, 0.13, 0.32)
+        }
+    }
 }
 
 // Version code = GitHub run number + 100, so every CI build installs over the previous one.
@@ -47,7 +118,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("main").res.srcDir(notificationSoundsDir)\n    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
 }
 
@@ -90,3 +161,4 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
 }
+\n// Ensure generated WAV resources exist before Android resource processing.\ntasks.named("preBuild").configure { dependsOn(generateNotificationSounds) }\n
