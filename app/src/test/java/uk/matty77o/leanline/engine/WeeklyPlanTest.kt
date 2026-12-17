@@ -7,7 +7,7 @@ class WeeklyPlanTest {
     @Test fun selectedActiveDaysReceiveBonusAndRestDaysBalanceIt() {
         val active = setOf(1, 3, 5)
         assertEquals(150.0, WeeklyPlan.adjustment(active, 150.0, 1), 1e-9)
-        assertEquals(-100.0, WeeklyPlan.adjustment(active, 150.0, 2), 1e-9)
+        assertEquals(-112.5, WeeklyPlan.adjustment(active, 150.0, 2), 1e-9)
         val weekly = (1..7).sumOf { WeeklyPlan.adjustment(active, 150.0, it) }
         assertEquals(0.0, weekly, 1e-9)
     }
