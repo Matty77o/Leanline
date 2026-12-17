@@ -205,7 +205,7 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
         Tile(Icons.AutoMirrored.Rounded.DirectionsWalk, OneUi.Orange, "Steps", m.day?.steps?.let { f0(it.toDouble()) } ?: "-",
             m.day?.stepsSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { "${f1(it)} h" } ?: "-",
-            m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
+            m.day?.sleepSource?.let { "from $it" } ?: "set up automatic phone tracking", Modifier.weight(1f)) { nav.push(Route.Reminders) }
     }
     TileRow {
         val water = m.day?.totalWaterMl ?: 0
