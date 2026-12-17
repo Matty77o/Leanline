@@ -26,7 +26,7 @@ You can also install any newer `Leanline.apk` from the Releases page by hand.
 - **Connections**: Health Connect, optional read-only Nightscout glucose and on-device workout screenshot OCR.
 - **UK foods**: offline CoFID 2021 generic foods, UK-filtered Open Food Facts search and exact-product nutrition comparison. Live retailer prices are not shown without a reliable feed.
 - **Assistant and widget**: local answers based on saved records, a floating Today-screen help button and a home-screen widget.
-- **Backups**: daily encrypted backups in Leanline's private app storage, optional encrypted copies to a user-selected folder/cloud provider, encrypted backup restore, plus manual JSON/CSV export and restore.
+- **Backups**: daily encrypted backups in Leanline's private app storage, optional encrypted copies to a user-selected folder/cloud provider, encrypted backup restore on the same installation, plus manual JSON/CSV export and restore.
 - **Settings**: profile and targets, manual overrides, meal split, data deletion, update check and "how the numbers work".
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for implemented features, remaining work and device-validation requirements.
