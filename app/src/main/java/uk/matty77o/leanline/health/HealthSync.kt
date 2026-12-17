@@ -30,6 +30,7 @@ import uk.matty77o.leanline.data.LeanDao
 import uk.matty77o.leanline.data.WeightEntity
 import uk.matty77o.leanline.engine.ExerciseType
 import uk.matty77o.leanline.engine.Intensity
+import uk.matty77o.leanline.engine.SleepStageMath
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -204,13 +205,19 @@ object HealthSync {
                     val origin = appName(list.first().metadata.dataOrigin.packageName); sources += origin
                     val main = list.maxByOrNull { Duration.between(it.startTime, it.endTime) }!!
                     val stages = list.flatMap { it.stages }
-                    fun mins(vararg t: Int) = stages.filter { it.stage in t }.sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }.toInt().takeIf { stages.isNotEmpty() }
+                    fun intervals(vararg types: Int) = stages.filter { it.stage in types }.map { it.startTime to it.endTime }
+                    val stageTotals = SleepStageMath.bounded(
+                        intervals(SleepSessionRecord.STAGE_TYPE_DEEP),
+                        intervals(SleepSessionRecord.STAGE_TYPE_REM),
+                        intervals(SleepSessionRecord.STAGE_TYPE_LIGHT, SleepSessionRecord.STAGE_TYPE_SLEEPING),
+                        intervals(SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED),
+                        merged.sumOf { Duration.between(it.first, it.second).toMinutes() }.toInt()
+                    )
                     val bedLocal = main.startTime.atZone(Dates.zone); val wakeLocal = main.endTime.atZone(Dates.zone)
                     val bedMin = bedLocal.hour * 60 + bedLocal.minute + if (bedLocal.toLocalDate().toEpochDay() == d) 1440 else 0
                     dao.saveDay(existing.copy(sleepHours = hours, sleepSource = origin, bedtimeMin = bedMin, wakeMin = wakeLocal.hour * 60 + wakeLocal.minute,
-                        deepMin = mins(SleepSessionRecord.STAGE_TYPE_DEEP), remMin = mins(SleepSessionRecord.STAGE_TYPE_REM),
-                        lightMin = mins(SleepSessionRecord.STAGE_TYPE_LIGHT, SleepSessionRecord.STAGE_TYPE_SLEEPING),
-                        awakeMin = mins(SleepSessionRecord.STAGE_TYPE_AWAKE, SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED, SleepSessionRecord.STAGE_TYPE_OUT_OF_BED),
+                        deepMin = stageTotals.deepMinutes.takeIf { stages.isNotEmpty() }, remMin = stageTotals.remMinutes.takeIf { stages.isNotEmpty() },
+                        lightMin = stageTotals.lightMinutes.takeIf { stages.isNotEmpty() }, awakeMin = stageTotals.awakeMinutes.takeIf { stages.isNotEmpty() },
                         sleepInterruptions = stages.count { it.stage == SleepSessionRecord.STAGE_TYPE_AWAKE || it.stage == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED }.takeIf { stages.isNotEmpty() }))
                 }
             }
