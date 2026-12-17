@@ -137,16 +137,20 @@ private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
             Column(Modifier.weight(1f)) {
                 Text("Protein", style = MaterialTheme.typography.labelLarge, color = Muted)
                 Text("${f1(total.protein)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f1(m.targets.protein)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
             Column(Modifier.weight(1f)) {
                 Text("Fat", style = MaterialTheme.typography.labelLarge, color = Muted)
                 Text("${f1(total.fat)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f1(m.targets.fat)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
             Column(Modifier.weight(1f)) {
                 Text("Fibre", style = MaterialTheme.typography.labelLarge, color = Muted)
                 Text("${f1(total.fibre)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f1(m.targets.fibre)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
+        Text("Daily targets include your carried nutrition balance, spread over the remaining days of this week. Any amount not yet adjusted carries into next week.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
