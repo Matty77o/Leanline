@@ -58,9 +58,7 @@ class LeanScreenReaderService : AccessibilityService() {
     @Suppress("DEPRECATION")
     private fun recycleNode(node: AccessibilityNodeInfo) { node.recycle() }
 
-    /** Screenshot OCR runs only after the user taps Lean's cave. Every callback is guarded
-     * because an exception inside an asynchronous ML Kit callback would otherwise crash
-     * the whole app process (outside the caller's try/catch). */
+    /** Screenshot OCR runs only after the user taps Lean's cave. */
     fun scanScreenshotOnce(onComplete: (() -> Unit)? = null) {
         var completed = false
         fun finish() { if (!completed) { completed = true; runCatching { onComplete?.invoke() } } }
@@ -85,8 +83,6 @@ class LeanScreenReaderService : AccessibilityService() {
                             fallback("Screenshot unavailable; showing readable page text.")
                             return
                         }
-                        // Copy while the HardwareBuffer is still open. Closing it before
-                        // copy() can invalidate the wrapped bitmap and crash on tap.
                         bitmap = try { hardware.copy(Bitmap.Config.ARGB_8888, false) }
                             finally {
                                 runCatching { hardware.recycle() }
@@ -139,8 +135,6 @@ class LeanScreenReaderService : AccessibilityService() {
         fun clearScan() { lastScan = null; _scanResults.value = null }
         fun isConnected(): Boolean = connected != null
         fun scanPageAndOcr(context: android.content.Context, onComplete: (() -> Unit)? = null) {
-            // A database/OCR problem must never crash the overlay or strand the user
-            // in the delivery app. Keep the scan explicitly user-triggered.
             try {
                 scanOnce(context)
             } catch (error: Exception) {
@@ -192,10 +186,13 @@ class LeanScreenReaderService : AccessibilityService() {
                         found.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
                     }
 
-                    fun cofidSearch(query: String, limit: Int) =
-                        runCatching { CoFidDatabase.search(context.applicationContext, query, limit) }
-                            .onFailure { if (lookupProblem == null) lookupProblem = it.javaClass.simpleName }
-                            .getOrDefault(emptyList())
+                    suspend fun cofidSearch(query: String, limit: Int) =
+                        try {
+                            CoFidDatabase.search(context.applicationContext, query, limit)
+                        } catch (error: Exception) {
+                            if (lookupProblem == null) lookupProblem = error.javaClass.simpleName
+                            emptyList()
+                        }
 
                     val takeaway = extracted.takeawayDishCandidates.flatMap { dish ->
                         val direct = cofidSearch(dish, 5)
