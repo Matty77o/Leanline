@@ -42,7 +42,8 @@ data class MealReminderSettings(
     val lunchHour: Int = 13,
     val dinnerHour: Int = 18,
     val calorieHour: Int = 20,
-    val bedtimeReminder: Boolean = true
+    val bedtimeReminder: Boolean = true,
+    val weeklyWeighIn: Boolean = true
 )
 
 object MealReminderPrefs {
@@ -55,7 +56,8 @@ object MealReminderPrefs {
             it.getInt("lunch_hour", 13).coerceIn(11, 15),
             it.getInt("dinner_hour", 18).coerceIn(16, 22),
             it.getInt("calorie_hour", 20).coerceIn(17, 22),
-            it.getBoolean("bedtime_reminder", true)
+            it.getBoolean("bedtime_reminder", true),
+            it.getBoolean("weekly_weigh_in", true)
         )
     }
     fun save(ctx: Context, s: MealReminderSettings) {
@@ -64,13 +66,13 @@ object MealReminderPrefs {
             .putBoolean("dinner", s.dinner).putBoolean("calories", s.calorieNudge)
             .putInt("breakfast_hour", s.breakfastHour).putInt("lunch_hour", s.lunchHour)
             .putInt("dinner_hour", s.dinnerHour).putInt("calorie_hour", s.calorieHour)
-            .putBoolean("bedtime_reminder", s.bedtimeReminder).apply()
+            .putBoolean("bedtime_reminder", s.bedtimeReminder).putBoolean("weekly_weigh_in", s.weeklyWeighIn).apply()
         schedule(ctx)
     }
     fun schedule(ctx: Context) {
         val s = get(ctx)
         val wm = WorkManager.getInstance(ctx)
-        if (!s.breakfast && !s.lunch && !s.dinner && !s.calorieNudge && !s.bedtimeReminder) {
+        if (!s.breakfast && !s.lunch && !s.dinner && !s.calorieNudge && !s.bedtimeReminder && !s.weeklyWeighIn) {
             wm.cancelUniqueWork("meal-reminders")
         } else {
             wm.enqueueUniquePeriodicWork(
@@ -174,6 +176,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (s.bedtimeReminder) due(ctx, "bedtime", day, minute, 23 * 60 + 30, 29, 25,
             "Time to start winding down 🌙",
             "Your pillow has requested your presence. Start winding down now so you can aim to be asleep around midnight for your 9 am start.")
+        if (s.weeklyWeighIn && minute in (9 * 60 + 15)..(10 * 60 + 15)) weeklyWeighIn(ctx, day)
         return Result.success()
     }
 
@@ -183,6 +186,21 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val channel = if (key == "bedtime") "sleep" else "meals"
         if (post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], channel)) {
             MealReminderPrefs.markSent(ctx, key, day)
+        }
+    }
+
+    private suspend fun weeklyWeighIn(ctx: Context, today: Long) {
+        val dao = LeanDb.get(ctx).dao()
+        val profile = dao.profileNow() ?: return
+        val weights = dao.allWeights()
+        val latestDay = weights.maxOfOrNull { it.epochDay } ?: profile.startEpochDay
+        if (today - latestDay < 7L) return
+        val prefs = ctx.getSharedPreferences("meal_reminders", Context.MODE_PRIVATE)
+        val lastReminderDay = prefs.getLong("last_weekly_weigh_in_reminder", Long.MIN_VALUE)
+        if (lastReminderDay != Long.MIN_VALUE && today - lastReminderDay < 7L) return
+        val message = "It's been at least a week since your last weigh-in. For a consistent comparison, use the same scales in the morning, after the toilet and before food or drink, wearing similar light clothing."
+        if (post(ctx, 26, "Time for your weekly weigh-in", message, "weight")) {
+            prefs.edit().putLong("last_weekly_weigh_in_reminder", today).apply()
         }
     }
 
