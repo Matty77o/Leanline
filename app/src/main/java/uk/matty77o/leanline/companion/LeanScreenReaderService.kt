@@ -20,7 +20,7 @@ class LeanScreenReaderService : AccessibilityService() {
                 .filter { it.length in 2..180 }.take(100)
             return ScanSnapshot(lines, if (lines.isEmpty()) "This page does not expose readable text to Android." else null)
         } finally {
-            @Suppress("DEPRECATION") root.recycle()
+            recycleNode(root)
         }
     }
 
@@ -31,9 +31,12 @@ class LeanScreenReaderService : AccessibilityService() {
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
             try { collectText(child, output, depth + 1) }
-            finally { @Suppress("DEPRECATION") child.recycle() }
+            finally { recycleNode(child) }
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun recycleNode(node: AccessibilityNodeInfo) { node.recycle() }
 
     override fun onServiceConnected() { super.onServiceConnected(); connected = this }
     override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
