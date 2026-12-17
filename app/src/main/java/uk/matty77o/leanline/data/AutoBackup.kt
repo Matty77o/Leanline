@@ -33,6 +33,7 @@ object AutoBackup {
     private const val KEY_ALIAS = "leanline_auto_backup_v1"
     private const val PERIODIC = "leanline_daily_backup"
     private const val ONCE = "leanline_first_backup"
+    private const val ON_DEMAND = "leanline_backup_now"
 
     fun enabled(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ENABLED, true)
     fun lastBackupMs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(LAST, 0L)
@@ -80,6 +81,12 @@ object AutoBackup {
         wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, periodic)
         val first = OneTimeWorkRequestBuilder<AutoBackupWorker>().setInitialDelay(1, TimeUnit.MINUTES).build()
         wm.enqueueUniqueWork(ONCE, ExistingWorkPolicy.KEEP, first)
+    }
+
+    fun backupNow(ctx: Context) {
+        if (!enabled(ctx)) return
+        val request = OneTimeWorkRequestBuilder<AutoBackupWorker>().build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork(ON_DEMAND, ExistingWorkPolicy.REPLACE, request)
     }
 
     internal fun folder(ctx: Context) = File(ctx.filesDir, "automatic-backups").apply { mkdirs() }
