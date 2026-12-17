@@ -84,6 +84,8 @@ interface LeanDao {
     @Query("SELECT MAX(epochMs) FROM glucose") suspend fun latestGlucoseMs(): Long?
     @Query("DELETE FROM glucose WHERE epochMs < :before") suspend fun pruneGlucose(before: Long)
     @Query("DELETE FROM glucose") suspend fun clearGlucose()
+    @Query("SELECT * FROM glucose") suspend fun allGlucose(): List<GlucoseEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putGlucose(l: List<GlucoseEntity>)
 
     // ---- toilet ----
     @Query("SELECT * FROM toilet WHERE epochDay = :day ORDER BY minuteOfDay") fun toiletFor(day: Long): Flow<List<ToiletEntity>>
