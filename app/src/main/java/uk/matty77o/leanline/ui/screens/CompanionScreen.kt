@@ -1,0 +1,203 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import uk.matty77o.leanline.R
+import uk.matty77o.leanline.companion.LeanCompanion
+import uk.matty77o.leanline.companion.CompanionState
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.SubPage
+
+@Composable
+fun CompanionScreen() {
+    val context = LocalContext.current
+    val nav = LocalNav.current
+    var state by remember { mutableStateOf(LeanCompanion.checkIn(context)) }
+    var popups by remember { mutableStateOf(state.popupsEnabled) }
+    var overlay by remember { mutableStateOf(state.overlayEnabled) }
+    val bob by rememberInfiniteTransition(label = "lean_bob").animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "lean_float"
+    )
+    val quests = listOf(
+        Triple("water", "Water break", "Log a glass of water and keep your hydration ticking.", 20),
+        Triple("food", "Food detective", "Log one meal with its calories and carbohydrates.", 25),
+        Triple("move", "Paws in motion", "Record a walk or some activity today.", 25)
+    )
+
+    SubPage("Meet Lean", { nav.pop() }, "Your little weight-loss sidekick") {
+        item {
+            Card(
+                shape = RoundedCornerShape(30.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF164F48), Color(0xFF237D67), Color(0xFFB8D96A))))) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("HEY, I'M LEAN!", color = Color.White.copy(alpha = .78f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text("Your pocket-sized partner in progress.", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                            }
+                            Box(Modifier.clip(CircleShape).background(Color.White.copy(alpha = .18f)).padding(10.dp)) {
+                                Text("LV ${state.level}", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Image(
+                            painterResource(R.drawable.lean_mascot),
+                            contentDescription = "Lean the Leopard waving",
+                            modifier = Modifier.size(230.dp).scale(0.98f + bob * .025f)
+                        )
+                        Text("“Small steps, big roars. We've got this!”", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Star, null, tint = Color(0xFFFFB547))
+                        Text("  Level ${state.level} explorer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("${state.xp} XP", color = Muted, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth(state.levelProgress / 250f).height(12.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF67C9A5), Color(0xFFB6D85F)))))
+                    }
+                    Text("${250 - state.levelProgress} XP to level ${state.level + 1}", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column { Text("🔥 ${state.streak}", style = MaterialTheme.typography.titleLarge); Text("day streak", color = Muted, style = MaterialTheme.typography.labelSmall) }
+                        Column { Text("🏆 ${state.xp / 100}", style = MaterialTheme.typography.titleLarge); Text("milestones", color = Muted, style = MaterialTheme.typography.labelSmall) }
+                        Column { Text("🐾 ${state.level}", style = MaterialTheme.typography.titleLarge); Text("level", color = Muted, style = MaterialTheme.typography.labelSmall) }
+                    }
+                }
+            }
+        }
+        item {
+            Text("TODAY'S LITTLE ADVENTURES", style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
+            quests.forEach { (id, title, description, points) ->
+                val claimed = LeanCompanion.questClaimed(context, id)
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                            Text(when (id) { "water" -> "💧"; "food" -> "🥗"; else -> "👟" }, style = MaterialTheme.typography.titleLarge)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(title, fontWeight = FontWeight.Bold)
+                            Text(description, color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Text("+$points XP", color = Color(0xFF3D9B78), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                        if (claimed) Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF3D9B78))
+                        else TextButton(onClick = {
+                            LeanCompanion.claimQuest(context, id, points)
+                            state = LeanCompanion.state(context)
+                        }) { Text("Claim") }
+                    }
+                }
+            }
+        }
+        item {
+            Text("MAKE LEAN YOURS", style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Bandana collection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    OutfitChoice("Leaf bandana", "leaf_bandana", state, 0) { LeanCompanion.setOutfit(context, it); state = LeanCompanion.state(context) }
+                    OutfitChoice("Sunshine scarf", "sunshine", state, 500) { LeanCompanion.setOutfit(context, it); state = LeanCompanion.state(context) }
+                    OutfitChoice("Midnight explorer", "midnight", state, 1000) { LeanCompanion.setOutfit(context, it); state = LeanCompanion.state(context) }
+                }
+            }
+        }
+        item {
+            Text("HOW OFTEN SHOULD LEAN POP IN?", style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Surprise appearances", fontWeight = FontWeight.Bold)
+                        Text("Occasional cheerful tips while Leanline is open. Never during quiet hours.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = popups, onCheckedChange = { popups = it; LeanCompanion.setPopups(context, it); state = LeanCompanion.state(context) })
+                }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Floating companion", fontWeight = FontWeight.Bold)
+                        Text("Allow Lean to float over other apps. Setup and permissions will be added in the next stage.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(checked = overlay, onCheckedChange = { overlay = it; LeanCompanion.setOverlay(context, it); state = LeanCompanion.state(context) })
+                }
+            }
+        }
+        item {
+            Note("Lean celebrates consistency, not restriction. XP is for engaging with healthy habits — never for skipping meals, undereating or hitting an unsafe calorie target. The floating shopping helper will only inspect a screen after you choose to scan it.")
+        }
+    }
+}
+
+@Composable
+private fun OutfitChoice(title: String, id: String, state: CompanionState, unlockXp: Int, onSelect: (String) -> Unit) {
+    val unlocked = state.xp >= unlockXp
+    Row(Modifier.fillMaxWidth().clickable(enabled = unlocked) { onSelect(id) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (unlocked) "🧣" else "🔒", modifier = Modifier.padding(end = 10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(if (unlocked) "Unlocked" else "Unlock at $unlockXp XP", color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        if (state.outfit == id) Text("Equipped ✓", color = Color(0xFF3D9B78), fontWeight = FontWeight.Bold)
+        else if (!unlocked) Icon(Icons.Rounded.Lock, null, tint = Muted)
+        else Text("Equip", color = MaterialTheme.colorScheme.primary)
+    }
+}
