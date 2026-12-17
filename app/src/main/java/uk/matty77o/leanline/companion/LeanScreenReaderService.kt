@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.data.CoFidDatabase
 
 /** Reads the approved app's visible text only after the user taps Scan this page. */
 class LeanScreenReaderService : AccessibilityService() {
@@ -53,9 +54,9 @@ class LeanScreenReaderService : AccessibilityService() {
         fun scanOnce(context: android.content.Context): ScanSnapshot {
             val extracted = connected?.scanCurrentPage()
                 ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
-            val matches = runBlocking(Dispatchers.IO) {
+            val lookup = runBlocking(Dispatchers.IO) {
                 val dao = LeanDb.get(context.applicationContext).dao()
-                extracted.productCandidates.flatMap { candidate ->
+                val matches = extracted.productCandidates.flatMap { candidate ->
                     val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
                     val query = words.take(4).joinToString(" ")
                     if (query.isBlank()) emptyList() else dao.searchLocal(query).mapNotNull { food ->
@@ -65,15 +66,23 @@ class LeanScreenReaderService : AccessibilityService() {
                             food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
                     }
                 }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
+                val generic = if (matches.isEmpty()) extracted.productCandidates.flatMap { candidate ->
+                    val words = candidate.split(Regex("[^A-Za-z0-9]+"))
+                        .filter { it.length >= 3 && it.lowercase() !in setOf("fresh", "pack", "with", "and", "the", "large", "small") }.take(4)
+                    if (words.isEmpty()) emptyList() else CoFidDatabase.search(context.applicationContext, words.joinToString(" "), 5)
+                        .map { food -> GenericFoodMatch(food.name, food.kcal, food.carbs, food.protein, food.fat, food.fibre, food.code) }
+                }.distinctBy { it.code }.take(5) else emptyList()
+                Pair(matches, generic)
             }
-            return extracted.copy(localMatches = matches).also { lastScan = it }
+            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second).also { lastScan = it }
         }
     }
 }
 
 data class LocalFoodMatch(val name: String, val brand: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double, val confidence: Int, val source: String)
+data class GenericFoodMatch(val name: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double?, val code: String)
 
-data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList()) {
+data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList(), val genericMatches: List<GenericFoodMatch> = emptyList()) {
     val nutritionLines: List<String> get() = lines.filter {
         val s = it.lowercase()
         listOf("kcal", "kj", "carbohydrate", "protein", "fat", "fibre", "saturates", "sugars", "salt").any(s::contains)
