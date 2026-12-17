@@ -35,6 +35,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.data.Dates
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,8 +70,19 @@ fun CompanionScreen() {
     val context = LocalContext.current
     val nav = LocalNav.current
     var state by remember { mutableStateOf(LeanCompanion.checkIn(context)) }
+    val today = Dates.today()
+    val dao = remember { LeanDb.get(context).dao() }
+    val waterLogs by dao.waterFor(today).collectAsState(initial = emptyList())
+    val foodLogs by dao.logsFor(today).collectAsState(initial = emptyList())
+    val exerciseLogs by dao.exercisesFor(today).collectAsState(initial = emptyList())
+    var overlay by remember { mutableStateOf(Settings.canDrawOverlays(context) && state.overlayEnabled) }
+    val overlayPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val granted = Settings.canDrawOverlays(context)
+        overlay = granted
+        LeanCompanion.setOverlay(context, granted)
+        state = LeanCompanion.state(context)
+    }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
-    var overlay by remember { mutableStateOf(state.overlayEnabled) }
     val bob by rememberInfiniteTransition(label = "lean_bob").animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -130,29 +149,51 @@ fun CompanionScreen() {
             Text("TODAY'S LITTLE ADVENTURES", style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
             quests.forEach { quest ->
                 val id = quest.id
-                val title = quest.title
-                val description = quest.description
-                val points = quest.points
                 val claimed = LeanCompanion.questClaimed(context, id)
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                            Text(when (id) { "water" -> "💧"; "food" -> "🥗"; else -> "👟" }, style = MaterialTheme.typography.titleLarge)
+                val progress = when (id) {
+                    "water" -> (waterLogs.sumOf { it.ml }.toFloat() / 250f).coerceIn(0f, 1f)
+                    "food" -> if (foodLogs.isNotEmpty()) 1f else 0f
+                    else -> (exerciseLogs.sumOf { it.minutes }.toFloat() / 10f).coerceIn(0f, 1f)
+                }
+                if (!claimed) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+                                    Text(when (id) { "water" -> "💧"; "food" -> "🥗"; else -> "👟" }, style = MaterialTheme.typography.titleLarge)
+                                }
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text(quest.title, fontWeight = FontWeight.Bold)
+                                    Text(quest.description, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                    Text("+${quest.points} XP", color = Color(0xFF3D9B78), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                }
+                                Text("${(progress * 100).toInt()}%", fontWeight = FontWeight.Bold, color = if (progress >= 1f) Color(0xFF3D9B78) else Muted)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                                color = Color(0xFF3D9B78),
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    when (id) { "water" -> "${waterLogs.sumOf { it.ml }} / 250 ml"; "food" -> if (foodLogs.isNotEmpty()) "Meal logged" else "Log one meal"; else -> "${exerciseLogs.sumOf { it.minutes }.toInt()} / 10 minutes" },
+                                    modifier = Modifier.weight(1f), color = Muted, style = MaterialTheme.typography.bodySmall
+                                )
+                                if (progress >= 1f) {
+                                    TextButton(onClick = {
+                                        if (LeanCompanion.claimQuest(context, id, quest.points)) state = LeanCompanion.state(context)
+                                    }) { Text("Claim ${quest.points} XP") }
+                                } else {
+                                    Text("Keep going", color = Muted, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
                         }
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(title, fontWeight = FontWeight.Bold)
-                            Text(description, color = Muted, style = MaterialTheme.typography.bodySmall)
-                            Text("+$points XP", color = Color(0xFF3D9B78), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
-                        if (claimed) Icon(Icons.Rounded.CheckCircle, null, tint = Color(0xFF3D9B78))
-                        else TextButton(onClick = {
-                            LeanCompanion.claimQuest(context, id, points)
-                            state = LeanCompanion.state(context)
-                        }) { Text("Claim") }
                     }
                 }
             }
@@ -181,9 +222,20 @@ fun CompanionScreen() {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Floating companion", fontWeight = FontWeight.Bold)
-                        Text("Allow Lean to float over other apps. Setup and permissions will be added in the next stage.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (overlay) "Permission granted. Lean can appear above other apps." else "Android will ask you to allow Leanline to display over other apps.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(checked = overlay, onCheckedChange = { overlay = it; LeanCompanion.setOverlay(context, it); state = LeanCompanion.state(context) })
+                    Switch(checked = overlay, onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            overlay = false
+                            LeanCompanion.setOverlay(context, false)
+                        } else if (Settings.canDrawOverlays(context)) {
+                            overlay = true
+                            LeanCompanion.setOverlay(context, true)
+                        } else {
+                            overlayPermission.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                        }
+                        state = LeanCompanion.state(context)
+                    })
                 }
             }
         }
