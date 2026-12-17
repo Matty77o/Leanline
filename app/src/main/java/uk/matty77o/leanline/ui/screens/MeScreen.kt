@@ -31,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -167,6 +169,13 @@ fun DataScreen(vm: AppViewModel) {
     var autoBackup by remember { mutableStateOf(AutoBackup.enabled(ctx)) }
     var externalBackup by remember { mutableStateOf(AutoBackup.hasDestination(ctx)) }
     var externalBackupError by remember { mutableStateOf(AutoBackup.externalError(ctx)) }
+    var portableEnabled by remember { mutableStateOf(AutoBackup.hasPortablePassphrase(ctx)) }
+    var showPortableSetup by remember { mutableStateOf(false) }
+    var newPortablePassphrase by remember { mutableStateOf("") }
+    var confirmPortablePassphrase by remember { mutableStateOf("") }
+    var encryptedBackupBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var showRestorePassphrase by remember { mutableStateOf(false) }
+    var restorePassphrase by remember { mutableStateOf("") }
 
     fun write(uri: android.net.Uri?, text: suspend () -> String) {
         if (uri == null) return
