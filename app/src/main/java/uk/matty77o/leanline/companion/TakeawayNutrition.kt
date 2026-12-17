@@ -8,6 +8,10 @@ data class PortionNutrition(
     val protein: Double,
     val fat: Double,
     val fibre: Double?
+        RestaurantNutritionSource("Burger King", "Burger King UK nutrition explorer",
+            "https://www.burgerking.co.uk/nutrition-explorer", "Official Burger King UK nutrition information"),
+        RestaurantNutritionSource("Dominos", "Dominos UK allergens and nutrition",
+            "https://corporate.dominos.co.uk/about-us/our-food/allergens-and-nutrition", "Official Dominos UK nutrition information")
 )
 
 object TakeawayNutrition {
@@ -41,6 +45,8 @@ object RestaurantNutritionSources {
             when (source.brand) {
                 "KFC" -> value.contains("kfc")
                 "McDonald's" -> value.contains("mcdonald") || value.contains("mcdonald's")
+                "Burger King" -> value.contains("burger king") || value.contains("whopper")
+                "Dominos" -> value.contains("domino")
                 else -> false
             }
         }
