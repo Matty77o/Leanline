@@ -143,7 +143,6 @@ object Calc {
         val nonTefToday = exp.total - exp.kcalOf(Expenditure.TEF)
         val hasActivity = day?.steps != null || todayExercises.isNotEmpty()
         val bonus = if (hasActivity && p.overrideKcal == null) ((nonTefToday - m.nonTefExpenditure(latest.trend)) / 0.9).coerceAtLeast(0.0) else 0.0
-        val targets = if (bonus > 0.5) TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, bonus) else baseTargets
         val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
         val plannedActiveDays = p.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
         val weeklyAdjustment = uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
