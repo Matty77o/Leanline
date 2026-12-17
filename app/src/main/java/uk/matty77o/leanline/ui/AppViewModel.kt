@@ -362,9 +362,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val day = dao.dayNow(d)
         val toilet = dao.toiletRange(d, d)
         val drinks = dao.waterRange(d, d)
+        val weekDays = dao.daysRange(d - 6, d)
+        val weekToilet = dao.toiletRange(d - 6, d)
+        val weekWater = dao.waterRange(d - 6, d)
+        val weekWeights = weights.value.filter { it.epochDay >= d - 6 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
         fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
         when {
+            "sleep" in q && ("weight" in q || "loss" in q || "progress" in q) -> {
+                val recorded = weekDays.mapNotNull { it.sleepHours }
+                val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
+                "Across the last seven days, sleep was recorded on ${recorded.size} day(s), averaging ${recorded.takeIf { it.isNotEmpty() }?.average()?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not enough data"}. " +
+                    "The recorded scale change over that period was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"}. These records can show timing and patterns, but cannot prove sleep caused a weight change. Sleep energy remains included in resting expenditure."
+            }
+            ("water" in q || "hydration" in q) && ("weight" in q || "scale" in q || "fluctuat" in q) -> {
+                val totalMl = weekWater.sumOf { it.ml }
+                val daysWithWater = weekWater.map { it.epochDay }.distinct().size
+                val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
+                "Over the last seven days, ${weekWater.size} drinks totalling ${totalMl} ml were logged across ${daysWithWater} day(s). " +
+                    "The recorded scale change was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"}. Fluid intake changes body water and scale mass, but these entries do not measure total fluid balance or prove that hydration caused the change."
+            }
+            ("salt" in q || "sodium" in q) && ("weight" in q || "scale" in q || "up" in q || "fluctuat" in q) -> {
+                val daysLogged = weekLogs.map { it.epochDay }.distinct().size
+                val salt = weekLogs.sumOf { it.salt }
+                "Your food log contains ${g(salt)} of salt over the last seven days across ${daysLogged} logged day(s). Higher sodium intake can temporarily affect water retention, but the food log may be incomplete and this alone cannot explain a scale change. Check the trend over several weigh-ins rather than one reading."
+            }
+            ("carb" in q || "glycogen" in q) && ("weight" in q || "scale" in q || "up" in q || "fluctuat" in q) -> {
+                val daysLogged = weekLogs.map { it.epochDay }.distinct().size
+                val carbs = weekLogs.sumOf { it.carbs }
+                "You logged ${g(carbs)} of carbohydrate across ${daysLogged} day(s) in the last week. Changes in carbohydrate intake can change glycogen stores and the water stored alongside them, moving scale weight without an equivalent change in body fat. This is a possible mechanism, not a direct glycogen measurement."
+            }
+            ("toilet" in q || "urine" in q || "wee" in q || "bowel" in q || "poo" in q) && ("weight" in q || "scale" in q || "fluctuat" in q) -> {
+                val urineMl = weekToilet.mapNotNull { it.urineMl }.sum()
+                "Over the last seven days, ${weekToilet.size} toilet visits were logged, including ${weekToilet.count { it.urine }} urination events and ${weekToilet.count { it.bowel }} bowel movements. Recorded urine volume totals ${urineMl} ml; missing volumes are unknown. Urine and stool change scale mass, not calorie expenditure or body fat directly."
+            }
             "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. ${if (m.eaten.protein <= m.targets.protein) "Remaining: ${g(m.targets.protein - m.eaten.protein)}." else "You are ${g(m.eaten.protein - m.targets.protein)} above the target."}"
             "fibre" in q || "fiber" in q -> "Today: ${g(m.eaten.fibre)} fibre logged. The current daily target is ${g(m.targets.fibre)}. Fibre values depend on the completeness of the food records you log."
             "salt" in q || "sodium" in q -> "Today's recorded salt: ${g(m.eaten.salt)} against a daily guide of ${g(m.targets.salt)}. UK labels report salt; sodium is not the same quantity."
