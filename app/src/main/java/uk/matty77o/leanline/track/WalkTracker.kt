@@ -191,4 +191,6 @@ fun ensureChannel(ctx: Context) {
         nm.createNotificationChannel(NotificationChannel("meals", "Meal and food-budget reminders", NotificationManager.IMPORTANCE_DEFAULT))
     if (nm.getNotificationChannel("sleep") == null)
         nm.createNotificationChannel(NotificationChannel("sleep", "Bedtime reminder", NotificationManager.IMPORTANCE_DEFAULT))
+    if (nm.getNotificationChannel("weight") == null)
+        nm.createNotificationChannel(NotificationChannel("weight", "Weigh-in reminders", NotificationManager.IMPORTANCE_DEFAULT))
 }
