@@ -369,6 +369,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
         when {
+            "active day" in q || "rest day" in q || "weekly plan" in q -> {
+                val active = m.profile.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
+                val names = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+                val labels = active.sorted().map { names[it - 1] }
+                val todayType = if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value in active) "active day" else "rest day"
+                "Your weekly plan: ${if (labels.isEmpty()) "not configured" else labels.joinToString()}. " +
+                    "The active-day allowance is ${kcal(m.profile.activeDayBonusKcal)} above the baseline; rest days are reduced to balance the weekly plan. " +
+                    "Today is a $todayType, with a current target of ${kcal(m.targets.kcal)} (typical-day baseline ${kcal(m.baseKcal)})."
+            }
             "sleep" in q && ("weight" in q || "loss" in q || "progress" in q) -> {
                 val recorded = weekDays.mapNotNull { it.sleepHours }
                 val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
