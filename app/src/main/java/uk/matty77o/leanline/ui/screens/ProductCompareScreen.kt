@@ -27,6 +27,8 @@ import java.util.Date
 import java.util.Locale
 import uk.matty77o.leanline.net.FoundProduct
 import uk.matty77o.leanline.net.OpenFoodFacts
+import uk.matty77o.leanline.net.OpenPrices
+import uk.matty77o.leanline.net.OpenPriceObservation
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.LocalNav
 import uk.matty77o.leanline.ui.Muted
@@ -48,6 +50,31 @@ fun ProductCompareScreen() {
     var error by remember { mutableStateOf<String?>(null) }
     var priceA by remember { mutableStateOf("") }
     var priceB by remember { mutableStateOf("") }
+    var observationsA by remember { mutableStateOf<List<OpenPriceObservation>>(emptyList()) }
+    var observationsB by remember { mutableStateOf<List<OpenPriceObservation>>(emptyList()) }
+    var loadingPricesA by remember { mutableStateOf(false) }
+    var loadingPricesB by remember { mutableStateOf(false) }
+    var priceErrorA by remember { mutableStateOf<String?>(null) }
+    var priceErrorB by remember { mutableStateOf<String?>(null) }
+
+    fun findReportedPrices(product: FoundProduct, slot: Int) {
+        if (slot == 1) { loadingPricesA = true; priceErrorA = null } else { loadingPricesB = true; priceErrorB = null }
+        scope.launch {
+            try {
+                val found = product.barcode?.let { OpenPrices.searchUk(it) }.orEmpty()
+                if (slot == 1) observationsA = found else observationsB = found
+                if (found.isEmpty()) {
+                    if (slot == 1) priceErrorA = "No UK price observations were found for this barcode."
+                    else priceErrorB = "No UK price observations were found for this barcode."
+                }
+            } catch (e: Exception) {
+                if (slot == 1) priceErrorA = e.message ?: "Price lookup failed."
+                else priceErrorB = e.message ?: "Price lookup failed."
+            } finally {
+                if (slot == 1) loadingPricesA = false else loadingPricesB = false
+            }
+        }
+    }
 
     fun search(slot: Int) {
         val q = if (slot == 1) queryA else queryB
@@ -63,7 +90,7 @@ fun ProductCompareScreen() {
         }
     }
     fun choose(p: FoundProduct, slot: Int) {
-        if (slot == 1) { selectedA = p; resultsA = emptyList(); priceA = "" } else { selectedB = p; resultsB = emptyList(); priceB = "" }
+        if (slot == 1) { selectedA = p; resultsA = emptyList(); priceA = ""; observationsA = emptyList(); priceErrorA = null } else { selectedB = p; resultsB = emptyList(); priceB = ""; observationsB = emptyList(); priceErrorB = null }
     }
     val metrics = listOf(
         "Energy" to { p: FoundProduct -> p.kcal },
@@ -165,8 +192,50 @@ fun ProductCompareScreen() {
                 }
             }
         }
+        if (selectedA != null || selectedB != null) {
+            item {
+                AppCard {
+                    Text("Community-reported UK prices", style = MaterialTheme.typography.titleLarge)
+                    Note("These are dated shopper observations from Open Food Facts Open Prices, not live supermarket prices or stock checks. Coverage varies by product and shop.")
+                    listOfNotNull(selectedA, selectedB).forEach { product ->
+                        val slot = if (product === selectedA) 1 else 2
+                        val rows = if (slot == 1) observationsA else observationsB
+                        val busy = if (slot == 1) loadingPricesA else loadingPricesB
+                        val problem = if (slot == 1) priceErrorA else priceErrorB
+                        Text("${product.brand} ${product.name}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+                        Button(
+                            onClick = { findReportedPrices(product, slot) },
+                            enabled = product.barcode != null && !busy,
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                        ) { Text(if (busy) "Checking reported prices…" else "Find reported prices") }
+                        if (product.barcode == null) Text("No barcode is available for this product, so reported prices cannot be matched.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        problem?.let { Text(it, color = if (rows.isEmpty()) MaterialTheme.colorScheme.error else Muted, style = MaterialTheme.typography.bodySmall) }
+                        rows.forEach { observation ->
+                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text(observation.locationLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                    Text("£${"%.2f".format(Locale.UK, observation.price)}", style = MaterialTheme.typography.titleMedium)
+                                }
+                                Text(
+                                    listOfNotNull(
+                                        observation.date?.let { "Observed $it" },
+                                        observation.pricePer?.let { "Price per ${it.lowercase().replace('_', ' ')}" },
+                                        if (observation.discounted) "Discounted" else null,
+                                        observation.proofType?.let { "Evidence: ${it.lowercase().replace('_', ' ')}" }
+                                    ).joinToString(" · "),
+                                    color = Muted, style = MaterialTheme.typography.bodySmall
+                                )
+                                observation.priceWithoutDiscount?.let {
+                                    Text("Regular price reported: £${"%.2f".format(Locale.UK, it)}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
-            Note("Open Food Facts does not provide a reliable live UK supermarket price or stock feed. Enter the shelf price yourself to calculate a unit price; Leanline does not invent retailer prices or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are identified but are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
+            Note("Open Food Facts does not provide a reliable live UK supermarket price or stock feed. Enter the price you see in store to calculate a unit price. Community price observations are dated and may be incomplete or out of date; they are not live offers or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
         }
     }
 }
