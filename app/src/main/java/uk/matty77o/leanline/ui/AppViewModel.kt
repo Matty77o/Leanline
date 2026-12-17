@@ -420,6 +420,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "Over the last seven days, ${weekWater.size} drinks totalling ${totalMl} ml were logged across ${daysWithWater} day(s). " +
                     "The recorded scale change was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"}. Fluid intake changes body water and scale mass, but these entries do not measure total fluid balance or prove that hydration caused the change."
             }
+            ("step" in q || "walk" in q) && ("week" in q || "weekly" in q || "average" in q) && !("weight" in q || "scale" in q) -> {
+                val stats = uk.matty77o.leanline.engine.AssistantStats.averageRecorded(weekDays.mapNotNull { it.steps?.toDouble() })
+                if (stats == null) "There are no recorded step totals in the last seven days."
+                else "You recorded ${stats.total.toLong()} steps across ${stats.count} day(s) in the last seven days, averaging ${"%.0f".format(java.util.Locale.UK, stats.average)} steps per recorded day. Days without synced step data are excluded, not counted as zero."
+            }
+            "sleep" in q && ("week" in q || "weekly" in q || "average" in q) -> {
+                val stats = uk.matty77o.leanline.engine.AssistantStats.averageRecorded(weekDays.mapNotNull { it.sleepHours })
+                if (stats == null) "There are no recorded sleep durations in the last seven days."
+                else "Your recorded sleep averaged ${"%.1f".format(java.util.Locale.UK, stats.average)} hours across ${stats.count} night(s) in the last seven days. Nights without a record are excluded. Sleep energy remains included in resting expenditure."
+            }
+            ("exercise" in q || "workout" in q) && ("week" in q || "weekly" in q || "average" in q || "how much" in q) -> {
+                val minutes = weekExercises.sumOf { it.minutes }
+                val sessions = weekExercises.size
+                val days = weekExercises.map { it.epochDay }.distinct().size
+                if (sessions == 0) "There are no exercise sessions logged in the last seven days."
+                else "You logged $sessions exercise session(s), totalling $minutes minutes across $days day(s) in the last seven days. Average session length: ${"%.0f".format(java.util.Locale.UK, minutes.toDouble() / sessions)} minutes. These are logged durations, not a measure of exact calories burned."
+            }
+            ("water" in q || "hydration" in q || "drink" in q) && ("week" in q || "weekly" in q || "average" in q) && !("weight" in q || "scale" in q) -> {
+                val daily = weekWater.groupBy { it.epochDay }.values.map { entries -> entries.sumOf { it.ml }.toDouble() }
+                val stats = uk.matty77o.leanline.engine.AssistantStats.averageRecorded(daily)
+                if (stats == null) "There are no drink entries logged in the last seven days."
+                else "You logged ${stats.total.toLong()} ml of drinks across ${stats.count} day(s), averaging ${"%.0f".format(java.util.Locale.UK, stats.average)} ml per day with entries. Days without drink entries are excluded; this is logged intake, not total body-water balance."
+            }
+            ("weight" in q || "scale" in q) && ("week" in q || "weekly" in q || "average" in q) -> {
+                if (weekWeights.size < 2) "I need at least two weigh-ins in the last seven days to compare your weekly scale change."
+                else {
+                    val first = weekWeights.first()
+                    val last = weekWeights.last()
+                    "You have ${weekWeights.size} weigh-ins in the last seven days. From ${Dates.uk(first.epochDay)} to ${Dates.uk(last.epochDay)}, recorded scale weight changed ${uk.matty77o.leanline.ui.signedKg(last.kg - first.kg)}. This is scale change, not a direct measurement of fat loss."
+                }
+            }
             ("salt" in q || "sodium" in q) && ("weight" in q || "scale" in q || "up" in q || "fluctuat" in q) -> {
                 val daysLogged = weekLogs.map { it.epochDay }.distinct().size
                 val salt = weekLogs.sumOf { it.salt }

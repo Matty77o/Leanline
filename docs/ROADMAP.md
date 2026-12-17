@@ -36,7 +36,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 
 - Automatic restore now skips damaged or incomplete newest backups and tries older retained local copies; real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore remains. Keep the passphrase safe; it cannot be recovered.
 - [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
-- Continue expanding assistant coverage as more real-world usage exposes gaps.
+- [x] Assistant weekly summaries for recorded steps, sleep, exercise duration, water intake and weigh-in change; missing days are excluded rather than treated as zero, with unit-tested averaging.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
 
