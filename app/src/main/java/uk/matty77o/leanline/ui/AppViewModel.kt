@@ -200,9 +200,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- backup ----------
     suspend fun exportJson() = Backup.export(db)
     suspend fun exportCsv() = Backup.csvFoodLog(db)
-    suspend fun restore(json: String) = Backup.restore(db, json)
+    suspend fun restore(json: String): String {
+        val summary = Backup.restore(db, json)
+        refreshWidget()
+        return summary
+    }
     fun deleteEverything() = viewModelScope.launch {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
+        refreshWidget()
         message.value = "All data deleted"
     }
 
