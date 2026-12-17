@@ -42,9 +42,10 @@ class LeanScreenReaderService : AccessibilityService() {
         private val ALLOWED_PACKAGES = setOf("com.sainsburys.gol", "uk.co.sainsburys.groceries",
             "com.deliveroo.orderapp", "com.justeat.app.uk", "com.ubercab.eats")
         @Volatile private var connected: LeanScreenReaderService? = null
+        @Volatile var lastScan: ScanSnapshot? = null
         fun isConnected(): Boolean = connected != null
-        fun scanOnce(): ScanSnapshot = connected?.scanCurrentPage()
-            ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
+        fun scanOnce(): ScanSnapshot = (connected?.scanCurrentPage()
+            ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")).also { lastScan = it }
     }
 }
 
