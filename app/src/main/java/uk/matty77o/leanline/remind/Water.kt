@@ -1,6 +1,7 @@
 package uk.matty77o.leanline.remind
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -24,6 +25,7 @@ import uk.matty77o.leanline.data.DayEntity
 import uk.matty77o.leanline.data.LeanDb
 import uk.matty77o.leanline.track.ensureChannel
 import java.util.concurrent.TimeUnit
+import java.time.ZonedDateTime
 
 data class WaterSettings(val targetMl: Int, val remind: Boolean, val startHour: Int, val endHour: Int, val everyHours: Int, val morning: Boolean = true)
 
@@ -35,7 +37,8 @@ object WaterPrefs {
     fun save(ctx: Context, s: WaterSettings) {
         ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putInt("target", s.targetMl).putBoolean("remind", s.remind)
             .putInt("start", s.startHour).putInt("end", s.endHour).putInt("every", s.everyHours).putBoolean("morning", s.morning).apply()
-        schedule(ctx, s.remind || s.morning)
+        schedule(ctx, s.remind)
+        scheduleMorning(ctx, s.morning, s.startHour)
     }
     fun lastNotified(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getLong("last", 0)
     fun markNotified(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putLong("last", System.currentTimeMillis()).apply()
@@ -47,6 +50,38 @@ object WaterPrefs {
         if (!on) { wm.cancelUniqueWork("water"); return }
         wm.enqueueUniquePeriodicWork("water", ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<WaterWorker>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES).build())
+    }
+
+    fun scheduleMorning(ctx: Context, enabled: Boolean, hour: Int) {
+        val alarm = ctx.getSystemService(AlarmManager::class.java)
+        val intent = Intent(ctx, MorningWaterReceiver::class.java).setAction(MorningWaterReceiver.ACTION)
+        val pending = PendingIntent.getBroadcast(ctx, 9071, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (!enabled) {
+            alarm.cancel(pending)
+            pending.cancel()
+            return
+        }
+        val now = ZonedDateTime.now(Dates.zone)
+        val target = nextMorningTrigger(now, hour)
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target.toInstant().toEpochMilli(), pending)
+    }
+
+    internal fun scheduleMorningAt(ctx: Context, atMillis: Long) {
+        val alarm = ctx.getSystemService(AlarmManager::class.java)
+        val intent = Intent(ctx, MorningWaterReceiver::class.java).setAction(MorningWaterReceiver.ACTION)
+        val pending = PendingIntent.getBroadcast(ctx, 9071, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
+    }
+
+    internal fun nextMorningTrigger(now: ZonedDateTime, hour: Int): ZonedDateTime {
+        val target = now.toLocalDate().atTime(hour.coerceIn(0, 23), 0).atZone(now.zone)
+        return when {
+            now.isBefore(target) -> target
+            !now.isAfter(target.plusMinutes(60)) -> now.plusSeconds(5)
+            else -> target.plusDays(1)
+        }
     }
 
     /** Expected intake by now if spread evenly between the reminder hours. */
@@ -66,19 +101,8 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val s = WaterPrefs.get(ctx)
-        if (!s.remind && !s.morning) return Result.success()
-        val now = Dates.nowMinute()
-        val today = Dates.today()
-        // A dedicated first-thing nudge, independent of the behind-pace calculation.
-        // WorkManager is inexact, so allow up to one hour after the chosen start.
-        if (s.morning && now in (s.startHour * 60)..(s.startHour * 60 + 60) && !WaterPrefs.morningSent(ctx, today)) {
-            if (notify(ctx, 0, s.targetMl, "Good morning — have your first glass of water 💧",
-                    "A glass of water is a lovely way to start the day. Tap +250 ml to log it.")) {
-                WaterPrefs.markMorningSent(ctx, today)
-                WaterPrefs.markNotified(ctx)
-            }
-        }
         if (!s.remind) return Result.success()
+        val now = Dates.nowMinute()
         // Hard quiet hours: never between 23:00 and 08:00, whatever the settings say
         if (now < QUIET_END * 60 || now >= QUIET_START * 60) return Result.success()
         if (now < s.startHour * 60 || now >= s.endHour * 60) return Result.success()
@@ -120,5 +144,68 @@ class WaterActionReceiver : BroadcastReceiver() {
                 NotificationManagerCompat.from(ctx).cancel(7)
             } finally { pending.finish() }
         }
+    }
+}
+
+
+/** Separate daily alarm so the morning nudge is not dependent on periodic WorkManager timing. */
+class MorningWaterReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION) return
+        val ctx = context.applicationContext
+        val settings = WaterPrefs.get(ctx)
+        if (!settings.morning) return
+        val now = Dates.nowMinute()
+        val end = settings.startHour * 60 + 60
+        val today = Dates.today()
+        if (now in (settings.startHour * 60)..end && !WaterPrefs.morningSent(ctx, today)) {
+            if (WaterNotifications.sendMorning(ctx)) {
+                WaterPrefs.markMorningSent(ctx, today)
+            } else if (now < end) {
+                WaterPrefs.scheduleMorningAt(ctx, System.currentTimeMillis() + 10 * 60_000L)
+                return
+            }
+        }
+        WaterPrefs.scheduleMorning(ctx, true, settings.startHour)
+    }
+
+    companion object {
+        const val ACTION = "uk.matty77o.leanline.ACTION_MORNING_WATER"
+    }
+}
+
+object WaterNotifications {
+    fun sendMorning(ctx: Context): Boolean = post(
+        ctx,
+        "Good morning — have your first glass of water 💧",
+        "A glass of water is a lovely way to start the day. Tap +250 ml to log it.",
+        9071
+    )
+
+    fun sendTest(ctx: Context): Boolean = post(
+        ctx,
+        "Leanline water reminder test",
+        "Notifications are working. Your morning water nudge is set.",
+        9072
+    )
+
+    private fun post(ctx: Context, title: String, message: String, id: Int): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+        ensureChannel(ctx)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water")
+            if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
+        }
+        val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val notification = NotificationCompat.Builder(ctx, "water")
+            .setSmallIcon(R.drawable.ic_stat_leanline)
+            .setContentTitle(title).setContentText(message)
+            .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
+        NotificationManagerCompat.from(ctx).notify(id, notification)
+        return true
     }
 }
