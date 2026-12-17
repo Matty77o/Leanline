@@ -193,6 +193,20 @@ fun DataScreen(vm: AppViewModel) {
             }
         }
     }
+    val importEncryptedBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            pendingRestore = try {
+                withContext(Dispatchers.IO) {
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw java.io.IOException("Could not read the selected backup")
+                    AutoBackup.decrypt(ctx, bytes).toString(Charsets.UTF_8)
+                }
+            } catch (e: Exception) {
+                vm.message.value = "Encrypted backup could not be opened: ${e.message}"
+                null
+            }
+        }
+    }
     val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             pendingRestore = try { withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } } }
@@ -226,6 +240,11 @@ fun DataScreen(vm: AppViewModel) {
                     onClick = { exportJson.launch("leanline-backup-${Dates.today()}.json") })
                 RowDivider()
                 ListRow("Restore from backup", "Replaces what's on this phone", Icons.Rounded.Restore, OneUi.Teal, onClick = { importJson.launch(arrayOf("application/json", "*/*")) })
+                if (externalBackup) {
+                    RowDivider()
+                    ListRow("Restore encrypted folder backup", "Choose a .llbak file from your selected folder or cloud drive", Icons.Rounded.Restore, OneUi.Teal,
+                        onClick = { importEncryptedBackup.launch(arrayOf("application/octet-stream", "*/*")) })
+                }
                 RowDivider()
                 ListRow("Export to spreadsheet", "Food log and weigh-ins as CSV", Icons.Rounded.TableChart, OneUi.Green, onClick = { exportCsv.launch("leanline-export.csv") })
             }
