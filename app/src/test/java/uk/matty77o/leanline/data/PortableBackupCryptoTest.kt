@@ -19,6 +19,22 @@ class PortableBackupCryptoTest {
         PortableBackupCrypto.decrypt(encrypted, "incorrect horse battery")
     }
 
+    @Test fun tamperedCiphertextIsRejected() {
+        val encrypted = PortableBackupCrypto.encrypt("private data".toByteArray(), "correct horse battery")
+        encrypted[encrypted.lastIndex] = (encrypted.last().toInt() xor 0x01).toByte()
+        try {
+            PortableBackupCrypto.decrypt(encrypted, "correct horse battery")
+            throw AssertionError("Tampered backup should not decrypt")
+        } catch (_: javax.crypto.AEADBadTagException) {
+            // Expected: GCM authentication detects changes to the encrypted payload.
+        }
+    }
+
+    @Test fun truncatedPortableEnvelopeIsRejected() {
+        val encrypted = PortableBackupCrypto.encrypt("private data".toByteArray(), "correct horse battery")
+        assertFalse(PortableBackupCrypto.isPortable(encrypted.copyOf(encrypted.size - 20)))
+    }
+
     @Test fun ordinaryLocalBackupIsNotMistakenForPortableFormat() {
         assertFalse(PortableBackupCrypto.isPortable(byteArrayOf(1, 2, 3, 4, 5)))
     }
