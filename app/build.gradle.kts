@@ -180,3 +180,13 @@ dependencies {
 
 // Ensure generated WAV resources exist before Android resource processing.
 tasks.named("preBuild").configure { dependsOn(generateNotificationSounds) }
+
+
+// Robolectric downloads its Android framework jar at test runtime. Use Maven Central's
+// canonical hostname instead of repo1.maven.org, which can fail intermittently on CI.
+tasks.withType<Test>().configureEach {
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        System.getProperty("robolectric.dependency.repo.url") ?: "https://repo.maven.apache.org/maven2"
+    )
+}
