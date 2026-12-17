@@ -38,6 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.app.AppOpsManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -75,13 +77,25 @@ fun CompanionScreen() {
     val waterLogs by dao.waterFor(today).collectAsState(initial = emptyList())
     val foodLogs by dao.logsFor(today).collectAsState(initial = emptyList())
     val exerciseLogs by dao.exercisesFor(today).collectAsState(initial = emptyList())
-    var overlay by remember { mutableStateOf(Settings.canDrawOverlays(context) && state.overlayEnabled) }
+    var overlay by remember { mutableStateOf(Settings.canDrawOverlays(context) && hasLeanUsageAccess(context) && state.overlayEnabled) }
     val overlayPermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        val granted = Settings.canDrawOverlays(context)
+        val granted = Settings.canDrawOverlays(context) && hasLeanUsageAccess(context)
         overlay = granted
         LeanCompanion.setOverlay(context, granted)
         if (granted) context.startService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
         else context.stopService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
+        state = LeanCompanion.state(context)
+    }
+    val usagePermission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (hasLeanUsageAccess(context)) {
+            if (Settings.canDrawOverlays(context)) {
+                overlay = true
+                LeanCompanion.setOverlay(context, true)
+                context.startService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
+            } else {
+                overlayPermission.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+            }
+        }
         state = LeanCompanion.state(context)
     }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
@@ -224,19 +238,21 @@ fun CompanionScreen() {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Floating companion", fontWeight = FontWeight.Bold)
-                        Text(if (overlay) "Permission granted. Lean can appear above other apps." else "Android will ask you to allow Leanline to display over other apps.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (overlay) "Only appears over Sainsbury's, Deliveroo, Just Eat and Uber Eats. Drag Lean anywhere; his cave entrance follows him." else "Android needs Usage Access to recognise those four apps, plus draw-over permission. Lean stays hidden everywhere else.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(checked = overlay, onCheckedChange = { enabled ->
                         if (!enabled) {
                             overlay = false
                             LeanCompanion.setOverlay(context, false)
                             context.stopService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
-                        } else if (Settings.canDrawOverlays(context)) {
+                        } else if (!hasLeanUsageAccess(context)) {
+                            usagePermission.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                        } else if (!Settings.canDrawOverlays(context)) {
+                            overlayPermission.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                        } else {
                             overlay = true
                             LeanCompanion.setOverlay(context, true)
                             context.startService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
-                        } else {
-                            overlayPermission.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
                         }
                         state = LeanCompanion.state(context)
                     })
@@ -244,7 +260,7 @@ fun CompanionScreen() {
             }
         }
         item {
-            Note("Lean celebrates consistency, not restriction. XP is for engaging with healthy habits — never for skipping meals, undereating or hitting an unsafe calorie target. The floating shopping helper will only inspect a screen after you choose to scan it.")
+            Note("Lean will only float over Sainsbury's, Deliveroo, Just Eat and Uber Eats. Android Usage Access is used only to identify which app is in front; this feature does not read screen contents. Lean celebrates consistency, not restriction. XP is for engaging with healthy habits — never for skipping meals, undereating or hitting an unsafe calorie target. The floating shopping helper will only inspect a screen after you choose to scan it.")
         }
     }
 }
@@ -262,4 +278,10 @@ private fun OutfitChoice(title: String, id: String, state: CompanionState, unloc
         else if (!unlocked) Icon(Icons.Rounded.Lock, null, tint = Muted)
         else Text("Equip", color = MaterialTheme.colorScheme.primary)
     }
+}
+
+private fun hasLeanUsageAccess(context: Context): Boolean {
+    val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    @Suppress("DEPRECATION")
+    return appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
 }
