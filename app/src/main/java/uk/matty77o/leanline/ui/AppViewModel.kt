@@ -168,6 +168,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateDay(day: Long, f: (DayEntity) -> DayEntity) = viewModelScope.launch {
         dao.saveDay(f(dao.dayNow(day) ?: DayEntity(day)))
+        if (day == Dates.today()) refreshWidget()
     }
     fun addExercise(e: ExerciseEntity) = viewModelScope.launch { dao.insertExercise(e) }
     suspend fun addExerciseNow(e: ExerciseEntity): Long = dao.insertExercise(e)
