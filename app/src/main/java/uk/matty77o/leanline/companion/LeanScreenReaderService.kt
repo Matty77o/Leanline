@@ -16,7 +16,8 @@ class LeanScreenReaderService : AccessibilityService() {
     fun scanCurrentPage(): ScanSnapshot {
         val root = rootInActiveWindow ?: return ScanSnapshot(emptyList(), "No readable page found.")
         try {
-            if (root.packageName?.toString() !in ALLOWED_PACKAGES)
+            val activePackage = root.packageName?.toString()
+            if (activePackage !in ALLOWED_PACKAGES)
                 return ScanSnapshot(emptyList(), "Open Sainsbury's, Deliveroo, Just Eat or Uber Eats before scanning.")
             val found = linkedSetOf<String>()
             collectText(root, found, 0)
