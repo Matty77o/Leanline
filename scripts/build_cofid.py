@@ -121,6 +121,14 @@ def main(src, dst):
     if prox:
         first_code = next(iter(prox))
         print(f"CoFID sample: code={first_code!r}, fields={prox[first_code]}")
+    missing = {"name": 0, "kcal": 0, "protein": 0, "fat": 0, "carbs": 0, "sugars": 0, "satFat": 0, "sodium": 0}
+    for (_, p), m in zip(prox.items(), minerals):
+        if not p.get("name"): missing["name"] += 1
+        for key in ("kcal", "protein", "fat", "carbs", "sugars", "satFat"):
+            if p.get(key) is None: missing[key] += 1
+        if m.get("sodium") is None: missing["sodium"] += 1
+    print(f"CoFID missing-value diagnostics: {missing}")
+    print(f"CoFID sample inorganic row: {minerals[0] if minerals else None}")
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
@@ -146,7 +154,7 @@ def main(src, dst):
             out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             count += 1
     if count < 100:
-        raise RuntimeError(f"Only {count} complete foods were extracted from {len(prox)} proximates, {len(minerals)} inorganic and {len(saturates)} saturated-fat rows; refusing to package an incomplete CoFID asset.")
+        raise RuntimeError(f"Only {count} complete foods were extracted from {len(prox)} proximates and {len(minerals)} inorganics; missing-value counts: {missing}; refusing to package an incomplete CoFID asset.")
     print(f"Packaged {count} CoFID 2021 foods from official workbook.")
     print(SOURCE + ". " + LICENCE + "Guide: " + GUIDE)
 
