@@ -458,7 +458,7 @@ fun RemindersScreen(vm: AppViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Nightly bedtime notification", style = MaterialTheme.typography.titleMedium)
-                        Text("Leanline will notify you at 23:30 to start winding down.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                        Text("Leanline will notify you around 23:30 to start winding down.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
                     }
                     Switch(mealSettings.bedtimeReminder, { mealSettings = mealSettings.copy(bedtimeReminder = it) })
                 }
