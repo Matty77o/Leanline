@@ -9,18 +9,18 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] JSON backup/restore, CSV export, delete-all
 
 ## Stage 2: device data
-- [x] Health Connect: steps, sleep, exercise, weight/body fat (VeSync via Samsung Health), hydration and HR; permissions, source labels, sync status and de-duplication (real-device verification still required)
-- [x] Hydration tracker with targets, history and reminders
+- [x] Health Connect: steps, sleep, exercise, weight/body fat (VeSync via Samsung Health), hydration and HR; permissions, source labels, sync status and de-duplication (user-confirmed device checks)
+- [x] Hydration tracker with targets, history and reminders, including the dedicated morning water notification (user-confirmed working on device)
 - [x] Toilet tracking (urination volume/colour/urgency, Bristol 1–7 bowel movements, multi-event visits) linked to weight and hydration, informational only
 - [x] CoFID 2021 generic UK foods bundled offline from the official OGL workbook during CI builds; trace qualifiers are preserved and shown explicitly instead of appearing as measured zero
 - [x] Recipes and custom meals with ingredient-based nutrition and portion recalculation
-- [x] Encrypted daily on-device backups, optional encrypted folder/cloud copies, portable passphrase mode, restore and 14-backup retention
+- [x] Encrypted daily on-device backups, optional encrypted folder/cloud copies, portable passphrase mode, restore and 14-backup retention (user-confirmed real-device backup/restore checks)
 
 ## Stage 3: insight
 - [x] Reports (daily/weekly/monthly, comparisons and custom ranges) and weekly summary
 - [x] Chronological daily timeline
 - [x] Plateau detection, milestones, home-screen widget and reminders
-- [x] Nightscout glucose alongside meals (read-only; no dosing advice)
+- [x] Nightscout glucose alongside meals (read-only; no dosing advice; user-confirmed device checks)
 - [x] Snack-specific CGM context: each distinct snack time gets its own pre-snack and around-15-minute follow-up reading; main meals retain the two-hour comparison
 - [x] On-device screenshot OCR for exercise apps with user approval
 - [x] Local weight-loss assistant over saved data (facts / estimates / predictions clearly separated; no external AI upload)
@@ -30,13 +30,14 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Weekly active/rest-day macro budgets: calorie redistribution is allocated through carbohydrate while protein and fat remain steady
 - [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
 - [x] Craving Quest: playable Snack Match memory game with escalating rounds, score and a direct food-logging route; no calorie penalties or rewards for skipping food
+- [x] Community-reported UK product price observations from Open Food Facts Open Prices, matched by barcode and labelled with observation date, retailer/location, discount and evidence type. These are historical observations, not live shelf prices or stock.
 
 ## Remaining work
-- Automatic restore skips damaged or incomplete newest backups and tries older retained local copies. Code-level off-device write/read-back, byte-integrity, decrypt and content validation is implemented; real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore remains. Keep the passphrase safe; it cannot be recovered.
+- [x] Automatic restore skips damaged or incomplete newest backups and tries older retained local copies. Code-level off-device write/read-back, byte-integrity, decrypt and content validation implemented; user confirmed applicable off-device backup and restore checks work. Keep the passphrase safe; it cannot be recovered.
 - [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
 - [x] Assistant weekly summaries for recorded steps, sleep, exercise duration, water intake and weigh-in change; missing days are excluded rather than treated as zero, with unit-tested averaging.
-- Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
-- Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances. Test procedure: [DEVICE-VERIFICATION.md](DEVICE-VERIFICATION.md).
+- Live supermarket prices and stock remain unavailable from an official public retailer feed. Leanline does not scrape retailer sites or present community observations as live offers. Community price observations are now available where submitted; manual shelf-price entry remains available.
+- [x] User-confirmed real-device checks across the applicable Samsung Galaxy, Health Connect, smart-scale, Nightscout and backup workflows. See [DEVICE-VERIFICATION.md](DEVICE-VERIFICATION.md); detailed model/provider versions were not supplied.
 
 ## Navigation and usability
 - [x] Quick Add includes direct shortcuts to product comparison, the offline UK CoFID food database, Craving Quest and the weight-loss assistant.
