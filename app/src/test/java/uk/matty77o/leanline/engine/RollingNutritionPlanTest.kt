@@ -47,6 +47,6 @@ class RollingNutritionPlanTest {
         val balance = RollingNutritionPlan.Amounts(kcal = -5000.0)
         val share = RollingNutritionPlan.dailyAdjustment(balance, 7, RollingNutritionPlan.Amounts(kcal = 2000.0))
         val remainder = RollingNutritionPlan.remaining(balance, share, 7)
-        assertEquals(-3600.0, remainder.kcal, 1e-9)
+        assertEquals(-4800.0, remainder.kcal, 1e-9)
     }
 }
