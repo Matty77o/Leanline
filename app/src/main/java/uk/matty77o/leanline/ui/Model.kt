@@ -145,9 +145,11 @@ object Calc {
         val bonus = if (hasActivity && p.overrideKcal == null) ((nonTefToday - m.nonTefExpenditure(latest.trend)) / 0.9).coerceAtLeast(0.0) else 0.0
         val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
         val plannedActiveDays = p.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
-        val weeklyAdjustment = uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
-            plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value
-        )
+        val minimumKcal = if (p.sex == "MALE") 1500.0 else 1200.0
+        val weeklyAdjustment = if (p.overrideKcal == null) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
+            plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value,
+            baseTargets.kcal, minimumKcal
+        ) else 0.0
         val combinedAdjustment = bonus + weeklyAdjustment
         val targets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, combinedAdjustment)
