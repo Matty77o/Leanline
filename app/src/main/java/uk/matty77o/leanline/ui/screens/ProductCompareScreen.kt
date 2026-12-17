@@ -68,7 +68,8 @@ fun ProductCompareScreen() {
         "Carbohydrate (g/100 g)" to { p: FoundProduct -> p.carbs },
         "Sugars (g/100 g)" to { p: FoundProduct -> p.sugars },
         "Fibre (g/100 g)" to { p: FoundProduct -> p.fibre },
-        "Salt (g/100 g)" to { p: FoundProduct -> p.salt }
+        "Salt (g/100 g)" to { p: FoundProduct -> p.salt },
+        "Polyols (g/100 g)" to { p: FoundProduct -> p.polyols }
     )
     SubPage("Compare UK products", { nav.pop() }, "Exact products · per 100 g · source-labelled") {
         item {
@@ -102,7 +103,12 @@ fun ProductCompareScreen() {
             item {
                 AppCard {
                     Text("Nutrition comparison", style = MaterialTheme.typography.titleLarge)
-                    Text("Per 100 g (or per 100 ml for drinks)", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        if (selectedA!!.isLiquid == selectedB!!.isLiquid) {
+                            if (selectedA!!.isLiquid) "Per 100 ml" else "Per 100 g"
+                        } else "Mixed units: one product is listed per 100 ml and the other per 100 g. Do not compare the figures as directly equivalent.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall
+                    )
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
                         Text("Nutrient", modifier = Modifier.weight(1.2f), color = Muted, style = MaterialTheme.typography.labelMedium)
                         Text(selectedA!!.name.take(16), modifier = Modifier.weight(0.7f), color = Muted, style = MaterialTheme.typography.labelMedium)
@@ -130,7 +136,7 @@ fun ProductCompareScreen() {
             }
         }
         item {
-            Note("Open Food Facts product records do not provide a reliable live UK supermarket price or stock feed. Leanline therefore does not invent prices or availability. Missing nutrient values are shown as —, not zero. Community-submitted and manufacturer-sourced records are labelled separately.")
+            Note("Open Food Facts product records do not provide a reliable live UK supermarket price or stock feed. Leanline therefore does not invent prices or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are identified but are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
         }
     }
 }
