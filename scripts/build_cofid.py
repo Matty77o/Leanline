@@ -2,6 +2,7 @@
 """Build a compact, attributed Leanline CoFID asset from the official 2021 workbook."""
 import gzip
 import json
+from collections import defaultdict, deque
 import re
 import sys
 from pathlib import Path
@@ -112,27 +113,38 @@ def main(src, dst):
         "satFat": ("SATFOD",)
     })
     minerals = read_inorganics_aligned(wb[inorganic_name])
-    if len(prox) != len(minerals):
-        raise RuntimeError(f"CoFID worksheet row counts do not align: proximates={len(prox)}, inorganics={len(minerals)}")
-    for (code, food), mineral in zip(prox.items(), minerals):
-        if norm(food.get("name")) != norm(mineral.get("name")):
-            raise RuntimeError(f"CoFID worksheet order mismatch at food code {code}: {food.get('name')!r} != {mineral.get('name')!r}")
-    print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)} (aligned by exact food name)")
+    # Inorganics contains one additional non-matching row in the published workbook.
+    # Match by the exact food name, retaining order for repeated names; never assume row numbers align.
+    mineral_queues = defaultdict(deque)
+    for mineral in minerals:
+        mineral_queues[norm(mineral.get("name"))].append(mineral)
+    aligned_minerals = []
+    missing_names = []
+    for code, food in prox.items():
+        key = norm(food.get("name"))
+        if not mineral_queues[key]:
+            missing_names.append((code, food.get("name")))
+            aligned_minerals.append({"name": food.get("name"), "sodium": None, "sodium_status": "not found"})
+        else:
+            aligned_minerals.append(mineral_queues[key].popleft())
+    if missing_names:
+        raise RuntimeError(f"CoFID Inorganics has no matching food-name row for {len(missing_names)} Proximates entries; first examples: {missing_names[:8]}")
+    print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)}; matched={len(aligned_minerals)} by exact normalised food name")
     if prox:
         first_code = next(iter(prox))
         print(f"CoFID sample: code={first_code!r}, fields={prox[first_code]}")
     missing = {"name": 0, "kcal": 0, "protein": 0, "fat": 0, "carbs": 0, "sugars": 0, "satFat": 0, "sodium": 0}
-    for (_, p), m in zip(prox.items(), minerals):
+    for (_, p), m in zip(prox.items(), aligned_minerals):
         if not p.get("name"): missing["name"] += 1
         for key in ("kcal", "protein", "fat", "carbs", "sugars", "satFat"):
             if p.get(key) is None: missing[key] += 1
         if m.get("sodium") is None: missing["sodium"] += 1
     print(f"CoFID missing-value diagnostics: {missing}")
-    print(f"CoFID sample inorganic row: {minerals[0] if minerals else None}")
+    print(f"CoFID sample inorganic row: {aligned_minerals[0] if aligned_minerals else None}")
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
-        for (code, p), m in zip(prox.items(), minerals):
+        for (code, p), m in zip(prox.items(), aligned_minerals):
             if not p.get("name"):
                 continue
             fields = ("kcal", "protein", "fat", "carbs", "sugars", "satFat")
@@ -154,7 +166,7 @@ def main(src, dst):
             out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             count += 1
     if count < 100:
-        raise RuntimeError(f"Only {count} complete foods were extracted from {len(prox)} proximates and {len(minerals)} inorganics; missing-value counts: {missing}; refusing to package an incomplete CoFID asset.")
+        raise RuntimeError(f"Only {count} complete foods were extracted from {len(prox)} proximates and {len(aligned_minerals)} matched inorganics; missing-value counts: {missing}; refusing to package an incomplete CoFID asset.")
     print(f"Packaged {count} CoFID 2021 foods from official workbook.")
     print(SOURCE + ". " + LICENCE + "Guide: " + GUIDE)
 
