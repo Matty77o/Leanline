@@ -78,7 +78,7 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
                 Text(food.name, style = MaterialTheme.typography.titleMedium)
                 Text("CoFID code ${food.code}", color = Muted, style = MaterialTheme.typography.labelSmall)
                 Text("Per 100 g · ${f0(food.kcal)} kcal · Protein ${f1(food.protein)} g · Carbs ${f1(food.carbs)} g · Fat ${f1(food.fat)} g", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                Text("Saturates ${f1(food.satFat)} g · Sugars ${f1(food.sugars)} g · Fibre ${f1(food.fibre)} g · Salt ${f1(food.salt)} g", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("Saturates ${f1(food.satFat)} g · Sugars ${f1(food.sugars)} g · Fibre ${food.fibre?.let { f1(it) } ?: "—"} g · Salt ${f1(food.salt)} g", style = MaterialTheme.typography.bodySmall, color = Muted)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text("${f0(food.kcal)} kcal", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     Text("P ${f1(food.protein)} g  C ${f1(food.carbs)} g  F ${f1(food.fat)} g", style = MaterialTheme.typography.bodySmall)
