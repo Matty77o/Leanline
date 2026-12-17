@@ -3,6 +3,7 @@
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
     android:description="@string/lean_accessibility_description"
     android:notificationTimeout="250"
     android:packageNames="com.sainsburys.gol,uk.co.sainsburys.groceries,com.deliveroo.orderapp,com.justeat.app.uk,com.ubercab.eats"
