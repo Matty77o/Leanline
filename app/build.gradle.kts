@@ -1,6 +1,7 @@
 
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.net.URL
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -54,7 +55,7 @@ val generateNotificationSounds by tasks.registering {
         // Use a real recorded tap filling a glass. The source is CC0 1.0 and may
         // be bundled in apps, modified and redistributed without attribution.
         val waterSound = raw.resolve("water_pour.mp3")
-        val waterUrl = java.net.URL("https://sfxmint.com/dl/faucet-01.mp3")
+        val waterUrl = URL("https://sfxmint.com/dl/faucet-01.mp3")
         val connection = waterUrl.openConnection()
         connection.connectTimeout = 20000
         connection.readTimeout = 30000
