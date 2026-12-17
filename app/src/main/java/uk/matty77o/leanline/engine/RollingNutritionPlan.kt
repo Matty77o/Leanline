@@ -68,12 +68,6 @@ object RollingNutritionPlan {
     /** Remaining amount after today's bounded share has been allocated. */
     fun remaining(balance: Amounts, appliedDailyAdjustment: Amounts, daysRemaining: Int): Amounts {
         if (daysRemaining !in 1..7) return balance
-        return balance - Amounts(
-            appliedDailyAdjustment.kcal * daysRemaining,
-            appliedDailyAdjustment.carbs * daysRemaining,
-            appliedDailyAdjustment.protein * daysRemaining,
-            appliedDailyAdjustment.fat * daysRemaining,
-            appliedDailyAdjustment.fibre * daysRemaining
-        )
+        return balance - appliedDailyAdjustment
     }
 }
