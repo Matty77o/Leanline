@@ -90,6 +90,7 @@ import uk.matty77o.leanline.ui.Tab
 import uk.matty77o.leanline.ui.emoji
 import uk.matty77o.leanline.ui.mealForNow
 import uk.matty77o.leanline.ui.screens.AboutScreen
+import uk.matty77o.leanline.ui.screens.AssistantScreen
 import uk.matty77o.leanline.ui.screens.AddExerciseScreen
 import uk.matty77o.leanline.ui.screens.AddFoodScreen
 import uk.matty77o.leanline.ui.screens.ConnectionsScreen
@@ -202,6 +203,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Layout -> LayoutScreen(vm)
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
+                            Route.Assistant -> AssistantScreen(vm)
                             is Route.ExerciseDetail -> uk.matty77o.leanline.ui.screens.ExerciseDetailScreen(vm, m, route)
                             Route.Track -> uk.matty77o.leanline.ui.screens.TrackScreen(vm)
                             Route.Reminders -> uk.matty77o.leanline.ui.screens.RemindersScreen(vm)
