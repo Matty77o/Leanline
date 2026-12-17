@@ -52,7 +52,7 @@ object WaterPrefs {
             PeriodicWorkRequestBuilder<WaterWorker>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES).build())
     }
 
-    fun scheduleMorning(ctx: Context, enabled: Boolean, hour: Int) {
+    fun scheduleMorning(ctx: Context, enabled: Boolean, hour: Int, forceTomorrow: Boolean = false) {
         val alarm = ctx.getSystemService(AlarmManager::class.java)
         val intent = Intent(ctx, MorningWaterReceiver::class.java).setAction(MorningWaterReceiver.ACTION)
         val pending = PendingIntent.getBroadcast(ctx, 9071, intent,
@@ -63,7 +63,7 @@ object WaterPrefs {
             return
         }
         val now = ZonedDateTime.now(Dates.zone)
-        val target = nextMorningTrigger(now, hour)
+        val target = if (forceTomorrow) now.toLocalDate().plusDays(1).atTime(hour.coerceIn(0, 23), 0).atZone(now.zone) else nextMorningTrigger(now, hour)
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target.toInstant().toEpochMilli(), pending)
     }
 
@@ -107,7 +107,7 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (now < QUIET_END * 60 || now >= QUIET_START * 60) return Result.success()
         if (now < s.startHour * 60 || now >= s.endHour * 60) return Result.success()
         if (System.currentTimeMillis() - WaterPrefs.lastNotified(ctx) < s.everyHours * 3_600_000L - 5 * 60_000L) return Result.success()
-        val day = LeanDb.get(ctx).dao().dayNow(today)
+        val day = LeanDb.get(ctx).dao().dayNow(Dates.today())
         val drunk = day?.totalWaterMl ?: 0
         val expected = WaterPrefs.expectedByNow(s, now)
         if (drunk >= expected || drunk >= s.targetMl) return Result.success()
@@ -174,7 +174,7 @@ class MorningWaterReceiver : BroadcastReceiver() {
                 return
             }
         }
-        WaterPrefs.scheduleMorning(ctx, true, settings.startHour)
+        WaterPrefs.scheduleMorning(ctx, true, settings.startHour, forceTomorrow = true)
     }
 
     companion object {
