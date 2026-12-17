@@ -66,7 +66,14 @@ class LeanScreenReaderService : AccessibilityService() {
         }
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(result: ScreenshotResult) {
-                val bitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                val hardwareBitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                if (hardwareBitmap == null) {
+                    result.hardwareBuffer.close()
+                    publish(scanCurrentPage())
+                    return
+                }
+                val bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                hardwareBitmap.recycle()
                 result.hardwareBuffer.close()
                 if (bitmap == null) { publish(scanCurrentPage()); return }
                 val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
