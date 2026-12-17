@@ -65,7 +65,9 @@ object AutoBackup {
         val plain = if (PortableBackupCrypto.isPortable(bytes)) {
             PortableBackupCrypto.decrypt(bytes, passphrase ?: throw IllegalArgumentException("This portable backup needs its passphrase"))
         } else decrypt(ctx, bytes)
-        return plain.toString(Charsets.UTF_8)
+        val json = plain.toString(Charsets.UTF_8)
+        require(isRestorableBackupJson(json)) { "This encrypted file is not a complete, supported Leanline backup" }
+        return json
     }
 
     /** Persist a folder selected through Android Storage Access Framework. It may be local or cloud-backed. */
@@ -85,7 +87,12 @@ object AutoBackup {
         }
     }
 
-    internal fun copyEncryptedBackupToDestination(ctx: Context, bytes: ByteArray, filename: String) {
+    internal fun copyEncryptedBackupToDestination(
+        ctx: Context,
+        bytes: ByteArray,
+        filename: String,
+        portablePassphrase: String? = null
+    ) {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DESTINATION, null) ?: return
         val tree = Uri.parse(raw)
         val resolver = ctx.contentResolver
@@ -96,9 +103,15 @@ object AutoBackup {
             val output = resolver.openOutputStream(target, "w")
                 ?: throw java.io.IOException("The selected backup provider could not open the new file")
             output.use { it.write(bytes); it.flush() }
+
+            // Read through the provider after closing the output. A successful write call alone
+            // doesn't prove that a cloud-backed provider committed the complete document.
+            val copied = resolver.openInputStream(target)?.use { it.readBytes() }
+                ?: throw java.io.IOException("The backup provider could not verify the saved file")
+            require(copied.contentEquals(bytes)) { "The saved off-device backup does not match the original" }
+            decryptExternalBackup(ctx, copied, portablePassphrase)
         } catch (error: Exception) {
-            // A provider may create the document successfully but fail when opening or writing it.
-            // Remove that incomplete file so it cannot be mistaken for a valid backup later.
+            // Never leave a partial or unverifiable document looking like a good backup.
             runCatching { DocumentsContract.deleteDocument(resolver, target) }
             throw error
         }
@@ -280,7 +293,7 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
                 runCatching {
                     val portablePassphrase = AutoBackup.portablePassphrase(applicationContext)
                     val externalBytes = if (portablePassphrase != null) PortableBackupCrypto.encrypt(json.toByteArray(Charsets.UTF_8), portablePassphrase) else encrypted
-                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, externalBytes, "leanline-$stamp.llbak")
+                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, externalBytes, "leanline-$stamp.llbak", portablePassphrase)
                 }.onFailure { error ->
                     prefs.edit().putString("last_external_backup_error", error.message ?: "Cloud backup failed").apply()
                 }
