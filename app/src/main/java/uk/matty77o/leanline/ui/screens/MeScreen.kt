@@ -106,6 +106,8 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         item { SectionLabel("App") }
         item {
             GroupCard {
+                ListRow("Weight-loss assistant", "Ask questions about your own food, activity and progress", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
+                RowDivider()
                 ListRow("Water and reminders", "Daily target and reminder notifications", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = { nav.push(Route.Reminders) })
                 RowDivider()
                 ListRow("GPS walks and stride", "Track a walk to measure your real stride", Icons.Rounded.MyLocation, OneUi.Orange, onClick = { nav.push(Route.Track) })
