@@ -51,34 +51,16 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Water cue: a quiet, steady tap stream into a glass. Use heavily softened,
-        // low-pass water texture rather than rising tones, chimes or sharp broadband hiss.
-        // The deterministic noise is filtered twice so it sounds like liquid, not TV static.
-        var waterNoiseA = 0.0
-        var waterNoiseB = 0.0
-        var waterSeed = 0x13579B
-        writeWav("water_pour", 3.2) { t, _ ->
-            waterSeed = (waterSeed * 1103515245 + 12345) and 0x7fffffff
-            val white = (waterSeed / 1073741823.5) - 1.0
-            waterNoiseA += 0.16 * (white - waterNoiseA)
-            waterNoiseB += 0.24 * (waterNoiseA - waterNoiseB)
-            val fadeIn = (t / 0.18).coerceIn(0.0, 1.0)
-            val fadeOut = ((3.2 - t) / 0.42).coerceIn(0.0, 1.0)
-            val gentleFlow = 0.88 + 0.08 * sin(2.0 * PI * 1.7 * t) +
-                0.035 * sin(2.0 * PI * 3.2 * t)
-            // Tiny soft splashes, spaced irregularly; no pitch sweep or glassy rising sound.
-            var drops = 0.0
-            val dropTimes = doubleArrayOf(0.31, 0.79, 1.36, 1.91, 2.48, 2.86)
-            val dropPitches = doubleArrayOf(520.0, 610.0, 470.0, 570.0, 490.0, 540.0)
-            for (k in dropTimes.indices) {
-                val age = t - dropTimes[k]
-                if (age in 0.0..0.055) {
-                    val env = (1.0 - age / 0.055) * exp(-age * 24.0)
-                    drops += 0.012 * env * sin(2.0 * PI * dropPitches[k] * age)
-                }
-            }
-            (waterNoiseB * 0.19 * gentleFlow + drops) * fadeIn * fadeOut
-        }
+        // Use a real recorded tap filling a glass. The source is CC0 1.0 and may
+        // be bundled in apps, modified and redistributed without attribution.
+        val waterSound = raw.resolve("water_pour.mp3")
+        val waterUrl = java.net.URL("https://sfxmint.com/dl/faucet-01.mp3")
+        val connection = waterUrl.openConnection()
+        connection.connectTimeout = 20000
+        connection.readTimeout = 30000
+        connection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
+        connection.getInputStream().use { input -> waterSound.outputStream().use { output -> input.copyTo(output) } }
+        check(waterSound.length() > 10000L) { "Downloaded water sound is missing or unexpectedly small" }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }
