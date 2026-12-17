@@ -34,7 +34,7 @@ Fat oxidation, CO₂ exhaled, glycogen and body water can't be measured by a pho
 
 ## Current limitations
 
-- Automatic backups are encrypted and stored inside Leanline's private app storage. A user-selected folder/cloud provider and encrypted off-device copy are implemented through Android's Storage Access Framework; provider compatibility and restore need real-device verification.
+- Automatic backups are encrypted and stored inside Leanline's private app storage. A user-selected folder/cloud provider and encrypted off-device copy are implemented through Android's Storage Access Framework; provider compatibility and restore need real-device verification. The current Android Keystore key is installation-bound; passphrase-based portable cloud backup remains outstanding.
 - The assistant uses local deterministic analysis of saved records, including cross-factor context; it does not send personal data to an external AI service.
 - Product comparison uses UK-confirmed Open Food Facts records. It does not show live supermarket prices or stock because a reliable, permitted feed is not available.
 - Health Connect and Nightscout integrations still require real-device testing with the user's own apps, devices and permissions.
