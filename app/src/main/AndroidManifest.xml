@@ -5,7 +5,6 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -35,11 +34,6 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
-        <package android:name="com.sainsburys.gol" />
-        <package android:name="uk.co.sainsburys.groceries" />
-        <package android:name="com.deliveroo.orderapp" />
-        <package android:name="com.justeat.app.uk" />
-        <package android:name="com.ubercab.eats" />
     </queries>
 
     <application
@@ -81,19 +75,6 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
-        <service android:name=".companion.LeanCompanionOverlayService" android:exported="false" />
-        <service
-            android:name=".companion.LeanScreenReaderService"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true"
-            android:label="Leanline screen reader">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/lean_accessibility_service" />
-        </service>
         <service
             android:name=".track.WalkTrackerService"
             android:exported="false"
