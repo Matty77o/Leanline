@@ -454,6 +454,15 @@ fun RemindersScreen(vm: AppViewModel) {
             AppCard {
                 CardTitle("Meal-time nudges")
                 Text("Friendly, slightly silly reminders for your usual meal times.", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Nightly bedtime notification", style = MaterialTheme.typography.titleMedium)
+                        Text("Leanline will notify you at 23:30 to start winding down.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(mealSettings.bedtimeReminder, { mealSettings = mealSettings.copy(bedtimeReminder = it) })
+                }
+                Note("With your 09:00 wake-up, aim to be asleep around midnight for roughly 9 hours. Choosing a special bedtime does not make your body burn extra calories; enough, regular sleep is more useful for appetite and weight management.")
                 val rows = listOf(Triple("Breakfast", mealSettings.breakfast, 0), Triple("Lunch", mealSettings.lunch, 1), Triple("Dinner", mealSettings.dinner, 2))
                 rows.forEach { (label, checked, index) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
