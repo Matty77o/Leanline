@@ -187,4 +187,6 @@ fun ensureChannel(ctx: Context) {
         nm.createNotificationChannel(NotificationChannel(WalkTrackerService.CHANNEL, "Walk tracking", NotificationManager.IMPORTANCE_LOW))
     if (nm.getNotificationChannel("water") == null)
         nm.createNotificationChannel(NotificationChannel("water", "Water reminders", NotificationManager.IMPORTANCE_DEFAULT))
+    if (nm.getNotificationChannel("meals") == null)
+        nm.createNotificationChannel(NotificationChannel("meals", "Meal and food-budget reminders", NotificationManager.IMPORTANCE_DEFAULT))
 }
