@@ -80,11 +80,15 @@ def main(src, dst):
     if not prox_name or not inorganic_name or not sat_name:
         raise RuntimeError("Official workbook is missing one of the expected CoFID nutrient worksheets: " + ", ".join(wb.sheetnames))
     prox = read_sheet(wb[prox_name], {
-        "code": ("FOOD", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
+        "code": ("NUMB", "FOOD", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
         "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",)
     })
     minerals = read_sheet(wb[inorganic_name], {"code": ("FOOD", "CODE"), "sodium": ("NA",)})
-    saturates = read_sheet(wb[sat_name], {"code": ("FOOD", "CODE"), "satFat": ("SATFOD",)})
+    saturates = read_sheet(wb[sat_name], {"code": ("NUMB", "FOOD", "CODE"), "satFat": ("SATFOD",)})
+    print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)}, saturated-fat={len(saturates)}")
+    if prox:
+        first_code = next(iter(prox))
+        print(f"CoFID sample: code={first_code!r}, fields={prox[first_code]}")
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
@@ -108,7 +112,7 @@ def main(src, dst):
             out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
             count += 1
     if count < 100:
-        raise RuntimeError(f"Only {count} complete foods were extracted; refusing to package an incomplete CoFID asset.")
+        raise RuntimeError(f"Only {count} complete foods were extracted from {len(prox)} proximates, {len(minerals)} inorganic and {len(saturates)} saturated-fat rows; refusing to package an incomplete CoFID asset.")
     print(f"Packaged {count} CoFID 2021 foods from official workbook.")
     print(SOURCE + ". " + LICENCE + "Guide: " + GUIDE)
 
