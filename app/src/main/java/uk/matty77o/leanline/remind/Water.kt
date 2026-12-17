@@ -151,9 +151,17 @@ class WaterActionReceiver : BroadcastReceiver() {
 /** Separate daily alarm so the morning nudge is not dependent on periodic WorkManager timing. */
 class MorningWaterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION) return
         val ctx = context.applicationContext
         val settings = WaterPrefs.get(ctx)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            intent.action == Intent.ACTION_TIME_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+            WaterPrefs.schedule(ctx, settings.remind)
+            WaterPrefs.scheduleMorning(ctx, settings.morning, settings.startHour)
+            return
+        }
+        if (intent.action != ACTION) return
         if (!settings.morning) return
         val now = Dates.nowMinute()
         val end = settings.startHour * 60 + 60
