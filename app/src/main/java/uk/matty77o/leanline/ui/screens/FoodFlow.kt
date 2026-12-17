@@ -1,7 +1,10 @@
 package uk.matty77o.leanline.ui.screens
 
 import android.content.Context
+import android.net.Uri
+import java.io.File
 import androidx.compose.foundation.background
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -377,13 +380,22 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
     var polyols by remember { mutableStateOf(if ((prefill?.polyols ?: 0.0) > 0) prefill!!.polyols.toString() else "") }
     var confirmOdd by remember { mutableStateOf(false) }
     var scanStatus by remember { mutableStateOf<String?>(null) }
-    val labelCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        if (bitmap == null) {
+    var labelPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    val context = LocalContext.current
+    val labelCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val photoUri = labelPhotoUri
+        if (!success || photoUri == null) {
             scanStatus = "No photo was taken."
         } else {
             scanStatus = "Reading the nutrition table…"
             val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+            val image = try { InputImage.fromFilePath(context, photoUri) } catch (e: Exception) {
+                scanStatus = "Couldn't open that photo. Try again."
+                recognizer.close()
+                null
+            }
+            image?.let { input ->
+                recognizer.process(input)
                 .addOnSuccessListener { result ->
                     val values = NutritionLabelOcr.parse(result.text)
                     if (values.isEmpty()) {
@@ -406,6 +418,7 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                     scanStatus = "Couldn't read that photo. Try again with better lighting."
                     recognizer.close()
                 }
+            }
         }
     }
 
@@ -429,7 +442,12 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 }
                 NumField("Serving size (optional)", serving, { serving = it }, suffix = unit)
                 prefill?.barcode?.let { Note("Barcode $it") }
-                Button(onClick = { labelCamera.launch(null) }, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = {
+                    val directory = File(context.cacheDir, "nutrition-labels").apply { mkdirs() }
+                    val photo = File(directory, "label-" + System.currentTimeMillis() + ".jpg")
+                    labelPhotoUri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
+                    labelCamera.launch(labelPhotoUri)
+                }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text("Photograph nutrition label")
                 }
