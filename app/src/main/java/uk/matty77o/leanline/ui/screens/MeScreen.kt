@@ -485,6 +485,15 @@ fun RemindersScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
+                        Text("Weekly weigh-in reminder", style = MaterialTheme.typography.titleMedium)
+                        Text("At 09:15, once at least 7 days have passed since your last recorded weigh-in.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(mealSettings.weeklyWeighIn, { mealSettings = mealSettings.copy(weeklyWeighIn = it) })
+                }
+                Note("For a fair comparison, use the same scales on a firm, level floor, preferably in the morning, after using the toilet and before eating or drinking. Keep clothing similar. Weekly weighing is a reasonable routine; daily weighing is not required.")
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
                         Text("Nightly bedtime notification", style = MaterialTheme.typography.titleMedium)
                         Text("Leanline will notify you around 23:30 to start winding down.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
                     }
