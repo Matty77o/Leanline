@@ -3,7 +3,6 @@ package uk.matty77o.leanline.remind
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.ZonedDateTime
-import uk.matty77o.leanline.data.Dates
 
 class MorningWaterAlarmTest {
     @Test fun schedulesAtChosenTimeWhenStillBeforeIt() {
