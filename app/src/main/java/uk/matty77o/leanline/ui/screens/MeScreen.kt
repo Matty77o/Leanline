@@ -235,6 +235,9 @@ fun DataScreen(vm: AppViewModel) {
                 RowDivider()
                 ListRow("Encrypted backup copy", if (externalBackup) "Selected folder or cloud provider · last copy: ${Dates.ago(AutoBackup.lastExternalBackupMs(ctx))}" else "Choose a folder or cloud drive for an encrypted off-device copy", Icons.Rounded.Backup, OneUi.Teal,
                     onClick = { chooseBackupFolder.launch(null) })
+                RowDivider()
+                ListRow("Portable cloud-backup passphrase", if (portableEnabled) "Set · future off-device copies can be restored after reinstall or on another phone" else "Optional · make encrypted cloud copies portable between installations", Icons.Rounded.Backup, OneUi.Teal,
+                    onClick = { showPortableSetup = true })
                 if (externalBackup) {
                     RowDivider()
                     ListRow("Remove backup destination", "Keep automatic backups on this phone only", Icons.Rounded.Restore, OneUi.Teal, onClick = {
