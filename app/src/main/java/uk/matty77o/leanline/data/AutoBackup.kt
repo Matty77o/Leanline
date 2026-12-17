@@ -90,8 +90,16 @@ object AutoBackup {
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
         val target = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", filename)
             ?: throw java.io.IOException("The selected backup provider could not create a file")
-        resolver.openOutputStream(target, "w")?.use { it.write(bytes); it.flush() }
-            ?: throw java.io.IOException("The selected backup provider could not open the new file")
+        try {
+            val output = resolver.openOutputStream(target, "w")
+                ?: throw java.io.IOException("The selected backup provider could not open the new file")
+            output.use { it.write(bytes); it.flush() }
+        } catch (error: Exception) {
+            // A provider may create the document successfully but fail when opening or writing it.
+            // Remove that incomplete file so it cannot be mistaken for a valid backup later.
+            runCatching { DocumentsContract.deleteDocument(resolver, target) }
+            throw error
+        }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong(LAST_EXTERNAL, System.currentTimeMillis()).remove(EXTERNAL_ERROR).apply()
         pruneExternalBackups(ctx, tree)
@@ -187,12 +195,29 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
         try {
             val json = Backup.export(LeanDb.get(applicationContext))
             val dir = AutoBackup.folder(applicationContext)
-            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.UK).format(java.util.Date())
+            // Millisecond precision prevents two successful runs in the same second from
+            // silently replacing one another (for example, a daily and manual backup).
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.UK).format(java.util.Date())
             val encrypted = AutoBackup.encrypt(applicationContext, json.toByteArray(Charsets.UTF_8))
             val temp = File(dir, "leanline-$stamp.tmp")
-            temp.writeBytes(encrypted)
             val target = File(dir, "leanline-$stamp.llbak")
-            if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
+            try {
+                temp.writeBytes(encrypted)
+                if (!temp.renameTo(target)) {
+                    try {
+                        temp.copyTo(target, overwrite = false)
+                    } catch (error: Exception) {
+                        // Never leave a truncated .llbak that looks like a completed backup.
+                        target.delete()
+                        throw error
+                    }
+                }
+            } finally {
+                temp.delete()
+            }
+            // Remove abandoned temporary files from interrupted earlier runs.
+            dir.listFiles()?.filter { it.extension == "tmp" && System.currentTimeMillis() - it.lastModified() > TimeUnit.DAYS.toMillis(1) }
+                ?.forEach { it.delete() }
             dir.listFiles()?.filter { it.extension == "llbak" }?.sortedByDescending { it.lastModified() }?.drop(14)?.forEach { it.delete() }
             val prefs = applicationContext.getSharedPreferences("automatic_backups", Context.MODE_PRIVATE)
             prefs.edit().putLong("last_backup_ms", System.currentTimeMillis()).apply()
