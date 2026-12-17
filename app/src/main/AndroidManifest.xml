@@ -35,6 +35,11 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <package android:name="com.sainsburys.gol" />
+        <package android:name="uk.co.sainsburys.groceries" />
+        <package android:name="com.deliveroo.orderapp" />
+        <package android:name="com.justeat.app.uk" />
+        <package android:name="com.ubercab.eats" />
     </queries>
 
     <application
