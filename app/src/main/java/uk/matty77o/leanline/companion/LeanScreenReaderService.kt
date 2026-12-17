@@ -175,9 +175,12 @@ class LeanScreenReaderService : AccessibilityService() {
                             val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
                             val query = words.take(4).joinToString(" ")
                             if (query.isNotBlank()) {
-                                val foods = runCatching { dao.searchLocal(query) }
-                                    .onFailure { lookupProblem = it.javaClass.simpleName }
-                                    .getOrDefault(emptyList())
+                                val foods = try {
+                                    dao.searchLocal(query)
+                                } catch (error: Exception) {
+                                    lookupProblem = error.javaClass.simpleName
+                                    emptyList()
+                                }
                                 for (food in foods) {
                                     val haystack = (food.name + " " + food.brand).lowercase()
                                     val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
