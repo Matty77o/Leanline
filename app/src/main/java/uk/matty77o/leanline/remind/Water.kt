@@ -7,6 +7,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -97,6 +99,17 @@ object WaterPrefs {
 const val QUIET_START = 23
 const val QUIET_END = 8
 
+
+/** Render the water-glass vector as the notification's large image. */
+private fun waterGlassIcon(ctx: Context): Bitmap {
+    val drawable = androidx.core.content.ContextCompat.getDrawable(ctx, R.drawable.ic_water_glass)!!
+    val size = (64 * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    drawable.setBounds(0, 0, size, size)
+    drawable.draw(Canvas(bitmap))
+    return bitmap
+}
+
 class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
@@ -126,6 +139,7 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, "water_v5").setSmallIcon(R.drawable.ic_stat_leanline)
+            .setLargeIcon(waterGlassIcon(ctx))
             .setContentTitle(title)
             .setContentText(message ?: String.format(java.util.Locale.UK, "%.1f of %.1f L so far today", drunk / 1000.0, target / 1000.0))
             .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
@@ -212,6 +226,7 @@ object WaterNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = NotificationCompat.Builder(ctx, "water_v5")
             .setSmallIcon(R.drawable.ic_stat_leanline)
+            .setLargeIcon(waterGlassIcon(ctx))
             .setContentTitle(title).setContentText(message)
             .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
         NotificationManagerCompat.from(ctx).notify(id, notification)
