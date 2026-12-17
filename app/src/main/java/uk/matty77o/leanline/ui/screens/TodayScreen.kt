@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -85,10 +86,11 @@ import uk.matty77o.leanline.ui.tint
 
 @Composable
 fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
+    val nav = LocalNav.current
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
     val syncing by vm.syncing.collectAsState()
-    Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxSize()) {
         TabPage("Today", "${Dates.friendly(Dates.today())}, ${Dates.uk(Dates.today())}", action = {
             IconButton(onClick = { vm.syncAll(true) }) {
                 if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
@@ -108,7 +110,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
         }
         FloatingActionButton(
-            onClick = { LocalNav.current.push(Route.Assistant) },
+            onClick = { nav.push(Route.Assistant) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
