@@ -41,7 +41,8 @@ data class MealReminderSettings(
     val breakfastHour: Int = 8,
     val lunchHour: Int = 13,
     val dinnerHour: Int = 18,
-    val calorieHour: Int = 20
+    val calorieHour: Int = 20,
+    val bedtimeReminder: Boolean = true
 )
 
 object MealReminderPrefs {
@@ -53,7 +54,8 @@ object MealReminderPrefs {
             it.getInt("breakfast_hour", 8).coerceIn(5, 11),
             it.getInt("lunch_hour", 13).coerceIn(11, 15),
             it.getInt("dinner_hour", 18).coerceIn(16, 22),
-            it.getInt("calorie_hour", 20).coerceIn(17, 22)
+            it.getInt("calorie_hour", 20).coerceIn(17, 22),
+            it.getBoolean("bedtime_reminder", true)
         )
     }
     fun save(ctx: Context, s: MealReminderSettings) {
@@ -61,13 +63,14 @@ object MealReminderPrefs {
             .putBoolean("breakfast", s.breakfast).putBoolean("lunch", s.lunch)
             .putBoolean("dinner", s.dinner).putBoolean("calories", s.calorieNudge)
             .putInt("breakfast_hour", s.breakfastHour).putInt("lunch_hour", s.lunchHour)
-            .putInt("dinner_hour", s.dinnerHour).putInt("calorie_hour", s.calorieHour).apply()
+            .putInt("dinner_hour", s.dinnerHour).putInt("calorie_hour", s.calorieHour)
+            .putBoolean("bedtime_reminder", s.bedtimeReminder).apply()
         schedule(ctx)
     }
     fun schedule(ctx: Context) {
         val s = get(ctx)
         val wm = WorkManager.getInstance(ctx)
-        if (!s.breakfast && !s.lunch && !s.dinner && !s.calorieNudge) {
+        if (!s.breakfast && !s.lunch && !s.dinner && !s.calorieNudge && !s.bedtimeReminder) {
             wm.cancelUniqueWork("meal-reminders")
         } else {
             wm.enqueueUniquePeriodicWork(
@@ -169,13 +172,16 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (s.calorieNudge && minute in (s.calorieHour * 60)..(s.calorieHour * 60 + 20) && !MealReminderPrefs.wasSent(ctx, "calories", day)) {
             calorieNudge(ctx, day)
         }
+        if (s.bedtimeReminder) due(ctx, "bedtime", day, minute, 23 * 60 + 30, 29, 25,
+            "Time to start winding down 🌙",
+            "Your pillow has requested your presence. Start winding down now so you can aim to be asleep around midnight for your 9 am start.")
         return Result.success()
     }
 
     private fun due(ctx: Context, key: String, day: Long, minute: Int, at: Int, window: Int, id: Int, vararg messages: String) {
         if (minute !in at..(at + window) || MealReminderPrefs.wasSent(ctx, key, day)) return
-        val title = when (key) { "breakfast" -> "Breakfast o'clock"; "lunch" -> "Lunch o'clock"; else -> "Dinner o'clock" }
-        post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1])
+        val title = when (key) { "breakfast" -> "Breakfast o'clock"; "lunch" -> "Lunch o'clock"; "bedtime" -> "Bedtime"; else -> "Dinner o'clock" }
+        post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], if (key == "bedtime") "sleep" else "meals")
         MealReminderPrefs.markSent(ctx, key, day)
     }
 
@@ -197,11 +203,11 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         MealReminderPrefs.markSent(ctx, "calories", day)
     }
 
-    private fun post(ctx: Context, id: Int, title: String, message: String) {
+    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals") {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         uk.matty77o.leanline.track.ensureChannel(ctx)
         val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(ctx, "meals").setSmallIcon(R.drawable.ic_stat_leanline)
+        val notification = NotificationCompat.Builder(ctx, channelId).setSmallIcon(R.drawable.ic_stat_leanline)
             .setContentTitle(title).setContentText(message).setContentIntent(open).setAutoCancel(true).build()
         NotificationManagerCompat.from(ctx).notify(id, notification)
     }
