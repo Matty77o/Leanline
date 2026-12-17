@@ -388,12 +388,18 @@ fun AboutScreen() {
 fun RemindersScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val w by vm.water.collectAsState()
+    var mealSettings by remember { mutableStateOf(uk.matty77o.leanline.remind.MealReminderPrefs.get(LocalContext.current)) }
+    var usageAccess by remember { mutableStateOf(uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(LocalContext.current)) }
+    var pendingWaterEnable by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var target by remember { mutableStateOf(w.targetMl.toString()) }
     var start by remember { mutableStateOf(w.startHour) }
     var end by remember { mutableStateOf(w.endHour) }
     var every by remember { mutableStateOf(w.everyHours) }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        vm.saveWater(w.copy(remind = ok)); if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
+        if (pendingWaterEnable) vm.saveWater(w.copy(remind = ok))
+        if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
+        pendingWaterEnable = false
     }
     SubPage("Water and reminders", { nav.pop() }) {
         item {
@@ -411,7 +417,7 @@ fun RemindersScreen(vm: AppViewModel) {
                         Text("Only when you're behind pace for the day", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted)
                     }
                     Switch(w.remind, { on ->
-                        if (on && android.os.Build.VERSION.SDK_INT >= 33) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        if (on && android.os.Build.VERSION.SDK_INT >= 33) { pendingWaterEnable = true; notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
                         else vm.saveWater(w.copy(remind = on))
                     })
                 }
@@ -429,8 +435,68 @@ fun RemindersScreen(vm: AppViewModel) {
             }
         }
         item {
+            AppCard {
+                CardTitle("Automatic sleep tracking")
+                Text("Leanline estimates your overnight sleep from long periods when your phone screen is off, then the time you start using it in the morning. No smartwatch or nightly logging needed.", style = MaterialTheme.typography.bodyMedium)
+                Note("This is an estimate of your phone's inactive window, not proof that you were asleep. It can be wrong if your phone is idle while you're awake or used during the night. Health Connect sleep data takes priority.")
+                Text(if (usageAccess) "Phone usage access is enabled." else "Android Usage Access is needed once to read screen on/off times.", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.Button(onClick = {
+                    uk.matty77o.leanline.remind.SleepTracking.enable(context)
+                    uk.matty77o.leanline.remind.SleepTracking.openAccessSettings(context)
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (usageAccess) "Review phone usage access" else "Set up automatic sleep tracking") }
+                androidx.compose.material3.OutlinedButton(onClick = {
+                    usageAccess = uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(context)
+                    if (usageAccess) uk.matty77o.leanline.remind.SleepTracking.captureSoon(context)
+                }, modifier = Modifier.fillMaxWidth()) { Text("I've enabled it — check again") }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("Meal-time nudges")
+                Text("Friendly, slightly silly reminders for your usual meal times.", style = MaterialTheme.typography.bodyMedium)
+                val rows = listOf(Triple("Breakfast", mealSettings.breakfast, 0), Triple("Lunch", mealSettings.lunch, 1), Triple("Dinner", mealSettings.dinner, 2))
+                rows.forEach { (label, checked, index) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(checked, { value ->
+                            mealSettings = when (index) {
+                                0 -> mealSettings.copy(breakfast = value)
+                                1 -> mealSettings.copy(lunch = value)
+                                else -> mealSettings.copy(dinner = value)
+                            }
+                        })
+                    }
+                    val hours = when (index) { 0 -> listOf(7, 8, 9, 10); 1 -> listOf(12, 13, 14); else -> listOf(17, 18, 19, 20) }
+                    val selected = when (index) { 0 -> mealSettings.breakfastHour; 1 -> mealSettings.lunchHour; else -> mealSettings.dinnerHour }
+                    uk.matty77o.leanline.ui.PillRow(hours.map { String.format(java.util.Locale.UK, "%02d:00", it) }, hours.indexOf(selected).coerceAtLeast(0)) { choice ->
+                        mealSettings = when (index) {
+                            0 -> mealSettings.copy(breakfastHour = hours[choice])
+                            1 -> mealSettings.copy(lunchHour = hours[choice])
+                            else -> mealSettings.copy(dinnerHour = hours[choice])
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Evening calorie nudge", style = MaterialTheme.typography.titleMedium)
+                        Text("A light heads-up when your diary suggests there's room for a snack.", style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(mealSettings.calorieNudge, { mealSettings = mealSettings.copy(calorieNudge = it) })
+                }
+                Note("The calorie nudge is skipped if you haven't logged any food or the remaining estimate is unusually high. You never need to eat just to use a calorie allowance.")
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    androidx.compose.material3.OutlinedButton(onClick = { notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow Leanline notifications")
+                    }
+                }
+            }
+        }
+        item {
             androidx.compose.material3.Button(onClick = {
                 vm.saveWater(w.copy(targetMl = target.toIntOrNull()?.coerceIn(500, 6000) ?: w.targetMl, startHour = start, endHour = end, everyHours = every))
+                uk.matty77o.leanline.remind.MealReminderPrefs.save(context, mealSettings)
+                uk.matty77o.leanline.remind.SleepTracking.schedule(context)
                 vm.message.value = "Saved"; nav.pop()
             }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text("Save", style = MaterialTheme.typography.titleMedium)
