@@ -2,6 +2,7 @@
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -49,7 +50,7 @@ val generateNotificationSounds by tasks.registering {
             val x = t - start
             if (x < 0.0 || x > length) return 0.0
             return amplitude * (sin(2.0 * PI * frequency * x) +
-                0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * kotlin.math.exp(-x * 4.0)
+                0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
         writeWav("water_pour", 2.0) { t, i ->
             // Filtered rushing water with gentle, irregular glass-filling bubbles.
