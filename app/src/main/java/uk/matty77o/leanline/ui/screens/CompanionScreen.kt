@@ -313,6 +313,22 @@ fun CompanionScreen() {
                         Text("No page scanned yet.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     } else {
                         val result = scanSnapshot!!
+                        Text("Scanned from ${result.platform}", color = Muted, style = MaterialTheme.typography.labelMedium)
+                        if (result.takeawayMatches.isNotEmpty()) {
+                            Text("Takeaway dish references · UK food data", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            result.takeawayMatches.forEach { match ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text(match.menuName, fontWeight = FontWeight.Bold)
+                                        Text("Closest food reference: ${match.referenceFood}", style = MaterialTheme.typography.bodySmall)
+                                        Text("${match.kcal.toInt()} kcal · ${"%.1f".format(match.carbs)}g carbohydrates per 100g", fontWeight = FontWeight.SemiBold)
+                                        Text("Protein ${"%.1f".format(match.protein)}g · Fat ${"%.1f".format(match.fat)}g · Fibre ${match.fibre?.let { "%.1f".format(it) } ?: "not reported"}g", style = MaterialTheme.typography.bodySmall)
+                                        Text("CoFID 2021 · generic reference only · code ${match.cofidCode}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            Text("These are not the takeaway's confirmed recipe or serving figures. Portion size, sauces, oils and restaurant recipes can change the totals. Use published restaurant nutrition when available; otherwise treat these as per-100g reference values, not a whole-meal total.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                        }
                         result.message?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                         if (result.productCandidates.isNotEmpty()) {
                             Text("Possible products", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
