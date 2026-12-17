@@ -311,7 +311,7 @@ fun CompanionScreen() {
             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Lean's food detective", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Open a supported shopping or delivery app and tap Lean's cave. He reads that page once and checks product names against your saved food library on this phone. Nutrition is only shown for saved matches; nothing is sent online."), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+                    Text("Open Sainsburys, Deliveroo, Just Eat or Uber Eats and tap the cave. Lean reads the page once, uses on-device OCR if needed, and checks takeaway dishes against UK food references. Page text stays on this phone.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
                     if (!screenReaderEnabled) {
                         Text("Enable the screen reader above first.", color = Color(0xFFB7791F), style = MaterialTheme.typography.labelMedium)
                     } else if (scanSnapshot == null) {
