@@ -46,7 +46,9 @@ jobs:
       - name: Run unit tests (calculation engine)
         run: |
           set -o pipefail
-          gradle --no-daemon testDebugUnitTest 2>&1 | tee build.log
+          # Robolectric's default repo1.maven.org endpoint intermittently fails on GitHub runners.
+          # Use Maven Central's canonical hostname for its on-demand Android SDK artifacts.
+          gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log
 
       - name: Restore permanent signing key
         id: key
