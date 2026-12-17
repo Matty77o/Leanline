@@ -42,3 +42,16 @@ Each stage ships as a signed release that installs over the previous one and kee
 
 ## Navigation and usability
 - [x] Quick Add includes direct shortcuts to product comparison, the offline UK CoFID food database, Craving Quest and the weight-loss assistant.
+
+
+## Stage 4: Lean the Leopard companion
+- [x] Initial companion hub with illustrated mascot, level/XP progression, daily check-in streak, daily quests, unlockable outfit slots and appearance preferences (first implementation; visual polish and persistence tests remain).
+- [ ] Character art pack: consistent high-quality mascot poses, expressions, outfits and lightweight animations (idle, wave, celebrate, think, sleepy, walk); use the same character model throughout.
+- [ ] Context-aware in-app companion moments: opt-in, frequency-capped, quiet-hour-aware tips based on logged progress, meals, hydration, activity and goals; dismiss/snooze controls.
+- [ ] Safe game loop: varied daily/weekly quests, achievements, collection/rewards and craving mini-games; no rewards for fasting, skipped meals or unsafe restriction; no streak punishment.
+- [ ] Floating Android companion overlay: explicit draw-over permission, draggable/minimisable bubble, app allow-list, pause/quiet modes and battery-conscious lifecycle.
+- [ ] User-initiated screen scan for supported shopping/food-delivery apps: explicit screen-capture consent, OCR/accessibility only where permitted, visible scan indicator, immediate discard of raw screenshots, no background surveillance.
+- [ ] Food detective: resolve visible products/menu items against UK food databases, Open Food Facts and published restaurant nutrition; show serving basis, source and confidence, label estimates clearly, never fabricate unavailable values.
+- [ ] Contextual alternatives and comparisons prioritising calories and carbohydrates while considering protein, fibre, portion size, price where sourced, and the user's remaining daily/rolling allowances.
+- [ ] Mascot settings: frequency, overlay allow-list, screen-scan consent, quiet hours, accessibility alternatives and full disable controls.
+- [ ] Tests for XP/quest idempotency, streaks, reward eligibility, notification throttling, food matching confidence and privacy/data-retention rules; device verification on Samsung Android.
