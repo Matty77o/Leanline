@@ -36,8 +36,7 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                 val steps = dao.dayNow(today)?.steps
                 val start = profile?.startWeightKg
                 val target = profile?.targetWeightKg ?: 70.0
-                val progress = if (start != null && start > target && current != null)
-                    (((start - current) / (start - target)) * 100).toInt().coerceIn(0, 100) else 0
+                val progress = WidgetMetrics.progress(start, target, current)
                 ids.forEach { id ->
                     val views = RemoteViews(app.packageName, R.layout.leanline_widget)
                     views.setTextViewText(R.id.widget_weight, current?.let { String.format(java.util.Locale.UK, "%.1f kg", it) } ?: "Add your first weigh-in")
