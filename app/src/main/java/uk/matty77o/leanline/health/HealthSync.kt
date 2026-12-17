@@ -118,6 +118,16 @@ object HealthSync {
         val s = maxOf(aStart.toDouble(), bStart.toDouble()); val e = minOf(aStart + aMin, bStart + bMin)
         return if (e <= s) 0.0 else (e - s) / minOf(aMin, bMin).coerceAtLeast(1.0)
     }
+    /**
+     * Treat sessions as duplicates only when both start and end times closely match.
+     * A short workout contained inside a longer one is not automatically discarded.
+     */
+    fun sameWorkoutWindow(aStart: Int, aMin: Double, bStart: Int, bMin: Double): Boolean {
+        if (aMin <= 0.0 || bMin <= 0.0) return false
+        val startClose = abs(aStart - bStart) <= 10
+        val endClose = abs((aStart + aMin) - (bStart + bMin)) <= 10.0
+        return startClose && endClose
+    }
 
     /** Writes water logged in Leanline to Health Connect, if allowed. Failures are silent: Leanline's own record is the source of truth. */
     suspend fun writeWater(ctx: Context, epochDay: Long, minute: Int, ml: Int, id: Long) = runCatching {
@@ -202,8 +212,9 @@ object HealthSync {
                 val hours = merged.sumOf { Duration.between(it.first, it.second).toMinutes() } / 60.0
                 val existing = dao.dayNow(d) ?: DayEntity(d)
                 if (existing.sleepSource != "Manual" && hours > 0) {
-                    val origin = appName(list.first().metadata.dataOrigin.packageName); sources += origin
                     val main = list.maxByOrNull { Duration.between(it.startTime, it.endTime) }!!
+                    // Label the provider that supplied the longest session, not whichever record sorted first.
+                    val origin = appName(main.metadata.dataOrigin.packageName); sources += origin
                     val stages = list.flatMap { it.stages }
                     fun intervals(vararg types: Int) = stages.filter { it.stage in types }.map { it.startTime to it.endTime }
                     val stageTotals = SleepStageMath.bounded(
@@ -266,7 +277,10 @@ object HealthSync {
                 if (minutes < 1) continue
                 val day = epochDay(s.startTime); val start = minuteOf(s.startTime)
                 // Same workout recorded by two apps (e.g. Google Fit and Samsung Health): skip if it overlaps an existing one by > 50 %
-                if (dao.exercisesOn(day).any { it.externalId != "hc:" + s.metadata.id && overlap(it.minuteOfDay, it.minutes, start, minutes) > 0.5 }) continue
+                if (dao.exercisesOn(day).any {
+                        it.externalId != "hc:" + s.metadata.id &&
+                            sameWorkoutWindow(it.minuteOfDay, it.minutes, start, minutes)
+                    }) continue
                 if (dao.insertExerciseIgnore(ExerciseEntity(epochDay = day, minuteOfDay = start, type = type.name,
                         intensity = Intensity.MODERATE.name, minutes = minutes, distanceKm = dist, avgHr = hr, claimedKcal = kcal, useClaimed = false,
                         countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id,
@@ -279,7 +293,7 @@ object HealthSync {
             val list = dao.exercisesOn(d).filter { it.externalId != null }.sortedBy { it.id }
             val kept = mutableListOf<ExerciseEntity>()
             for (e in list) {
-                if (kept.any { overlap(it.minuteOfDay, it.minutes, e.minuteOfDay, e.minutes) > 0.5 }) dao.deleteExercise(e) else kept += e
+                if (kept.any { sameWorkoutWindow(it.minuteOfDay, it.minutes, e.minuteOfDay, e.minutes) }) dao.deleteExercise(e) else kept += e
             }
         }
 
