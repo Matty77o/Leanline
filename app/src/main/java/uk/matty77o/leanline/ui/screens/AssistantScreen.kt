@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -44,12 +45,13 @@ fun AssistantScreen(vm: AppViewModel) {
     var loading by remember { mutableStateOf(false) }
     val prompts = listOf(
         "Calories today" to "How many calories have I eaten today?",
-        "My calorie deficit" to "What is my estimated calorie deficit?",
-        "Weight changes" to "Why has my weight gone up?",
-        "Target date" to "When might I reach my target?",
-        "Protein" to "How much protein have I had today?",
-        "Weekly progress" to "How am I doing this week?"
+        "Protein today" to "How much protein have I had today?",
+        "Calorie balance" to "What is my estimated calorie deficit?",
+        "Weight change" to "Why has my weight gone up?",
+        "Weekly summary" to "How am I doing this week?",
+        "Target date" to "When might I reach my target?"
     )
+
     fun ask(text: String) {
         if (text.isBlank() || loading) return
         question = text
@@ -62,23 +64,23 @@ fun AssistantScreen(vm: AppViewModel) {
         }
     }
 
-    SubPage("Leanline assistant", { nav.pop() }, "Your weight-loss data, analysed privately on this device") {
+    SubPage("Ask Leanline", { nav.pop() }, "Your weight-loss data, explained privately on this device") {
         item {
             AppCard(padding = 18.dp) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(14.dp), color = OneUi.Blue.copy(alpha = 0.14f)) {
-                        Icon(Icons.Rounded.AutoAwesome, null, tint = OneUi.Blue, modifier = Modifier.padding(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = RoundedCornerShape(16.dp), color = OneUi.Blue.copy(alpha = 0.14f)) {
+                        Icon(Icons.Rounded.AutoAwesome, null, tint = OneUi.Blue, modifier = Modifier.padding(12.dp))
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Ask about your progress", style = MaterialTheme.typography.titleMedium)
-                        Text("Food, weight, activity and your trends.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Understand your progress", style = MaterialTheme.typography.titleMedium)
+                        Text("Ask about food, activity, weight trends and your estimates.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 OutlinedTextField(
                     value = question,
                     onValueChange = { question = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    label = { Text("What would you like to know?") },
+                    label = { Text("Your question") },
                     placeholder = { Text("e.g. Why has my weight changed?") },
                     minLines = 2,
                     maxLines = 4,
@@ -91,28 +93,27 @@ fun AssistantScreen(vm: AppViewModel) {
                 ) {
                     if (loading) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
                     else Icon(Icons.Rounded.Send, null, modifier = Modifier.padding(end = 8.dp))
-                    Text(if (loading) "Looking at your data…" else "Ask Leanline")
+                    Text(if (loading) "Analysing your records…" else "Ask Leanline")
                 }
             }
         }
         item {
             AppCard(padding = 18.dp) {
                 Text("Quick questions", style = MaterialTheme.typography.titleMedium)
-                Text("Tap one to get an instant summary.", style = MaterialTheme.typography.bodySmall, color = Muted,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+                Text("Choose a question to get a quick answer from your records.", color = Muted,
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
                 prompts.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         pair.forEach { (label, prompt) ->
                             Surface(
-                                modifier = Modifier.weight(1f).padding(vertical = 4.dp).clickable { ask(prompt) },
+                                modifier = Modifier.weight(1f).padding(bottom = 8.dp).clickable { ask(prompt) },
                                 shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
                             ) {
-                                Text(label, modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp),
-                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                Text(label, modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -127,7 +128,7 @@ fun AssistantScreen(vm: AppViewModel) {
             }
         }
         item {
-            Note("Leanline uses your saved entries and its own estimates. It keeps measured facts, estimates and predictions separate. It does not diagnose conditions or send your personal records to an AI service.")
+            Note("Answers use the entries saved in Leanline. Recorded measurements, estimates and predictions are kept distinct. Your personal records are not sent to an AI service, and the assistant does not diagnose medical conditions.")
         }
     }
 }
