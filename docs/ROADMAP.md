@@ -29,6 +29,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Launcher widget shows current weight, goal progress, today's logged calories and recorded steps; progress calculation has edge-case unit tests
 - [x] Weekly active/rest-day macro budgets: calorie redistribution is allocated through carbohydrate while protein and fat remain steady
 - [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
+- [x] On-device nutrition-label photo scanning fills per-100-g/ml energy and macro fields for user review; OCR parser has UK label unit tests
 - [x] Craving Quest: playable Snack Match memory game with escalating rounds, score and a direct food-logging route; no calorie penalties or rewards for skipping food
 - [x] Community-reported UK product price observations from Open Food Facts Open Prices, matched by barcode and labelled with observation date, retailer/location, discount and evidence type. These are historical observations, not live shelf prices or stock.
 
