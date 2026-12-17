@@ -1,6 +1,5 @@
 package uk.matty77o.leanline.ui.screens
 
-private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +75,8 @@ import uk.matty77o.leanline.ui.toDoubleUk
 import uk.matty77o.leanline.ui.toInput
 import java.time.DayOfWeek
 import java.time.LocalDate
+
+private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
 
 @Composable
 fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
