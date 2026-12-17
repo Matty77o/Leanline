@@ -108,14 +108,16 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
-        }
-        AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Craving a snack?", style = MaterialTheme.typography.titleMedium)
-                    Text("Try a gentle reset — or check whether you need food.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            item {
+                AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Craving a snack?", style = MaterialTheme.typography.titleMedium)
+                            Text("Try a gentle reset — or check whether you need food.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Text("Play  →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
-                Text("Play  →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
         FloatingActionButton(
