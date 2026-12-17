@@ -158,6 +158,54 @@ object AutoBackup {
 
     internal fun folder(ctx: Context) = File(ctx.filesDir, "automatic-backups").apply { mkdirs() }
 
+    /**
+     * Commit a local encrypted backup only after its temporary copy has been flushed and validated.
+     * The temporary and final files live in the same directory so rename is atomic on normal filesystems.
+     */
+    internal fun writeVerifiedBackup(
+        dir: File,
+        filename: String,
+        bytes: ByteArray,
+        validate: (ByteArray) -> Boolean
+    ): File {
+        require(filename.endsWith(".llbak") && File(filename).name == filename) { "Invalid backup filename" }
+        if (!dir.exists() && !dir.mkdirs()) throw java.io.IOException("Couldn't create the backup folder")
+        val target = File(dir, filename)
+        require(!target.exists()) { "A backup with this timestamp already exists" }
+        val temp = File(dir, ".$filename.tmp")
+        try {
+            java.io.FileOutputStream(temp).use { output ->
+                output.write(bytes)
+                output.flush()
+                output.fd.sync()
+            }
+            val candidate = temp.readBytes()
+            require(candidate.contentEquals(bytes) && validate(candidate)) {
+                "The new backup did not pass validation"
+            }
+            if (!temp.renameTo(target)) {
+                java.io.FileInputStream(temp).use { input ->
+                    java.io.FileOutputStream(target).use { output ->
+                        input.copyTo(output)
+                        output.flush()
+                        output.fd.sync()
+                    }
+                }
+            }
+            val committed = target.readBytes()
+            require(target.isFile && committed.contentEquals(bytes)) {
+                "The completed backup could not be verified"
+            }
+            return target
+        } catch (error: Exception) {
+            temp.delete()
+            target.delete()
+            throw error
+        } finally {
+            temp.delete()
+        }
+    }
+
     internal fun encrypt(ctx: Context, plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -216,21 +264,11 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             // silently replacing one another (for example, a daily and manual backup).
             val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.UK).format(java.util.Date())
             val encrypted = AutoBackup.encrypt(applicationContext, json.toByteArray(Charsets.UTF_8))
-            val temp = File(dir, "leanline-$stamp.tmp")
-            val target = File(dir, "leanline-$stamp.llbak")
-            try {
-                temp.writeBytes(encrypted)
-                if (!temp.renameTo(target)) {
-                    try {
-                        temp.copyTo(target, overwrite = false)
-                    } catch (error: Exception) {
-                        // Never leave a truncated .llbak that looks like a completed backup.
-                        target.delete()
-                        throw error
-                    }
-                }
-            } finally {
-                temp.delete()
+            AutoBackup.writeVerifiedBackup(dir, "leanline-$stamp.llbak", encrypted) { candidate ->
+                runCatching {
+                    val restoredJson = AutoBackup.decrypt(applicationContext, candidate).toString(Charsets.UTF_8)
+                    AutoBackup.isRestorableBackupJson(restoredJson)
+                }.getOrDefault(false)
             }
             // Remove abandoned temporary files from interrupted earlier runs.
             dir.listFiles()?.filter { it.extension == "tmp" && System.currentTimeMillis() - it.lastModified() > TimeUnit.DAYS.toMillis(1) }
