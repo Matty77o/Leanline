@@ -162,4 +162,6 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
 }
-\n// Ensure generated WAV resources exist before Android resource processing.\ntasks.named("preBuild").configure { dependsOn(generateNotificationSounds) }\n
+
+// Ensure generated WAV resources exist before Android resource processing.
+tasks.named("preBuild").configure { dependsOn(generateNotificationSounds) }
