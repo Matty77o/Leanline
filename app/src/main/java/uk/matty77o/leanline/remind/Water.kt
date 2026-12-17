@@ -133,12 +133,12 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         ensureChannel(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v7")
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v8")
             if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
         }
         val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(ctx, "water_v7").setSmallIcon(R.drawable.ic_stat_water)
+        val n = NotificationCompat.Builder(ctx, "water_v8").setSmallIcon(R.drawable.ic_stat_water)
             .setLargeIcon(waterGlassIcon(ctx))
             .setContentTitle(title)
             .setContentText(message ?: String.format(java.util.Locale.UK, "%.1f of %.1f L so far today", drunk / 1000.0, target / 1000.0))
@@ -217,14 +217,14 @@ object WaterNotifications {
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         ensureChannel(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v7")
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v8")
             if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
         }
         val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(ctx, "water_v7")
+        val notification = NotificationCompat.Builder(ctx, "water_v8")
             .setSmallIcon(R.drawable.ic_stat_water)
             .setLargeIcon(waterGlassIcon(ctx))
             .setContentTitle(title).setContentText(message)
