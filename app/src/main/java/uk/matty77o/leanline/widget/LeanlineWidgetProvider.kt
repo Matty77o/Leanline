@@ -33,6 +33,7 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                 val weights = dao.allWeights().sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
                 val current = weights.lastOrNull()?.kg
                 val eaten = dao.logsRange(today, today).sumOf { it.kcal }
+                val steps = dao.dayNow(today)?.steps
                 val start = profile?.startWeightKg
                 val target = profile?.targetWeightKg ?: 70.0
                 val progress = if (start != null && start > target && current != null)
@@ -42,6 +43,7 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_weight, current?.let { String.format(java.util.Locale.UK, "%.1f kg", it) } ?: "Add your first weigh-in")
                     views.setTextViewText(R.id.widget_goal, String.format(java.util.Locale.UK, "Goal %.1f kg", target))
                     views.setTextViewText(R.id.widget_calories, String.format(java.util.Locale.UK, "%.0f kcal logged today", eaten))
+                    views.setTextViewText(R.id.widget_steps, steps?.let { String.format(java.util.Locale.UK, "%,d steps today", it) } ?: "Steps not recorded today")
                     views.setProgressBar(R.id.widget_progress, 100, progress, false)
                     views.setTextViewText(R.id.widget_progress_label, if (start != null && current != null) "$progress% of weight journey" else "Your weight-loss journey")
                     val intent = Intent(app, MainActivity::class.java)
