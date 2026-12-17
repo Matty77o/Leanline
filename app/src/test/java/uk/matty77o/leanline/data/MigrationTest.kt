@@ -68,6 +68,14 @@ class MigrationTest {
             assertEquals(-1L, d.insertWeightIgnore(WeightEntity(epochDay = 20001, minuteOfDay = 400, kg = 77.0, source = "Samsung Health", externalId = "hc:x")))
             d.insertGlucose(listOf(GlucoseEntity(epochMs = 1L, mmol = 6.0, direction = null, externalId = "ns:1")))
             assertEquals(1L, d.latestGlucoseMs())
+            d.saveProfile(migratedProfile.copy(activeDaysOfWeek = "1,3,5", activeDayBonusKcal = 150.0))
+            val completeBackup = Backup.export(room)
+            d.saveProfile(migratedProfile)
+            d.clearGlucose()
+            Backup.restore(room, completeBackup)
+            assertEquals("1,3,5", d.profileNow()!!.activeDaysOfWeek)
+            assertEquals(150.0, d.profileNow()!!.activeDayBonusKcal, 1e-9)
+            assertEquals(1, d.allGlucose().size)
         }
         room.close()
     }
