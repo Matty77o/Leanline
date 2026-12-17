@@ -28,6 +28,9 @@ import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import uk.matty77o.leanline.R
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +54,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Route
 import uk.matty77o.leanline.engine.Basis
 import uk.matty77o.leanline.ui.AnimatedNumber
 import uk.matty77o.leanline.ui.AppCard
@@ -99,6 +104,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
             }
         }) {
+            item { LeanCompanionCard() }
             if (m.profile.usesInsulin || m.alerts.isNotEmpty()) item { Banners(m) }
             order.filter { it !in hidden }.forEach { key ->
                 when (key) {
@@ -381,5 +387,21 @@ private fun Prediction(m: DashboardModel) = AppCard {
     Expandable("Why this date") {
         Note("Based on ${p.basis}.")
         p.explanation.forEach { Note("• $it") }
+    }
+}
+
+@Composable
+private fun LeanCompanionCard() {
+    val nav = LocalNav.current
+    AppCard(onClick = { nav.push(Route.Companion) }, padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.lean_mascot), contentDescription = "Lean the Leopard", modifier = Modifier.size(82.dp))
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text("Lean the Leopard 🐆", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("“Ready for today's little adventure?”", style = MaterialTheme.typography.bodyMedium)
+                Text("Tap to visit your companion · quests · outfits", style = MaterialTheme.typography.labelSmall, color = Muted)
+            }
+            Text("›", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
