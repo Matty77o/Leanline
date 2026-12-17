@@ -3,6 +3,9 @@ package uk.matty77o.leanline.companion
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import uk.matty77o.leanline.data.LeanDb
 
 /** Reads the approved app's visible text only after the user taps Scan this page. */
 class LeanScreenReaderService : AccessibilityService() {
@@ -47,12 +50,30 @@ class LeanScreenReaderService : AccessibilityService() {
         @Volatile private var connected: LeanScreenReaderService? = null
         @Volatile var lastScan: ScanSnapshot? = null
         fun isConnected(): Boolean = connected != null
-        fun scanOnce(): ScanSnapshot = (connected?.scanCurrentPage()
-            ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")).also { lastScan = it }
+        fun scanOnce(context: android.content.Context): ScanSnapshot {
+            val extracted = connected?.scanCurrentPage()
+                ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
+            val matches = runBlocking(Dispatchers.IO) {
+                val dao = LeanDb.get(context.applicationContext).dao()
+                extracted.productCandidates.flatMap { candidate ->
+                    val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
+                    val query = words.take(4).joinToString(" ")
+                    if (query.isBlank()) emptyList() else dao.searchLocal(query).mapNotNull { food ->
+                        val haystack = (food.name + " " + food.brand).lowercase()
+                        val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
+                        if (overlap >= 0.60) LocalFoodMatch(food.name, food.brand, food.kcal, food.carbs,
+                            food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
+                    }
+                }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
+            }
+            return extracted.copy(localMatches = matches).also { lastScan = it }
+        }
     }
 }
 
-data class ScanSnapshot(val lines: List<String>, val message: String?) {
+data class LocalFoodMatch(val name: String, val brand: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double, val confidence: Int, val source: String)
+
+data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList()) {
     val nutritionLines: List<String> get() = lines.filter {
         val s = it.lowercase()
         listOf("kcal", "kj", "carbohydrate", "protein", "fat", "fibre", "saturates", "sugars", "salt").any(s::contains)
