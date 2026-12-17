@@ -59,9 +59,10 @@ class LeanScreenReaderService : AccessibilityService() {
     private fun recycleNode(node: AccessibilityNodeInfo) { node.recycle() }
 
     /** Screenshot OCR runs only after the user taps Lean's cave. */
-    fun scanScreenshotOnce() {
+    fun scanScreenshotOnce(onComplete: (() -> Unit)? = null) {
         if (Build.VERSION.SDK_INT < 30) {
             publish(scanCurrentPage().copy(message = "Screenshot OCR needs Android 11 or newer; visible-text scan remains available."))
+            onComplete?.invoke()
             return
         }
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
@@ -70,6 +71,7 @@ class LeanScreenReaderService : AccessibilityService() {
                 if (hardwareBitmap == null) {
                     result.hardwareBuffer.close()
                     publish(scanCurrentPage())
+                    onComplete?.invoke()
                     return
                 }
                 val bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
@@ -81,15 +83,18 @@ class LeanScreenReaderService : AccessibilityService() {
                     .addOnSuccessListener { visionText ->
                         val ocr = visionText.textBlocks.flatMap { block -> block.lines.map { it.text } }
                         scanOnce(applicationContext, ocr)
+                        onComplete?.invoke()
                         bitmap.recycle(); recognizer.close()
                     }
                     .addOnFailureListener {
                         bitmap.recycle(); recognizer.close()
                         publish(scanCurrentPage().copy(message = "OCR could not read this screen; showing accessible text where available."))
+                        onComplete?.invoke()
                     }
             }
             override fun onFailure(errorCode: Int) {
                 publish(scanCurrentPage().copy(message = "Android blocked screenshot capture on this screen; showing accessible text where available."))
+                onComplete?.invoke()
             }
         })
     }
@@ -107,7 +112,7 @@ class LeanScreenReaderService : AccessibilityService() {
         private fun publish(snapshot: ScanSnapshot) { lastScan = snapshot; _scanResults.value = snapshot }
         fun clearScan() { lastScan = null; _scanResults.value = null }
         fun isConnected(): Boolean = connected != null
-        fun scanPageAndOcr(context: android.content.Context) {
+        fun scanPageAndOcr(context: android.content.Context, onComplete: (() -> Unit)? = null) {
             scanOnce(context)
             connected?.scanScreenshotOnce()
         }
