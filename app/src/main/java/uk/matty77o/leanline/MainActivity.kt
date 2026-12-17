@@ -134,11 +134,6 @@ object PendingInstall { var file: File? = null }
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
 
-    override fun onResume() {
-        super.onResume()
-        uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -147,6 +142,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
         vm.refreshDate()
         vm.syncAll(false)
         vm.refreshStride()
