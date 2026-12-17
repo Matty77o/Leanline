@@ -65,7 +65,11 @@ def read_sheet(ws, required):
             if key == "code" or col is None:
                 continue
             value = row[col] if col < len(row) else None
-            item[key], status = parse_value(value)
+            if key == "name":
+                item[key] = str(value).strip() if value is not None else None
+                status = None
+            else:
+                item[key], status = parse_value(value)
             if status:
                 item[key + "_status"] = status
         out[code] = item
@@ -102,17 +106,19 @@ def main(src, dst):
             m, s = minerals.get(code), saturates.get(code)
             if not p.get("name") or m is None or s is None:
                 continue
-            fields = ("kcal", "protein", "fat", "carbs", "sugars", "fibre")
+            fields = ("kcal", "protein", "fat", "carbs", "sugars")
             if any(p.get(k) is None for k in fields) or m.get("sodium") is None or s.get("satFat") is None:
                 continue
             # CoFID sodium is mg/100 g; UK salt equivalent is sodium x 2.5 / 1000.
             salt = m["sodium"] * 2.5 / 1000.0
             trace = [k for k, v in p.items() if k.endswith("_status") and v == "trace"]
+            if p.get("fibre") is None:
+                trace.append("fibre not reported in CoFID for this food")
             trace += [k for d in (m, s) for k, v in d.items() if k.endswith("_status") and v == "trace"]
             record = {
                 "code": code, "name": str(p["name"]).strip(), "kcal": p["kcal"], "protein": p["protein"],
                 "fat": p["fat"], "satFat": s["satFat"], "carbs": p["carbs"], "sugars": p["sugars"],
-                "fibre": p["fibre"], "salt": salt, "source": SOURCE, "licence": LICENCE,
+                "fibre": p.get("fibre"), "salt": salt, "source": SOURCE, "licence": LICENCE,
                 "traceValues": trace
             }
             out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
