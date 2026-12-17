@@ -373,10 +373,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val active = m.profile.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull()?.takeIf { day -> day in 1..7 } }.toSet()
                 val names = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
                 val labels = active.sorted().map { names[it - 1] }
-                val todayType = if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value in active) "active day" else "rest day"
-                "Your weekly plan: ${if (labels.isEmpty()) "not configured" else labels.joinToString()}. " +
-                    "The active-day allowance is ${kcal(m.profile.activeDayBonusKcal)} above the baseline; rest days are reduced to balance the weekly plan. " +
-                    "Today is a $todayType, with a current target of ${kcal(m.targets.kcal)} (typical-day baseline ${kcal(m.baseKcal)})."
+                val todayType = if (active.isEmpty()) "no weekly split" else if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value in active) "active day" else "rest day"
+                val planNote = when {
+                    active.isEmpty() -> "No active/rest-day redistribution is configured."
+                    m.profile.overrideKcal != null -> "A manual calorie override is active, so weekly redistribution is paused."
+                    else -> "Configured active-day bonus: ${kcal(m.profile.activeDayBonusKcal)}. Rest days are reduced proportionally, with a safe calorie floor."
+                }
+                "Your weekly plan: ${if (labels.isEmpty()) "not configured" else labels.joinToString()}. $planNote " +
+                    "Today is $todayType, with a current target of ${kcal(m.targets.kcal)} (typical-day baseline ${kcal(m.baseKcal)})."
             }
             "sleep" in q && ("weight" in q || "loss" in q || "progress" in q) -> {
                 val recorded = weekDays.mapNotNull { it.sleepHours }
