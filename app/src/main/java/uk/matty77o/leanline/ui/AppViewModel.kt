@@ -380,7 +380,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     else -> "Configured active-day bonus: ${kcal(m.profile.activeDayBonusKcal)}. Rest days are reduced proportionally, with a safe calorie floor."
                 }
                 "Your weekly plan: ${if (labels.isEmpty()) "not configured" else labels.joinToString()}. $planNote " +
-                    "Today is $todayType, with a current target of ${kcal(m.targets.kcal)} (typical-day baseline ${kcal(m.baseKcal)})."
+                    "Today is $todayType, with a current target of ${kcal(m.targets.kcal)} (typical-day baseline ${kcal(m.baseKcal)}). " +
+                    "Today's macro targets are ${g(m.targets.protein)} protein, ${g(m.targets.fat)} fat and ${g(m.targets.carbs)} carbohydrate. " +
+                    "Activity-day calorie changes are allocated through carbohydrate, keeping protein and fat targets steady across the week."
             }
             "sleep" in q && ("weight" in q || "loss" in q || "progress" in q) -> {
                 val recorded = weekDays.mapNotNull { it.sleepHours }
