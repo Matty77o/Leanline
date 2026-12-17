@@ -47,8 +47,8 @@ object WaterPrefs {
 
     fun schedule(ctx: Context, on: Boolean) {
         val wm = WorkManager.getInstance(ctx)
-        if (!on) { wm.cancelUniqueWork("water_v2"); return }
-        wm.enqueueUniquePeriodicWork("water_v2", ExistingPeriodicWorkPolicy.UPDATE,
+        if (!on) { wm.cancelUniqueWork("water"); return }
+        wm.enqueueUniquePeriodicWork("water", ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<WaterWorker>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES).build())
     }
 
