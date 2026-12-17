@@ -84,6 +84,8 @@ object Backup {
     suspend fun restore(db: LeanDb, json: String): String {
         val r = JSONObject(json)
         require(r.optString("app") == "Leanline") { "This isn't a Leanline backup file" }
+        val format = r.optInt("format", 1)
+        require(format in 1..FORMAT) { "This backup format isn't supported by this version of Leanline" }
         val d = db.dao()
         val foods = r.optJSONArray("foods").mapObj { o ->
             FoodEntity(o.getLong("id"), o.getString("name"), o.optString("brand"), o.optS("barcode"), o.optD("servingG"), o.optS("servingLabel"),
