@@ -67,6 +67,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val todayLogsState = today.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val todayEx = today.flatMapLatest { dao.exercisesFor(it) }
     private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
+    private val allLogsHistory = dao.allLogsFlow()
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
 
     private val glucose48 = today.flatMapLatest { t ->
@@ -83,10 +84,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
-        combine(logs28, ex28, glucose48, stride) { a, b, g, st -> HistBundle(a, b, g, st) },
+        combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
         today
     ) { p, w, t, h, d ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.ex, d, h.glucose, h.stride) }
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, d, h.glucose, h.stride) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
