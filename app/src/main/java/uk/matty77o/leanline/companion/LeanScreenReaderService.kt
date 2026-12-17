@@ -153,7 +153,9 @@ class LeanScreenReaderService : AccessibilityService() {
                 }.distinctBy { it.code }.take(5) else emptyList()
                 Triple(matches, generic, takeaway)
             }
-            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second, takeawayMatches = lookup.third).also(::publish)
+            val officialMatches = RestaurantNutritionCatalog.match(extracted.lines)
+            return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second,
+                takeawayMatches = lookup.third, officialMenuMatches = officialMatches).also(::publish)
         }
     }
 }
@@ -162,7 +164,7 @@ data class LocalFoodMatch(val name: String, val brand: String, val kcal: Double,
 data class GenericFoodMatch(val name: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double?, val code: String)
 data class TakeawayDishMatch(val menuName: String, val referenceFood: String, val kcal: Double, val carbs: Double, val protein: Double, val fat: Double, val fibre: Double?, val cofidCode: String)
 
-data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList(), val genericMatches: List<GenericFoodMatch> = emptyList(), val takeawayMatches: List<TakeawayDishMatch> = emptyList(), val platform: String = "Supported app") {
+data class ScanSnapshot(val lines: List<String>, val message: String?, val localMatches: List<LocalFoodMatch> = emptyList(), val genericMatches: List<GenericFoodMatch> = emptyList(), val takeawayMatches: List<TakeawayDishMatch> = emptyList(), val platform: String = "Supported app", val officialMenuMatches: List<OfficialMenuNutrition> = emptyList()) {
     val takeawayDishCandidates: List<String> get() {
         val dishWords = listOf("chicken", "beef", "pork", "lamb", "fish", "chips", "pizza", "burger", "kebab", "curry", "tikka", "masala", "biryani", "noodle", "rice", "wrap", "sandwich", "salad", "sushi", "ramen", "soup", "pasta", "lasagne", "fries", "wings", "doner", "gyro", "falafel", "shawarma", " fajita", "taco", "burrito", "quesadilla", "paneer", "korma", "vindaloo", "pad thai")
         return lines.filter { line ->
