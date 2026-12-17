@@ -388,10 +388,10 @@ fun AboutScreen() {
 fun RemindersScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val w by vm.water.collectAsState()
-    var mealSettings by remember { mutableStateOf(uk.matty77o.leanline.remind.MealReminderPrefs.get(LocalContext.current)) }
-    var usageAccess by remember { mutableStateOf(uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(LocalContext.current)) }
-    var pendingWaterEnable by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var mealSettings by remember { mutableStateOf(uk.matty77o.leanline.remind.MealReminderPrefs.get(context)) }
+    var usageAccess by remember { mutableStateOf(uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(context)) }
+    var pendingWaterEnable by remember { mutableStateOf(false) }
     var target by remember { mutableStateOf(w.targetMl.toString()) }
     var start by remember { mutableStateOf(w.startHour) }
     var end by remember { mutableStateOf(w.endHour) }
