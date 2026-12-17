@@ -190,7 +190,7 @@ object Calc {
         )
         val targets = activityTargets.copy(
             kcal = (activityTargets.kcal + rollingShare.kcal).coerceAtLeast(minimumKcal),
-            carbs = (activityTargets.carbs + rollingShare.carbs + rollingShare.kcal / 4.0).coerceAtLeast(0.0),
+            carbs = (activityTargets.carbs + rollingShare.carbs + rollingShare.kcal / 4.0).coerceAtLeast(activityTargets.carbs * 0.90),
             protein = (activityTargets.protein + rollingShare.protein).coerceAtLeast(activityTargets.protein * 0.90),
             fat = (activityTargets.fat + rollingShare.fat).coerceAtLeast(activityTargets.fat * 0.90),
             fibre = (activityTargets.fibre + rollingShare.fibre).coerceAtLeast(activityTargets.fibre * 0.90),
