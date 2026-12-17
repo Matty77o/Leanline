@@ -79,7 +79,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val importedWorkouts = dao.importedExerciseCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private data class TodayBundle(val logs: List<FoodLogEntity>, val day: DayEntity?, val ex: List<ExerciseEntity>)
-    private data class HistBundle(val logs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, val stride: Double?)
+    private data class HistBundle(val logs: List<FoodLogEntity>, val allLogs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, val stride: Double?)
 
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
