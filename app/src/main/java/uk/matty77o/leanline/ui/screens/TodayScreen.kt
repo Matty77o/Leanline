@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Bloodtype
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -29,6 +30,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,22 +88,33 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
     val syncing by vm.syncing.collectAsState()
-    TabPage("Today", "${Dates.friendly(Dates.today())}, ${Dates.uk(Dates.today())}", action = {
-        IconButton(onClick = { vm.syncAll(true) }) {
-            if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
-        }
-    }) {
-        if (m.profile.usesInsulin || m.alerts.isNotEmpty()) item { Banners(m) }
-        order.filter { it !in hidden }.forEach { key ->
-            when (key) {
-                "hero" -> item(key = key) { Hero(m) }
-                "tiles" -> item(key = key) { Tiles(m, vm) }
-                "meals" -> item(key = key) { Meals(m, vm) }
-                "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
-                "journey" -> item(key = key) { Journey(m) }
-                "nutrients" -> item(key = key) { Nutrients(m) }
-                "prediction" -> item(key = key) { Prediction(m) }
+    Box(Modifier.fillMaxWidth()) {
+        TabPage("Today", "${Dates.friendly(Dates.today())}, ${Dates.uk(Dates.today())}", action = {
+            IconButton(onClick = { vm.syncAll(true) }) {
+                if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
             }
+        }) {
+            if (m.profile.usesInsulin || m.alerts.isNotEmpty()) item { Banners(m) }
+            order.filter { it !in hidden }.forEach { key ->
+                when (key) {
+                    "hero" -> item(key = key) { Hero(m) }
+                    "tiles" -> item(key = key) { Tiles(m, vm) }
+                    "meals" -> item(key = key) { Meals(m, vm) }
+                    "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
+                    "journey" -> item(key = key) { Journey(m) }
+                    "nutrients" -> item(key = key) { Nutrients(m) }
+                    "prediction" -> item(key = key) { Prediction(m) }
+                }
+            }
+        }
+        FloatingActionButton(
+            onClick = { LocalNav.current.push(Route.Assistant) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shape = CircleShape
+        ) {
+            Icon(Icons.Rounded.QuestionMark, contentDescription = "Ask Leanline", modifier = Modifier.size(26.dp))
         }
     }
 }
