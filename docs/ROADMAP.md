@@ -21,6 +21,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Chronological daily timeline
 - [x] Plateau detection, milestones, home-screen widget and reminders
 - [x] Nightscout glucose alongside meals (read-only; no dosing advice)
+- [x] Snack-specific CGM context: each distinct snack time gets its own pre-snack and around-15-minute follow-up reading; main meals retain the two-hour comparison
 - [x] On-device screenshot OCR for exercise apps with user approval
 - [x] Local weight-loss assistant over saved data (facts / estimates / predictions clearly separated; no external AI upload)
 - [x] Weekly planning with explicit active/rest-day targets, balanced seven-day calorie redistribution and safe minimum floors

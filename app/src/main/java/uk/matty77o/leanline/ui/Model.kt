@@ -90,6 +90,18 @@ object Glucose {
     /** Reading nearest to [ms] within ±[windowMin] minutes. */
     fun near(all: List<GlucoseEntity>, ms: Long, windowMin: Long = 20): GlucoseEntity? =
         all.filter { kotlin.math.abs(it.epochMs - ms) <= windowMin * 60000 }.minByOrNull { kotlin.math.abs(it.epochMs - ms) }
+
+    /** Most recent CGM value in the ten minutes before an individually logged snack. */
+    fun beforeSnack(all: List<GlucoseEntity>, snackMs: Long): GlucoseEntity? =
+        all.filter { it.epochMs in (snackMs - 10 * 60_000L)..snackMs }.maxByOrNull { it.epochMs }
+
+    /** CGM value in the 10–25 minute window after a snack, centred on a 15-minute follow-up. */
+    fun afterSnack(all: List<GlucoseEntity>, snackMs: Long): GlucoseEntity? {
+        val start = snackMs + 10 * 60_000L
+        val target = snackMs + 15 * 60_000L
+        val end = snackMs + 25 * 60_000L
+        return all.filter { it.epochMs in start..end }.minByOrNull { kotlin.math.abs(it.epochMs - target) }
+    }
 }
 
 object Calc {

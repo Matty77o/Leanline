@@ -158,7 +158,34 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             items.forEach { LogRow(vm, it) { vm.deleteLog(it) } }
-            if (glucose.isNotEmpty()) {
+            if (glucose.isNotEmpty() && meal == Meal.SNACKS) {
+                val dayStart = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+                // Each distinct snack time is its own event; never use the first snack as the
+                // reference point for every other snack logged during the day.
+                items.groupBy { it.minuteOfDay }.toSortedMap().forEach { (minute, _) ->
+                    val snackMs = dayStart + minute * 60_000L
+                    val before = Glucose.beforeSnack(glucose, snackMs)
+                    val after = Glucose.afterSnack(glucose, snackMs)
+                    val followUpPending = day == Dates.today() &&
+                        System.currentTimeMillis() < snackMs + 25 * 60_000L
+                    if (before != null || after != null || followUpPending) {
+                        Text("Snack · ${Dates.time(minute)}",
+                            style = MaterialTheme.typography.labelMedium, color = Muted,
+                            modifier = Modifier.padding(top = 10.dp))
+                        Text(
+                            when {
+                                before != null && after != null -> "CGM ${f1(before.mmol)} → ${f1(after.mmol)} mmol/L · around 15 min after"
+                                after != null -> "CGM ${f1(after.mmol)} mmol/L · around 15 min after"
+                                before != null && followUpPending -> "CGM ${f1(before.mmol)} mmol/L before · follow-up pending"
+                                before != null -> "CGM ${f1(before.mmol)} mmol/L before · no matching follow-up reading"
+                                else -> "Waiting for a follow-up CGM reading"
+                            },
+                            style = MaterialTheme.typography.labelLarge, color = OneUi.Red)
+                    }
+                }
+                Text("Individual snack times · CGM display only, not treatment advice.",
+                    style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+            } else if (glucose.isNotEmpty()) {
                 val first = items.minOf { it.minuteOfDay }
                 val t0 = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + first * 60_000L
                 val before = Glucose.near(glucose, t0); val after = Glucose.near(glucose, t0 + 2 * 3_600_000L)
