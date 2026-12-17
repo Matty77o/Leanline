@@ -331,8 +331,21 @@ fun CompanionScreen() {
                                     }
                                 }
                             }
+                        } else if (result.genericMatches.isNotEmpty()) {
+                            Text("Possible generic UK food matches · not the exact branded product", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            result.genericMatches.forEach { match ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text(match.name, fontWeight = FontWeight.Bold)
+                                        Text("${match.kcal.toInt()} kcal · ${"%.1f".format(match.carbs)}g carbs per 100g", fontWeight = FontWeight.SemiBold)
+                                        Text("Protein ${"%.1f".format(match.protein)}g · Fat ${"%.1f".format(match.fat)}g · Fibre ${match.fibre?.let { "%.1f".format(it) } ?: "not reported"}g", style = MaterialTheme.typography.bodySmall)
+                                        Text("CoFID 2021 generic food data · code ${match.code}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            Text("These are broad food-composition estimates, not the package or restaurant's nutrition figures. Check the exact product label.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                         } else if (result.productCandidates.isNotEmpty()) {
-                            Text("No confident match in your saved food library. Add or scan the product barcode in Leanline to save its verified nutrition for future matches.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                            Text("No confident match found. Scan the product barcode or add its label nutrition in Leanline to save an exact match for future scans.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                         }
                         if (result.priceLines.isNotEmpty()) {
                             Text("Prices found", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
