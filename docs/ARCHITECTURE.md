@@ -37,7 +37,7 @@ Unit tests assert each rule (`EngineTest`).
 
 | Table | Purpose |
 |---|---|
-| `profile` | Single row: sex, birth year, height, start weight/date, target, activity, typical steps, pace, weekly exercise estimate, insulin flag, overrides, meal split |
+| `profile` | Single row: sex, birth year, height, start weight/date, target, activity, typical steps, pace, weekly exercise estimate, insulin flag, overrides, meal split, active weekdays and active-day calorie allowance |
 | `food` | Personal library, per 100 g/ml UK nutrients, source, reliability, UK-confirmed, barcode, favourite, last used |
 | `food_log` | Portions eaten with a nutrient snapshot (editing a food doesn't rewrite history) |
 | `weight` | Weigh-ins (+ optional body fat %, source) |
