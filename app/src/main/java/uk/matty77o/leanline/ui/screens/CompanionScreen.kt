@@ -80,6 +80,8 @@ fun CompanionScreen() {
         val granted = Settings.canDrawOverlays(context)
         overlay = granted
         LeanCompanion.setOverlay(context, granted)
+        if (granted) context.startService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
+        else context.stopService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
         state = LeanCompanion.state(context)
     }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
@@ -228,9 +230,11 @@ fun CompanionScreen() {
                         if (!enabled) {
                             overlay = false
                             LeanCompanion.setOverlay(context, false)
+                            context.stopService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
                         } else if (Settings.canDrawOverlays(context)) {
                             overlay = true
                             LeanCompanion.setOverlay(context, true)
+                            context.startService(Intent(context, uk.matty77o.leanline.companion.LeanCompanionOverlayService::class.java))
                         } else {
                             overlayPermission.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
                         }
