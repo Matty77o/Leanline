@@ -77,12 +77,27 @@ object RestaurantNutritionCatalog {
             page.contains("domino s") || page.contains("dominos") -> "Domino's"
             else -> return emptyList()
         }
-        return entries.filter { entry ->
-            entry.restaurant == restaurant && entry.itemAliases().any { alias ->
-                val key = normalize(alias)
-                normalizedLines.any { it == key || it.contains(key) }
+        val restaurantEntries = entries.filter { it.restaurant == restaurant }
+        // Prefer a complete menu-name line. This prevents "Kids Mini Fillet Burger"
+        // from also matching the shorter "Mini Fillet Burger" entry.
+        val exactMatches = restaurantEntries.filter { entry ->
+            entry.itemAliases().any { alias -> normalizedLines.any { it == normalize(alias) } }
+        }
+        val candidates = if (exactMatches.isNotEmpty()) exactMatches else {
+            val contained = restaurantEntries.filter { entry ->
+                entry.itemAliases().any { alias ->
+                    val key = normalize(alias)
+                    normalizedLines.any { it.contains(key) }
+                }
             }
-        }.distinctBy { it.restaurant + "|" + it.item + "|" + it.variant }
+            val longestMatch = contained.maxOfOrNull { entry ->
+                entry.itemAliases().maxOfOrNull { normalize(it).length } ?: 0
+            } ?: 0
+            contained.filter { entry ->
+                entry.itemAliases().any { normalize(it).length == longestMatch }
+            }
+        }
+        return candidates.distinctBy { it.restaurant + "|" + it.item + "|" + it.variant }
     }
 
     private fun OfficialMenuNutrition.itemAliases(): List<String> = listOf(item)
