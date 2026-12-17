@@ -52,14 +52,18 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        writeWav("water_pour", 2.0) { t, i ->
-            // Filtered rushing water with gentle, irregular glass-filling bubbles.
-            val random = Random(721 + i / 12).nextDouble(-1.0, 1.0)
-            val pulse = (0.55 + 0.45 * sin(2.0 * PI * 2.7 * t)).coerceAtLeast(0.0)
-            val fadeIn = (t / 0.08).coerceAtMost(1.0)
-            val fadeOut = ((2.0 - t) / 0.35).coerceIn(0.0, 1.0)
-            val glug = sin(2.0 * PI * (155.0 + 20.0 * sin(2.0 * PI * 3.0 * t)) * t)
-            (0.17 * random * pulse + 0.07 * glug * exp(-t * 1.5)) * fadeIn * fadeOut
+        var waterNoise = Random(721)
+        var waterLow = 0.0
+        writeWav("water_pour", 2.4) { t, _ ->
+            // A soft, continuous stream: smoothed turbulent noise, a little bright splash,
+            // and a natural fade as the glass fills. Avoid tonal oscillators/bubbling synth notes.
+            val noise = waterNoise.nextDouble(-1.0, 1.0)
+            waterLow += 0.10 * (noise - waterLow)
+            val splash = noise - waterLow
+            val fadeIn = (t / 0.18).coerceIn(0.0, 1.0)
+            val fadeOut = ((2.4 - t) / 0.42).coerceIn(0.0, 1.0)
+            val gentleSurge = 0.82 + 0.18 * sin(2.0 * PI * 0.7 * t)
+            (0.24 * waterLow + 0.055 * splash) * fadeIn * fadeOut * gentleSurge
         }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
