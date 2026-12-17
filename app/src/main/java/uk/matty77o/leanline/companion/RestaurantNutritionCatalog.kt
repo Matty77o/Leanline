@@ -42,7 +42,8 @@ object RestaurantNutritionCatalog {
         kfc("BBQ Fillet Tower Burger", 612, 57.0, 32.1, 27.2),
         kfc("Zinger Supercharger Tower Burger", 652, 53.5, 26.2, 35.9),
         kfc("Zinger Stacker Burger", 831, 62.0, 47.0, 43.0),
-        kfc("Mini Fillet Burger", 277, 28.0, 18.0, 10.0, aliases = listOf("Kids Mini Fillet Burger")),
+        kfc("Mini Fillet Burger", 277, 28.0, 18.0, 10.0),
+        kfc("Kids Mini Fillet Burger", 258, 28.0, 18.0, 7.0),
         kfc("Original Recipe Chicken Fillet Roll", 662, 78.7, 28.6, 24.5),
         kfc("Zinger Fillet Roll", 751, 91.0, 23.0, 36.0),
         kfc("Kentucky Mayo Twister", 520, 46.1, 28.4, 24.0),
@@ -83,11 +84,7 @@ object RestaurantNutritionCatalog {
         }.distinctBy { it.restaurant + "|" + it.item + "|" + it.variant }
     }
 
-    private fun OfficialMenuNutrition.itemAliases(): List<String> =
-        if (restaurant == "KFC") listOf(item) + when (item) {
-            "Mini Fillet Burger" -> listOf("Kids Mini Fillet Burger")
-            else -> emptyList()
-        } else listOf(item)
+    private fun OfficialMenuNutrition.itemAliases(): List<String> = listOf(item)
 
     private fun normalize(value: String): String =
         value.lowercase()
@@ -95,8 +92,7 @@ object RestaurantNutritionCatalog {
             .replace(Regex("[^a-z0-9]+"), " ")
             .trim().replace(Regex("\\s+"), " ")
 
-    private fun kfc(name: String, kcal: Double, carbs: Double, protein: Double, fat: Double,
-        aliases: List<String> = emptyList()) = OfficialMenuNutrition(
+    private fun kfc(name: String, kcal: Double, carbs: Double, protein: Double, fat: Double) = OfficialMenuNutrition(
         restaurant = "KFC", item = name, variant = "Standard serving", serving = "1 menu item",
         kcal = kcal, carbs = carbs, protein = protein, fat = fat, fibre = null,
         sourceTitle = "KFC UK & Ireland Allergen & Nutrition Information",
