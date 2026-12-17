@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lean_accessibility_description">Reads visible text only when you ask Lean to scan a supported shopping or food-delivery app. Lean does not continuously collect screen content.</string>
+</resources>
