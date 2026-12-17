@@ -78,7 +78,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
-fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
+fun f1(v: Double) = String.format(Locale.UK, "%.2f", v)
 fun f2(v: Double) = String.format(Locale.UK, "%.2f", v)
 fun String.toDoubleUk(): Double? = trim().replace(',', '.').toDoubleOrNull()
 fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f2(abs(v)) + " kg"
