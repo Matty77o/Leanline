@@ -2,6 +2,7 @@ package uk.matty77o.leanline.companion
 
 import android.app.AppOpsManager
 import android.app.Service
+import android.app.KeyguardManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -31,6 +32,7 @@ class LeanCompanionOverlayService : Service() {
     private var cave: FrameLayout? = null
     private var params: WindowManager.LayoutParams? = null
     private var visiblePackage: String? = null
+    private var lastForegroundPackage: String? = null
     private var downRawX = 0f
     private var downRawY = 0f
     private var downX = 0
@@ -54,7 +56,8 @@ class LeanCompanionOverlayService : Service() {
                 handler.postDelayed(this, 1800L)
                 return
             }
-            val foreground = foregroundPackage()
+            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            val foreground = if (keyguard.isKeyguardLocked) null else foregroundPackage()
             if (foreground != visiblePackage) {
                 visiblePackage = foreground
                 if (foreground in allowedPackages) showCave() else hideCave()
@@ -111,7 +114,8 @@ class LeanCompanionOverlayService : Service() {
                 latestPackage = event.packageName
             }
         }
-        return latestPackage
+        if (latestPackage != null) lastForegroundPackage = latestPackage
+        return latestPackage ?: lastForegroundPackage
     }
 
     private fun showCave() {
