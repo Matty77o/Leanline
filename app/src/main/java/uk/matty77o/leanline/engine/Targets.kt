@@ -124,7 +124,7 @@ object TargetCalculator {
         if (kotlin.math.abs(applied) < 0.0001) return base
         val kcal = (base.kcal + applied).coerceAtLeast(0.0)
         val carbs = (base.carbs + applied / 4.0).coerceAtLeast(0.0)
-        val satFat = min(base.satFat * (kcal / base.kcal), if (base.satFat > 0.0) base.satFat * (kcal / base.kcal) else 0.0)
+        val satFat = if (base.satFat > 0.0) base.satFat * (kcal / base.kcal) else 0.0
         val sugars = min(90.0 * kcal / 2000.0, carbs)
         val note = "Daily activity adjustment is allocated through carbohydrate; protein and fat targets stay steady across the weekly plan."
         return base.copy(kcal = kcal, carbs = carbs, satFat = satFat, sugars = sugars,
