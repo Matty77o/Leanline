@@ -12,6 +12,12 @@ class RestaurantNutritionCatalogTest {
         assertEquals(43.0, matches.single().carbs, 0.001)
     }
 
+    @Test fun kidsMiniFilletUsesItsOwnServingValues() {
+        val match = RestaurantNutritionCatalog.match(listOf("KFC", "Kids Mini Fillet Burger")).single()
+        assertEquals(258.0, match.kcal, 0.001)
+        assertEquals(28.0, match.carbs, 0.001)
+    }
+
     @Test fun genericBurgerDoesNotGetMislabelledAsKfc() {
         assertTrue(RestaurantNutritionCatalog.match(listOf("Burger", "Chicken Burger", "£5.99")).isEmpty())
     }
