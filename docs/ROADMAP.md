@@ -23,13 +23,13 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Nightscout glucose alongside meals (read-only; no dosing advice)
 - [x] On-device screenshot OCR for exercise apps with user approval
 - [x] Local weight-loss assistant over saved data (facts / estimates / predictions clearly separated; no external AI upload)
-- [ ] Weekly planning with explicit active/rest-day targets
+- [x] Weekly planning with explicit active/rest-day targets, balanced seven-day calorie redistribution and safe minimum floors
 
 
 ## Remaining work
 
-- User-selectable backup destination and optional encrypted cloud copy; current automatic backups stay in Leanline's private app storage.
+- Real-device verification of selected backup folders/cloud providers and encrypted off-device restore.
 - Explicit weekly active-day/rest-day nutrient budgets.
-- Further assistant coverage and cross-factor explanations.
+- Further assistant coverage and cross-factor explanations beyond the current sleep, hydration, salt, carbohydrate and toilet/weight comparisons.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
