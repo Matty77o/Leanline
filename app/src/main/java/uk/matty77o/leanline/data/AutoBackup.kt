@@ -59,7 +59,8 @@ object AutoBackup {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DESTINATION, null) ?: return
         val tree = Uri.parse(raw)
         val resolver = ctx.contentResolver
-        val target = DocumentsContract.createDocument(resolver, tree, "application/octet-stream", filename)
+        val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val target = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", filename)
             ?: throw java.io.IOException("The selected backup provider could not create a file")
         resolver.openOutputStream(target, "w")?.use { it.write(bytes); it.flush() }
             ?: throw java.io.IOException("The selected backup provider could not open the new file")
