@@ -340,6 +340,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (Nightscout.config(ctx) != null) out += Nightscout.sync(ctx, dao)
             } catch (e: Exception) { out += "Sync failed: ${e.message}" }
             hcStatus.value = HealthSync.status(ctx)
+            // Health Connect can import a new weigh-in or today's food/activity context.
+            // Keep the launcher widget aligned with the database after every sync attempt.
+            refreshWidget()
             syncing.value = false
             if (force) message.value = out.joinToString("\n").ifBlank { "Nothing connected yet" }
         }
