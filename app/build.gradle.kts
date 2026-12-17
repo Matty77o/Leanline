@@ -54,7 +54,7 @@ val generateNotificationSounds by tasks.registering {
         }
         // Bundle a genuine public-domain field recording of a slowly running tap.
         // Source: Stephan, "Faucet water into sink", PDSounds/Wikimedia Commons, public domain.
-        // Download once during CI, then trim it to a short notification-length recording.
+        // Download once during CI, then trim it to a short notification-length recording. No Pixabay API or login is involved.
         val source = raw.resolve("water_source.ogg")
         val sourceConnection = URL("https://upload.wikimedia.org/wikipedia/commons/1/19/Faucet_water_into_sink.ogg").openConnection()
         sourceConnection.connectTimeout = 20000
