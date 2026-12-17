@@ -319,6 +319,26 @@ fun CompanionScreen() {
                     } else {
                         val result = scanSnapshot!!
                         Text("Scanned from ${result.platform}", color = Muted, style = MaterialTheme.typography.labelMedium)
+                        if (result.officialMenuMatches.isNotEmpty()) {
+                            Text("Exact restaurant nutrition matches", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            Text("Choose the size or variant that matches your order. These figures come from the restaurant published UK nutrition guide, not a generic food estimate.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            result.officialMenuMatches.forEach { entry ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text("${entry.restaurant} · ${entry.item}", fontWeight = FontWeight.Bold)
+                                        Text(entry.variant, style = MaterialTheme.typography.labelMedium)
+                                        Text("${entry.kcal.toInt()} kcal · ${"%.1f".format(entry.carbs)}g carbohydrates", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                                        Text("Protein ${"%.1f".format(entry.protein)}g · Fat ${"%.1f".format(entry.fat)}g · Fibre ${entry.fibre?.let { "%.1f".format(it) } ?: "not provided"}", style = MaterialTheme.typography.bodySmall)
+                                        Text("Serving: ${entry.serving}", style = MaterialTheme.typography.bodySmall)
+                                        entry.perSlice?.let { slice ->
+                                            Text("Per slice: ${slice.kcal.toInt()} kcal · ${"%.1f".format(slice.carbs)}g carbs · ${"%.1f".format(slice.protein)}g protein", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 5.dp))
+                                        }
+                                        Text("${entry.sourceTitle} · ${entry.sourceDate}", color = Muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 5.dp))
+                                        TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.sourceUrl))) } }) { Text("Open official nutrition guide") }
+                                    }
+                                }
+                            }
+                        }
                         if (result.takeawayMatches.isNotEmpty()) {
                             Text("Takeaway dish references · UK food data", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
                             result.takeawayMatches.forEach { match ->
