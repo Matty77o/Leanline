@@ -26,7 +26,6 @@ sealed interface Route {
     data object Data : Route
     data object About : Route
     data object Assistant : Route
-    data object Companion : Route
     data object Cravings : Route
     data class CofidFoods(val meal: Meal, val day: Long) : Route
     data object ProductCompare : Route
