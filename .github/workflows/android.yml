@@ -7,7 +7,7 @@ permissions:
   contents: write
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -86,11 +86,3 @@ jobs:
             --notes "Install Leanline.apk over the previous version - your data is kept. Always-latest link: https://github.com/${{ github.repository }}/releases/latest/download/Leanline.apk" \
             --latest
 
-      - name: Report build errors on the commit
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          touch build.log cofid.log
-          { echo '### Build failed'; echo '#### CoFID diagnostics'; echo '```'; tail -80 cofid.log; echo '```'; echo '#### Android build diagnostics'; echo '```'; grep -E '^e: |error:|What went wrong|FAILED|Exception|expected|Unresolved|> ' build.log | head -120; echo '```'; } > summary.md
-          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -F body=@summary.md || true
