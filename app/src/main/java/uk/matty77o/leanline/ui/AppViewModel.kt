@@ -419,7 +419,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val urineMl = weekToilet.mapNotNull { it.urineMl }.sum()
                 "Over the last seven days, ${weekToilet.size} toilet visits were logged, including ${weekToilet.count { it.urine }} urination events and ${weekToilet.count { it.bowel }} bowel movements. Recorded urine volume totals ${urineMl} ml; missing volumes are unknown. Urine and stool change scale mass, not calorie expenditure or body fat directly."
             }
-            "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. ${if (m.eaten.protein <= m.targets.protein) "Remaining: ${g(m.targets.protein - m.eaten.protein)}." else "You are ${g(m.eaten.protein - m.targets.protein)} above the target."}"
+            (("week" in q || "weekly" in q || "average" in q || "last 7" in q) &&
+                listOf("protein", "fat", "carb", "fibre", "fiber", "sugar", "salt", "calor", "energy", "kcal").any { it in q }) -> {
+                val loggedDays = weekLogs.groupBy { it.epochDay }
+                if (loggedDays.isEmpty()) "There are no food entries in the last seven days to calculate an average."
+                else {
+                    val label = when {
+                        "protein" in q -> "protein"
+                        "fibre" in q || "fiber" in q -> "fibre"
+                        "carb" in q -> "carbohydrate"
+                        "sugar" in q -> "sugars"
+                        "salt" in q -> "salt"
+                        "fat" in q -> "fat"
+                        else -> "energy"
+                    }
+                    val values = loggedDays.values.map { entries -> when (label) {
+                        "protein" -> entries.sumOf { it.protein }
+                        "fibre" -> entries.sumOf { it.fibre }
+                        "carbohydrate" -> entries.sumOf { it.carbs }
+                        "sugars" -> entries.sumOf { it.sugars }
+                        "salt" -> entries.sumOf { it.salt }
+                        "fat" -> entries.sumOf { it.fat }
+                        else -> entries.sumOf { it.kcal }
+                    } }
+                    val average = values.average()
+                    val unit = if (label == "energy") "kcal" else "g"
+                    "Your average logged $label over the last seven days was ${if (unit == "kcal") kcal(average) else g(average)} per food-logged day, across ${loggedDays.size} day(s). This excludes days with no food entries, which may be unlogged rather than zero-intake days."
+                }
+            }
+                        "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. ${if (m.eaten.protein <= m.targets.protein) "Remaining: ${g(m.targets.protein - m.eaten.protein)}." else "You are ${g(m.eaten.protein - m.targets.protein)} above the target."}"
             "fibre" in q || "fiber" in q -> "Today: ${g(m.eaten.fibre)} fibre logged. The current daily target is ${g(m.targets.fibre)}. Fibre values depend on the completeness of the food records you log."
             "salt" in q || "sodium" in q -> "Today's recorded salt: ${g(m.eaten.salt)} against a daily guide of ${g(m.targets.salt)}. UK labels report salt; sodium is not the same quantity."
             "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Leanline's current daily target is ${g(m.targets.sugars)}."
@@ -428,9 +456,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
             ("calor" in q || "eaten" in q || "intake" in q) && !("highest" in q || "most calories" in q || "calorie dense" in q) -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${if (total <= m.targets.kcal) "${kcal(m.targets.kcal - total)} remains in the planned allowance." else "You're ${kcal(total - m.targets.kcal)} above the planned allowance."} This only reflects entries you've logged."
             "highest" in q || "most calories" in q || "calorie dense" in q -> {
-                val top = weekLogs.groupBy { it.name }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }.entries.sortedByDescending { it.value }.take(5)
-                if (top.isEmpty()) "There are no food entries in the last seven days to compare."
-                else "Highest logged-calorie foods over the last seven days: " + top.joinToString("; ") { "${it.key}: ${kcal(it.value)}" } + ". These totals depend on what you recorded."
+                val monthly = "month" in q || "30 day" in q
+                val periodLogs = if (monthly) dao.logsRange(d - 29, d) else weekLogs
+                val period = if (monthly) "last 30 days" else "last seven days"
+                val top = periodLogs.groupBy { it.name }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }.entries.sortedByDescending { it.value }.take(5)
+                if (top.isEmpty()) "There are no food entries in the $period to compare."
+                else "Highest logged-calorie foods over the $period: " + top.joinToString("; ") { "${it.key}: ${kcal(it.value)}" } + ". These totals depend on what you recorded."
             }
             listOf("breakfast", "lunch", "dinner", "snack").any { it in q } -> {
                 val meal = listOf("breakfast", "lunch", "dinner", "snack").first { it in q }
