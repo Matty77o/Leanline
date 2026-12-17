@@ -50,7 +50,13 @@ def read_sheet(ws, required):
     headers = header_map(ws)
     cols = {key: find_col(headers, *codes) for key, codes in required.items()}
     if cols.get("code") is None:
-        raise RuntimeError(f"Could not find food code column in {ws.title}: {headers}")
+        # In CoFID 2021 the Inorganics worksheet has an intentionally blank
+        # first header cell; its first data column is still the food number.
+        # Only use this documented layout fallback when that first header is blank.
+        if headers and not headers[0].strip():
+            cols["code"] = 0
+        else:
+            raise RuntimeError(f"Could not find food code column in {ws.title}: {headers}")
     out = {}
     for row in ws.iter_rows(min_row=4, values_only=True):
         code = row[cols["code"]] if cols["code"] < len(row) else None
