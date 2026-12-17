@@ -100,6 +100,10 @@ class LeanScreenReaderService : AccessibilityService() {
         private fun publish(snapshot: ScanSnapshot) { lastScan = snapshot; _scanResults.value = snapshot }
         fun clearScan() { lastScan = null; _scanResults.value = null }
         fun isConnected(): Boolean = connected != null
+        fun scanPageAndOcr(context: android.content.Context) {
+            scanOnce(context)
+            connected?.scanScreenshotOnce()
+        }
         fun scanOnce(context: android.content.Context, ocrLines: List<String>? = null): ScanSnapshot {
             val base = connected?.scanCurrentPage()
                 ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
