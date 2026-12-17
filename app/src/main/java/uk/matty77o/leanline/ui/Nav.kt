@@ -25,6 +25,7 @@ sealed interface Route {
     data object Layout : Route
     data object Data : Route
     data object About : Route
+    data object Assistant : Route
 }
 
 enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), PROGRESS("Progress"), ME("Me") }
