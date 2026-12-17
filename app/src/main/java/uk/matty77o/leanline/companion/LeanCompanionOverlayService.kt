@@ -171,11 +171,12 @@ class LeanCompanionOverlayService : Service() {
                     } else {
                         // The user tapped Lean while a permitted shopping app was visible:
                         // perform exactly one on-device accessibility scan, then show its review.
-                        LeanScreenReaderService.scanPageAndOcr(this)
-                        packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
-                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                            launch.putExtra("lean_open_scan_review", true)
-                            startActivity(launch)
+                        LeanScreenReaderService.scanPageAndOcr(this) {
+                            packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+                                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                launch.putExtra("lean_open_scan_review", true)
+                                startActivity(launch)
+                            }
                         }
                     }
                     true
