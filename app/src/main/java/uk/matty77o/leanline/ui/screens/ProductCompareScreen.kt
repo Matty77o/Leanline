@@ -46,6 +46,8 @@ fun ProductCompareScreen() {
     var selectedB by remember { mutableStateOf<FoundProduct?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var priceA by remember { mutableStateOf("") }
+    var priceB by remember { mutableStateOf("") }
 
     fun search(slot: Int) {
         val q = if (slot == 1) queryA else queryB
@@ -61,7 +63,7 @@ fun ProductCompareScreen() {
         }
     }
     fun choose(p: FoundProduct, slot: Int) {
-        if (slot == 1) { selectedA = p; resultsA = emptyList() } else { selectedB = p; resultsB = emptyList() }
+        if (slot == 1) { selectedA = p; resultsA = emptyList(); priceA = "" } else { selectedB = p; resultsB = emptyList(); priceB = "" }
     }
     val metrics = listOf(
         "Energy" to { p: FoundProduct -> p.kcal },
@@ -141,13 +143,30 @@ fun ProductCompareScreen() {
                         Text("UK confirmed: ${if (p.ukConfirmed) "yes" else "no"} · ${p.reliability}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text("Nutrition basis: per 100 ${if (p.nutritionPer100ml) "ml" else "g"} · serving: ${p.servingLabel ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text("Open Food Facts record updated: ${p.lastModifiedSec?.let { SimpleDateFormat("dd/MM/yyyy", Locale.UK).format(Date(it * 1000L)) } ?: "date not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        val enteredPrice = (if (i == 0) priceA else priceB).replace(",", ".").toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
+                        val packSize = uk.matty77o.leanline.net.ProductPackSize.parse(p.quantity, p.nutritionPer100ml)
+                        OutlinedTextField(
+                            value = if (i == 0) priceA else priceB,
+                            onValueChange = { if (i == 0) priceA = it else priceB = it },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            label = { Text("Your shelf price (£) · optional") },
+                            singleLine = true
+                        )
+                        Text(
+                            if (enteredPrice != null && packSize != null && packSize.amount > 0.0)
+                                "Your entered price: £${"%.2f".format(Locale.UK, enteredPrice * 100.0 / packSize.amount)} per 100 ${packSize.unit}"
+                            else if (enteredPrice != null)
+                                "Pack size could not be matched to this product's nutrition unit, so unit price is unavailable."
+                            else "Enter the price you see in store to calculate cost per 100 g/ml.",
+                            color = Muted, style = MaterialTheme.typography.bodySmall
+                        )
                         Text("Retailer tags: ${p.stores.takeIf { it.isNotEmpty() }?.joinToString() ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
         item {
-            Note("Open Food Facts product records do not provide a reliable live UK supermarket price or stock feed. Leanline therefore does not invent prices or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are identified but are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
+            Note("Open Food Facts does not provide a reliable live UK supermarket price or stock feed. Enter the shelf price yourself to calculate a unit price; Leanline does not invent retailer prices or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are identified but are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
         }
     }
 }
