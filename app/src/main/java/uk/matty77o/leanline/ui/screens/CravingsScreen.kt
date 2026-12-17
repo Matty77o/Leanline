@@ -115,7 +115,7 @@ fun CravingsScreen() {
                 if (matched.size == cards.size) {
                     Text("Round complete · ${(matched.size / 2) * 100} points", style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp))
-                    Button(onClick = { round++ }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (round < 3) "Play a harder round" else "Play again")
                     }
                 } else {
