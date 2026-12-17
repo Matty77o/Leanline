@@ -156,7 +156,6 @@ class SleepCaptureWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
 class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val ctx = applicationContext
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return Result.success()
         val s = MealReminderPrefs.get(ctx)
         val minute = Dates.nowMinute()
         val day = Dates.today()
@@ -181,8 +180,10 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
     private fun due(ctx: Context, key: String, day: Long, minute: Int, at: Int, window: Int, id: Int, vararg messages: String) {
         if (minute !in at..(at + window) || MealReminderPrefs.wasSent(ctx, key, day)) return
         val title = when (key) { "breakfast" -> "Breakfast o'clock"; "lunch" -> "Lunch o'clock"; "bedtime" -> "Bedtime"; else -> "Dinner o'clock" }
-        post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], if (key == "bedtime") "sleep" else "meals")
-        MealReminderPrefs.markSent(ctx, key, day)
+        val channel = if (key == "bedtime") "sleep" else "meals"
+        if (post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], channel)) {
+            MealReminderPrefs.markSent(ctx, key, day)
+        }
     }
 
     private suspend fun calorieNudge(ctx: Context, day: Long) {
@@ -199,16 +200,23 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         )
         val remaining = (targets.kcal - logs.sumOf { it.kcal }).toInt()
         if (remaining !in 150..1000) return
-        post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.")
-        MealReminderPrefs.markSent(ctx, "calories", day)
+        if (post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.")) {
+            MealReminderPrefs.markSent(ctx, "calories", day)
+        }
     }
 
-    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals") {
-        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals"): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         uk.matty77o.leanline.track.ensureChannel(ctx)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel(channelId)
+            if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
+        }
         val open = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(ctx, channelId).setSmallIcon(R.drawable.ic_stat_leanline)
             .setContentTitle(title).setContentText(message).setContentIntent(open).setAutoCancel(true).build()
         NotificationManagerCompat.from(ctx).notify(id, notification)
+        return true
     }
 }
