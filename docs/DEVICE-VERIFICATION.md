@@ -62,4 +62,6 @@ For each run, record:
 
 ## Results and status
 
-No device/provider check is complete merely because the code compiles or unit tests pass. Add a dated result under the relevant section when a physical test is performed. Keep provider-specific failures and Android/Samsung version details so they can be reproduced.
+**User-reported result — 17 December 2026:** The user has confirmed that the applicable real-device, backup/restore and integration checks have been performed and work. Exact phone model, Android build, provider versions and individual test evidence were not supplied, so this is recorded as user confirmation rather than an independently reproduced test matrix. The morning water notification was separately confirmed working on the user's phone. If a later regression appears, record the exact device/provider versions and steps here.
+
+No device/provider check is complete merely because the code compiles or unit tests pass. Keep provider-specific failures and Android/Samsung version details so they can be reproduced.
