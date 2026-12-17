@@ -152,7 +152,7 @@ object Calc {
         ) else 0.0
         val combinedAdjustment = bonus + weeklyAdjustment
         val targets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
-            TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, combinedAdjustment)
+            TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
         else baseTargets
 
         val eatenByMeal = Meal.entries.associateWith { meal ->
