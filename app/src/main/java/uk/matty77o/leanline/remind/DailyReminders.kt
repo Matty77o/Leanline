@@ -192,7 +192,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
     private fun due(ctx: Context, key: String, day: Long, minute: Int, at: Int, window: Int, id: Int, vararg messages: String) {
         if (minute !in at..(at + window) || MealReminderPrefs.wasSent(ctx, key, day)) return
         val title = when (key) { "breakfast" -> "Breakfast o'clock"; "lunch" -> "Lunch o'clock"; "bedtime" -> "Bedtime"; else -> "Dinner o'clock" }
-        val channel = if (key == "bedtime") "sleep" else "meals"
+        val channel = if (key == "bedtime") "sleep_v2" else "meals_v2"
         if (post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], channel)) {
             MealReminderPrefs.markSent(ctx, key, day)
         }
@@ -208,7 +208,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val lastReminderDay = savedReminderDay.takeUnless { it == Long.MIN_VALUE }
         if (!WeighInReminderSchedule.shouldRemind(today, latestDay, lastReminderDay)) return
         val message = "It's been at least a week since your last weigh-in. For a consistent comparison, use the same scales in the morning, after the toilet and before food or drink, wearing similar light clothing."
-        if (post(ctx, 26, "Time for your weekly weigh-in", message, "weight")) {
+        if (post(ctx, 26, "Time for your weekly weigh-in", message, "weight_v2")) {
             prefs.edit().putLong("last_weekly_weigh_in_reminder", today).apply()
         }
     }
@@ -227,12 +227,12 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         )
         val remaining = (targets.kcal - logs.sumOf { it.kcal }).toInt()
         if (remaining !in 150..1000) return
-        if (post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.")) {
+        if (post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.", "calories_v2")) {
             MealReminderPrefs.markSent(ctx, "calories", day)
         }
     }
 
-    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals"): Boolean {
+    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals_v2"): Boolean {
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         uk.matty77o.leanline.track.ensureChannel(ctx)
