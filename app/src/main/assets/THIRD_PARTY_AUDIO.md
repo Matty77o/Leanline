@@ -1,4 +1,4 @@
 # Third-party audio credits
 
-- Water reminder sound: “Drips_slow” by zimbot, sourced via SoundSpool from Freesound. Licensed under Creative Commons Attribution 4.0 (CC BY 4.0). The recording captures slow individual drops landing in a 2-cup glass measuring container. Source: https://soundspool.com/sounds/drips-slow
-- License: https://creativecommons.org/licenses/by/4.0/
+- Water reminder sound: “Water drops dripping.ogg” by ZooFari, Wikimedia Commons. Genuine recording of water dripping from a faucet into a bowl. Licensed under Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0). Source: https://commons.wikimedia.org/wiki/File:Water_drops_dripping.ogg
+- License: https://creativecommons.org/licenses/by-sa/3.0/
