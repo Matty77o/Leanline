@@ -204,15 +204,19 @@ fun DataScreen(vm: AppViewModel) {
     }
     val importEncryptedBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            pendingRestore = try {
-                withContext(Dispatchers.IO) {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: throw java.io.IOException("Could not read the selected backup")
-                    AutoBackup.decrypt(ctx, bytes).toString(Charsets.UTF_8)
+                }
+                if (uk.matty77o.leanline.data.PortableBackupCrypto.isPortable(bytes)) {
+                    encryptedBackupBytes = bytes
+                    showRestorePassphrase = true
+                } else {
+                    pendingRestore = withContext(Dispatchers.IO) { AutoBackup.decryptExternalBackup(ctx, bytes) }
                 }
             } catch (e: Exception) {
-                vm.message.value = "Encrypted backup could not be opened: ${e.message}"
-                null
+                vm.message.value = "Encrypted backup could not be opened: " + (e.message ?: "unknown error")
             }
         }
     }
