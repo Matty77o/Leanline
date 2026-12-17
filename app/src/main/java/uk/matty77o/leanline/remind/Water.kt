@@ -142,6 +142,7 @@ class WaterActionReceiver : BroadcastReceiver() {
             try {
                 uk.matty77o.leanline.data.WaterRepo.add(LeanDb.get(ctx), Dates.today(), 250, ctx = ctx)
                 NotificationManagerCompat.from(ctx).cancel(7)
+                NotificationManagerCompat.from(ctx).cancel(9071)
             } finally { pending.finish() }
         }
     }
