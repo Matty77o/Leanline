@@ -21,6 +21,8 @@ data class FoundProduct(
     val servingLabel: String?,
     val servingG: Double?,
     val isLiquid: Boolean,
+    /** True only when the source values used for these nutrients are per 100 ml. */
+    val nutritionPer100ml: Boolean,
     val kcal: Double?, val protein: Double?, val fat: Double?, val satFat: Double?,
     val carbs: Double?, val sugars: Double?, val fibre: Double?, val salt: Double?, val polyols: Double?,
     val ukConfirmed: Boolean,
@@ -42,10 +44,10 @@ data class FoundProduct(
         val notStated = missing.filter { it in listOf("saturates", "sugars", "fibre", "salt") }
         return FoodEntity(
             name = name, brand = brand, barcode = barcode, servingG = servingG, servingLabel = servingLabel, packageSize = quantity,
-            isLiquid = isLiquid, kcal = kcal ?: 0.0, protein = protein ?: 0.0, fat = fat ?: 0.0, satFat = satFat ?: 0.0,
+            isLiquid = nutritionPer100ml, kcal = kcal ?: 0.0, protein = protein ?: 0.0, fat = fat ?: 0.0, satFat = satFat ?: 0.0,
             carbs = carbs ?: 0.0, sugars = sugars ?: 0.0, fibre = fibre ?: 0.0, salt = salt ?: 0.0, polyols = polyols ?: 0.0,
             source = "OFF",
-            reliability = reliability + if (notStated.isNotEmpty()) " · not stated on source: ${notStated.joinToString()}" else "",
+            reliability = reliability + (if (isLiquid && !nutritionPer100ml) " · liquid pack, but source nutrients are per 100 g; saved on a per-100-g basis" else "") + if (notStated.isNotEmpty()) " · not stated on source: ${notStated.joinToString()}" else "",
             ukConfirmed = ukConfirmed, imageUrl = imageUrl, lastVerifiedEpochSec = lastModifiedSec
         )
     }
@@ -70,28 +72,34 @@ object OpenFoodFacts {
         val name = p.optString("product_name_en").ifBlank { p.optString("product_name") }.trim()
         if (name.isBlank()) return null
         val n = p.optJSONObject("nutriments") ?: JSONObject()
-        val kcal = n.num("energy-kcal_100g") ?: n.num("energy-kj_100g")?.let { it / 4.184 }
-            ?: n.num("energy_100g")?.let { it / 4.184 }
-        val salt = n.num("salt_100g") ?: n.num("sodium_100g")?.let { it * 2.5 }
+        val qty = p.optString("quantity").takeIf { it.isNotBlank() }
+        val servingLabel = p.optString("serving_size").takeIf { it.isNotBlank() }
+        val liquid = (qty ?: servingLabel ?: "").lowercase().let { Regex("\\d\\s*(ml|cl|l)\\b").containsMatchIn(it) }
+        // Only use per-100-ml values when the product is a liquid and the source actually
+        // supplies a 100-ml nutrient basis. Never mix 100-g and 100-ml fields.
+        val per100ml = liquid && listOf("energy-kcal_100ml", "energy-kj_100ml", "energy_100ml",
+            "proteins_100ml", "fat_100ml", "carbohydrates_100ml").any { n.num(it) != null }
+        val suffix = if (per100ml) "_100ml" else "_100g"
+        fun nutrient(key: String) = n.num(key + suffix)
+        val kcal = nutrient("energy-kcal") ?: nutrient("energy-kj")?.let { it / 4.184 }
+            ?: nutrient("energy")?.let { it / 4.184 }
+        val salt = nutrient("salt") ?: nutrient("sodium")?.let { it * 2.5 }
         val countries = p.optJSONArray("countries_tags")
         val uk = countries != null && (0 until countries.length()).any { countries.optString(it) == "en:united-kingdom" }
         val sources = p.optJSONArray("data_sources_tags")
         val mfr = sources != null && (0 until sources.length()).any { i ->
             val s = sources.optString(i).lowercase(); MANUFACTURER_MARKERS.any { s.contains(it) }
         }
-        val qty = p.optString("quantity").takeIf { it.isNotBlank() }
-        val servingLabel = p.optString("serving_size").takeIf { it.isNotBlank() }
-        val liquid = (qty ?: servingLabel ?: "").lowercase().let { Regex("\\d\\s*(ml|cl|l)\\b").containsMatchIn(it) }
         return FoundProduct(
             barcode = p.optString("code").takeIf { it.isNotBlank() },
             name = name,
             brand = p.optString("brands").split(',').firstOrNull()?.trim().orEmpty(),
             quantity = qty, servingLabel = servingLabel,
-            servingG = p.num("serving_quantity")?.takeIf { it > 0 },
-            isLiquid = liquid,
-            kcal = kcal, protein = n.num("proteins_100g"), fat = n.num("fat_100g"), satFat = n.num("saturated-fat_100g"),
-            carbs = n.num("carbohydrates_100g"), sugars = n.num("sugars_100g"), fibre = n.num("fiber_100g"), salt = salt,
-            polyols = n.num("polyols_100g"),
+            servingG = p.num("serving_quantity")?.takeIf { it > 0 && (!liquid || per100ml) },
+            isLiquid = liquid, nutritionPer100ml = per100ml,
+            kcal = kcal, protein = nutrient("proteins"), fat = nutrient("fat"), satFat = nutrient("saturated-fat"),
+            carbs = nutrient("carbohydrates"), sugars = nutrient("sugars"), fibre = nutrient("fiber"), salt = salt,
+            polyols = nutrient("polyols"),
             ukConfirmed = uk, manufacturerData = mfr,
             stores = p.optString("stores").split(',').map { it.trim() }.filter { it.isNotBlank() },
             imageUrl = p.optString("image_front_small_url").takeIf { it.startsWith("https://") },

@@ -61,15 +61,15 @@ fun ProductCompareScreen() {
         if (slot == 1) { selectedA = p; resultsA = emptyList() } else { selectedB = p; resultsB = emptyList() }
     }
     val metrics = listOf(
-        "Energy (kcal/100 g)" to { p: FoundProduct -> p.kcal },
-        "Protein (g/100 g)" to { p: FoundProduct -> p.protein },
-        "Fat (g/100 g)" to { p: FoundProduct -> p.fat },
-        "Saturates (g/100 g)" to { p: FoundProduct -> p.satFat },
-        "Carbohydrate (g/100 g)" to { p: FoundProduct -> p.carbs },
-        "Sugars (g/100 g)" to { p: FoundProduct -> p.sugars },
-        "Fibre (g/100 g)" to { p: FoundProduct -> p.fibre },
-        "Salt (g/100 g)" to { p: FoundProduct -> p.salt },
-        "Polyols (g/100 g)" to { p: FoundProduct -> p.polyols }
+        "Energy" to { p: FoundProduct -> p.kcal },
+        "Protein" to { p: FoundProduct -> p.protein },
+        "Fat" to { p: FoundProduct -> p.fat },
+        "Saturates" to { p: FoundProduct -> p.satFat },
+        "Carbohydrate" to { p: FoundProduct -> p.carbs },
+        "Sugars" to { p: FoundProduct -> p.sugars },
+        "Fibre" to { p: FoundProduct -> p.fibre },
+        "Salt" to { p: FoundProduct -> p.salt },
+        "Polyols" to { p: FoundProduct -> p.polyols }
     )
     SubPage("Compare UK products", { nav.pop() }, "Exact products · per 100 g · source-labelled") {
         item {
@@ -104,15 +104,21 @@ fun ProductCompareScreen() {
                 AppCard {
                     Text("Nutrition comparison", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (selectedA!!.isLiquid == selectedB!!.isLiquid) {
-                            if (selectedA!!.isLiquid) "Per 100 ml" else "Per 100 g"
-                        } else "Mixed units: one product is listed per 100 ml and the other per 100 g. Do not compare the figures as directly equivalent.",
+                        if (selectedA!!.nutritionPer100ml == selectedB!!.nutritionPer100ml) {
+                            "Both products are shown per 100 ${if (selectedA!!.nutritionPer100ml) "ml" else "g"}."
+                        } else "Different source bases: product 1 is per 100 ${if (selectedA!!.nutritionPer100ml) "ml" else "g"} and product 2 is per 100 ${if (selectedB!!.nutritionPer100ml) "ml" else "g"}. Compare the columns separately; the figures are not directly equivalent.",
                         color = Muted, style = MaterialTheme.typography.bodySmall
                     )
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
                         Text("Nutrient", modifier = Modifier.weight(1.2f), color = Muted, style = MaterialTheme.typography.labelMedium)
-                        Text(selectedA!!.name.take(16), modifier = Modifier.weight(0.7f), color = Muted, style = MaterialTheme.typography.labelMedium)
-                        Text(selectedB!!.name.take(16), modifier = Modifier.weight(0.7f), color = Muted, style = MaterialTheme.typography.labelMedium)
+                        Column(Modifier.weight(0.7f)) {
+                            Text(selectedA!!.name.take(16), color = Muted, style = MaterialTheme.typography.labelMedium)
+                            Text("per 100 ${if (selectedA!!.nutritionPer100ml) "ml" else "g"}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        }
+                        Column(Modifier.weight(0.7f)) {
+                            Text(selectedB!!.name.take(16), color = Muted, style = MaterialTheme.typography.labelMedium)
+                            Text("per 100 ${if (selectedB!!.nutritionPer100ml) "ml" else "g"}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                     metrics.forEach { (label, get) ->
                         val a = get(selectedA!!); val b = get(selectedB!!)
@@ -130,6 +136,7 @@ fun ProductCompareScreen() {
                     listOf(selectedA!!, selectedB!!).forEachIndexed { i, p ->
                         Text("Product ${i + 1}: ${p.brand} ${p.name}", style = MaterialTheme.typography.bodyMedium)
                         Text("UK confirmed: ${if (p.ukConfirmed) "yes" else "no"} · ${p.reliability}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Nutrition basis: per 100 ${if (p.nutritionPer100ml) "ml" else "g"} · serving: ${p.servingLabel ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text("Retailer tags: ${p.stores.takeIf { it.isNotEmpty() }?.joinToString() ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
