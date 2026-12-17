@@ -32,6 +32,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -284,6 +288,22 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                 }
                 SheetButton({ IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 54.dp) }, "Exercise", Modifier.weight(1f)) {
                     onDismiss(); nav.push(Route.AddExercise(today))
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("Tools and games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetButton({ IconBadge(Icons.Rounded.CompareArrows, OneUi.Blue, 54.dp) }, "Compare\nproducts", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.ProductCompare)
+                }
+                SheetButton({ IconBadge(Icons.Rounded.Search, OneUi.Green, 54.dp) }, "UK food\ndatabase", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.CofidFoods(mealForNow(), today))
+                }
+                SheetButton({ IconBadge(Icons.Rounded.Flag, OneUi.Purple, 54.dp) }, "Craving\ngame", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.Cravings)
+                }
+                SheetButton({ IconBadge(Icons.Rounded.Info, OneUi.Teal, 54.dp) }, "Assistant", Modifier.weight(1f)) {
+                    onDismiss(); nav.push(Route.Assistant)
                 }
             }
             Spacer(Modifier.height(8.dp))

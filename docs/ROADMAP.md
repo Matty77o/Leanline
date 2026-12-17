@@ -29,7 +29,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Launcher widget shows current weight, goal progress, today's logged calories and recorded steps; progress calculation has edge-case unit tests
 - [x] Weekly active/rest-day macro budgets: calorie redistribution is allocated through carbohydrate while protein and fat remain steady
 - [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
-- [x] Craving Quest: supportive mini-game with hunger check, breathing/grounding challenges and mindful check-in; it never rewards skipping food
+- [x] Craving Quest: playable Snack Match memory game with escalating rounds, score and a direct food-logging route; no calorie penalties or rewards for skipping food
 
 
 ## Remaining work
@@ -39,3 +39,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - Continue expanding assistant coverage as more real-world usage exposes gaps.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
+
+
+## Navigation and usability
+- [x] Quick Add includes direct shortcuts to product comparison, the offline UK CoFID food database, Craving Quest and the weight-loss assistant.

@@ -1,100 +1,140 @@
 package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.CardTitle
 import uk.matty77o.leanline.ui.LocalNav
-import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
-import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.Route
 import uk.matty77o.leanline.ui.SubPage
 import uk.matty77o.leanline.ui.mealForNow
+
+private val gameSymbols = listOf("🍓", "🍉", "🍌", "🍇", "🥝", "🍍", "🍒", "🥑", "🥕", "🥨", "🧀", "🥪")
+
 @Composable
 fun CravingsScreen() {
- val nav=LocalNav.current
- var phase by remember { mutableIntStateOf(0) }
- var challenge by remember { mutableStateOf("breathing") }
- var breaths by remember { mutableIntStateOf(0) }
- var urge by remember { mutableFloatStateOf(6f) }
- SubPage("Craving Quest",{nav.pop()},"A small pause to help you decide what you need — no guilt, no food rules.") {
-  item {
-   AppCard {
-    CardTitle("First, a quick check","Step 1 of 3")
-    Text("Does this feel like physical hunger?",style=MaterialTheme.typography.titleMedium)
-    Text("Hunger can show up as an empty stomach, low energy, difficulty concentrating or simply feeling ready for a meal. Cravings can happen too — both deserve kindness.",color=Muted,style=MaterialTheme.typography.bodyMedium)
-    Spacer(Modifier.height(16.dp))
-    Button(onClick={phase=3},modifier=Modifier.fillMaxWidth()){Text("Yes — I think I'm hungry")}
-    OutlinedButton(onClick={phase=1},modifier=Modifier.fillMaxWidth()){Text("Not sure")}
-    OutlinedButton(onClick={phase=1},modifier=Modifier.fillMaxWidth()){Text("It's more of an urge or craving")}
-    Note("If you're hungry, it's absolutely fine to eat now. You don't have to complete a game first.")
-   }
-  }
-  if(phase==1) item {
-   AppCard {
-    CardTitle("Choose your mini challenge","Step 2 of 3")
-    Text("Pick one gentle reset. This is a pause, not a test of willpower.",style=MaterialTheme.typography.bodyMedium,color=Muted)
-    Spacer(Modifier.height(12.dp))
-    OutlinedButton(onClick={challenge="breathing";breaths=0},modifier=Modifier.fillMaxWidth()){Text(if(challenge=="breathing") "✓ Five slow breaths" else "Five slow breaths")}
-    OutlinedButton(onClick={challenge="grounding"},modifier=Modifier.fillMaxWidth()){Text(if(challenge=="grounding") "✓ 5-4-3-2-1 grounding" else "5-4-3-2-1 grounding")}
-    OutlinedButton(onClick={challenge="distraction"},modifier=Modifier.fillMaxWidth()){Text(if(challenge=="distraction") "✓ Change the scene" else "Change the scene")}
-    Spacer(Modifier.height(10.dp))
-    when(challenge){
-     "breathing" -> {
-      Text("Breathe in gently, then breathe out a little longer. Repeat at your own pace.",style=MaterialTheme.typography.bodyMedium)
-      Text("$breaths of 5 breaths",style=MaterialTheme.typography.titleLarge,color=OneUi.Purple,modifier=Modifier.padding(vertical=10.dp))
-      Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-       OutlinedButton(onClick={breaths=(breaths-1).coerceAtLeast(0)},enabled=breaths>0){Text("Undo")}
-       Button(onClick={breaths=(breaths+1).coerceAtMost(5)},enabled=breaths<5){Text("Breath done")}
-      }
-     }
-     "grounding" -> Text("Find 5 things you can see, 4 you can feel, 3 you can hear, 2 you can smell and 1 you can taste. Take your time.",style=MaterialTheme.typography.bodyMedium)
-     else -> Text("Choose a small change of scene: put on one favourite song, step outside for fresh air, message someone, or do a quick puzzle.",style=MaterialTheme.typography.bodyMedium)
+    val nav = LocalNav.current
+    var round by remember { mutableIntStateOf(1) }
+    val pairCount = 8 + ((round - 1).coerceAtMost(2) * 2)
+    val cards = remember(round) {
+        mutableStateListOf<String>().apply {
+            addAll(gameSymbols.take(pairCount).flatMap { listOf(it, it) }.shuffled())
+        }
     }
-    Spacer(Modifier.height(12.dp))
-    Button(onClick={phase=2},enabled=challenge!="breathing"||breaths>=5,modifier=Modifier.fillMaxWidth()){Text("I've done my reset")}
-   }
-  }
-  if(phase==2) item {
-   AppCard {
-    CardTitle("How are you feeling now?","Step 3 of 3")
-    Text("If you want to, rate how strong the urge feels. There is no target score and no right answer.",style=MaterialTheme.typography.bodyMedium,color=Muted)
-    Text("Urge strength: ${urge.toInt()} / 10",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(top=14.dp))
-    Slider(value=urge,onValueChange={urge=it},valueRange=1f..10f,steps=8)
-    Button(onClick={phase=3},modifier=Modifier.fillMaxWidth()){Text("Finish check-in")}
-    Note("A craving can still be there after a reset. You haven't failed.")
-   }
-  }
-  if(phase==3) item {
-   AppCard {
-    CardTitle("Your next move","No wrong choice")
-    Text("What would help you most right now?",style=MaterialTheme.typography.titleMedium)
-    Spacer(Modifier.height(10.dp))
-    Button(onClick={nav.push(Route.AddFood(mealForNow(),Dates.today()))},modifier=Modifier.fillMaxWidth()){Text("I'm hungry — choose something satisfying")}
-    OutlinedButton(onClick={phase=0;breaths=0;urge=6f},modifier=Modifier.fillMaxWidth()){Text("The urge has eased — back to my day")}
-    OutlinedButton(onClick={phase=1},modifier=Modifier.fillMaxWidth()){Text("Still have the urge — try another reset")}
-    Note("Eating is never a failed attempt. If you choose a snack, sit down, enjoy it and move on without needing to compensate later.")
-    Note("If cravings feel frequent, distressing or hard to control, consider whether meals are satisfying enough and whether stress, sleep or overly strict targets are contributing. A healthcare professional or registered dietitian can help if this is becoming difficult.")
-   }
-  }
- }
+    val matched = remember(round) { mutableStateListOf<Int>() }
+    val flipped = remember(round) { mutableStateListOf<Int>() }
+    var moves by remember(round) { mutableIntStateOf(0) }
+    var mismatchKey by remember(round) { mutableIntStateOf(0) }
+
+    LaunchedEffect(mismatchKey) {
+        if (mismatchKey > 0) {
+            delay(800)
+            flipped.clear()
+        }
+    }
+
+    SubPage("Craving Quest", { nav.pop() }, "A proper little memory game for a craving moment. Play for fun — food is never a failure.") {
+        item {
+            AppCard {
+                CardTitle("Snack Match", "Round $round")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Pairs: ${matched.size / 2} / $pairCount", style = MaterialTheme.typography.titleMedium)
+                    Text("Moves: $moves", style = MaterialTheme.typography.titleMedium)
+                    Text("Score: ${(matched.size / 2) * 100}", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(
+                    if (matched.size == cards.size) "Brilliant! You found every pair." else "Turn over two cards and find matching pairs. The cards hide until you find their match.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 14.dp)
+                )
+                cards.indices.toList().chunked(4).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { index ->
+                            val isMatched = index in matched
+                            val isFaceUp = isMatched || index in flipped
+                            Box(
+                                Modifier.weight(1f).aspectRatio(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        if (isMatched) MaterialTheme.colorScheme.tertiaryContainer
+                                        else if (isFaceUp) MaterialTheme.colorScheme.secondaryContainer
+                                        else MaterialTheme.colorScheme.primary
+                                    )
+                                    .clickable(enabled = !isMatched && index !in flipped && flipped.size < 2 && matched.size < cards.size) {
+                                        flipped.add(index)
+                                        if (flipped.size == 2) {
+                                            moves++
+                                            if (cards[flipped[0]] == cards[flipped[1]]) {
+                                                matched.addAll(flipped)
+                                                flipped.clear()
+                                            } else {
+                                                mismatchKey++
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(if (isFaceUp) cards[index] else "?", style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                            }
+                        }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (matched.size == cards.size) {
+                    Text("Round complete · ${(matched.size / 2) * 100} points", style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp))
+                    Button(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (round < 3) "Play a harder round" else "Play again")
+                    }
+                } else {
+                    OutlinedButton(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Skip to next round")
+                    }
+                }
+                Note("No calorie scores, streak penalties or rewards for not eating. This is just a distraction game.")
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("Still hungry?")
+                Text("If this is physical hunger, have something satisfying. You don't need to finish the game or earn food first.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = { nav.push(Route.AddFood(mealForNow(), Dates.today())) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Log food or a snack")
+                }
+            }
+        }
+    }
 }
