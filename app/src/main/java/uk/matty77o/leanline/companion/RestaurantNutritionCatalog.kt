@@ -93,20 +93,20 @@ object RestaurantNutritionCatalog {
             .replace(Regex("[^a-z0-9]+"), " ")
             .trim().replace(Regex("\\s+"), " ")
 
-    private fun kfcEntry(name: String, kcal: Double, carbs: Double, protein: Double, fat: Double) = OfficialMenuNutrition(
+    private fun kfcEntry(name: String, kcal: Number, carbs: Number, protein: Number, fat: Number) = OfficialMenuNutrition(
         restaurant = "KFC", item = name, variant = "Standard serving", serving = "1 menu item",
-        kcal = kcal, carbs = carbs, protein = protein, fat = fat, fibre = null,
+        kcal = kcal.toDouble(), carbs = carbs.toDouble(), protein = protein.toDouble(), fat = fat.toDouble(), fibre = null,
         sourceTitle = "KFC UK & Ireland Allergen & Nutrition Information",
         sourceDate = "March 2026 V2", sourceUrl = KFC_URL
     )
 
     private fun domino(name: String, variant: String, serving: String,
-        kcal: Double, carbs: Double, protein: Double, fat: Double, fibre: Double,
-        sliceKcal: Double, sliceCarbs: Double, sliceProtein: Double, sliceFat: Double, sliceFibre: Double) =
+        kcal: Number, carbs: Number, protein: Number, fat: Number, fibre: Number,
+        sliceKcal: Number, sliceCarbs: Number, sliceProtein: Number, sliceFat: Number, sliceFibre: Number) =
         OfficialMenuNutrition(
             restaurant = "Domino's", item = name, variant = variant, serving = serving,
-            kcal = kcal, carbs = carbs, protein = protein, fat = fat, fibre = fibre,
-            perSlice = ServingNutrition("1 slice", sliceKcal, sliceCarbs, sliceProtein, sliceFat, sliceFibre),
+            kcal = kcal.toDouble(), carbs = carbs.toDouble(), protein = protein.toDouble(), fat = fat.toDouble(), fibre = fibre.toDouble(),
+            perSlice = ServingNutrition("1 slice", sliceKcal.toDouble(), sliceCarbs.toDouble(), sliceProtein.toDouble(), sliceFat.toDouble(), sliceFibre.toDouble()),
             sourceTitle = "Domino's UK Nutrition Information Guide",
             sourceDate = "13 April 2026", sourceUrl = DOMINOS_URL
         )
