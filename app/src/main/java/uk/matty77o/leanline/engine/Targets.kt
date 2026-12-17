@@ -96,8 +96,8 @@ object TargetCalculator {
         else if (activityAdjustKcal != 0.0) {
             val before = kcal
             kcal = max(floor, kcal + activityAdjustKcal)
-            notes += if (kcal >= before) "Today's budget is up ${fmt(kcal - before, 0)} kcal because you've been more active than a typical day."
-            else "Today's budget is down ${fmt(before - kcal, 0)} kcal because you've been less active than a typical day so far."
+            notes += if (kcal >= before) "Today's allowance is increased by ${fmt(kcal - before, 0)} kcal based on your weekly day plan and/or activity above a typical day."
+            else "Today's allowance is reduced by ${fmt(before - kcal, 0)} kcal based on your weekly rest-day plan and/or activity below a typical day."
         }
 
         val protein = overrides.protein ?: min(1.6 * weightKg, 0.35 * kcal / 4.0)
