@@ -4,60 +4,48 @@ import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
-/**
- * User-triggered, one-shot text reader. It does not collect content from
- * accessibility events; events are used only to keep the service connected.
- */
+/** Reads the approved app's visible text only after the user taps Scan this page. */
 class LeanScreenReaderService : AccessibilityService() {
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Deliberately do not inspect event text or node trees in the background.
-    }
-
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
-    fun readVisibleTextOnce(): List<String> {
-        val root = rootInActiveWindow ?: return emptyList()
-        val found = linkedSetOf<String>()
-        collectText(root, found, 0)
-        root.recycleIfNeeded()
-        return found.toList()
+    fun scanCurrentPage(): ScanSnapshot {
+        val root = rootInActiveWindow ?: return ScanSnapshot(emptyList(), "No readable page found.")
+        try {
+            if (root.packageName?.toString() !in ALLOWED_PACKAGES)
+                return ScanSnapshot(emptyList(), "Open Sainsbury's, Deliveroo, Just Eat or Uber Eats before scanning.")
+            val found = linkedSetOf<String>()
+            collectText(root, found, 0)
+            val lines = found.map { it.replace(Regex("\\s+"), " ").trim() }
+                .filter { it.length in 2..180 }.take(100)
+            return ScanSnapshot(lines, if (lines.isEmpty()) "This page does not expose readable text to Android." else null)
+        } finally {
+            @Suppress("DEPRECATION") root.recycle()
+        }
     }
 
     private fun collectText(node: AccessibilityNodeInfo, output: MutableSet<String>, depth: Int) {
-        if (depth > 24 || output.size >= 120) return
+        if (depth > 22 || output.size >= 160) return
         node.text?.toString()?.trim()?.takeIf { it.isNotBlank() }?.let(output::add)
         node.contentDescription?.toString()?.trim()?.takeIf { it.isNotBlank() }?.let(output::add)
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            collectText(child, output, depth + 1)
-            child.recycleIfNeeded()
+            try { collectText(child, output, depth + 1) }
+            finally { @Suppress("DEPRECATION") child.recycle() }
         }
     }
 
-    private fun AccessibilityNodeInfo.recycleIfNeeded() {
-        @Suppress("DEPRECATION")
-        recycle()
-    }
+    override fun onServiceConnected() { super.onServiceConnected(); connected = this }
+    override fun onDestroy() { if (connected === this) connected = null; super.onDestroy() }
 
     companion object {
+        private val ALLOWED_PACKAGES = setOf("com.sainsburys.gol", "uk.co.sainsburys.groceries",
+            "com.deliveroo.orderapp", "com.justeat.app.uk", "com.ubercab.eats")
         @Volatile private var connected: LeanScreenReaderService? = null
-
         fun isConnected(): Boolean = connected != null
-
-        fun scanOnce(): List<String>? = connected?.readVisibleTextOnce()
-
-        fun bind(service: LeanScreenReaderService?) {
-            connected = service
-        }
-    }
-
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        bind(this)
-    }
-
-    override fun onDestroy() {
-        if (connected === this) bind(null)
-        super.onDestroy()
+        fun scanOnce(): ScanSnapshot = connected?.scanCurrentPage()
+            ?: ScanSnapshot(emptyList(), "Lean's screen reader is not connected. Enable it in Android Accessibility Settings, then return to the shopping app.")
     }
 }
+
+data class ScanSnapshot(val lines: List<String>, val message: String?)
