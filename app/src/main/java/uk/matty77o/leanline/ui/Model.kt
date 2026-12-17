@@ -145,6 +145,14 @@ object Calc {
         val bonus = if (hasActivity && p.overrideKcal == null) ((nonTefToday - m.nonTefExpenditure(latest.trend)) / 0.9).coerceAtLeast(0.0) else 0.0
         val targets = if (bonus > 0.5) TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, bonus) else baseTargets
         val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
+        val plannedActiveDays = p.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
+        val weeklyAdjustment = uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
+            plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value
+        )
+        val combinedAdjustment = bonus + weeklyAdjustment
+        val targets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
+            TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, combinedAdjustment)
+        else baseTargets
 
         val eatenByMeal = Meal.entries.associateWith { meal ->
             MacroSet.of(Nutrients.sum(todayLogs.filter { it.meal == meal.name }.map { it.nutrients() }))
