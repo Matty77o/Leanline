@@ -30,6 +30,7 @@ interface LeanDao {
     @Delete suspend fun deleteFood(f: FoodEntity)
 
     @Query("SELECT * FROM food_log WHERE epochDay = :day ORDER BY minuteOfDay") fun logsFor(day: Long): Flow<List<FoodLogEntity>>
+    @Query("SELECT * FROM food_log ORDER BY epochDay, minuteOfDay") fun allLogsFlow(): Flow<List<FoodLogEntity>>
     @Query("SELECT * FROM food_log WHERE epochDay BETWEEN :from AND :to") fun logsBetween(from: Long, to: Long): Flow<List<FoodLogEntity>>
     @Insert suspend fun insertLog(l: FoodLogEntity): Long
     @androidx.room.Update suspend fun updateLog(l: FoodLogEntity)
