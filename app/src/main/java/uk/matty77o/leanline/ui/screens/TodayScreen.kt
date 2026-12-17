@@ -75,7 +75,6 @@ import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
 import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.Ring
-import uk.matty77o.leanline.ui.Route
 import uk.matty77o.leanline.ui.Stat
 import uk.matty77o.leanline.ui.Tab
 import uk.matty77o.leanline.ui.TabPage
