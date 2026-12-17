@@ -72,7 +72,7 @@ object RestaurantNutritionCatalog {
         val page = normalizedLines.joinToString(" ")
         val restaurant = when {
             page.contains("kfc") || page.contains("kentucky fried chicken") -> "KFC"
-            page.contains("domino's") || page.contains("dominos") -> "Domino's"
+            page.contains("domino s") || page.contains("dominos") -> "Domino's"
             else -> return emptyList()
         }
         return entries.filter { entry ->
