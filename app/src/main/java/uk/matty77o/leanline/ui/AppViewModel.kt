@@ -380,11 +380,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             listOf("breakfast", "lunch", "dinner", "snack").any { it in q } -> {
                 val meal = listOf("breakfast", "lunch", "dinner", "snack").first { it in q }
-                val entries = logs.filter { it.meal.equals(meal, true) }
+                val entries = logs.filter { entry -> if (meal == "snack") entry.meal.equals("SNACKS", true) else entry.meal.equals(meal, true) }
                 "Today, ${meal.replaceFirstChar { it.uppercase() }}: ${kcal(entries.sumOf { it.kcal })} across ${entries.size} logged items. ${if (entries.isEmpty()) "Nothing has been recorded for this meal." else entries.joinToString { it.name }}."
             }
-            "weight" in q || "scale" in q || "weigh" in q -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
-            "lost" in q || "progress" in q || "goal" in q || "target" in q || "prediction" in q -> {
+            ("weight" in q || "scale" in q || "weigh" in q) && !("why" in q || "increase" in q || "increased" in q || "up" in q || "fluctuat" in q) -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
+            ("lost" in q || "progress" in q || "goal" in q || "target" in q || "prediction" in q) && !("week" in q || "weekly" in q || "average" in q) -> {
                 val date = m.prediction.central.daysToTarget?.let { Dates.uk(d + it) } ?: "not currently predictable"
                 "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct)}% complete). Current modelled target date: $date. Expected trend: ${"%.2f".format(java.util.Locale.UK, m.prediction.weeklyLossKg)} kg/week; modelled monthly equivalent: ${"%.2f".format(java.util.Locale.UK, m.prediction.monthlyLossKg)} kg. Basis: ${m.prediction.basis}."
             }
