@@ -306,7 +306,7 @@ fun CompanionScreen() {
             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Lean's food detective", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Open one of the supported shopping or delivery apps and tap Lean's cave. He will read that page once, then bring the results back here. Text stays on this phone.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+                    Text("Open a supported shopping or delivery app and tap Lean's cave. He reads that page once and checks product names against your saved food library on this phone. Nutrition is only shown for saved matches; nothing is sent online."), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
                     if (!screenReaderEnabled) {
                         Text("Enable the screen reader above first.", color = Color(0xFFB7791F), style = MaterialTheme.typography.labelMedium)
                     } else if (scanSnapshot == null) {
@@ -317,6 +317,22 @@ fun CompanionScreen() {
                         if (result.productCandidates.isNotEmpty()) {
                             Text("Possible products", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                             result.productCandidates.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                        }
+                        if (result.localMatches.isNotEmpty()) {
+                            Text("Matches in your on-device food library", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            result.localMatches.forEach { match ->
+                                Card(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        Text(match.name, fontWeight = FontWeight.Bold)
+                                        if (match.brand.isNotBlank()) Text(match.brand, style = MaterialTheme.typography.bodySmall)
+                                        Text("${match.kcal.toInt()} kcal · ${"%.1f".format(match.carbs)}g carbs per 100g", fontWeight = FontWeight.SemiBold)
+                                        Text("Protein ${"%.1f".format(match.protein)}g · Fat ${"%.1f".format(match.fat)}g · Fibre ${"%.1f".format(match.fibre)}g", style = MaterialTheme.typography.bodySmall)
+                                        Text("${match.confidence}% text match · ${match.source}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        } else if (result.productCandidates.isNotEmpty()) {
+                            Text("No confident match in your saved food library. Add or scan the product barcode in Leanline to save its verified nutrition for future matches.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                         }
                         if (result.priceLines.isNotEmpty()) {
                             Text("Prices found", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
