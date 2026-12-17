@@ -31,15 +31,12 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
 - [x] Craving Quest: playable Snack Match memory game with escalating rounds, score and a direct food-logging route; no calorie penalties or rewards for skipping food
 
-
 ## Remaining work
-
-- Automatic restore now skips damaged or incomplete newest backups and tries older retained local copies; real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore remains. Keep the passphrase safe; it cannot be recovered.
+- Automatic restore skips damaged or incomplete newest backups and tries older retained local copies. Code-level off-device write/read-back, byte-integrity, decrypt and content validation is implemented; real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore remains. Keep the passphrase safe; it cannot be recovered.
 - [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
 - [x] Assistant weekly summaries for recorded steps, sleep, exercise duration, water intake and weigh-in change; missing days are excluded rather than treated as zero, with unit-tested averaging.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
-- Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
-
+- Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances. Test procedure: [DEVICE-VERIFICATION.md](DEVICE-VERIFICATION.md).
 
 ## Navigation and usability
 - [x] Quick Add includes direct shortcuts to product comparison, the offline UK CoFID food database, Craving Quest and the weight-loss assistant.
