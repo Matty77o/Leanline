@@ -30,7 +30,7 @@ import java.time.ZonedDateTime
 data class WaterSettings(val targetMl: Int, val remind: Boolean, val startHour: Int, val endHour: Int, val everyHours: Int, val morning: Boolean = true)
 
 object WaterPrefs {
-    private const val P = "water_v2"
+    private const val P = "water"
     fun get(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).let {
         WaterSettings(it.getInt("target", 2000), it.getBoolean("remind", false), it.getInt("start", 9).coerceIn(8, 22), it.getInt("end", 21).coerceIn(9, 23), it.getInt("every", 2), it.getBoolean("morning", true))
     }
