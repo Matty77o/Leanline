@@ -91,6 +91,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
 
     TabPage("Diary", "${f0(total.kcal)} kcal eaten" + if (isToday) " · ${f0(m.targets.kcal - total.kcal)} left" else "") {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
+        item { DiaryNutritionSummary(total, m) }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 uk.matty77o.leanline.ui.PillRow(listOf("Diary", "Timeline"), if (timeline) 1 else 0) { timeline = it == 1 }
@@ -105,6 +106,46 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
             item { StepsSleepCard(vm, de, day) }
             item { DrinksCard(vm, day) }
             item { ToiletCard(vm, day) }
+        }
+    }
+}
+
+
+@Composable
+private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
+    val caloriesLeft = m.targets.kcal - total.kcal
+    AppCard(padding = 18.dp) {
+        Text("TODAY'S NUTRITION", style = MaterialTheme.typography.labelMedium, color = Muted, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Calories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("${f0(total.kcal)} kcal", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("${if (caloriesLeft >= 0) f0(caloriesLeft) + " kcal left" else f0(-caloriesLeft) + " kcal over"}",
+                    style = MaterialTheme.typography.bodySmall, color = if (caloriesLeft >= 0) OneUi.Green else OneUi.Orange)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Carbohydrates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("${f1(total.carbs)} g", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = OneUi.Blue)
+                Text("of ${f1(m.targets.carbs)} g target", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Protein", style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text("${f1(total.protein)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Fat", style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text("${f1(total.fat)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Fibre", style = MaterialTheme.typography.labelLarge, color = Muted)
+                Text("${f1(total.fibre)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
