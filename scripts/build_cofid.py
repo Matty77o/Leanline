@@ -70,10 +70,13 @@ def read_sheet(ws, required):
 
 def main(src, dst):
     wb = load_workbook(src, read_only=True, data_only=True)
-    names = {s.lower(): s for s in wb.sheetnames}
-    prox_name = names.get("proximates")
-    inorganic_name = names.get("inorganics")
-    sat_name = names.get("saturated fatty acids per 100g food")
+    # The official workbook prefixes worksheet titles with table numbers (e.g. "1.3 Proximates").
+    # Match the descriptive suffix rather than relying on obsolete unnumbered sheet names.
+    normalized = {s: norm(s) for s in wb.sheetnames}
+    prox_name = next((s for s, n in normalized.items() if n.endswith("PROXIMATES")), None)
+    inorganic_name = next((s for s, n in normalized.items() if n.endswith("INORGANICS")), None)
+    sat_name = next((s for s, n in normalized.items()
+                     if ("SFA" in n and "100GFOOD" in n) or "SATURATED FATTY ACIDS PER 100G FOOD" in n), None)
     if not prox_name or not inorganic_name or not sat_name:
         raise RuntimeError("Official workbook is missing one of the expected CoFID nutrient worksheets: " + ", ".join(wb.sheetnames))
     prox = read_sheet(wb[prox_name], {
