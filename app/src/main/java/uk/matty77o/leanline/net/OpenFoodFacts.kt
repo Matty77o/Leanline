@@ -35,7 +35,7 @@ data class FoundProduct(
         if (fibre == null) add("fibre"); if (salt == null) add("salt")
     }
     val usable get() = kcal != null && protein != null && fat != null && carbs != null
-    val reliability get() = if (manufacturerData) "Manufacturer data (via Open Food Facts)" else "Community-submitted (Open Food Facts)"
+    val reliability get() = if (manufacturerData) "Manufacturer/producer source tag (via Open Food Facts; not independently verified)" else "Community-submitted (Open Food Facts)"
 
     /** Converts to a library food. Unstated optional nutrients are stored as 0 and named in the reliability note. */
     fun toFood(): FoodEntity {
