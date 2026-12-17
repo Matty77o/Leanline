@@ -200,7 +200,7 @@ fun ensureChannel(ctx: Context) {
         channel.setSound(Uri.parse("android.resource://${ctx.packageName}/$sound"), audio)
         nm.createNotificationChannel(channel)
     }
-    soundChannel("water_v3", "Water reminders · natural pouring water", R.raw.water_pour)
+    soundChannel("water_v4", "Water reminders · glass filling", R.raw.water_pour)
     soundChannel("meals_v2", "Meal reminders · gentle chime", R.raw.meal_chime)
     soundChannel("sleep_v2", "Bedtime · soft wind-down", R.raw.bedtime_soft)
     soundChannel("weight_v2", "Weigh-in · gentle double ding", R.raw.weighin_ding)
