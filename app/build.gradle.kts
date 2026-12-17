@@ -52,28 +52,29 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Bundle a real CC0 field recording of tap water filling a glass.
-        // sample.cloud republishes the Freesound field recording with a public preview URL.
-        val api = URL("https://api.sample.cloud/v1/assets/ast_01M8Z68PS8ERGV6K6FJJ9A1QZY").openConnection()
-        api.connectTimeout = 20000
-        api.readTimeout = 30000
-        api.setRequestProperty("Client-Id", "uk.matty77o.leanline")
-        api.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
-        val metadata = api.getInputStream().bufferedReader().use { it.readText() }
-        val previewMarker = "https://files.sample.cloud/"
-        val previewStart = metadata.indexOf(previewMarker)
-        val previewEnd = if (previewStart >= 0) metadata.indexOf('"', previewStart) else -1
-        val previewUrl = if (previewEnd > previewStart) metadata.substring(previewStart, previewEnd)
-            else error("The CC0 recorded tap-water sound preview URL was not present in the catalog response")
+        // Bundle a genuine field recording of a kitchen tap running slowly and filling a glass.
+        // Source: finalCrystine (Freesound), mirrored on Pixabay; Pixabay Content License.
+        // The source recording is a real 2012 field recording, not AI-generated audio.
+        val pageUrl = URL("https://pixabay.com/sound-effects/household-kitchen-faucet-running-fast-and-slow-and-filling-glass-of-water-33987/")
+        val pageConnection = pageUrl.openConnection()
+        pageConnection.connectTimeout = 20000
+        pageConnection.readTimeout = 30000
+        pageConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LeanlineAndroidBuild/1.0)")
+        val pageHtml = pageConnection.getInputStream().bufferedReader().use { it.readText() }
+            .replace("\\\\/", "/")
+            .replace("&amp;", "&")
+        val audioPattern = Regex("""https://cdn\\.pixabay\\.com/audio/[^\\s"'< >]+?\\.mp3(?:\\?[^\\s"'< >]*)?""".replace("< >", ""))
+        val audioUrl = audioPattern.findAll(pageHtml).map { it.value.trimEnd('\\\\') }.firstOrNull()
+            ?: error("Could not find the public MP3 preview for the recorded Pixabay tap-and-glass sound")
         val waterSound = raw.resolve("water_pour.mp3")
-        val soundConnection = URL(previewUrl).openConnection()
+        val soundConnection = URL(audioUrl).openConnection()
         soundConnection.connectTimeout = 20000
         soundConnection.readTimeout = 30000
-        soundConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
+        soundConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LeanlineAndroidBuild/1.0)")
         soundConnection.getInputStream().use { input ->
             waterSound.outputStream().use { output -> input.copyTo(output) }
         }
-        check(waterSound.length() > 10000L) { "Downloaded CC0 recorded water sound is missing or unexpectedly small" }
+        check(waterSound.length() > 100000L) { "Downloaded recorded tap-and-glass sound is missing or unexpectedly small" }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }
