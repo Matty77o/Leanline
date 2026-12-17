@@ -113,9 +113,21 @@ class LeanScreenReaderService : AccessibilityService() {
         fun clearScan() { lastScan = null; _scanResults.value = null }
         fun isConnected(): Boolean = connected != null
         fun scanPageAndOcr(context: android.content.Context, onComplete: (() -> Unit)? = null) {
-            scanOnce(context)
+            // A database/OCR problem must never crash the overlay or strand the user
+            // in the delivery app. Keep the scan explicitly user-triggered.
+            try {
+                scanOnce(context)
+            } catch (error: Exception) {
+                publish(ScanSnapshot(emptyList(), "Lean couldn't finish the scan (" + error.javaClass.simpleName + "). Reopen Lean and try again."))
+            }
             val service = connected
-            if (service != null) service.scanScreenshotOnce(onComplete) else onComplete?.invoke()
+            if (service == null) { onComplete?.invoke(); return }
+            try {
+                service.scanScreenshotOnce(onComplete)
+            } catch (error: Exception) {
+                publish(ScanSnapshot(lastScan?.lines.orEmpty(), "Screenshot scanning failed (" + error.javaClass.simpleName + "); any readable page text is still shown."))
+                onComplete?.invoke()
+            }
         }
         fun scanOnce(context: android.content.Context, ocrLines: List<String>? = null): ScanSnapshot {
             val base = connected?.scanCurrentPage()
