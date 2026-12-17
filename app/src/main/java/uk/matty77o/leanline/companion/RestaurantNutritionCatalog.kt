@@ -44,6 +44,7 @@ object RestaurantNutritionCatalog {
         kfc("Zinger Stacker Burger", 831, 62.0, 47.0, 43.0),
         kfc("Mini Fillet Burger", 277, 28.0, 18.0, 10.0),
         kfc("Kids Mini Fillet Burger", 258, 28.0, 18.0, 7.0),
+        kfc("Pickle Burger", 541, 48.0, 29.4, 24.8),
         kfc("Original Recipe Chicken Fillet Roll", 662, 78.7, 28.6, 24.5),
         kfc("Zinger Fillet Roll", 751, 91.0, 23.0, 36.0),
         kfc("Kentucky Mayo Twister", 520, 46.1, 28.4, 24.0),
