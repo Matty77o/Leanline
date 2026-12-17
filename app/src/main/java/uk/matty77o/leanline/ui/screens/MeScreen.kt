@@ -270,6 +270,59 @@ fun DataScreen(vm: AppViewModel) {
         item { Note("Automatic backups and off-device copies are encrypted with a key stored in this installation’s Android Keystore. They can be restored while that key remains available; uninstalling Leanline or moving to another phone can make these encrypted copies unreadable. Manual JSON/CSV exports are unencrypted portable files that you choose where to save.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
+    if (showPortableSetup) AlertDialog(
+        onDismissRequest = { showPortableSetup = false; newPortablePassphrase = ""; confirmPortablePassphrase = "" },
+        title = { Text("Portable backup passphrase") },
+        text = {
+            Column {
+                Text("Use at least 12 characters. Future off-device backups will be encrypted with this passphrase so they can be restored after reinstall or on another phone. Keep it safe; Leanline cannot recover it.")
+                OutlinedTextField(newPortablePassphrase, { newPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                OutlinedTextField(confirmPortablePassphrase, { confirmPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    label = { Text("Confirm passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (newPortablePassphrase.length < 12 || newPortablePassphrase != confirmPortablePassphrase) {
+                    vm.message.value = "Use at least 12 characters and make sure both passphrases match."
+                } else {
+                    try {
+                        AutoBackup.setPortablePassphrase(ctx, newPortablePassphrase)
+                        portableEnabled = true
+                        showPortableSetup = false
+                        newPortablePassphrase = ""; confirmPortablePassphrase = ""
+                        if (autoBackup && externalBackup) AutoBackup.backupNow(ctx)
+                        vm.message.value = "Portable encryption is set. Future off-device backups will use it."
+                    } catch (e: Exception) { vm.message.value = "Could not save the passphrase: " + (e.message ?: "unknown error") }
+                }
+            }) { Text("Save passphrase") }
+        },
+        dismissButton = { TextButton(onClick = { showPortableSetup = false; newPortablePassphrase = ""; confirmPortablePassphrase = "" }) { Text("Cancel") } }
+    )
+    if (showRestorePassphrase && encryptedBackupBytes != null) AlertDialog(
+        onDismissRequest = { showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = "" },
+        title = { Text("Unlock portable backup") },
+        text = {
+            Column {
+                Text("Enter the passphrase used when this backup was created.")
+                OutlinedTextField(restorePassphrase, { restorePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val bytes = encryptedBackupBytes
+                if (bytes != null) scope.launch {
+                    try {
+                        pendingRestore = withContext(Dispatchers.IO) { AutoBackup.decryptExternalBackup(ctx, bytes, restorePassphrase) }
+                        showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = ""
+                    } catch (e: Exception) { vm.message.value = "That passphrase did not unlock the backup: " + (e.message ?: "check the password") }
+                }
+            }) { Text("Unlock backup") }
+        },
+        dismissButton = { TextButton(onClick = { showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = "" }) { Text("Cancel") } }
+    )
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
         text = { Text("Every food entry, weigh-in, workout and your profile will be removed from this phone. Back up first if you might want it back.") },
         confirmButton = { TextButton(onClick = { vm.deleteEverything(); confirmDelete = false; nav.home(uk.matty77o.leanline.ui.Tab.TODAY) }) { Text("Delete everything", color = OneUi.Red) } },
