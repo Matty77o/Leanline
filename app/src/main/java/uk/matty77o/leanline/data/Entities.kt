@@ -24,7 +24,11 @@ data class ProfileEntity(
     val overrideProtein: Double? = null,
     val overrideFat: Double? = null,
     val overrideCarbs: Double? = null,
-    val mealShares: String = "0.25,0.35,0.30,0.10"
+    val mealShares: String = "0.25,0.35,0.30,0.10",
+    /** ISO weekdays 1=Monday … 7=Sunday, comma-separated. Empty means no weekly split. */
+    val activeDaysOfWeek: String = "",
+    /** Extra kcal allocated to each selected active day; rest days are reduced to keep the weekly total steady. */
+    val activeDayBonusKcal: Double = 0.0
 )
 
 /** A food in the personal library. Nutrients are per 100 g (or per 100 ml for drinks). */
