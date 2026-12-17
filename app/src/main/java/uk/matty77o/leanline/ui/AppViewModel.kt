@@ -374,6 +374,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val weekDays = dao.daysRange(d - 6, d)
         val weekToilet = dao.toiletRange(d - 6, d)
         val weekWater = dao.waterRange(d - 6, d)
+        val weekExercises = dao.exercisesRange(d - 6, d)
         val weekWeights = weights.value.filter { it.epochDay >= d - 6 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
         fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
@@ -398,6 +399,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
                 "Across the last seven days, sleep was recorded on ${recorded.size} day(s), averaging ${recorded.takeIf { it.isNotEmpty() }?.average()?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not enough data"}. " +
                     "The recorded scale change over that period was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"}. These records can show timing and patterns, but cannot prove sleep caused a weight change. Sleep energy remains included in resting expenditure."
+            }
+            ("step" in q || "walk" in q) && ("weight" in q || "scale" in q || "fluctuat" in q) -> {
+                val recordedSteps = weekDays.mapNotNull { it.steps }
+                val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
+                "Steps were recorded on ${recordedSteps.size} of the last seven days, averaging ${recordedSteps.takeIf { it.isNotEmpty() }?.average()?.let { "%.0f".format(java.util.Locale.UK, it) } ?: "not enough data"} per recorded day. " +
+                    "The scale changed ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough to compare"} over the same period. These records show timing, not proof that step count caused the weight change."
+            }
+            ("exercise" in q || "workout" in q || "activity" in q) && ("weight" in q || "scale" in q || "progress" in q) -> {
+                val minutes = weekExercises.sumOf { it.minutes }
+                val activeDays = weekExercises.map { it.epochDay }.distinct().size
+                val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
+                "You logged ${weekExercises.size} exercise session(s), totalling ${"%.0f".format(java.util.Locale.UK, minutes)} minutes across ${activeDays} day(s) in the last week. " +
+                    "The recorded scale change was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"} over the same period. Exercise logs and scale changes can be compared descriptively, but they cannot establish causation or exact fat loss."
             }
             ("water" in q || "hydration" in q) && ("weight" in q || "scale" in q || "fluctuat" in q) -> {
                 val totalMl = weekWater.sumOf { it.ml }

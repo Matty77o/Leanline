@@ -24,12 +24,15 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] On-device screenshot OCR for exercise apps with user approval
 - [x] Local weight-loss assistant over saved data (facts / estimates / predictions clearly separated; no external AI upload)
 - [x] Weekly planning with explicit active/rest-day targets, balanced seven-day calorie redistribution and safe minimum floors
+- [x] Product comparison keeps nutrient values tied to their actual per-100-g or per-100-ml source basis; mixed bases are clearly identified and never silently equated
+- [x] Launcher widget shows current weight, goal progress, today's logged calories and recorded steps; progress calculation has edge-case unit tests
 
 
 ## Remaining work
 
 - Real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore. Keep the passphrase safe; it cannot be recovered.
 - Weekly active-day/rest-day nutrient budgets: calorie redistribution and activity-day carbohydrate adjustments are implemented; protein and fat remain stable across activity adjustments.
-- Expand assistant coverage for additional cross-factor explanations and richer historical comparisons. A highest-calorie-food question routing issue has been corrected.
+- [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
+- Continue expanding assistant coverage as more real-world usage exposes gaps.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
