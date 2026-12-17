@@ -251,7 +251,7 @@ fun DataScreen(vm: AppViewModel) {
         }
         item { SectionLabel("Danger zone") }
         item { GroupCard { ListRow("Delete all data", "Removes everything from this phone", Icons.Rounded.DeleteForever, OneUi.Red, onClick = { confirmDelete = true }) } }
-        item { Note("Automatic backups are encrypted with a key stored in Android Keystore. They are kept on this phone and, if you choose a folder or cloud provider above, an encrypted copy is written there too. Manual JSON/CSV exports are unencrypted files that you choose where to save.",
+        item { Note("Automatic backups and off-device copies are encrypted with a key stored in this installation’s Android Keystore. They can be restored while that key remains available; uninstalling Leanline or moving to another phone can make these encrypted copies unreadable. Manual JSON/CSV exports are unencrypted portable files that you choose where to save.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
