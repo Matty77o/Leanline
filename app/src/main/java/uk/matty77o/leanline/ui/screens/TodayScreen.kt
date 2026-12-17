@@ -113,7 +113,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Craving a snack?", style = MaterialTheme.typography.titleMedium)
-                            Text("Try a gentle reset — or check whether you need food.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text("Play Snack Match — a quick memory game for a craving moment.", style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         Text("Play  →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
