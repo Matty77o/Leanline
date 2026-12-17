@@ -35,11 +35,8 @@ object PhoneSleepEstimator {
             val localEnd = Instant.ofEpochMilli(end).atZone(zone)
             if (!(localStart.hour >= 18 || localStart.hour < 6)) return@mapNotNull null
             if (localEnd.hour !in 3..14) return@mapNotNull null
-            EstimatedSleepWindow(
-                start, end, hours, localEnd.toLocalDate().toEpochDay(),
-                localStart.hour * 60 + localStart.minute,
-                localEnd.hour * 60 + localEnd.minute
-            )
+            EstimatedSleepWindow(start, end, hours, localEnd.toLocalDate().toEpochDay(),
+                localStart.hour * 60 + localStart.minute, localEnd.hour * 60 + localEnd.minute)
         }.maxByOrNull { it.endMs }
     }
 }
