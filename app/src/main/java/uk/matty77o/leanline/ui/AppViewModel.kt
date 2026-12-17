@@ -356,6 +356,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val m = dashboard.value ?: return@withContext "Your dashboard is still loading. Try again shortly."
         val d = Dates.today()
         val logs = dao.logsRange(d, d)
+        val weekLogs = dao.logsRange(d - 6, d)
         val total = logs.sumOf { it.kcal }
         val latest = weights.value.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))
         val day = dao.dayNow(d)
@@ -364,16 +365,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
         when {
-            "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. Remaining to target: ${g((m.targets.protein - m.eaten.protein).coerceAtLeast(0.0))}."
+            "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. ${if (m.eaten.protein <= m.targets.protein) "Remaining: ${g(m.targets.protein - m.eaten.protein)}." else "You are ${g(m.eaten.protein - m.targets.protein)} above the target."}"
+            "fibre" in q || "fiber" in q -> "Today: ${g(m.eaten.fibre)} fibre logged. The current daily target is ${g(m.targets.fibre)}. Fibre values depend on the completeness of the food records you log."
+            "salt" in q || "sodium" in q -> "Today's recorded salt: ${g(m.eaten.salt)} against a daily guide of ${g(m.targets.salt)}. UK labels report salt; sodium is not the same quantity."
             "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Leanline's current daily target is ${g(m.targets.sugars)}."
             "saturat" in q || "fat" in q -> "Today: ${g(m.eaten.fat)} total fat and ${g(m.eaten.satFat)} saturates. Targets: ${g(m.targets.fat)} fat and ${g(m.targets.satFat)} saturates."
             "carb" in q -> "Today's logged carbohydrate: ${g(m.eaten.carbs)} against ${g(m.targets.carbs)}."
-            "calor" in q || "eaten" in q || "intake" in q -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${kcal((m.targets.kcal-total).coerceAtLeast(0.0))} of the planned allowance remains. This only reflects entries you've logged."
+            "calor" in q || "eaten" in q || "intake" in q -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${if (total <= m.targets.kcal) "${kcal(m.targets.kcal - total)} remains in the planned allowance." else "You're ${kcal(total - m.targets.kcal)} above the planned allowance."} This only reflects entries you've logged."
+            "highest" in q || "most calories" in q || "calorie dense" in q -> {
+                val top = weekLogs.groupBy { it.name }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }.entries.sortedByDescending { it.value }.take(5)
+                if (top.isEmpty()) "There are no food entries in the last seven days to compare."
+                else "Highest logged-calorie foods over the last seven days: " + top.joinToString("; ") { "${it.key}: ${kcal(it.value)}" } + ". These totals depend on what you recorded."
+            }
+            listOf("breakfast", "lunch", "dinner", "snack").any { it in q } -> {
+                val meal = listOf("breakfast", "lunch", "dinner", "snack").first { it in q }
+                val entries = logs.filter { it.meal.equals(meal, true) }
+                "Today, ${meal.replaceFirstChar { it.uppercase() }}: ${kcal(entries.sumOf { it.kcal })} across ${entries.size} logged items. ${if (entries.isEmpty()) "Nothing has been recorded for this meal." else entries.joinToString { it.name }}."
+            }
             "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
             "weight" in q || "scale" in q || "weigh" in q -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
-            "lost" in q || "progress" in q || "goal" in q || "target" in q -> {
+            "lost" in q || "progress" in q || "goal" in q || "target" in q || "prediction" in q -> {
                 val date = m.prediction.central.daysToTarget?.let { Dates.uk(d + it) } ?: "not currently predictable"
-                "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct)}% complete). Current modelled target date: $date."
+                "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct)}% complete). Current modelled target date: $date. Expected trend: ${"%.2f".format(java.util.Locale.UK, m.prediction.weeklyLossKg)} kg/week; modelled monthly equivalent: ${"%.2f".format(java.util.Locale.UK, m.prediction.monthlyLossKg)} kg. Basis: ${m.prediction.basis}."
             }
             "step" in q || "walk" in q -> "Today's recorded steps: ${day?.steps?.toString() ?: "not recorded"}. Estimated step energy: ${kcal(m.expenditure.kcalOf("Steps"))}. If no step data has synced, this may use your typical-step estimate."
             "sleep" in q -> "Today's recorded sleep: ${day?.sleepHours?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not recorded"}. Sleep energy is part of resting expenditure and is never added twice."
