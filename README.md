@@ -18,7 +18,7 @@ You can also install any newer `Leanline.apk` from the Releases page by hand.
 
 ## What's implemented
 
-- **Dashboard**: journey ring, scale reading vs trend vs estimated fat lost vs short-term water, today's calories and remaining, an estimated expenditure breakdown labelled measured/estimated/included, nutrients, adaptive meal budgets, target-date prediction with conservative and best-case ranges. Cards can be reordered and hidden.
+- **Dashboard**: journey ring, scale reading vs trend vs estimated fat lost vs short-term water, today's calories and remaining, an estimated expenditure breakdown labelled measured/estimated/included, nutrients, adaptive meal budgets, active/rest-day weekly calorie redistribution, target-date prediction with conservative and best-case ranges. Cards can be reordered and hidden.
 - **Food**: UK-only Open Food Facts search, barcode scanner, manual label entry with energy consistency checks, personal food library with favourites and recents that works offline, copy yesterday's meal.
 - **Weight**: weigh-ins with optional body fat, trend chart with forecast, and an explanation of what the scales mean.
 - **Activity**: steps, sleep, exercise with MET or heart-rate estimates and a plausibility check on app-reported calories. Walks already counted in steps aren't counted twice.
@@ -26,7 +26,7 @@ You can also install any newer `Leanline.apk` from the Releases page by hand.
 - **Connections**: Health Connect, optional read-only Nightscout glucose and on-device workout screenshot OCR.
 - **UK foods**: offline CoFID 2021 generic foods, UK-filtered Open Food Facts search and exact-product nutrition comparison. Live retailer prices are not shown without a reliable feed.
 - **Assistant and widget**: local answers based on saved records, a floating Today-screen help button and a home-screen widget.
-- **Backups**: daily encrypted backups in Leanline's private app storage, plus manual JSON/CSV export and restore. A user-selected backup folder remains outstanding.
+- **Backups**: daily encrypted backups in Leanline's private app storage, optional encrypted copies to a user-selected folder/cloud provider, encrypted backup restore, plus manual JSON/CSV export and restore.
 - **Settings**: profile and targets, manual overrides, meal split, data deletion, update check and "how the numbers work".
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for implemented features, remaining work and device-validation requirements.
