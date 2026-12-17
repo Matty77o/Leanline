@@ -80,10 +80,18 @@ class LeanScreenReaderService : AccessibilityService() {
                     var recognizer: com.google.mlkit.vision.text.TextRecognizer? = null
                     try {
                         val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-                        result.hardwareBuffer.close()
-                        if (hardware == null) { fallback("Screenshot unavailable; showing readable page text."); return }
-                        bitmap = hardware.copy(Bitmap.Config.ARGB_8888, false)
-                        hardware.recycle()
+                        if (hardware == null) {
+                            result.hardwareBuffer.close()
+                            fallback("Screenshot unavailable; showing readable page text.")
+                            return
+                        }
+                        // Copy while the HardwareBuffer is still open. Closing it before
+                        // copy() can invalidate the wrapped bitmap and crash on tap.
+                        bitmap = try { hardware.copy(Bitmap.Config.ARGB_8888, false) }
+                            finally {
+                                runCatching { hardware.recycle() }
+                                runCatching { result.hardwareBuffer.close() }
+                            }
                         if (bitmap == null) { fallback("Screenshot unavailable; showing readable page text."); return }
                         recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                         recognizer.process(InputImage.fromBitmap(bitmap!!, 0))
