@@ -48,4 +48,15 @@ class LeanScreenReaderService : AccessibilityService() {
     }
 }
 
-data class ScanSnapshot(val lines: List<String>, val message: String?)
+data class ScanSnapshot(val lines: List<String>, val message: String?) {
+    val nutritionLines: List<String> get() = lines.filter {
+        val s = it.lowercase()
+        listOf("kcal", "kj", "carbohydrate", "protein", "fat", "fibre", "saturates", "sugars", "salt").any(s::contains)
+    }.take(20)
+    val priceLines: List<String> get() = lines.filter { it.contains("£") }.take(12)
+    val productCandidates: List<String> get() = lines.filter { line ->
+        val s = line.lowercase()
+        line.length in 4..90 && !line.contains("£") &&
+            !listOf("kcal", "carbohydrate", "protein", "fibre", "saturates", "sugars", "salt", "basket", "checkout", "delivery").any(s::contains)
+    }.take(15)
+}
