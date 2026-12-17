@@ -75,7 +75,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
         vm.refreshHcStatus(); vm.syncAll(true)
     }
 
-    SubPage("Connections", { nav.pop() }, "Read only. Nothing is ever written back or uploaded") {
+    SubPage("Connections", { nav.pop() }, "Choose what Leanline reads or writes through Health Connect. Your data stays under your control.") {
         // ---------------- Health Connect ----------------
         item {
             AppCard {
@@ -97,7 +97,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             Spacer(Modifier.width(8.dp))
                             if (connected) Text("Last sync ${Dates.ago(s.lastSyncMs)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
                         }
-                        Text("Brings in steps, sleep, workouts, weight and body fat (e.g. your VeSync scale via Samsung Health), water and heart rate.",
+                        Text("Imports steps, sleep, workouts, weight and supported body-composition readings (including compatible VeSync scales via Samsung Health). Leanline can optionally write back only weigh-ins and water you record here.",
                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
                         Button(onClick = { permissionLauncher.launch(HealthSync.PERMISSIONS.keys) }, shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp)) {
@@ -128,7 +128,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             listOf(
                                 "In Samsung Health: Settings → Health Connect → allow it to share steps, exercise, sleep, weight and body composition.",
                                 "VeSync scale: in the VeSync app, link Samsung Health. Readings then flow VeSync → Samsung Health → Health Connect → Leanline.",
-                                "If two apps record the same steps, Health Connect's app priority decides which counts, so they're never doubled.",
+                                "Health Connect aggregates daily steps using its configured source priority. Workout sessions are separately checked for time overlap before import.",
                                 "Your own manual entry for a day always wins over imported data."
                             ).forEach { Note("• $it") }
                         }
