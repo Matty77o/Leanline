@@ -48,13 +48,17 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
     var oKcal by remember { mutableStateOf(existing?.overrideKcal?.toInt()?.toString() ?: "") }
     var oProtein by remember { mutableStateOf(existing?.overrideProtein?.toInt()?.toString() ?: "") }
     var shares by remember { mutableStateOf(existing?.mealShares?.split(',')?.map { (it.toDoubleOrNull() ?: 0.0) * 100 }?.map { it.toInt().toString() } ?: listOf("25", "35", "30", "10")) }
+    var activeDays by remember { mutableStateOf(existing?.activeDaysOfWeek?.split(',')?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()) }
+    var activeBonus by remember { mutableStateOf(existing?.activeDayBonusKcal?.toInt()?.toString() ?: "150") }
 
     val by = birthYear.toIntOrNull(); val h = height.toDoubleUk(); val w = start.toDoubleUk(); val t = target.toDoubleUk(); val st = steps.toIntOrNull()
     val shareNums = shares.map { it.toDoubleOrNull() ?: -1.0 }
     val sharesOk = shareNums.all { it >= 0 } && kotlin.math.abs(shareNums.sum() - 100.0) < 0.5
+    val activeBonusValue = activeBonus.toDoubleOrNull() ?: 0.0
+    val weeklyPlanOk = activeDays.size <= 6 && activeBonusValue in 0.0..500.0 && (activeDays.isEmpty() || activeBonus.isNotBlank())
     val valid = sex.isNotEmpty() && by != null && by in 1920..(Dates.today().let { java.time.LocalDate.ofEpochDay(it).year } - 16) &&
         h != null && h in 120.0..230.0 && w != null && w in 35.0..300.0 && t != null && t in 35.0..300.0 &&
-        activity.isNotEmpty() && st != null && st in 0..60000 && sharesOk
+        activity.isNotEmpty() && st != null && st in 0..60000 && sharesOk && weeklyPlanOk
 
     val body: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
         item {
@@ -87,6 +91,32 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                 NumField("Typical exercise per week (energy above resting)", exWeekly, { exWeekly = it.filter(Char::isDigit) }, suffix = "kcal", decimal = false)
                 Text("If unsure, leave 0. Once you log sessions, Leanline uses your real average instead.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item {
+            OCard {
+                CardTitle("Weekly active and rest days")
+                Text("Choose your usual active days. Leanline shifts part of the weekly calorie allowance onto those days and reduces rest-day budgets by an equivalent amount, keeping the planned weekly total steady.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { index, label ->
+                        Pill(label, index + 1 in activeDays, Modifier.weight(1f)) {
+                            activeDays = activeDays.toMutableSet().also { selected ->
+                                if (!selected.add(index + 1)) selected.remove(index + 1)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                NumField("Extra allowance on each active day", activeBonus,
+                    { activeBonus = it.filter(Char::isDigit) }, suffix = "kcal", decimal = false)
+                Text(
+                    if (activeDays.isEmpty()) "Off · select the days you usually train or are more active."
+                    else "Selected: ${activeDays.size} active day(s). Rest days are adjusted automatically. Choose up to six active days.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (!weeklyPlanOk) Text("Choose no more than six active days and enter an allowance from 0 to 500 kcal.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
             }
         }
         item {
@@ -134,7 +164,9 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                     goalKgPerWeek = rate, weeklyExerciseKcal = exWeekly.toDoubleOrNull() ?: 0.0, usesInsulin = insulin,
                     overrideKcal = oKcal.toDoubleOrNull()?.takeIf { it >= 1000 }, overrideProtein = oProtein.toDoubleOrNull()?.takeIf { it > 0 },
                     overrideFat = existing?.overrideFat, overrideCarbs = existing?.overrideCarbs,
-                    mealShares = shareNums.joinToString(",") { (it / 100).toString() }
+                    mealShares = shareNums.joinToString(",") { (it / 100).toString() },
+                    activeDaysOfWeek = activeDays.sorted().joinToString(","),
+                    activeDayBonusKcal = if (activeDays.isEmpty()) 0.0 else activeBonusValue
                 )
                 onSave(p, first)
             }, enabled = valid, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(16.dp).height(58.dp)) {
