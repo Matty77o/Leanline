@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.AutoBackup
 import uk.matty77o.leanline.net.Nightscout
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.AppViewModel
@@ -108,6 +109,10 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
             GroupCard {
                 ListRow("Weight-loss assistant", "Ask questions about your own food, activity and progress", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
                 RowDivider()
+                ListRow("UK food composition (CoFID)", "Search generic UK foods offline", Icons.Rounded.Search, OneUi.Green, onClick = { nav.push(Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())) })
+                RowDivider()
+                ListRow("Compare UK products", "Compare nutrition from exact UK product records", Icons.Rounded.CompareArrows, OneUi.Blue, onClick = { nav.push(Route.ProductCompare) })
+                RowDivider()
                 ListRow("Water and reminders", "Daily target and reminder notifications", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = { nav.push(Route.Reminders) })
                 RowDivider()
                 ListRow("GPS walks and stride", "Track a walk to measure your real stride", Icons.Rounded.MyLocation, OneUi.Orange, onClick = { nav.push(Route.Track) })
@@ -157,6 +162,7 @@ fun DataScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<String?>(null) }
+    var autoBackup by remember { mutableStateOf(AutoBackup.enabled(ctx)) }
 
     fun write(uri: android.net.Uri?, text: suspend () -> String) {
         if (uri == null) return
@@ -180,6 +186,13 @@ fun DataScreen(vm: AppViewModel) {
     SubPage("Backup and data", { nav.pop() }, "Everything is stored only on this phone") {
         item {
             GroupCard {
+                ListRow("Automatic encrypted backups", if (autoBackup) "Daily on this phone · last backup: ${Dates.ago(AutoBackup.lastBackupMs(ctx))}" else "Off · backups are not being created", Icons.Rounded.Backup, OneUi.Teal,
+                    chevron = false, trailing = { Switch(checked = autoBackup, onCheckedChange = { enabled -> autoBackup = enabled; AutoBackup.configure(ctx, enabled) }) })
+                RowDivider()
+                ListRow("Restore latest automatic backup", "Uses the most recent encrypted local backup", Icons.Rounded.Restore, OneUi.Teal, onClick = {
+                    scope.launch { pendingRestore = try { AutoBackup.latestJson(ctx).also { if (it == null) vm.message.value = "No automatic backup is available yet" } } catch (e: Exception) { vm.message.value = "Automatic backup could not be read: ${e.message}"; null } }
+                })
+                RowDivider()
                 ListRow("Back up everything", "Save a JSON file you can restore later", Icons.Rounded.Download, OneUi.Blue,
                     onClick = { exportJson.launch("leanline-backup-${Dates.today()}.json") })
                 RowDivider()
@@ -190,7 +203,7 @@ fun DataScreen(vm: AppViewModel) {
         }
         item { SectionLabel("Danger zone") }
         item { GroupCard { ListRow("Delete all data", "Removes everything from this phone", Icons.Rounded.DeleteForever, OneUi.Red, onClick = { confirmDelete = true }) } }
-        item { Note("Nothing is uploaded. Food searches send only your search words or barcode to Open Food Facts. Nightscout and Health Connect are read only.",
+        item { Note("Automatic backups are encrypted with a key stored in Android Keystore and remain inside this app on this phone. Manual exports are unencrypted files that you choose where to save. Nothing is uploaded by automatic backup.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
