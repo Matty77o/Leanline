@@ -114,13 +114,12 @@ fun CompanionScreen() {
     }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
     var screenReaderEnabled by remember { mutableStateOf(isLeanScreenReaderEnabled(context)) }
-    var scanSnapshot by remember { mutableStateOf(LeanScreenReaderService.lastScan) }
+    val scanSnapshot by LeanScreenReaderService.scanResults.collectAsState(initial = LeanScreenReaderService.lastScan)
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 screenReaderEnabled = isLeanScreenReaderEnabled(context)
-                scanSnapshot = LeanScreenReaderService.lastScan
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -393,7 +392,7 @@ fun CompanionScreen() {
                             Text("Nutrition shown on page", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                             result.nutritionLines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
-                        TextButton(onClick = { scanSnapshot = null; LeanScreenReaderService.lastScan = null }) { Text("Clear scan") }
+                        TextButton(onClick = { LeanScreenReaderService.clearScan() }) { Text("Clear scan") }
                     }
                 }
             }
