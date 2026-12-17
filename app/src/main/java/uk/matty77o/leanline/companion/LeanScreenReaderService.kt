@@ -155,7 +155,7 @@ class LeanScreenReaderService : AccessibilityService() {
             }
             val officialMatches = RestaurantNutritionCatalog.match(extracted.lines)
             return extracted.copy(localMatches = lookup.first, genericMatches = lookup.second,
-                takeawayMatches = lookup.third, officialMenuMatches = officialMatches).also(::publish)
+                takeawayMatches = if (officialMatches.isNotEmpty()) emptyList() else lookup.third, officialMenuMatches = officialMatches).also(::publish)
         }
     }
 }
