@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -210,7 +212,7 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     TileRow {
         val water = m.day?.totalWaterMl ?: 0
         val wt = vm.water.collectAsState().value.targetMl
-        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", "${f1(water / 1000.0)} L", "of ${f1(wt / 1000.0)} L", Modifier.weight(1f), extra = {
+        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", waterLabel(water), "of ${waterLabel(wt)}", Modifier.weight(1f), extra = {
             Row(Modifier.padding(top = 10.dp)) {
                 Text("+ 250 ml", style = MaterialTheme.typography.labelLarge, color = OneUi.Teal,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Teal.copy(alpha = 0.14f)).clickable {
