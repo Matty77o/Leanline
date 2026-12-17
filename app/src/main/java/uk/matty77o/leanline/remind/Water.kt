@@ -30,7 +30,7 @@ import java.time.ZonedDateTime
 data class WaterSettings(val targetMl: Int, val remind: Boolean, val startHour: Int, val endHour: Int, val everyHours: Int, val morning: Boolean = true)
 
 object WaterPrefs {
-    private const val P = "water"
+    private const val P = "water_v2"
     fun get(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).let {
         WaterSettings(it.getInt("target", 2000), it.getBoolean("remind", false), it.getInt("start", 9).coerceIn(8, 22), it.getInt("end", 21).coerceIn(9, 23), it.getInt("every", 2), it.getBoolean("morning", true))
     }
@@ -47,8 +47,8 @@ object WaterPrefs {
 
     fun schedule(ctx: Context, on: Boolean) {
         val wm = WorkManager.getInstance(ctx)
-        if (!on) { wm.cancelUniqueWork("water"); return }
-        wm.enqueueUniquePeriodicWork("water", ExistingPeriodicWorkPolicy.UPDATE,
+        if (!on) { wm.cancelUniqueWork("water_v2"); return }
+        wm.enqueueUniquePeriodicWork("water_v2", ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<WaterWorker>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES).build())
     }
 
@@ -120,12 +120,12 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         ensureChannel(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water")
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v2")
             if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
         }
         val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(ctx, "water").setSmallIcon(R.drawable.ic_stat_leanline)
+        val n = NotificationCompat.Builder(ctx, "water_v2").setSmallIcon(R.drawable.ic_stat_leanline)
             .setContentTitle(title)
             .setContentText(message ?: String.format(java.util.Locale.UK, "%.1f of %.1f L so far today", drunk / 1000.0, target / 1000.0))
             .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
@@ -203,14 +203,14 @@ object WaterNotifications {
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         ensureChannel(ctx)
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water")
+            val channel = ctx.getSystemService(android.app.NotificationManager::class.java).getNotificationChannel("water_v2")
             if (channel == null || channel.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
         }
         val open = PendingIntent.getActivity(ctx, 10, Intent(ctx, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val add = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, WaterActionReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(ctx, "water")
+        val notification = NotificationCompat.Builder(ctx, "water_v2")
             .setSmallIcon(R.drawable.ic_stat_leanline)
             .setContentTitle(title).setContentText(message)
             .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
