@@ -193,7 +193,7 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                 Text(meal.label, style = MaterialTheme.typography.titleLarge)
                 Text(
                     if (items.isEmpty()) suggested?.let { "Suggested ${f0(it)} kcal" } ?: "Nothing logged"
-                    else "${f0(items.sumOf { it.kcal })} kcal · P ${f0(items.sumOf { it.protein })} · F ${f0(items.sumOf { it.fat })} · C ${f0(items.sumOf { it.carbs })}",
+                    else "${f0(items.sumOf { it.kcal })} kcal · Carbs ${f1(items.sumOf { it.carbs })} g · Protein ${f1(items.sumOf { it.protein })} g · Fat ${f1(items.sumOf { it.fat })} g",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddFood(meal, day)) },
