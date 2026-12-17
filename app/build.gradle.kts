@@ -52,56 +52,26 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Prefer the CC0 tap-filling-glass audio. Some CI runners are rate-limited
-        // by the host, so retry briefly and retain a build-safe local fallback.
+        // Bundle a real CC0 field recording of tap water filling a glass.
+        // sample.cloud republishes the Freesound field recording with a public preview URL.
+        val api = URL("https://api.sample.cloud/v1/assets/ast_01M8Z68PS8ERGV6K6FJJ9A1QZY").openConnection()
+        api.connectTimeout = 20000
+        api.readTimeout = 30000
+        api.setRequestProperty("Client-Id", "uk.matty77o.leanline")
+        api.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
+        val metadata = api.getInputStream().bufferedReader().use { it.readText() }
+        val previewUrl = Regex("https://files\\\\.sample\\\\.cloud/[^\\\\\" ]+\\\\.mp3")
+            .find(metadata)?.value
+            ?: error("The CC0 recorded tap-water sound preview URL was not present in the catalog response")
         val waterSound = raw.resolve("water_pour.mp3")
-        var downloaded = false
-        repeat(3) { attempt ->
-            if (!downloaded) {
-                try {
-                    val connection = URL("https://sfxmint.com/dl/faucet-01.mp3").openConnection()
-                    connection.connectTimeout = 15000
-                    connection.readTimeout = 20000
-                    connection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
-                    connection.getInputStream().use { input ->
-                        waterSound.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    downloaded = waterSound.length() > 10000L
-                } catch (_: Exception) {
-                    waterSound.delete()
-                    if (attempt < 2) Thread.sleep(1500L * (attempt + 1))
-                }
-            }
+        val soundConnection = URL(previewUrl).openConnection()
+        soundConnection.connectTimeout = 20000
+        soundConnection.readTimeout = 30000
+        soundConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
+        soundConnection.getInputStream().use { input ->
+            waterSound.outputStream().use { output -> input.copyTo(output) }
         }
-        if (!downloaded) {
-            // Fallback only: soft filtered water-like stream. A successful remote
-            // download always takes precedence and is bundled unchanged.
-            val fallback = raw.resolve("water_pour.wav")
-            val count = rate * 3
-            var smooth = 0.0
-            val pcm = ByteArrayOutputStream(count * 2)
-            val data = DataOutputStream(pcm)
-            for (i in 0 until count) {
-                val t = i.toDouble() / rate
-                val white = kotlin.random.Random(i).nextDouble(-1.0, 1.0)
-                smooth = smooth * 0.94 + white * 0.06
-                val fade = (t / 0.18).coerceAtMost(1.0) * ((3.0 - t) / 0.25).coerceIn(0.0, 1.0)
-                val v = (smooth * 0.30 * fade * 32767.0).toInt().coerceIn(-32767, 32767)
-                data.writeByte(v and 255)
-                data.writeByte((v shr 8) and 255)
-            }
-            data.flush()
-            val bytes = pcm.toByteArray()
-            DataOutputStream(fallback.outputStream()).use { out ->
-                fun ascii(s: String) = s.forEach { out.writeByte(it.code) }
-                fun le16(v: Int) { out.writeByte(v and 255); out.writeByte((v shr 8) and 255) }
-                fun le32(v: Int) { le16(v and 65535); le16((v ushr 16) and 65535) }
-                ascii("RIFF"); le32(36 + bytes.size); ascii("WAVE")
-                ascii("fmt "); le32(16); le16(1); le16(1); le32(rate)
-                le32(rate * 2); le16(2); le16(16)
-                ascii("data"); le32(bytes.size); out.write(bytes)
-            }
-        }
+        check(waterSound.length() > 10000L) { "Downloaded CC0 recorded water sound is missing or unexpectedly small" }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }
