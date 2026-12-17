@@ -169,18 +169,25 @@ class LeanScreenReaderService : AccessibilityService() {
                     val dao = runCatching { LeanDb.get(context.applicationContext).dao() }
                         .onFailure { lookupProblem = it.javaClass.simpleName }
                         .getOrNull()
-                    val matches = if (dao == null) emptyList() else extracted.productCandidates.flatMap { candidate ->
-                        val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
-                        val query = words.take(4).joinToString(" ")
-                        if (query.isBlank()) emptyList() else runCatching { dao.searchLocal(query) }
-                            .onFailure { lookupProblem = it.javaClass.simpleName }
-                            .getOrDefault(emptyList()).mapNotNull { food ->
-                                val haystack = (food.name + " " + food.brand).lowercase()
-                                val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
-                                if (overlap >= 0.60) LocalFoodMatch(food.name, food.brand, food.kcal, food.carbs,
-                                    food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability) else null
+                    val matches = if (dao == null) emptyList() else {
+                        val found = mutableListOf<LocalFoodMatch>()
+                        for (candidate in extracted.productCandidates) {
+                            val words = candidate.split(Regex("[^A-Za-z0-9]+")).filter { it.length >= 3 }.take(7)
+                            val query = words.take(4).joinToString(" ")
+                            if (query.isNotBlank()) {
+                                val foods = runCatching { dao.searchLocal(query) }
+                                    .onFailure { lookupProblem = it.javaClass.simpleName }
+                                    .getOrDefault(emptyList())
+                                for (food in foods) {
+                                    val haystack = (food.name + " " + food.brand).lowercase()
+                                    val overlap = words.count { haystack.contains(it.lowercase()) }.toDouble() / words.size.coerceAtLeast(1)
+                                    if (overlap >= 0.60) found += LocalFoodMatch(food.name, food.brand, food.kcal, food.carbs,
+                                        food.protein, food.fat, food.fibre, (overlap * 100).toInt(), food.reliability)
+                                }
                             }
-                    }.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
+                        }
+                        found.distinctBy { it.name.lowercase() }.sortedByDescending { it.confidence }.take(8)
+                    }
 
                     fun cofidSearch(query: String, limit: Int) =
                         runCatching { CoFidDatabase.search(context.applicationContext, query, limit) }
