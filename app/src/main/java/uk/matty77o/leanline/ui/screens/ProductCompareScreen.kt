@@ -103,6 +103,11 @@ fun ProductCompareScreen() {
                 AppCard {
                     Text("Nutrition comparison", style = MaterialTheme.typography.titleLarge)
                     Text("Per 100 g (or per 100 ml for drinks)", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
+                        Text("Nutrient", modifier = Modifier.weight(1.2f), color = Muted, style = MaterialTheme.typography.labelMedium)
+                        Text(selectedA!!.name.take(16), modifier = Modifier.weight(0.7f), color = Muted, style = MaterialTheme.typography.labelMedium)
+                        Text(selectedB!!.name.take(16), modifier = Modifier.weight(0.7f), color = Muted, style = MaterialTheme.typography.labelMedium)
+                    }
                     metrics.forEach { (label, get) ->
                         val a = get(selectedA!!); val b = get(selectedB!!)
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
