@@ -430,6 +430,14 @@ fun RemindersScreen(vm: AppViewModel) {
                         }
                     })
                 }
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val sent = uk.matty77o.leanline.remind.WaterNotifications.sendTest(context)
+                        vm.message.value = if (sent) "Test notification sent. Check your notification shade." else "Leanline cannot post notifications. Check Android notification permission and the Water channel in Settings."
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Send test notification") }
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
