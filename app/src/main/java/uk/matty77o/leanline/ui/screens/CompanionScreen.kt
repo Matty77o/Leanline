@@ -35,6 +35,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,6 +109,17 @@ fun CompanionScreen() {
     var popups by remember { mutableStateOf(state.popupsEnabled) }
     var screenReaderEnabled by remember { mutableStateOf(isLeanScreenReaderEnabled(context)) }
     var scanSnapshot by remember { mutableStateOf(LeanScreenReaderService.lastScan) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                screenReaderEnabled = isLeanScreenReaderEnabled(context)
+                scanSnapshot = LeanScreenReaderService.lastScan
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val accessibilitySettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         screenReaderEnabled = isLeanScreenReaderEnabled(context)
     }
