@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/leanline_widget_bg">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="LEANLINE"
+        android:textStyle="bold"
+        android:textSize="12sp"
+        android:textColor="#AAB8CC" />
+    <TextView
+        android:id="@+id/widget_weight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="— kg"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:paddingTop="4dp" />
+    <TextView
+        android:id="@+id/widget_goal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Goal 70.0 kg"
+        android:textSize="13sp"
+        android:textColor="#D5DCE8" />
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="10dp"
+        android:max="100"
+        android:progress="0" />
+    <TextView
+        android:id="@+id/widget_progress_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Your weight-loss journey"
+        android:textSize="12sp"
+        android:textColor="#D5DCE8"
+        android:paddingTop="4dp" />
+    <TextView
+        android:id="@+id/widget_calories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="0 kcal logged today"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:paddingTop="10dp" />
+</LinearLayout>
