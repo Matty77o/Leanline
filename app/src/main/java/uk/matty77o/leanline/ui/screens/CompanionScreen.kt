@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import uk.matty77o.leanline.R
 import uk.matty77o.leanline.companion.LeanCompanion
 import uk.matty77o.leanline.companion.CompanionState
+import uk.matty77o.leanline.companion.LeanScreenReaderService
+import uk.matty77o.leanline.companion.ScanSnapshot
 import uk.matty77o.leanline.ui.LocalNav
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
@@ -102,6 +104,7 @@ fun CompanionScreen() {
     }
     var popups by remember { mutableStateOf(state.popupsEnabled) }
     var screenReaderEnabled by remember { mutableStateOf(isLeanScreenReaderEnabled(context)) }
+    var scanSnapshot by remember { mutableStateOf(LeanScreenReaderService.lastScan) }
     val accessibilitySettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         screenReaderEnabled = isLeanScreenReaderEnabled(context)
     }
@@ -281,6 +284,35 @@ fun CompanionScreen() {
                     }
                     Text("On the next page, open Installed apps (or Installed services), choose Leanline screen reader, switch it on and approve Android's warning. Return here afterwards.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                     Text("The service is restricted to Sainsbury's, Deliveroo, Just Eat and Uber Eats. It will not inspect screen text in the background; scanning will be a separate action you choose.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Lean's food detective", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Open one of the supported shopping or delivery apps and tap Lean's cave. He will read that page once, then bring the results back here. Text stays on this phone.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+                    if (!screenReaderEnabled) {
+                        Text("Enable the screen reader above first.", color = Color(0xFFB7791F), style = MaterialTheme.typography.labelMedium)
+                    } else if (scanSnapshot == null) {
+                        Text("No page scanned yet.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        val result = scanSnapshot!!
+                        result.message?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                        if (result.productCandidates.isNotEmpty()) {
+                            Text("Possible products", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                            result.productCandidates.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                        }
+                        if (result.priceLines.isNotEmpty()) {
+                            Text("Prices found", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                            result.priceLines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        if (result.nutritionLines.isNotEmpty()) {
+                            Text("Nutrition shown on page", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                            result.nutritionLines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        TextButton(onClick = { scanSnapshot = null; LeanScreenReaderService.lastScan = null }) { Text("Clear scan") }
+                    }
                 }
             }
         }
