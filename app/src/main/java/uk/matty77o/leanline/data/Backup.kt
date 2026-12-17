@@ -22,7 +22,8 @@ object Backup {
                 .put("activity", p.activity).put("typicalSteps", p.typicalSteps).put("goalKgPerWeek", p.goalKgPerWeek)
                 .put("weeklyExerciseKcal", p.weeklyExerciseKcal).put("usesInsulin", p.usesInsulin)
                 .putN("overrideKcal", p.overrideKcal).putN("overrideProtein", p.overrideProtein)
-                .putN("overrideFat", p.overrideFat).putN("overrideCarbs", p.overrideCarbs).put("mealShares", p.mealShares))
+                .putN("overrideFat", p.overrideFat).putN("overrideCarbs", p.overrideCarbs).put("mealShares", p.mealShares)
+                .put("activeDaysOfWeek", p.activeDaysOfWeek).put("activeDayBonusKcal", p.activeDayBonusKcal))
         }
         root.put("foods", JSONArray(d.allFoods().map { f ->
             JSONObject().put("id", f.id).put("name", f.name).put("brand", f.brand).putN("barcode", f.barcode).putN("servingG", f.servingG)
@@ -115,7 +116,8 @@ object Backup {
             ProfileEntity(1, o.getString("sex"), o.getInt("birthYear"), o.getDouble("heightCm"), o.getDouble("startWeightKg"), o.getLong("startEpochDay"),
                 o.getDouble("targetWeightKg"), o.getString("activity"), o.getInt("typicalSteps"), o.getDouble("goalKgPerWeek"),
                 o.optDouble("weeklyExerciseKcal", 0.0), o.optBoolean("usesInsulin"), o.optD("overrideKcal"), o.optD("overrideProtein"),
-                o.optD("overrideFat"), o.optD("overrideCarbs"), o.optString("mealShares", "0.25,0.35,0.30,0.10"))
+                o.optD("overrideFat"), o.optD("overrideCarbs"), o.optString("mealShares", "0.25,0.35,0.30,0.10"),
+                o.optString("activeDaysOfWeek", ""), o.optDouble("activeDayBonusKcal", 0.0))
         }
         val toilet = r.optJSONArray("toilet").mapObj { o ->
             ToiletEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getBoolean("urine"), o.getBoolean("bowel"), o.optBoolean("other"),
