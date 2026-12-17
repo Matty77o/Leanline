@@ -30,6 +30,7 @@ object AutoBackup {
     private const val DESTINATION = "destination_tree_uri"
     private const val LAST_EXTERNAL = "last_external_backup_ms"
     private const val EXTERNAL_ERROR = "last_external_backup_error"
+    private const val PORTABLE_PASSPHRASE = "portable_backup_passphrase_enc"
     private const val KEY_ALIAS = "leanline_auto_backup_v1"
     private const val PERIODIC = "leanline_daily_backup"
     private const val ONCE = "leanline_first_backup"
@@ -40,6 +41,32 @@ object AutoBackup {
     fun hasDestination(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(DESTINATION)
     fun lastExternalBackupMs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(LAST_EXTERNAL, 0L)
     fun externalError(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(EXTERNAL_ERROR, null)
+    fun hasPortablePassphrase(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(PORTABLE_PASSPHRASE)
+
+    /** Store the passphrase encrypted by this installation's Android Keystore key. */
+    fun setPortablePassphrase(ctx: Context, passphrase: String) {
+        require(passphrase.length >= 12) { "Use at least 12 characters" }
+        val wrapped = encrypt(ctx, passphrase.toByteArray(Charsets.UTF_8))
+        val encoded = java.util.Base64.getEncoder().encodeToString(wrapped)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PORTABLE_PASSPHRASE, encoded).apply()
+    }
+
+    fun clearPortablePassphrase(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(PORTABLE_PASSPHRASE).apply()
+    }
+
+    internal fun portablePassphrase(ctx: Context): String? {
+        val encoded = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PORTABLE_PASSPHRASE, null) ?: return null
+        val wrapped = java.util.Base64.getDecoder().decode(encoded)
+        return decrypt(ctx, wrapped).toString(Charsets.UTF_8)
+    }
+
+    fun decryptExternalBackup(ctx: Context, bytes: ByteArray, passphrase: String? = null): String {
+        val plain = if (PortableBackupCrypto.isPortable(bytes)) {
+            PortableBackupCrypto.decrypt(bytes, passphrase ?: throw IllegalArgumentException("This portable backup needs its passphrase"))
+        } else decrypt(ctx, bytes)
+        return plain.toString(Charsets.UTF_8)
+    }
 
     /** Persist a folder selected through Android Storage Access Framework. It may be local or cloud-backed. */
     fun setDestination(ctx: Context, uri: Uri?) {
@@ -171,7 +198,9 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             prefs.edit().putLong("last_backup_ms", System.currentTimeMillis()).apply()
             if (AutoBackup.hasDestination(applicationContext)) {
                 runCatching {
-                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, encrypted, "leanline-$stamp.llbak")
+                    val portablePassphrase = AutoBackup.portablePassphrase(applicationContext)
+                    val externalBytes = if (portablePassphrase != null) PortableBackupCrypto.encrypt(json.toByteArray(Charsets.UTF_8), portablePassphrase) else encrypted
+                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, externalBytes, "leanline-$stamp.llbak")
                 }.onFailure { error ->
                     prefs.edit().putString("last_external_backup_error", error.message ?: "Cloud backup failed").apply()
                 }
