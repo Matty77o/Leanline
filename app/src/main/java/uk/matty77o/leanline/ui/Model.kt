@@ -23,6 +23,7 @@ import uk.matty77o.leanline.engine.MealPlanner
 import uk.matty77o.leanline.engine.Metabolic
 import uk.matty77o.leanline.engine.Nutrients
 import uk.matty77o.leanline.engine.Overrides
+import uk.matty77o.leanline.engine.RollingNutritionPlan
 import uk.matty77o.leanline.engine.Prediction
 import uk.matty77o.leanline.engine.Predictor
 import uk.matty77o.leanline.engine.Sex
@@ -115,6 +116,7 @@ object Calc {
         day: DayEntity?,
         todayExercises: List<ExerciseEntity>,
         logs28: List<FoodLogEntity>,
+        allLogs: List<FoodLogEntity>,
         exercises28: List<ExerciseEntity>,
         today: Long,
         glucose: List<GlucoseEntity> = emptyList(),
@@ -163,9 +165,37 @@ object Calc {
             baseTargets.kcal, minimumKcal
         ) else 0.0
         val combinedAdjustment = bonus + weeklyAdjustment
-        val targets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
+        val activityTargets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
         else baseTargets
+
+        // Only reasonably complete logged days contribute; days with no food entries are unknown,
+        // not zero-intake days. The signed balance persists across week boundaries.
+        val rollingDays = allLogs.filter { it.epochDay >= p.startEpochDay && it.epochDay < today }
+            .groupBy { it.epochDay }.mapValues { (_, entries) -> Nutrients.sum(entries.map { it.nutrients() }) }
+            .filterValues { it.kcal >= 800.0 }
+        val rollingBalance = RollingNutritionPlan.outstandingBalance(rollingDays.values.map { eatenDay ->
+            RollingNutritionPlan.Amounts(
+                kcal = baseTargets.kcal - eatenDay.kcal,
+                carbs = baseTargets.carbs - eatenDay.carbs,
+                protein = baseTargets.protein - eatenDay.protein,
+                fat = baseTargets.fat - eatenDay.fat,
+                fibre = baseTargets.fibre - eatenDay.fibre
+            )
+        })
+        val daysRemaining = 8 - java.time.LocalDate.ofEpochDay(today).dayOfWeek.value
+        val rollingShare = RollingNutritionPlan.dailyAdjustment(
+            rollingBalance, daysRemaining,
+            RollingNutritionPlan.Amounts(activityTargets.kcal, activityTargets.carbs, activityTargets.protein, activityTargets.fat, activityTargets.fibre)
+        )
+        val targets = activityTargets.copy(
+            kcal = (activityTargets.kcal + rollingShare.kcal).coerceAtLeast(minimumKcal),
+            carbs = (activityTargets.carbs + rollingShare.carbs + rollingShare.kcal / 4.0).coerceAtLeast(0.0),
+            protein = (activityTargets.protein + rollingShare.protein).coerceAtLeast(activityTargets.protein * 0.90),
+            fat = (activityTargets.fat + rollingShare.fat).coerceAtLeast(activityTargets.fat * 0.90),
+            fibre = (activityTargets.fibre + rollingShare.fibre).coerceAtLeast(activityTargets.fibre * 0.90),
+            notes = (activityTargets.notes + "Rolling nutrition balance is spread over the $daysRemaining remaining day(s) of this week; any unadjusted amount carries forward.").distinct()
+        )
 
         val eatenByMeal = Meal.entries.associateWith { meal ->
             MacroSet.of(Nutrients.sum(todayLogs.filter { it.meal == meal.name }.map { it.nutrients() }))
