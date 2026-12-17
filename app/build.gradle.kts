@@ -59,7 +59,7 @@ val generateNotificationSounds by tasks.registering {
             val fadeIn = (t / 0.08).coerceAtMost(1.0)
             val fadeOut = ((2.0 - t) / 0.35).coerceIn(0.0, 1.0)
             val glug = sin(2.0 * PI * (155.0 + 20.0 * sin(2.0 * PI * 3.0 * t)) * t)
-            (0.17 * random * pulse + 0.07 * glug * kotlin.math.exp(-t * 1.5)) * fadeIn * fadeOut
+            (0.17 * random * pulse + 0.07 * glug * exp(-t * 1.5)) * fadeIn * fadeOut
         }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
