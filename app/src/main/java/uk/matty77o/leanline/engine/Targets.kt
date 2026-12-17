@@ -112,6 +112,25 @@ object TargetCalculator {
         return Targets(kcal, protein, fat, satFat, carbs, sugars, fibre, 6.0, maint, deficit, planned, notes)
     }
 
+    /**
+     * Applies a day-specific calorie change without moving the protein and fat anchors.
+     * Carbohydrate absorbs the change so active/rest-day macro budgets reconcile to energy,
+     * while a balanced weekly calorie plan also keeps weekly protein and fat totals stable.
+     */
+    fun withActivityAdjustment(base: Targets, requestedKcal: Double): Targets {
+        if (!requestedKcal.isFinite() || requestedKcal == 0.0 || base.kcal <= 0.0) return base
+        // Never create a negative carbohydrate target on a low-calorie rest day.
+        val applied = requestedKcal.coerceAtLeast(-base.carbs.coerceAtLeast(0.0) * 4.0)
+        if (kotlin.math.abs(applied) < 0.0001) return base
+        val kcal = (base.kcal + applied).coerceAtLeast(0.0)
+        val carbs = (base.carbs + applied / 4.0).coerceAtLeast(0.0)
+        val satFat = min(base.satFat * (kcal / base.kcal), if (base.satFat > 0.0) base.satFat * (kcal / base.kcal) else 0.0)
+        val sugars = min(90.0 * kcal / 2000.0, carbs)
+        val note = "Daily activity adjustment is allocated through carbohydrate; protein and fat targets stay steady across the weekly plan."
+        return base.copy(kcal = kcal, carbs = carbs, satFat = satFat, sugars = sugars,
+            notes = (base.notes + note).distinct())
+    }
+
     /** Maintenance implied by real data: average intake plus the energy of tissue actually lost. */
     fun observedTdee(meanIntakeKcal: Double, trendLossKg: Double, days: Int, fatKg: Double): Double? {
         if (days < 7) return null
