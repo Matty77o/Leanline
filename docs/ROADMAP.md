@@ -29,7 +29,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 ## Remaining work
 
 - Real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore. Keep the passphrase safe; it cannot be recovered.
-- Explicit weekly active-day/rest-day nutrient budgets (calorie redistribution is implemented; per-day macro budgets remain outstanding).
+- Weekly active-day/rest-day nutrient budgets: calorie redistribution and activity-day carbohydrate adjustments are implemented; protein and fat remain stable across activity adjustments.
 - Expand assistant coverage for additional cross-factor explanations and richer historical comparisons. A highest-calorie-food question routing issue has been corrected.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
 - Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
