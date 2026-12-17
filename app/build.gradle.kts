@@ -60,9 +60,11 @@ val generateNotificationSounds by tasks.registering {
         api.setRequestProperty("Client-Id", "uk.matty77o.leanline")
         api.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
         val metadata = api.getInputStream().bufferedReader().use { it.readText() }
-        val previewUrl = Regex("https://files\\\\.sample\\\\.cloud/[^\\\\\" ]+\\\\.mp3")
-            .find(metadata)?.value
-            ?: error("The CC0 recorded tap-water sound preview URL was not present in the catalog response")
+        val previewMarker = "https://files.sample.cloud/"
+        val previewStart = metadata.indexOf(previewMarker)
+        val previewEnd = if (previewStart >= 0) metadata.indexOf('"', previewStart) else -1
+        val previewUrl = if (previewEnd > previewStart) metadata.substring(previewStart, previewEnd)
+            else error("The CC0 recorded tap-water sound preview URL was not present in the catalog response")
         val waterSound = raw.resolve("water_pour.mp3")
         val soundConnection = URL(previewUrl).openConnection()
         soundConnection.connectTimeout = 20000
