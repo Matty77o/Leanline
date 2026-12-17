@@ -370,7 +370,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
         when {
             "active day" in q || "rest day" in q || "weekly plan" in q -> {
-                val active = m.profile.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
+                val active = m.profile.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull()?.takeIf { day -> day in 1..7 } }.toSet()
                 val names = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
                 val labels = active.sorted().map { names[it - 1] }
                 val todayType = if (java.time.LocalDate.ofEpochDay(d).dayOfWeek.value in active) "active day" else "rest day"
