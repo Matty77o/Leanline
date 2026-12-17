@@ -27,6 +27,11 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
+      - name: Install audio tooling for notification sound
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
       - name: Download and package official UK CoFID 2021 food data
         run: |
           set -euo pipefail
