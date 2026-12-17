@@ -77,7 +77,7 @@ class LeanScreenReaderService : AccessibilityService() {
                 val bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false)
                 hardwareBitmap.recycle()
                 result.hardwareBuffer.close()
-                if (bitmap == null) { publish(scanCurrentPage()); return }
+                if (bitmap == null) { publish(scanCurrentPage()); onComplete?.invoke(); return }
                 val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 recognizer.process(InputImage.fromBitmap(bitmap, 0))
                     .addOnSuccessListener { visionText ->
@@ -114,7 +114,8 @@ class LeanScreenReaderService : AccessibilityService() {
         fun isConnected(): Boolean = connected != null
         fun scanPageAndOcr(context: android.content.Context, onComplete: (() -> Unit)? = null) {
             scanOnce(context)
-            connected?.scanScreenshotOnce()
+            val service = connected
+            if (service != null) service.scanScreenshotOnce(onComplete) else onComplete?.invoke()
         }
         fun scanOnce(context: android.content.Context, ocrLines: List<String>? = null): ScanSnapshot {
             val base = connected?.scanCurrentPage()
