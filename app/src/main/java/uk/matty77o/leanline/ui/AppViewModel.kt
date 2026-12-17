@@ -341,6 +341,50 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         Nightscout.disconnect(getApplication()); nsConfig.value = null; dao.clearGlucose(); message.value = "Nightscout disconnected"
     }
 
+
+    // ---------- private, on-device weight-loss assistant ----------
+    /** Answers from Leanline's own records. No personal data is sent to a remote service. */
+    suspend fun assistantReply(question: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val q = question.lowercase(java.util.Locale.UK)
+        val m = dashboard.value ?: return@withContext "Your dashboard is still loading. Try again shortly."
+        val d = Dates.today()
+        val logs = dao.logsRange(d, d)
+        val total = logs.sumOf { it.kcal }
+        val latest = weights.value.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        val day = dao.dayNow(d)
+        val toilet = dao.toiletRange(d, d)
+        val drinks = dao.waterRange(d, d)
+        fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
+        fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
+        when {
+            "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. Remaining to target: ${g((m.targets.protein - m.eaten.protein).coerceAtLeast(0.0))}."
+            "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Leanline's current daily target is ${g(m.targets.sugars)}."
+            "saturat" in q || "fat" in q -> "Today: ${g(m.eaten.fat)} total fat and ${g(m.eaten.satFat)} saturates. Targets: ${g(m.targets.fat)} fat and ${g(m.targets.satFat)} saturates."
+            "carb" in q -> "Today's logged carbohydrate: ${g(m.eaten.carbs)} against ${g(m.targets.carbs)}."
+            "calor" in q || "eaten" in q || "intake" in q -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${kcal((m.targets.kcal-total).coerceAtLeast(0.0))} of the planned allowance remains. This only reflects entries you've logged."
+            "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
+            "weight" in q || "scale" in q || "weigh" in q -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
+            "lost" in q || "progress" in q || "goal" in q || "target" in q -> {
+                val date = m.prediction.central.daysToTarget?.let { Dates.uk(d + it) } ?: "not currently predictable"
+                "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct)}% complete). Current modelled target date: $date."
+            }
+            "step" in q || "walk" in q -> "Today's recorded steps: ${day?.steps?.toString() ?: "not recorded"}. Estimated step energy: ${kcal(m.expenditure.kcalOf("Steps"))}. If no step data has synced, this may use your typical-step estimate."
+            "sleep" in q -> "Today's recorded sleep: ${day?.sleepHours?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not recorded"}. Sleep energy is part of resting expenditure and is never added twice."
+            "water" in q || "hydration" in q || "drink" in q -> "You've logged ${drinks.sumOf { it.ml }} ml of drinks today across ${drinks.size} entries. This is recorded intake, not a measurement of total body-water balance."
+            "toilet" in q || "wee" in q || "urine" in q || "poo" in q || "bowel" in q -> "Today: ${toilet.size} logged toilet visits, ${toilet.count { it.urine }} with urination and ${toilet.count { it.bowel }} with a bowel movement. Recorded urine volume: ${toilet.mapNotNull { it.urineMl }.sum()} ml. Missing volumes remain unknown. Toilet events affect scale mass, not calorie expenditure."
+            "week" in q || "weekly" in q || "average" in q -> {
+                val s = uk.matty77o.leanline.engine.Reports.summarise(buildDays(d - 6, d))
+                "Last 7 days: ${s.loggedDays} complete-looking food-log days. Average intake: ${s.avgIn?.let(::kcal) ?: "not enough data"}; average estimated expenditure: ${kcal(s.avgOut)}; average balance: ${s.avgBalance?.let { if (it < 0) "deficit ${kcal(-it)}" else "surplus ${kcal(it)}" } ?: "not available"}. Trend change: ${s.trendChangeKg?.let { "%.2f kg".format(java.util.Locale.UK, it) } ?: "not enough weigh-ins"}."
+            }
+            "why" in q || "increase" in q || "increased" in q || "up" in q || "fluctuat" in q -> {
+                val change = explainLastChange()
+                if (change == null) "I need at least two weigh-ins to compare changes. A short-term increase can reflect water, glycogen, food and fluid in the digestive system, urine or stool—not necessarily fat gain."
+                else change.first + "\n" + change.second.joinToString("\n") { f -> "• ${f.label}: ${f.kg?.let { "%.2f kg".format(java.util.Locale.UK, it) } ?: "unknown"} — ${f.note}" } + "\nThese are estimates based on recorded information, not direct measurements."
+            }
+            else -> "I can analyse your logged calories, protein, fat, carbohydrates, sugars, estimated deficit, weight trend, target projection, steps, sleep, hydration, toilet entries and weekly averages. Try asking a specific question about one of those."
+        }
+    }
+
     // ---------- updates ----------
     fun checkUpdate(force: Boolean) = viewModelScope.launch {
         val u = Updater.check(getApplication(), force)
