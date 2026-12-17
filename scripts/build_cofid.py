@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Build a compact, attributed Leanline CoFID asset from the official 2021 workbook."""
+import gzip
+import json
+import re
+import sys
+from pathlib import Path
+from openpyxl import load_workbook
+
+SOURCE = "Public Health England (2021), McCance and Widdowson's Composition of Foods Integrated Dataset (CoFID) 2021"
+LICENCE = "Open Government Licence v3.0: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+GUIDE = "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid"
+
+def norm(value):
+    return re.sub(r"[^A-Z0-9]+", " ", str(value or "").upper()).strip()
+
+def header_map(ws):
+    rows = list(ws.iter_rows(min_row=1, max_row=3, values_only=True))
+    if not rows:
+        raise RuntimeError(f"No header rows in {ws.title}")
+    width = max(len(r) for r in rows)
+    joined = []
+    for col in range(width):
+        joined.append(" ".join(norm(r[col] if col < len(r) else "") for r in rows))
+    return joined
+
+def find_col(headers, *codes):
+    for i, header in enumerate(headers):
+        tokens = set(header.split())
+        if any(code in tokens for code in codes):
+            return i
+    return None
+
+def parse_value(value):
+    if isinstance(value, (int, float)):
+        return float(value), None
+    if value is None:
+        return None, "not reported"
+    s = str(value).strip()
+    if s.lower() == "tr":
+        return 0.0, "trace"
+    if s.upper() == "N":
+        return None, "present but amount not reliably known"
+    try:
+        return float(s.replace(",", "")), None
+    except ValueError:
+        return None, "not numeric"
+
+def read_sheet(ws, required):
+    headers = header_map(ws)
+    cols = {key: find_col(headers, *codes) for key, codes in required.items()}
+    if cols.get("code") is None:
+        raise RuntimeError(f"Could not find food code column in {ws.title}: {headers}")
+    out = {}
+    for row in ws.iter_rows(min_row=4, values_only=True):
+        code = row[cols["code"]] if cols["code"] < len(row) else None
+        if code is None:
+            continue
+        code = str(code).strip().replace(".0", "")
+        item = {}
+        for key, col in cols.items():
+            if key == "code" or col is None:
+                continue
+            value = row[col] if col < len(row) else None
+            item[key], status = parse_value(value)
+            if status:
+                item[key + "_status"] = status
+        out[code] = item
+    return out
+
+def main(src, dst):
+    wb = load_workbook(src, read_only=True, data_only=True)
+    names = {s.lower(): s for s in wb.sheetnames}
+    prox_name = names.get("proximates")
+    inorganic_name = names.get("inorganics")
+    sat_name = names.get("saturated fatty acids per 100g food")
+    if not prox_name or not inorganic_name or not sat_name:
+        raise RuntimeError("Official workbook is missing one of the expected CoFID nutrient worksheets: " + ", ".join(wb.sheetnames))
+    prox = read_sheet(wb[prox_name], {
+        "code": ("FOOD", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
+        "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",)
+    })
+    minerals = read_sheet(wb[inorganic_name], {"code": ("FOOD", "CODE"), "sodium": ("NA",)})
+    saturates = read_sheet(wb[sat_name], {"code": ("FOOD", "CODE"), "satFat": ("SATFOD",)})
+    Path(dst).parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with gzip.open(dst, "wt", encoding="utf-8", newline="\n") as out:
+        for code, p in prox.items():
+            m, s = minerals.get(code), saturates.get(code)
+            if not p.get("name") or m is None or s is None:
+                continue
+            fields = ("kcal", "protein", "fat", "carbs", "sugars", "fibre")
+            if any(p.get(k) is None for k in fields) or m.get("sodium") is None or s.get("satFat") is None:
+                continue
+            # CoFID sodium is mg/100 g; UK salt equivalent is sodium x 2.5 / 1000.
+            salt = m["sodium"] * 2.5 / 1000.0
+            trace = [k for k, v in p.items() if k.endswith("_status") and v == "trace"]
+            trace += [k for d in (m, s) for k, v in d.items() if k.endswith("_status") and v == "trace"]
+            record = {
+                "code": code, "name": str(p["name"]).strip(), "kcal": p["kcal"], "protein": p["protein"],
+                "fat": p["fat"], "satFat": s["satFat"], "carbs": p["carbs"], "sugars": p["sugars"],
+                "fibre": p["fibre"], "salt": salt, "source": SOURCE, "licence": LICENCE,
+                "traceValues": trace
+            }
+            out.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+            count += 1
+    if count < 100:
+        raise RuntimeError(f"Only {count} complete foods were extracted; refusing to package an incomplete CoFID asset.")
+    print(f"Packaged {count} CoFID 2021 foods from official workbook.")
+    print(SOURCE + ". " + LICENCE + "Guide: " + GUIDE)
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: build_cofid.py input.xlsx output.jsonl.gz")
+    main(sys.argv[1], sys.argv[2])
