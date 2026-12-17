@@ -401,7 +401,7 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                     if (values.isEmpty()) {
                         scanStatus = "Couldn't identify the nutrition rows. Try a clear, straight-on photo of the table."
                     } else {
-                        values["energy"]?.let { kcal = f0(it) }
+                        values["energy"]?.let { kcal = f1(it) }
                         values["protein"]?.let { protein = f2(it) }
                         values["fat"]?.let { fat = f2(it) }
                         values["saturates"]?.let { sat = f2(it) }
@@ -445,8 +445,9 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 Button(onClick = {
                     val directory = File(context.cacheDir, "nutrition-labels").apply { mkdirs() }
                     val photo = File(directory, "label-" + System.currentTimeMillis() + ".jpg")
-                    labelPhotoUri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
-                    labelCamera.launch(labelPhotoUri)
+                    val uri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
+                    labelPhotoUri = uri
+                    labelCamera.launch(uri)
                 }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text("Photograph nutrition label")
