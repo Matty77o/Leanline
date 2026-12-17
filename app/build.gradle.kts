@@ -4,7 +4,6 @@ import java.io.DataOutputStream
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
-import kotlin.random.Random
 
 plugins {
     id("com.android.application")
@@ -52,42 +51,36 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Glass-filling cue: a bright, narrow-band water stream, tiny irregular splashes,
-        // and a few quiet glass/liquid resonances that rise as the water level climbs.
-        val waterNoise = Random(1847)
-        val droplets = Random(2841)
-        var low = 0.0
-        var mid = 0.0
-        val dripTimes = (0 until 22).map { 0.12 + it * 0.125 + droplets.nextDouble(-0.035, 0.035) }
-        val dripFreqs = dripTimes.map { droplets.nextDouble(1250.0, 2600.0) }
+        // Water cue: deliberately noise-free synthesis. A smooth, gently modulated stream
+        // with little rounded liquid plips and a soft glass resonance; no broadband/static layer.
+        val plipTimes = doubleArrayOf(0.18, 0.43, 0.71, 0.96, 1.24, 1.53, 1.82, 2.08, 2.36, 2.62, 2.83)
+        val plipPitches = doubleArrayOf(1180.0, 940.0, 1320.0, 1080.0, 1460.0, 1120.0, 1540.0, 1260.0, 1640.0, 1380.0, 1720.0)
         writeWav("water_pour", 3.1) { t, _ ->
-            val n = waterNoise.nextDouble(-1.0, 1.0)
-            low += 0.055 * (n - low)
-            mid += 0.24 * ((n - low) - mid)
-            val brightStream = (n - low - mid) * 0.11
-            val softBody = mid * 0.045
-            var splashes = 0.0
-            for (k in dripTimes.indices) {
-                val age = t - dripTimes[k]
-                if (age in 0.0..0.075) {
-                    val env = (1.0 - age / 0.075) * exp(-age * 23.0)
-                    splashes += 0.035 * env * sin(2.0 * PI * dripFreqs[k] * age)
+            val progress = (t / 3.1).coerceIn(0.0, 1.0)
+            val fadeIn = (t / 0.12).coerceIn(0.0, 1.0)
+            val fadeOut = ((3.1 - t) / 0.32).coerceIn(0.0, 1.0)
+            val wobble = 1.0 + 0.10 * sin(2.0 * PI * 3.1 * t) + 0.035 * sin(2.0 * PI * 6.7 * t)
+            val pitch = 560.0 + 170.0 * progress
+            val stream = (
+                0.105 * sin(2.0 * PI * pitch * t) +
+                0.038 * sin(2.0 * PI * pitch * 2.02 * t + 0.4) +
+                0.014 * sin(2.0 * PI * pitch * 3.01 * t + 1.1)
+            ) * wobble
+            var plips = 0.0
+            for (k in plipTimes.indices) {
+                val age = t - plipTimes[k]
+                if (age in 0.0..0.095) {
+                    val envelope = exp(-age * 38.0) * (1.0 - age / 0.095)
+                    plips += 0.045 * envelope * (
+                        sin(2.0 * PI * plipPitches[k] * age) +
+                        0.22 * sin(2.0 * PI * plipPitches[k] * 1.73 * age)
+                    )
                 }
             }
-            var glass = 0.0
-            val resonances = doubleArrayOf(0.34, 0.91, 1.55, 2.18)
-            for (k in resonances.indices) {
-                val age = t - resonances[k]
-                if (age in 0.0..0.32) {
-                    val pitch = 720.0 + k * 115.0
-                    glass += 0.018 * exp(-age * 13.0) *
-                        sin(2.0 * PI * pitch * age)
-                }
-            }
-            val fadeIn = (t / 0.10).coerceIn(0.0, 1.0)
-            val fadeOut = ((3.1 - t) / 0.28).coerceIn(0.0, 1.0)
-            val fillRise = 0.78 + 0.22 * (t / 3.1).coerceIn(0.0, 1.0)
-            (brightStream + softBody + splashes + glass) * fadeIn * fadeOut * fillRise
+            val glassPitch = 690.0 + progress * 115.0
+            val glass = 0.012 * exp(-maxOf(0.0, t - 2.45) * 7.0) *
+                sin(2.0 * PI * glassPitch * maxOf(0.0, t - 2.45))
+            (stream + plips + glass) * fadeIn * fadeOut
         }
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
