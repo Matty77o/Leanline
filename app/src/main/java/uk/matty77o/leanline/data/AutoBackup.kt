@@ -1,6 +1,8 @@
 package uk.matty77o.leanline.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.work.CoroutineWorker
@@ -25,12 +27,45 @@ object AutoBackup {
     private const val PREFS = "automatic_backups"
     private const val ENABLED = "enabled"
     private const val LAST = "last_backup_ms"
+    private const val DESTINATION = "destination_tree_uri"
+    private const val LAST_EXTERNAL = "last_external_backup_ms"
+    private const val EXTERNAL_ERROR = "last_external_backup_error"
     private const val KEY_ALIAS = "leanline_auto_backup_v1"
     private const val PERIODIC = "leanline_daily_backup"
     private const val ONCE = "leanline_first_backup"
 
     fun enabled(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ENABLED, true)
     fun lastBackupMs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(LAST, 0L)
+    fun hasDestination(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(DESTINATION)
+    fun lastExternalBackupMs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(LAST_EXTERNAL, 0L)
+    fun externalError(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(EXTERNAL_ERROR, null)
+
+    /** Persist a folder selected through Android Storage Access Framework. It may be local or cloud-backed. */
+    fun setDestination(ctx: Context, uri: Uri?) {
+        val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val old = prefs.getString(DESTINATION, null)?.let(Uri::parse)
+        if (old != null && old != uri) runCatching {
+            ctx.contentResolver.releasePersistableUriPermission(old, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        if (uri == null) {
+            prefs.edit().remove(DESTINATION).remove(LAST_EXTERNAL).remove(EXTERNAL_ERROR).apply()
+        } else {
+            ctx.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            prefs.edit().putString(DESTINATION, uri.toString()).remove(EXTERNAL_ERROR).apply()
+        }
+    }
+
+    internal fun copyEncryptedBackupToDestination(ctx: Context, bytes: ByteArray, filename: String) {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(DESTINATION, null) ?: return
+        val tree = Uri.parse(raw)
+        val resolver = ctx.contentResolver
+        val target = DocumentsContract.createDocument(resolver, tree, "application/octet-stream", filename)
+            ?: throw java.io.IOException("The selected backup provider could not create a file")
+        resolver.openOutputStream(target, "w")?.use { it.write(bytes); it.flush() }
+            ?: throw java.io.IOException("The selected backup provider could not open the new file")
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong(LAST_EXTERNAL, System.currentTimeMillis()).remove(EXTERNAL_ERROR).apply()
+    }
 
     fun configure(ctx: Context, enabled: Boolean) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, enabled).apply()
@@ -88,13 +123,21 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             val json = Backup.export(LeanDb.get(applicationContext))
             val dir = AutoBackup.folder(applicationContext)
             val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.UK).format(java.util.Date())
+            val encrypted = AutoBackup.encrypt(applicationContext, json.toByteArray(Charsets.UTF_8))
             val temp = File(dir, "leanline-$stamp.tmp")
-            temp.writeBytes(AutoBackup.encrypt(applicationContext, json.toByteArray(Charsets.UTF_8)))
+            temp.writeBytes(encrypted)
             val target = File(dir, "leanline-$stamp.llbak")
             if (!temp.renameTo(target)) { temp.copyTo(target, overwrite = true); temp.delete() }
             dir.listFiles()?.filter { it.extension == "llbak" }?.sortedByDescending { it.lastModified() }?.drop(14)?.forEach { it.delete() }
-            applicationContext.getSharedPreferences("automatic_backups", Context.MODE_PRIVATE).edit()
-                .putLong("last_backup_ms", System.currentTimeMillis()).apply()
+            val prefs = applicationContext.getSharedPreferences("automatic_backups", Context.MODE_PRIVATE)
+            prefs.edit().putLong("last_backup_ms", System.currentTimeMillis()).apply()
+            if (AutoBackup.hasDestination(applicationContext)) {
+                runCatching {
+                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, encrypted, "leanline-$stamp.llbak")
+                }.onFailure { error ->
+                    prefs.edit().putString("last_external_backup_error", error.message ?: "Cloud backup failed").apply()
+                }
+            }
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }
