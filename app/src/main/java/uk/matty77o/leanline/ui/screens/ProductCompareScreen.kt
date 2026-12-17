@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import uk.matty77o.leanline.net.FoundProduct
 import uk.matty77o.leanline.net.OpenFoodFacts
 import uk.matty77o.leanline.ui.AppCard
@@ -137,6 +140,7 @@ fun ProductCompareScreen() {
                         Text("Product ${i + 1}: ${p.brand} ${p.name}", style = MaterialTheme.typography.bodyMedium)
                         Text("UK confirmed: ${if (p.ukConfirmed) "yes" else "no"} · ${p.reliability}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text("Nutrition basis: per 100 ${if (p.nutritionPer100ml) "ml" else "g"} · serving: ${p.servingLabel ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text("Open Food Facts record updated: ${p.lastModifiedSec?.let { SimpleDateFormat("dd/MM/yyyy", Locale.UK).format(Date(it * 1000L)) } ?: "date not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         Text("Retailer tags: ${p.stores.takeIf { it.isNotEmpty() }?.joinToString() ?: "not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }

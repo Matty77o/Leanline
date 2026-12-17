@@ -26,12 +26,13 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Weekly planning with explicit active/rest-day targets, balanced seven-day calorie redistribution and safe minimum floors
 - [x] Product comparison keeps nutrient values tied to their actual per-100-g or per-100-ml source basis; mixed bases are clearly identified and never silently equated
 - [x] Launcher widget shows current weight, goal progress, today's logged calories and recorded steps; progress calculation has edge-case unit tests
+- [x] Weekly active/rest-day macro budgets: calorie redistribution is allocated through carbohydrate while protein and fat remain steady
+- [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
 
 
 ## Remaining work
 
-- Real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore. Keep the passphrase safe; it cannot be recovered.
-- Weekly active-day/rest-day nutrient budgets: calorie redistribution and activity-day carbohydrate adjustments are implemented; protein and fat remain stable across activity adjustments.
+- Automatic restore now skips damaged or incomplete newest backups and tries older retained local copies; real-device verification of selected backup folders/cloud providers and portable encrypted off-device restore remains. Keep the passphrase safe; it cannot be recovered.
 - [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
 - Continue expanding assistant coverage as more real-world usage exposes gaps.
 - Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
