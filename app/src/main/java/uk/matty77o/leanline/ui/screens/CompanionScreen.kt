@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Star
@@ -68,10 +69,11 @@ fun CompanionScreen() {
         animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "lean_float"
     )
+    data class Quest(val id: String, val title: String, val description: String, val points: Int)
     val quests = listOf(
-        Triple("water", "Water break", "Log a glass of water and keep your hydration ticking.", 20),
-        Triple("food", "Food detective", "Log one meal with its calories and carbohydrates.", 25),
-        Triple("move", "Paws in motion", "Record a walk or some activity today.", 25)
+        Quest("water", "Water break", "Log a glass of water and keep your hydration ticking.", 20),
+        Quest("food", "Food detective", "Log one meal with its calories and carbohydrates.", 25),
+        Quest("move", "Paws in motion", "Record a walk or some activity today.", 25)
     )
 
     SubPage("Meet Lean", { nav.pop() }, "Your little weight-loss sidekick") {
@@ -126,7 +128,11 @@ fun CompanionScreen() {
         }
         item {
             Text("TODAY'S LITTLE ADVENTURES", style = MaterialTheme.typography.labelLarge, color = Muted, fontWeight = FontWeight.Bold)
-            quests.forEach { (id, title, description, points) ->
+            quests.forEach { quest ->
+                val id = quest.id
+                val title = quest.title
+                val description = quest.description
+                val points = quest.points
                 val claimed = LeanCompanion.questClaimed(context, id)
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
