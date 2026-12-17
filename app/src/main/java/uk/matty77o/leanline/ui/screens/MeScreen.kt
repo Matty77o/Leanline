@@ -165,6 +165,8 @@ fun DataScreen(vm: AppViewModel) {
     var confirmDelete by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var autoBackup by remember { mutableStateOf(AutoBackup.enabled(ctx)) }
+    var externalBackup by remember { mutableStateOf(AutoBackup.hasDestination(ctx)) }
+    var externalBackupError by remember { mutableStateOf(AutoBackup.externalError(ctx)) }
 
     fun write(uri: android.net.Uri?, text: suspend () -> String) {
         if (uri == null) return
@@ -178,6 +180,18 @@ fun DataScreen(vm: AppViewModel) {
     }
     val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { write(it) { vm.exportJson() } }
     val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { write(it) { vm.exportCsv() } }
+    val chooseBackupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                AutoBackup.setDestination(ctx, uri)
+                externalBackup = true
+                externalBackupError = null
+                vm.message.value = "Encrypted backup copies will be saved to the selected folder."
+            } catch (e: Exception) {
+                vm.message.value = "Could not use that folder: ${e.message}"
+            }
+        }
+    }
     val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             pendingRestore = try { withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } } }
@@ -190,6 +204,18 @@ fun DataScreen(vm: AppViewModel) {
             GroupCard {
                 ListRow("Automatic encrypted backups", if (autoBackup) "Daily on this phone · last backup: ${Dates.ago(AutoBackup.lastBackupMs(ctx))}" else "Off · backups are not being created", Icons.Rounded.Backup, OneUi.Teal,
                     chevron = false, trailing = { Switch(checked = autoBackup, onCheckedChange = { enabled -> autoBackup = enabled; AutoBackup.configure(ctx, enabled) }) })
+                RowDivider()
+                ListRow("Encrypted backup copy", if (externalBackup) "Selected folder or cloud provider · last copy: ${Dates.ago(AutoBackup.lastExternalBackupMs(ctx))}" else "Choose a folder or cloud drive for an encrypted off-device copy", Icons.Rounded.Backup, OneUi.Teal,
+                    onClick = { chooseBackupFolder.launch(null) })
+                if (externalBackup) {
+                    RowDivider()
+                    ListRow("Remove backup destination", "Keep automatic backups on this phone only", Icons.Rounded.Restore, OneUi.Teal, onClick = {
+                        AutoBackup.setDestination(ctx, null); externalBackup = false; externalBackupError = null
+                    })
+                }
+                externalBackupError?.let { error ->
+                    Note("Last off-device copy failed: $error. The encrypted on-phone backup is still retained.")
+                }
                 RowDivider()
                 ListRow("Restore latest automatic backup", "Uses the most recent encrypted local backup", Icons.Rounded.Restore, OneUi.Teal, onClick = {
                     scope.launch { pendingRestore = try { AutoBackup.latestJson(ctx).also { if (it == null) vm.message.value = "No automatic backup is available yet" } } catch (e: Exception) { vm.message.value = "Automatic backup could not be read: ${e.message}"; null } }
@@ -205,7 +231,7 @@ fun DataScreen(vm: AppViewModel) {
         }
         item { SectionLabel("Danger zone") }
         item { GroupCard { ListRow("Delete all data", "Removes everything from this phone", Icons.Rounded.DeleteForever, OneUi.Red, onClick = { confirmDelete = true }) } }
-        item { Note("Automatic backups are encrypted with a key stored in Android Keystore and remain inside this app on this phone. Manual exports are unencrypted files that you choose where to save. Nothing is uploaded by automatic backup.",
+        item { Note("Automatic backups are encrypted with a key stored in Android Keystore. They are kept on this phone and, if you choose a folder or cloud provider above, an encrypted copy is written there too. Manual JSON/CSV exports are unencrypted files that you choose where to save.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
