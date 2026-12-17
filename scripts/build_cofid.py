@@ -90,8 +90,8 @@ def main(src, dst):
         "code": ("NUMB", "CODE"), "name": ("NAME",), "protein": ("PROT",), "fat": ("FAT",),
         "carbs": ("CHO",), "kcal": ("KCALS",), "sugars": ("TOTSUG",), "fibre": ("AOACFIB",)
     })
-    minerals = read_sheet(wb[inorganic_name], {"code": ("FOOD", "CODE"), "sodium": ("NA",)})
-    saturates = read_sheet(wb[sat_name], {"code": ("NUMB", "FOOD", "CODE"), "satFat": ("SATFOD",)})
+    minerals = read_sheet(wb[inorganic_name], {"code": ("NUMB", "CODE"), "sodium": ("NA",)})
+    saturates = read_sheet(wb[sat_name], {"code": ("NUMB", "CODE"), "satFat": ("SATFOD",)})
     print(f"CoFID rows: proximates={len(prox)}, inorganics={len(minerals)}, saturated-fat={len(saturates)}")
     if prox:
         first_code = next(iter(prox))
