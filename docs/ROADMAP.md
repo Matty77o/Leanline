@@ -9,18 +9,27 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] JSON backup/restore, CSV export, delete-all
 
 ## Stage 2: device data
-- [ ] Health Connect: steps, sleep, exercise, weight/body fat (VeSync via Samsung Health), hydration, HR; source labels; de-duplication; connection screen
-- [ ] Hydration tracker with targets, charts and reminders
-- [ ] Toilet tracking (urination volume/colour/urgency, Bristol 1–7 bowel movements, multi-event visits) linked to weight and hydration, informational only
-- [ ] CoFID generic UK foods offline
-- [ ] Recipes and custom meals (ingredients, portions, recalculation), recurring meals
-- [ ] Scheduled automatic backups to a folder you choose
+- [x] Health Connect: steps, sleep, exercise, weight/body fat (VeSync via Samsung Health), hydration and HR; permissions, source labels, sync status and de-duplication (real-device verification still required)
+- [x] Hydration tracker with targets, history and reminders
+- [x] Toilet tracking (urination volume/colour/urgency, Bristol 1–7 bowel movements, multi-event visits) linked to weight and hydration, informational only
+- [x] CoFID 2021 generic UK foods bundled offline from the official OGL workbook during CI builds
+- [x] Recipes and custom meals with ingredient-based nutrition and portion recalculation
+- [x] Encrypted daily on-device automatic backups with restore-latest and 14-backup retention (user-selected folder/cloud copy remains outstanding)
 
 ## Stage 3: insight
-- [ ] Reports (daily/weekly/monthly, comparisons, custom ranges) and weekly summary
-- [ ] Chronological daily timeline
-- [ ] Plateau detection, milestones, home-screen widget, reminders
-- [ ] Nightscout glucose alongside meals (no dosing advice)
-- [ ] Screenshot OCR for exercise apps
-- [ ] Weight-loss assistant over your own data (facts / estimates / predictions clearly separated)
-- [ ] Weekly planning with active/rest-day targets
+- [x] Reports (daily/weekly/monthly, comparisons and custom ranges) and weekly summary
+- [x] Chronological daily timeline
+- [x] Plateau detection, milestones, home-screen widget and reminders
+- [x] Nightscout glucose alongside meals (read-only; no dosing advice)
+- [x] On-device screenshot OCR for exercise apps with user approval
+- [x] Local weight-loss assistant over saved data (facts / estimates / predictions clearly separated; no external AI upload)
+- [ ] Weekly planning with explicit active/rest-day targets
+
+
+## Remaining work
+
+- User-selectable backup destination and optional encrypted cloud copy; current automatic backups stay in Leanline's private app storage.
+- Explicit weekly active-day/rest-day nutrient budgets.
+- Further assistant coverage and cross-factor explanations.
+- Live supermarket prices and stock: no dependable public retailer feed is currently integrated, so prices are not fabricated.
+- Real-device verification across Samsung Galaxy models, Health Connect providers, smart scales and Nightscout instances.
