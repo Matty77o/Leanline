@@ -113,6 +113,8 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
             GroupCard {
                 ListRow("Weight-loss assistant", "Ask questions about your own food, activity and progress", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
                 RowDivider()
+                ListRow("Craving Quest", "A gentle mini-game to pause, check hunger and ride out urges", Icons.Rounded.Flag, OneUi.Purple, onClick = { nav.push(Route.Cravings) })
+                RowDivider()
                 ListRow("UK food composition (CoFID)", "Search generic UK foods offline", Icons.Rounded.Search, OneUi.Green, onClick = { nav.push(Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())) })
                 RowDivider()
                 ListRow("Compare UK products", "Compare nutrition from exact UK product records", Icons.Rounded.CompareArrows, OneUi.Blue, onClick = { nav.push(Route.ProductCompare) })

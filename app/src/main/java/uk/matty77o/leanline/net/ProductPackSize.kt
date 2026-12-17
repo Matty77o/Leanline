@@ -13,7 +13,7 @@ data class ProductPackSize(val amount: Double, val unit: String) {
             val match = multi ?: single.find(text) ?: return null
             val count = if (multi != null) multi.groupValues[1].toDoubleOrNull() ?: return null else 1.0
             val amount = (if (multi != null) multi.groupValues[2] else match.groupValues[1]).toDoubleOrNull() ?: return null
-            val unit = match.groupValues[3].lowercase()
+            val unit = (if (multi != null) match.groupValues[3] else match.groupValues[2]).lowercase()
             val baseUnit = when (unit) {
                 "kg", "g" -> "g"
                 "l", "ml" -> "ml"

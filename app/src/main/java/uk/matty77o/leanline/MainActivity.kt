@@ -95,6 +95,7 @@ import uk.matty77o.leanline.ui.screens.CoFidScreen
 import uk.matty77o.leanline.ui.screens.ProductCompareScreen
 import uk.matty77o.leanline.ui.screens.AddExerciseScreen
 import uk.matty77o.leanline.ui.screens.AddFoodScreen
+import uk.matty77o.leanline.ui.screens.CravingsScreen
 import uk.matty77o.leanline.ui.screens.ConnectionsScreen
 import uk.matty77o.leanline.ui.screens.DataScreen
 import uk.matty77o.leanline.ui.screens.DiaryScreen
@@ -209,6 +210,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
                             Route.Assistant -> AssistantScreen(vm)
+                            Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
                             Route.ProductCompare -> ProductCompareScreen()
                             is Route.ExerciseDetail -> uk.matty77o.leanline.ui.screens.ExerciseDetailScreen(vm, m, route)

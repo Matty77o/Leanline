@@ -28,6 +28,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Launcher widget shows current weight, goal progress, today's logged calories and recorded steps; progress calculation has edge-case unit tests
 - [x] Weekly active/rest-day macro budgets: calorie redistribution is allocated through carbohydrate while protein and fat remain steady
 - [x] Product comparison displays the source record's last-updated date where Open Food Facts supplies it
+- [x] Craving Quest: supportive mini-game with hunger check, breathing/grounding challenges and mindful check-in; it never rewards skipping food
 
 
 ## Remaining work
