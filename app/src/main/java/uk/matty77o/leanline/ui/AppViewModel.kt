@@ -336,7 +336,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val temp = temporaryWeight(kg, day, min)
         val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat,
             morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))
-        if (temp.temporaryKg >= 0.1) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. About ${"%.1f".format(java.util.Locale.UK, temp.temporaryKg)} kg of that is today's food and drink, so your trend counts it as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg."
+        if (temp.temporaryKg >= 0.1) uk.matty77o.leanline.remind.CleanWeighIn.askFor(getApplication(), day + 1)
+        if (temp.temporaryKg >= 0.1) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. About ${"%.1f".format(java.util.Locale.UK, temp.temporaryKg)} kg of that is today's food and drink, so your trend counts it as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg. I'll remind you at 9am tomorrow to weigh before breakfast."
         uk.matty77o.leanline.health.HealthSync.writeWeight(getApplication(), day, min, kg, id)
         refreshWidget()
     }

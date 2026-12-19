@@ -48,6 +48,13 @@ data class MealReminderSettings(
     val windDownMinute: Int = 23 * 60 + 30
 )
 
+/** After a weigh-in on a full stomach, the next morning gets a 9am "weigh before breakfast" reminder. */
+object CleanWeighIn {
+    const val FOLLOW_UP_DAY = "followup_weigh_day"
+    fun askFor(ctx: Context, day: Long) =
+        ctx.getSharedPreferences("meal_reminders", Context.MODE_PRIVATE).edit().putLong(FOLLOW_UP_DAY, day).apply()
+}
+
 object WeighInReminderSchedule {
     /** Remind weekly only after a week without a new reading, and never more than once per seven days. */
     fun shouldRemind(today: Long, latestWeightDay: Long, lastReminderDay: Long?): Boolean {
@@ -189,6 +196,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (s.bedtimeReminder) due(ctx, "bedtime", day, minute, s.windDownMinute, 29, 25,
             "Time to start winding down 🌙",
             "Your pillow has requested your presence. Screens down, lights low — a regular bedtime helps appetite as well as energy.")
+        if (minute in (9 * 60)..(9 * 60 + 44)) followUpWeighIn(ctx, day)
         if (s.weeklyWeighIn && minute in (9 * 60 + 15)..(10 * 60 + 15)) weeklyWeighIn(ctx, day)
         return Result.success()
     }
@@ -199,6 +207,17 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val channel = if (key == "bedtime") "sleep_v2" else "meals_v2"
         if (post(ctx, id, title, messages[if (day % 2L == 0L) 0 else 1], channel)) {
             MealReminderPrefs.markSent(ctx, key, day)
+        }
+    }
+
+    /** After a weigh-in on a full stomach, ask for a clean one at 9am the next day (unless you've already weighed). */
+    private suspend fun followUpWeighIn(ctx: Context, today: Long) {
+        val prefs = ctx.getSharedPreferences("meal_reminders", Context.MODE_PRIVATE)
+        if (prefs.getLong(CleanWeighIn.FOLLOW_UP_DAY, Long.MIN_VALUE) != today || MealReminderPrefs.wasSent(ctx, "followup_weigh", today)) return
+        if (LeanDb.get(ctx).dao().allWeights().any { it.epochDay == today }) return
+        if (post(ctx, 27, "Empty-stomach weigh-in",
+                "Yesterday's weigh-in was after eating. Step on the scales now, after the toilet and before breakfast, for a clean reading.", "weight_v2")) {
+            MealReminderPrefs.markSent(ctx, "followup_weigh", today)
         }
     }
 
