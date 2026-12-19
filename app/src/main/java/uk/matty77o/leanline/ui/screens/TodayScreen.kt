@@ -307,8 +307,8 @@ private fun GlucoseCard(m: DashboardModel) {
 private fun Journey(m: DashboardModel) = AppCard {
     CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(m.journeyPct * 100)} %")
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(f2(m.lostKg), style = MaterialTheme.typography.displaySmall, color = OneUi.Green)
-        Text(" kg lost", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Text(f2(kotlin.math.abs(m.lostKg)), style = MaterialTheme.typography.displaySmall, color = uk.matty77o.leanline.ui.lostColor(m.lostKg))
+        Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
     }
     Spacer(Modifier.height(14.dp))
     uk.matty77o.leanline.ui.Bar(m.journeyPct, OneUi.Green, height = 12.dp)
@@ -323,7 +323,7 @@ private fun Journey(m: DashboardModel) = AppCard {
         KeyValue("Scale reading", "${f2(m.latestKg)} kg", "Measured")
         KeyValue("Trend weight", "${f2(m.trendKg)} kg", "Daily noise smoothed out")
         m.meaning?.let { w ->
-            KeyValue("Fat lost (estimate)", "${f2(w.estFatLostKg)} kg", "Body-composition model, not a measurement", OneUi.Green)
+            KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "Body-composition model, not a measurement", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
             KeyValue("Water / food today", signedKg(w.shortTermKg), "Temporary, not fat")
             w.notes.forEach { Note(it) }
         }

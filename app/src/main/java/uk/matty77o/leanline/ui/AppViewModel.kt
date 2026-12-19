@@ -500,7 +500,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ex.sumOf { e -> uk.matty77o.leanline.engine.Sweat.estimateMl(e.minutes, runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(e.intensity) }.getOrDefault(uk.matty77o.leanline.engine.Intensity.MODERATE)) },
             n.carbs * 24 / hours.coerceAtLeast(1.0), prior.map { it.first }.takeIf { it.isNotEmpty() }?.average() ?: n.carbs,
             n.salt * 24 / hours.coerceAtLeast(1.0), prior.map { it.second }.takeIf { it.isNotEmpty() }?.average() ?: n.salt,
-            n.kcal - out, uk.matty77o.leanline.engine.BodyComposition.fatMassKg(dash.metabolic.body(dash.trendKg)))
+            n.kcal - out, uk.matty77o.leanline.engine.BodyComposition.fatMassKg(dash.metabolic.body(dash.trendKg)),
+            a.kg - (a.morningKg ?: a.kg), b.kg - (b.morningKg ?: b.kg))
         val title = "${uk.matty77o.leanline.ui.signedKg(b.kg - a.kg)} from ${Dates.uk(a.epochDay)} ${Dates.time(a.minuteOfDay)} to ${Dates.uk(b.epochDay)} ${Dates.time(b.minuteOfDay)}"
         title to uk.matty77o.leanline.engine.ScaleChange.explain(b.kg - a.kg, inputs)
     }

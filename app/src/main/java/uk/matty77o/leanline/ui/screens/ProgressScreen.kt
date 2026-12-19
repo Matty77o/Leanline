@@ -123,8 +123,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 CardTitle("Your numbers")
                 Row {
-                    Stat("lost on trend", "${f2(m.lostKg)} kg", Modifier.weight(1f), OneUi.Green)
-                    Stat("fat (estimate)", m.meaning?.let { "${f2(it.estFatLostKg)} kg" } ?: "-", Modifier.weight(1f))
+                    Stat("${uk.matty77o.leanline.ui.lostWord(m.lostKg)} on trend", "${f2(kotlin.math.abs(m.lostKg))} kg", Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(m.lostKg))
+                    Stat("fat ${m.meaning?.let { uk.matty77o.leanline.ui.lostWord(it.estFatLostKg) } ?: ""} (estimate)", m.meaning?.let { "${f2(kotlin.math.abs(it.estFatLostKg))} kg" } ?: "-", Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(16.dp))
                 Row {
@@ -162,8 +162,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 m.meaning?.let { w ->
                     KeyValue("Scale reading", "${f2(w.actualKg)} kg", "Measured")
                     KeyValue("Trend weight", "${f2(w.trendKg)} kg", "Daily noise smoothed out")
-                    KeyValue("Fat lost (estimate)", "${f2(w.estFatLostKg)} kg", "The leaner you get, the smaller the fat share", OneUi.Green)
-                    KeyValue("Lean tissue and its water (estimate)", "${f2(w.estLeanLostKg)} kg")
+                    KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "The leaner you get, the smaller the fat share", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
+                    KeyValue("Lean tissue and its water ${uk.matty77o.leanline.ui.lostWord(w.estLeanLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estLeanLostKg))} kg")
                     KeyValue("Today vs trend", signedKg(w.shortTermKg), "Water, glycogen and gut contents. Temporary")
                     w.notes.forEach { Note(it) }
                 }

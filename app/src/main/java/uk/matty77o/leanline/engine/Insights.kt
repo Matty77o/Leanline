@@ -17,7 +17,10 @@ data class BalanceInputs(
     val saltG: Double,
     val usualSaltG: Double,
     val energyBalanceKcal: Double,      // intake - expenditure over the period (negative = deficit)
-    val fatKg: Double
+    val fatKg: Double,
+    /** Food and drink still in the body at each weigh-in (from the empty-stomach estimate), kg. Null = unknown. */
+    val transitStartKg: Double? = null,
+    val transitEndKg: Double? = null
 )
 
 data class Factor(val label: String, val kg: Double?, val note: String, val kind: String)   // kind: fat / water / gut / unknown
@@ -28,6 +31,9 @@ object ScaleChange {
 
     /** Explains a change on the scales with labelled estimates. Never claims precision it doesn't have. */
     fun explain(deltaScaleKg: Double, i: BalanceInputs): List<Factor> {
+        // Over more than a day, adding up everything eaten and passed gives huge, meaningless numbers (kilos in, kilos out).
+        // Compare the two weigh-ins instead: fat/lean change, carb and salt water, and what was still in your stomach each time.
+        if (i.hours > 24) return explainBetween(deltaScaleKg, i)
         val out = mutableListOf<Factor>()
         val tissueKg = i.energyBalanceKcal / BodyComposition.energyDensity(i.fatKg)
         out += Factor("Tissue from energy balance", tissueKg,
@@ -43,21 +49,44 @@ object ScaleChange {
             "${fmt(saltDiff, 1)} g salt vs usual. The body holds ~1 L water per ~9 g extra salt for a day or two. Upper estimate", "water")
         out += Factor("Food and drink taken in", (i.foodGrams + i.drinksMl) / 1000.0, "Weighs something until it's used or passed. Not fat", "gut")
         val urine = i.urineMlRecorded
-        out += Factor("Wee", urine?.let { -it / 1000.0 },
-            if (urine != null) "Measured volumes logged (${i.urineVisits} visits)" else if (i.urineVisits > 0) "${i.urineVisits} visits, volume not recorded" else "None logged", "gut")
+        val urineKg = urine?.let { -it / 1000.0 } ?: if (i.urineVisits > 0) -i.urineVisits * TemporaryWeight.TYPICAL_URINE_ML / 1000.0 else null
+        out += Factor("Wee", urineKg,
+            if (urine != null) "Measured volumes logged (${i.urineVisits} visits)" else if (i.urineVisits > 0) "${i.urineVisits} visits at a typical 250 ml each (estimate)" else "None logged", "gut")
         out += Factor("Bowel movements", i.stoolGramsEstimated?.let { -it / 1000.0 }, if (i.stoolGramsEstimated != null) "Estimated from the sizes you logged" else "None logged", "gut")
         if (i.sweatMlEstimated > 50) out += Factor("Sweat during workouts", -i.sweatMlEstimated / 1000.0, "Estimate from workout intensity and time. Returns when you drink", "water")
+        out += Factor("Breathing and skin", -i.hours * TemporaryWeight.INSENSIBLE_G_PER_HOUR / 1000.0,
+            "Water vapour and CO₂ you breathe out, plus water through the skin: about 0.8 kg a day", "water")
         val known = out.mapNotNull { it.kg }.sum()
         out += Factor("Not accounted for", deltaScaleKg - known,
-            "Breathing out (CO₂ and water vapour, about 0.8-1 kg a day), unrecorded drinks or toilet visits, and measurement noise", "unknown")
+            "Unrecorded drinks or toilet visits, water shifts and scale noise", "unknown")
+        return out
+    }
+
+    private fun explainBetween(deltaScaleKg: Double, i: BalanceInputs): List<Factor> {
+        val out = mutableListOf<Factor>()
+        val density = BodyComposition.energyDensity(i.fatKg)
+        out += Factor("Fat and lean tissue", i.energyBalanceKcal / density,
+            "${fmt(abs(i.energyBalanceKcal), 0)} kcal ${if (i.energyBalanceKcal < 0) "deficit" else "surplus"} over ${fmt(i.hours / 24, 1)} days ÷ ${fmt(density, 0)} kcal/kg. The only real change", "fat")
+        val carbDiff = i.carbsG - i.usualCarbsG
+        if (abs(carbDiff) > 40) out += Factor(if (carbDiff > 0) "More carbs than usual (stored with water)" else "Fewer carbs than usual (less stored water)",
+            (carbDiff * 0.5 * (1 + GLYCOGEN_WATER_RATIO) / 1000.0).coerceIn(-1.5, 1.5), "Temporary", "water")
+        val saltDiff = i.saltG - i.usualSaltG
+        if (abs(saltDiff) > 1.5) out += Factor(if (saltDiff > 0) "Saltier than usual" else "Less salt than usual",
+            (saltDiff / SALT_G_PER_KG_WATER).coerceIn(-1.0, 1.0), "Holds a bit of water for a day or two. Temporary", "water")
+        val s = i.transitStartKg; val e = i.transitEndKg
+        if (s != null && e != null && abs(e - s) >= 0.05) out += Factor("Food and drink still in you",
+            e - s, "About ${fmt(e, 2)} kg in your stomach at this weigh-in vs ${fmt(s, 2)} kg at the last one. Not fat", "gut")
+        val known = out.mapNotNull { it.kg }.sum()
+        out += Factor("Water and scale noise", deltaScaleKg - known,
+            "Normal day-to-day water swings (up to about 1 kg) and scale variation. Not fat", "unknown")
         return out
     }
 }
 
 object Sweat {
-    /** Typical sweat rates (L/h) for temperate UK conditions; real rates vary a lot (0.3-2.4 L/h). */
+    /** Typical sweat rates (L/h) for everyday exercise in cool UK conditions; hard training in heat can be far more. */
     fun estimateMl(minutes: Double, intensity: Intensity): Double = minutes / 60.0 * when (intensity) {
-        Intensity.LOW -> 300.0; Intensity.MODERATE -> 600.0; Intensity.VIGOROUS -> 1000.0
+        Intensity.LOW -> 200.0; Intensity.MODERATE -> 400.0; Intensity.VIGOROUS -> 800.0
     }
 }
 

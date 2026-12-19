@@ -22,13 +22,25 @@ class InsightsTest {
         assertEquals(200 * 0.5 * 4 / 1000.0, gly.kg!!, 1e-9)
     }
 
-    @Test fun unrecordedUrineIsUnknownNotZero() {
+    @Test fun unrecordedUrineUsesTypicalVolume() {
         val f = ScaleChange.explain(0.0, base.copy(urineMlRecorded = null))
-        assertNull(f.first { it.label == "Wee" }.kg)
+        assertEquals(-6 * 0.25, f.first { it.label == "Wee" }.kg!!, 1e-9)
+        assertNull(ScaleChange.explain(0.0, base.copy(urineMlRecorded = null, urineVisits = 0)).first { it.label == "Wee" }.kg)
+    }
+
+    @Test fun overSeveralDaysComparesTheTwoWeighInsInstead() {
+        // 16/12 09:30 77.40 (empty) -> 19/12 15:10 78.10 with ~0.47 kg of food in, small surplus
+        val i = base.copy(hours = 77.7, drinksMl = 6000.0, foodGrams = 5400.0, energyBalanceKcal = 302.0, fatKg = 20.0,
+            carbsG = 200.0, usualCarbsG = 200.0, transitStartKg = 0.0, transitEndKg = 0.47)
+        val f = ScaleChange.explain(0.70, i)
+        assertEquals(0.70, f.mapNotNull { it.kg }.sum(), 1e-9)
+        assertTrue(f.none { it.label == "Food and drink taken in" })
+        assertEquals(0.47, f.first { it.label == "Food and drink still in you" }.kg!!, 1e-9)
+        f.forEach { assertTrue("${it.label} ${it.kg}", kotlin.math.abs(it.kg ?: 0.0) < 1.0) }
     }
 
     @Test fun sweatScalesWithIntensity() {
-        assertEquals(300.0, Sweat.estimateMl(30.0, Intensity.MODERATE), 1e-9)
+        assertEquals(200.0, Sweat.estimateMl(30.0, Intensity.MODERATE), 1e-9)
         assertTrue(Sweat.estimateMl(60.0, Intensity.VIGOROUS) > Sweat.estimateMl(60.0, Intensity.LOW))
     }
 
