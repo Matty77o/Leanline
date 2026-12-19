@@ -85,9 +85,11 @@ class LockActivity : ComponentActivity() {
 @Composable
 private fun LockScreen(onDone: () -> Unit) {
     val ctx = LocalContext.current
-    val move = remember { LockPrefs.move(ctx) }
-    val target = remember { LockPrefs.target(ctx) }
-    val counter = remember { RepCounter(move) }
+    val steps = remember { LockPrefs.circuit(ctx) }
+    var stepIx by remember { mutableIntStateOf(0) }
+    val move = steps[stepIx].move
+    val target = steps[stepIx].reps
+    val counter = remember(stepIx) { RepCounter(move) }
     var reps by remember { mutableIntStateOf(0) }
     var hint by remember { mutableStateOf<String?>(null) }
     var next by remember { mutableStateOf<String?>(null) }
@@ -102,20 +104,24 @@ private fun LockScreen(onDone: () -> Unit) {
 
     val done = finishedSeconds != null
     // As soon as the reps are done, log them as a workout so they count towards calories burnt.
+    val kg = LemyPrefs.weightKg(ctx)
     androidx.compose.runtime.LaunchedEffect(finishedSeconds) {
-        val secs = finishedSeconds ?: return@LaunchedEffect
-        logLockWorkout(ctx, move, target, secs)
+        if (finishedSeconds == null) return@LaunchedEffect
+        steps.forEach { s -> logCameraWorkout(ctx, s.move, s.reps * s.move.repSeconds, s.kcal(kg), "Lemy's lock: ${s.reps} ${s.move.label}") }
     }
+    val after = steps.getOrNull(stepIx + 1)
     LockContent(
         move = move, target = target, reps = reps, hint = hint, next = next,
-        doneKcal = finishedSeconds?.let { RepCounter.kcal(move, it, LemyPrefs.weightKg(ctx)) },
+        step = if (steps.size > 1) "Move ${stepIx + 1} of ${steps.size}" + (after?.let { " · then ${it.reps} ${it.move.label}" } ?: " · last one!") else null,
+        doneKcal = finishedSeconds?.let { steps.sumOf { it.kcal(kg) } },
         camera = {
             if (camOk) PoseCamera { body ->
                 if (counter.feed(body)) {
                     if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
                     reps = counter.reps
                     if (reps >= target) {
-                        finishedSeconds = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(target * move.repSeconds)
+                        if (stepIx < steps.size - 1) { stepIx++; reps = 0 }
+                        else finishedSeconds = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(steps.sumOf { it.reps * it.move.repSeconds })
                     }
                 }
                 hint = counter.hint
@@ -143,7 +149,7 @@ fun LockContent(
     move: Move, target: Int, reps: Int, hint: String?, doneKcal: Double?, camera: @Composable () -> Unit,
     showCode: Boolean, code: String, codeError: String?,
     onToggleCode: () -> Unit, onCodeChange: (String) -> Unit, onCodeSubmit: () -> Unit, onEmergency: () -> Unit, onUnlock: () -> Unit,
-    next: String? = null
+    next: String? = null, step: String? = null
 ) {
     val done = doneKcal != null
     Column(
@@ -161,8 +167,10 @@ fun LockContent(
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
         Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal, and it's in your diary as a workout. You got up and moved, which is the whole point."
-            else "Do $target ${move.label} (at least 10 kcal) to get it back. ${move.how}",
+            else "Do $target ${move.label} to get it back. ${move.how}",
             color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
+        if (!done && step != null) Text(step, color = Color(0xFFFFC56B), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp))
 
         if (!done) {
             Box(Modifier.padding(top = 12.dp).fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black),
@@ -240,9 +248,6 @@ internal fun PoseCamera(onBody: (Body) -> Unit) {
 }
 
 /** Saves the lock's reps as a home workout, with the calories Lemy worked out (above resting, counted by the camera). */
-private suspend fun logLockWorkout(ctx: android.content.Context, move: Move, reps: Int, seconds: Double) =
-    logCameraWorkout(ctx, move, seconds, RepCounter.kcal(move, seconds, LemyPrefs.weightKg(ctx)), "Lemy's lock: $reps ${move.label}")
-
 /** Saves camera-counted reps as a home workout, so the calories count towards what you've burnt today. */
 internal suspend fun logCameraWorkout(ctx: android.content.Context, move: Move, seconds: Double, kcal: Double, notes: String) =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

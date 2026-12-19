@@ -138,4 +138,102 @@ class RepCounterTest {
         repeat(20) { c.hold(squatPose(false), 5); c.feed(squatPose(true)); }
         assertEquals(0, c.reps)
     }
+
+    // ---- the newer moves ----
+    private val stand = squatPose(false)
+    private fun shift(b: Body, dx: Float): Body {
+        fun m(p: Pt?) = p?.let { Pt(it.x + dx, it.y) }
+        return Body(m(b.lShoulder), m(b.rShoulder), m(b.lHip), m(b.rHip), m(b.lKnee), m(b.rKnee), m(b.lAnkle), m(b.rAnkle), m(b.lWrist), m(b.rWrist))
+    }
+
+    @Test fun countsButtKicks() {
+        val c = RepCounter(Move.BUTT_KICKS)
+        repeat(3) {
+            c.hold(stand.copy(lAnkle = Pt(270f, 500f)), 3); c.hold(stand, 3)
+            c.hold(stand.copy(rAnkle = Pt(330f, 500f)), 3); c.hold(stand, 3)
+        }
+        assertEquals(6, c.reps)
+    }
+
+    @Test fun highKneesAreNotButtKicks() {
+        val c = RepCounter(Move.BUTT_KICKS)
+        repeat(4) { c.hold(pose(false, false, kneeUpL = true), 3); c.hold(pose(false, false), 3) }
+        assertEquals(0, c.reps)
+    }
+
+    @Test fun countsSkyPunches() {
+        val c = RepCounter(Move.SKY_PUNCHES)
+        repeat(4) { c.hold(stand.copy(lWrist = Pt(250f, 40f)), 3); c.hold(stand, 3); c.hold(stand.copy(rWrist = Pt(350f, 40f)), 3); c.hold(stand, 3) }
+        assertEquals(8, c.reps)
+    }
+
+    @Test fun countsCrossCrunches() {
+        val c = RepCounter(Move.CROSS_CRUNCHES)
+        repeat(3) {
+            c.hold(stand.copy(lKnee = Pt(280f, 440f), rWrist = Pt(300f, 420f)), 6); c.hold(stand, 6)
+            c.hold(stand.copy(rKnee = Pt(320f, 440f), lWrist = Pt(300f, 420f)), 6); c.hold(stand, 6)
+        }
+        assertEquals(6, c.reps)
+    }
+
+    @Test fun kneeUpWithoutTheElbowIsNotACrossCrunch() {
+        val c = RepCounter(Move.CROSS_CRUNCHES)
+        repeat(4) { c.hold(stand.copy(lKnee = Pt(280f, 440f)), 6); c.hold(stand, 6) }
+        assertEquals(0, c.reps)
+    }
+
+    @Test fun countsSkaters() {
+        val c = RepCounter(Move.SKATERS)
+        c.hold(stand, 10)
+        repeat(3) { c.hold(shift(stand, 90f), 9); c.hold(shift(stand, -90f), 9) }
+        assertEquals(6, c.reps)
+    }
+
+    @Test fun countsLungesButNotSquats() {
+        val lunge = Body(Pt(260f, 280f), Pt(340f, 280f), Pt(270f, 480f), Pt(330f, 480f), Pt(200f, 500f), Pt(340f, 580f),
+            Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 450f), Pt(370f, 450f))
+        val c = RepCounter(Move.LUNGES)
+        c.hold(stand, 10)
+        repeat(4) { c.hold(lunge, 8); c.hold(stand, 8) }
+        assertEquals(4, c.reps)
+        val sq = RepCounter(Move.LUNGES)
+        sq.hold(stand, 10)
+        repeat(4) { sq.hold(squatPose(true), 8); sq.hold(stand, 8) }
+        assertEquals(0, sq.reps)
+    }
+
+    // ---- mixed circuits ----
+    @Test fun lockCircuitIsMixedAndBurnsAtLeast10() {
+        listOf(60.0, 77.0, 120.0).forEach { kg ->
+            repeat(50) { seed ->
+                val steps = Circuit.forLock(Random(seed), kg)
+                assertTrue("$steps", steps.size >= 2)
+                assertTrue(steps.sumOf { it.kcal(kg) } >= 10.0 - 1e-9)
+                steps.zipWithNext().forEach { (a, b) -> assertTrue("repeat in $steps", a.move != b.move) }
+            }
+        }
+    }
+
+    @Test fun earningCircuitAddsUpAndUsesManyMoves() {
+        val steps = Circuit.forEarning(Random(7), 77.0, 200.0)
+        assertTrue(steps.sumOf { it.kcal(77.0) } >= 200.0)
+        assertTrue(steps.map { it.move }.toSet().size >= 6)
+        steps.zipWithNext().forEach { (a, b) -> assertTrue(a.move != b.move) }
+        steps.filter { it.move.paired }.forEach { assertEquals(0, it.reps % 2) }
+    }
+
+    @Test fun circuitsDifferEachTime() {
+        val a = Circuit.forLock(Random(1), 77.0); val b = Circuit.forLock(Random(2), 77.0)
+        assertTrue(a != b)
+        assertEquals(a, Circuit.decode(Circuit.encode(a)))
+    }
+
+    @Test fun quickBurnUsesOnlyHardMovesAndIsFaster() {
+        val q = Circuit.forEarning(Random(5), 77.0, 150.0, quick = true)
+        assertTrue(q.all { it.move.met >= 7.0 })
+        val full = Circuit.forEarning(Random(5), 77.0, 150.0)
+        assertTrue(q.sumOf { it.reps * it.move.repSeconds } < full.sumOf { it.reps * it.move.repSeconds })
+        // About 8–9 kcal a minute at 77 kg: 20 minutes is roughly 170–180 kcal.
+        assertTrue(Circuit.quickKcal(20, 77.0) in 160.0..190.0)
+    }
 }

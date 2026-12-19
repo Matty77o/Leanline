@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -96,16 +95,40 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
             item {
                 AppCard {
                     CardTitle("Option 1: Earn them back")
-                    Text("Lemy counts your reps with the camera until you've burnt $kcal kcal. It goes in your diary as a workout and today's target goes up to match.",
+                    Text("A mixed workout of different moves in a random order, with Lemy counting your reps on the camera until you've burnt $kcal kcal. It goes in your diary and today's target goes up to match.",
                         style = MaterialTheme.typography.bodyMedium)
                     val kg = m.trendKg
-                    Move.entries.forEach { mv ->
-                        KeyValue(mv.label.replaceFirstChar { it.uppercase() }, "about ${f0(ceil(minutesFor(mv, kcal.toDouble(), kg)))} min")
-                    }
-                    if (minutesFor(Move.JUMPING_JACKS, kcal.toDouble(), kg) > 30)
+                    val sample = remember(kcal) { uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random(kcal), kg, kcal.toDouble()) }
+                    val mins = sample.sumOf { it.reps * it.move.repSeconds } / 60.0
+                    KeyValue("Roughly", "${f0(ceil(mins))} min of moving", "${sample.size} sets, mixed up each time")
+                    if (mins > 30)
                         Note("That's a proper session. You can stop any time and keep what you've earned, then move the rest from tomorrow.")
                     Button(onClick = { nav.push(Route.EarnCalories(kcal)) }, shape = RoundedCornerShape(50),
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start the workout") }
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start the full workout (${f0(ceil(mins))} min)") }
+                }
+            }
+            item {
+                AppCard {
+                    CardTitle("Quick burn")
+                    val kg = m.trendKg
+                    val fullQuick = uk.matty77o.leanline.lock.Circuit.quickKcal(1, kg).let { kcal / it }
+                    Text("Only the hardest moves (jumping jacks, high knees, butt kicks, skaters, burpees), back to back, for as long as you choose. Whatever's left over can come from tomorrow.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Note("Even flat out, $kcal kcal takes about ${f0(ceil(fullQuick))} min. Nothing burns calories much faster than that, so pick a time and top up from tomorrow.")
+                    var mins by remember { mutableStateOf(15) }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(5, 10, 15, 20, 30).forEach { t ->
+                            androidx.compose.material3.FilterChip(selected = mins == t, onClick = { mins = t }, label = { Text("$t min") }, modifier = Modifier.weight(1f))
+                        }
+                    }
+                    val burn = minOf(kcal.toDouble(), uk.matty77o.leanline.lock.Circuit.quickKcal(mins, kg))
+                    val rest = kcal - burn
+                    KeyValue("Burns about", "${f0(burn)} kcal")
+                    if (rest >= 1) KeyValue("Left to move from tomorrow", "${f0(rest)} kcal",
+                        if (rest > m.maxBorrowKcal) "You can only borrow ${f0(m.maxBorrowKcal)} today" else null)
+                    Button(onClick = { nav.push(Route.EarnCalories(maxOf(1, burn.toInt()), quick = true, wanted = kcal)) }, shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = OneUi.Orange),
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start a $mins min quick burn") }
                 }
             }
             item {
@@ -141,8 +164,12 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     val m by vm.dashboard.collectAsState()
     val kg = m?.trendKg ?: uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
     val goal = r.kcal.toDouble()
-    var move by remember { mutableStateOf(Move.JUMPING_JACKS) }
-    val counters = remember { Move.entries.associateWith { RepCounter(it) } }
+    val steps = remember { androidx.compose.runtime.mutableStateListOf(*uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random.Default, kg, goal, r.quick).toTypedArray()) }
+    var stepIx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val move = steps.getOrNull(stepIx)?.move ?: steps.last().move
+    val stepTarget = steps.getOrNull(stepIx)?.reps ?: 0
+    var counter by remember { mutableStateOf(RepCounter(steps.first().move)) }
+    var stepReps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val reps = remember { mutableStateMapOf<Move, Int>() }
     var earned by remember { mutableDoubleStateOf(0.0) }
     var hint by remember { mutableStateOf<String?>(null) }
@@ -156,8 +183,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
         val done = reps.filterValues { it > 0 }
         scope.launch {
             done.forEach { (mv, n) ->
-                val secs = n * mv.repSeconds
-                logCameraWorkout(ctx, mv, secs, n * mv.kcalPerRep(kg), "I need more calories: $n ${mv.label}")
+                logCameraWorkout(ctx, mv, n * mv.repSeconds, n * mv.kcalPerRep(kg), "I need more calories: $n ${mv.label}")
             }
         }
     }
@@ -167,7 +193,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         val reached = earned >= goal
         LaunchedEffect(reached) { if (reached) save() }
-        Text(if (finished) "Saved to your diary" else if (reached) "Done! You've earned them." else "Earn ${r.kcal} kcal",
+        Text(if (finished) "Saved to your diary" else if (reached) "Done! You've earned them." else if (r.quick) "Quick burn: ${r.kcal} kcal" else "Earn ${r.kcal} kcal",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = 34.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp))
@@ -175,20 +201,24 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             color = if (reached) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp).clip(RoundedCornerShape(50)))
         if (!finished && !reached) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Move.entries.forEach { mv ->
-                    FilterChip(selected = mv == move, onClick = { move = mv }, label = { Text(mv.label.substringBefore(' ').replaceFirstChar { it.uppercase() }, fontSize = 12.sp) },
-                        modifier = Modifier.weight(1f))
-                }
-            }
-            Text("${reps[move] ?: 0} ${move.label} · ${move.how}", color = Color(0xFFE8DCCB), fontSize = 14.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(vertical = 6.dp))
+            Text("Set ${stepIx + 1} of ${steps.size}: $stepReps / $stepTarget ${move.label}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(move.how, color = Color(0xFFE8DCCB), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
+            steps.getOrNull(stepIx + 1)?.let { n -> Text("Next: ${n.reps} ${n.move.label}", color = Color(0xFFB9A98F), fontSize = 13.sp) }
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (camOk) PoseCamera { body ->
-                    val c = counters.getValue(move)
+                    val c = counter
                     if (c.feed(body)) {
-                        reps[move] = c.reps
-                        earned += move.kcalPerRep(kg)
+                        val mv = c.move
+                        stepReps = c.reps
+                        reps[mv] = (reps[mv] ?: 0) + 1
+                        earned += mv.kcalPerRep(kg)
+                        if (stepReps >= stepTarget) {
+                            // On to the next set. If the plan runs out before the target, add another set.
+                            if (stepIx >= steps.size - 1 && earned < goal)
+                                steps += uk.matty77o.leanline.lock.Circuit.plan(kotlin.random.Random.Default, kg, goal - earned, 12.0..22.0,
+                                    (if (r.quick) uk.matty77o.leanline.lock.Circuit.QUICK else Move.entries).filter { it != mv })
+                            if (stepIx < steps.size - 1) { stepIx++; stepReps = 0; counter = RepCounter(steps[stepIx].move) }
+                        }
                     }
                     hint = c.hint
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -197,6 +227,14 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 }
             }
             hint?.let { Text(it, color = Color(0xFFFF9F2E), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
+            TextButton(onClick = {
+                // Can't do this one (knees, no room)? Swap it for a different move worth the same.
+                val cur = steps[stepIx]
+                val left = cur.kcal(kg) * (1 - stepReps.toDouble() / cur.reps)
+                val mv = (if (r.quick) uk.matty77o.leanline.lock.Circuit.QUICK else Move.entries).filter { it != cur.move && it != steps.getOrNull(stepIx + 1)?.move && it != steps.getOrNull(stepIx - 1)?.move }.random()
+                var n = maxOf(4, ceil(left / mv.kcalPerRep(kg)).toInt()); if (mv.paired && n % 2 == 1) n++
+                steps[stepIx] = uk.matty77o.leanline.lock.Circuit.Step(mv, n); stepReps = 0; counter = RepCounter(mv)
+            }) { Text("Swap this move", color = Color(0xFFFFC56B)) }
             OutlinedButton(onClick = { save() }, enabled = earned > 0, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) {
                 Text(if (earned > 0) "Stop and keep ${f0(earned)} kcal" else "Do a few reps first", color = Color.White)
@@ -207,7 +245,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 color = Color(0xFFE8DCCB), fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
             Text("It's in your diary as a workout, and today's target goes up to match.", color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            val short = goal - earned
+            val short = r.wanted - earned
             val max = m?.maxBorrowKcal ?: 0.0
             if (short >= 1 && max >= 1) {
                 val amount = minOf(short, max)

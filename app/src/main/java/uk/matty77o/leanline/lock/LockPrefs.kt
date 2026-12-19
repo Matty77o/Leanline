@@ -31,8 +31,10 @@ object LockPrefs {
 
     fun locked(ctx: Context) = p(ctx).getBoolean("locked", false)
     fun nextAt(ctx: Context) = p(ctx).getLong("next_at", 0L)
-    fun move(ctx: Context): Move = runCatching { Move.valueOf(p(ctx).getString("move", null)!!) }.getOrDefault(Move.JUMPING_JACKS)
-    fun target(ctx: Context) = p(ctx).getInt("target", 4)
+    /** The mixed workout for the current lock. Falls back to a fresh one if the saved one can't be read. */
+    fun circuit(ctx: Context): List<Circuit.Step> = Circuit.decode(p(ctx).getString("circuit", null)).ifEmpty {
+        Circuit.forLock(Random.Default, uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx))
+    }
 
     /** While a 999 call or an incoming call is going on, the lock steps aside. */
     fun emergencyUntil(ctx: Context) = p(ctx).getLong("emergency_until", 0L)
@@ -40,9 +42,8 @@ object LockPrefs {
         p(ctx).edit().putLong("emergency_until", System.currentTimeMillis() + minutes * 60_000L).apply()
 
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
-        val m = Move.entries.random(rnd)
         val kg = uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
-        p(ctx).edit().putBoolean("locked", true).putString("move", m.name).putInt("target", m.reps(rnd, kg))
+        p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg)))
             .putLong("locked_at", System.currentTimeMillis()).apply()
     }
 
