@@ -67,7 +67,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
     val reports = remember { ReportsState() }
     var change by remember { mutableStateOf<Pair<String, List<uk.matty77o.leanline.engine.Factor>>?>(null) }
     androidx.compose.runtime.LaunchedEffect(weights.size, m.latestKg) { change = vm.explainLastChange() }
-    TabPage("Progress", "${f2(m.remainingKg)} kg to ${f1(m.profile.targetWeightKg)} kg", action = {
+    TabPage("Progress", "${f2(m.remainingKg)} kg to go to ${f1(m.profile.targetWeightKg)} kg", action = {
         IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
     }) {
         item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Reports"), mode) { mode = it } } }
@@ -186,6 +186,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                         Column(Modifier.weight(1f)) {
                             Text("${f2(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)} % fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                             Text("${Dates.uk(w.epochDay)} ${Dates.time(w.minuteOfDay)} · ${w.source}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            w.morningKg?.let { mk -> Text("After eating: counted as ${f2(mk)} kg (about ${f1(w.kg - mk)} kg was food and drink)", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
                         }
                         if (confirm) TextButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
                         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
@@ -195,11 +196,14 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             }
         }
     }
-    if (logOpen) LogWeightDialog(onDismiss = { logOpen = false }) { kg, bf -> vm.addWeight(kg, bf, today); logOpen = false }
+    if (logOpen) {
+        val transit by androidx.compose.runtime.produceState<Double?>(null) { value = runCatching { vm.temporaryWeight(0.0, today, Dates.nowMinute()).temporaryKg }.getOrNull() }
+        LogWeightDialog(onDismiss = { logOpen = false }, inTransitKg = transit) { kg, bf -> vm.addWeight(kg, bf, today); logOpen = false }
+    }
 }
 
 @Composable
-fun LogWeightDialog(onDismiss: () -> Unit, onSave: (Double, Double?) -> Unit) {
+fun LogWeightDialog(onDismiss: () -> Unit, inTransitKg: Double? = null, onSave: (Double, Double?) -> Unit) {
     val haptic = LocalHapticFeedback.current
     var kg by remember { mutableStateOf("") }
     var bf by remember { mutableStateOf("") }
@@ -210,7 +214,10 @@ fun LogWeightDialog(onDismiss: () -> Unit, onSave: (Double, Double?) -> Unit) {
             Column {
                 NumField("Weight", kg, { kg = it }, suffix = "kg")
                 NumField("Body fat (optional)", bf, { bf = it }, suffix = "%")
-                Note("For comparable readings, weigh first thing in the morning after the toilet, before eating or drinking.")
+                if (inTransitKg != null && inTransitKg >= 0.1) {
+                    Note("You've eaten and drunk today, so about ${f1(inTransitKg)} kg of food and drink is still in your body. " +
+                        "The app takes that off for your trend" + (v?.let { " (this reading would count as ${f2(it - inTransitKg)} kg)" } ?: "") + ".")
+                } else Note("For comparable readings, weigh first thing in the morning after the toilet, before eating or drinking.")
             }
         },
         confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv) }, enabled = valid) { Text("Save") } },

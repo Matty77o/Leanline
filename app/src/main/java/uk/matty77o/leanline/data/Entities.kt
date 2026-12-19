@@ -86,7 +86,9 @@ data class WeightEntity(
     val leanKg: Double? = null,        // smart-scale estimates (via Health Connect), shown with caution
     val boneKg: Double? = null,
     val waterKg: Double? = null,
-    val bmrKcal: Double? = null
+    val bmrKcal: Double? = null,
+    /** For a weigh-in after eating or drinking: the reading minus food and drink still in the body (estimate). */
+    val morningKg: Double? = null
 )
 
 /** Per-day activity context. */

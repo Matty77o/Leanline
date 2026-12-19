@@ -123,7 +123,8 @@ object Calc {
         strideM: Double? = null,
         takeaway: List<uk.matty77o.leanline.engine.TakeawayPlan.Plan> = emptyList()
     ): DashboardModel {
-        val weighIns = weights.map { WeighIn(it.epochDay, it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
+        // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
+        val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
         val latest = trend.last()
         val bodyFat = weights.lastOrNull { it.bodyFatPct != null }?.bodyFatPct

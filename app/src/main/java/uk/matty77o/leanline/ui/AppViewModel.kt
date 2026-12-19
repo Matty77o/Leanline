@@ -211,7 +211,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun buildReport(fromDay: Long, toDay: Long): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val m = dashboard.value
         val allW = dao.allWeights().sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
-        val trend = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.kg) })
+        val trend = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.morningKg ?: it.kg) })
             .filter { it.epochDay in fromDay..toDay }.map { it.epochDay to it.trend }
         val logs = dao.logsRange(fromDay, toDay).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }
         fun avg(f: (FoodLogEntity) -> Double) = logs.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf(f) }?.average()
@@ -314,9 +314,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- weight / activity ----------
+    /** What today's food and drink before [minute] adds to a reading. */
+    suspend fun temporaryWeight(kg: Double, day: Long, minute: Int): uk.matty77o.leanline.engine.TemporaryWeight.Result {
+        val logs = dao.logsRange(day, day).filter { it.minuteOfDay <= minute }
+        val water = dao.waterRange(day, day).filter { it.minuteOfDay <= minute }
+        val toilet = dao.toiletRange(day, day).filter { it.minuteOfDay <= minute && !it.overnight }
+        val ex = dao.exercisesRange(day, day).filter { it.minuteOfDay <= minute }
+        val first = (logs.map { it.minuteOfDay } + water.map { it.minuteOfDay }).minOrNull()
+        val sinceFirst = toilet.filter { first != null && it.minuteOfDay >= first }
+        val urine = sinceFirst.filter { it.urine }
+        return uk.matty77o.leanline.engine.TemporaryWeight.estimate(kg, minute, logs.filter { !it.name.endsWith("(takeaway)") }.sumOf { it.grams } +
+            logs.filter { it.name.endsWith("(takeaway)") }.sumOf { it.kcal / 2.0 },   // takeaways have no weight logged: ~2 kcal per g is typical
+            water.sumOf { it.ml }.toDouble(), first,
+            urine.mapNotNull { it.urineMl }.takeIf { it.isNotEmpty() && it.size == urine.size }?.sum()?.toDouble(), urine.size,
+            sinceFirst.filter { it.bowel }.sumOf { when (it.stoolSize) { "SMALL" -> 100.0; "LARGE" -> 300.0; else -> 200.0 } },
+            ex.sumOf { e -> uk.matty77o.leanline.engine.Sweat.estimateMl(e.minutes, runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(e.intensity) }.getOrDefault(uk.matty77o.leanline.engine.Intensity.MODERATE)) })
+    }
+
     fun addWeight(kg: Double, bodyFat: Double?, day: Long) = viewModelScope.launch {
         val min = Dates.nowMinute()
-        val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat))
+        val temp = temporaryWeight(kg, day, min)
+        val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat,
+            morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))
+        if (temp.temporaryKg >= 0.1) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. About ${"%.1f".format(java.util.Locale.UK, temp.temporaryKg)} kg of that is today's food and drink, so your trend counts it as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg."
         uk.matty77o.leanline.health.HealthSync.writeWeight(getApplication(), day, min, kg, id)
         refreshWidget()
     }
