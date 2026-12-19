@@ -29,7 +29,9 @@ data class FoundProduct(
     val manufacturerData: Boolean,
     val stores: List<String>,
     val imageUrl: String?,
-    val lastModifiedSec: Long?
+    val lastModifiedSec: Long?,
+    /** Open Food Facts category tags, general to specific (e.g. en:beverages … en:colas). */
+    val categories: List<String> = emptyList()
 ) {
     val missing: List<String> get() = buildList {
         if (kcal == null) add("energy"); if (protein == null) add("protein"); if (fat == null) add("fat")
@@ -59,7 +61,7 @@ object OpenFoodFacts {
     private const val BASE = "https://uk.openfoodfacts.org"
     const val USER_AGENT = "Leanline/1.0 (Android; https://github.com/Matty77o/leanline)"
     private const val FIELDS = "code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments," +
-        "countries_tags,image_front_small_url,data_sources_tags,last_modified_t,stores"
+        "countries_tags,image_front_small_url,data_sources_tags,last_modified_t,stores,categories_tags"
     private val MANUFACTURER_MARKERS = listOf("producer", "gs1", "equadis", "agena3000", "codeonline", "salsifi", "manufacturer")
 
     @Volatile private var lastSearch = 0L
@@ -103,7 +105,8 @@ object OpenFoodFacts {
             ukConfirmed = uk, manufacturerData = mfr,
             stores = p.optString("stores").split(',').map { it.trim() }.filter { it.isNotBlank() },
             imageUrl = p.optString("image_front_small_url").takeIf { it.startsWith("https://") },
-            lastModifiedSec = if (p.has("last_modified_t")) p.optLong("last_modified_t") else null
+            lastModifiedSec = if (p.has("last_modified_t")) p.optLong("last_modified_t") else null,
+            categories = p.optJSONArray("categories_tags")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
         )
     }
 
@@ -125,6 +128,19 @@ object OpenFoodFacts {
         val clean = code.filter { it.isDigit() }
         val j = get("$BASE/api/v2/product/$clean?fields=$FIELDS")
         if (j.optInt("status") != 1) null else j.optJSONObject("product")?.let { parse(it) }
+    }
+
+    /** UK products in one Open Food Facts category (e.g. "en:colas"), most scanned first. Same 6 s spacing as text search. */
+    suspend fun categoryUk(category: String): List<FoundProduct> = withContext(Dispatchers.IO) {
+        val wait = 6000 - (System.currentTimeMillis() - lastSearch)
+        if (wait > 0) delay(wait)
+        lastSearch = System.currentTimeMillis()
+        val c = URLEncoder.encode(category.removePrefix("en:"), "UTF-8")
+        val url = "$BASE/cgi/search.pl?action=process&json=1&page_size=60&sort_by=unique_scans_n" +
+            "&tagtype_0=categories&tag_contains_0=contains&tag_0=$c" +
+            "&tagtype_1=countries&tag_contains_1=contains&tag_1=united-kingdom&fields=$FIELDS"
+        val arr = get(url).optJSONArray("products") ?: return@withContext emptyList()
+        (0 until arr.length()).mapNotNull { parse(arr.getJSONObject(it)) }.filter { it.ukConfirmed && it.kcal != null }
     }
 
     /** UK-only text search. Limited to 10 searches/min by Open Food Facts, so calls are spaced at least 6 s apart. */

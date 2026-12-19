@@ -259,9 +259,20 @@ object LemyBrain {
         return (energy until minOf(texts.size, energy + 6)).firstNotNullOfOrNull { kcalIn(texts[it].text) }
     }
 
-    /** The product title on a Sainsbury's product page, roughly: the longest early sensible line. */
-    fun productTitle(texts: List<ScreenText>): String? =
-        texts.take(15).map { it.text.trim() }.filter { looksLikeName(it) && it.split(' ').size >= 2 }.maxByOrNull { it.length }
+    private val belowProductRe = Regex("(?i)^(shop similar|you might also like|customers also|related products|frequently bought|reviews|read reviews|ingredients|more from)")
+
+    /**
+     * The product on a Sainsbury's product page. The toolbar title is the product (possibly cut short with "…"),
+     * so use that, finding the full version if it was cut. Never look below "Shop Similar" and the like.
+     */
+    fun productTitle(texts: List<ScreenText>): String? {
+        val top = texts.takeWhile { !belowProductRe.containsMatchIn(it.text.trim()) }.map { it.text.trim() }
+        val first = top.firstOrNull { looksLikeName(it) } ?: return null
+        val cut = first.endsWith("…") || first.endsWith("...")
+        if (!cut) return first
+        val prefix = first.trimEnd('…', '.', ' ')
+        return top.firstOrNull { it != first && it.startsWith(prefix, ignoreCase = true) && looksLikeName(it) } ?: prefix
+    }
 
     /** Strip brand and pack size so Open Food Facts can find comparable products. */
     fun searchTerms(title: String): String = title
@@ -324,6 +335,49 @@ object LemyBrain {
         "This place doesn't show calories, so I won't make numbers up. Grilled beats fried, and skip the extra side.",
         "No calories on this menu. Rule of thumb: one main, no starter, sauces on the side. I'll stop judging now."),
         Mood.WORRIED)
+
+    // ---------------- supermarket swaps (any product) ----------------
+
+    data class Grocery(val name: String, val brand: String, val kcal: Double, val categories: List<String>, val perMl: Boolean = false) {
+        val label get() = if (brand.isNotBlank() && !name.contains(brand, true)) "$brand $name" else name
+    }
+
+    private fun gwords(s: String) = s.lowercase().replace(Regex("\\b\\d+(\\.\\d+)?\\s*(g|kg|ml|cl|l|x|pk|pack)\\b"), " ")
+        .split(Regex("[^a-z]+")).filter { it.length > 1 && it !in stop }.toSet()
+
+    /** The Open Food Facts product that is most likely the one on screen. */
+    fun bestMatch(title: String, results: List<Grocery>): Grocery? {
+        val tw = gwords(title.replace(Regex("(?i)sainsbury'?s"), ""))
+        return results.map { it to ((gwords(it.label) intersect tw).size * 3 - (gwords(it.label) - tw).size) }
+            .filter { (g, sc) -> (gwords(g.label) intersect tw).isNotEmpty() && sc > 0 }
+            .maxByOrNull { it.second }?.first
+    }
+
+    /** Its most specific category, e.g. en:colas rather than en:beverages. */
+    fun category(g: Grocery): String? = g.categories.lastOrNull { it.startsWith("en:") }
+
+    /** Lighter products of the same kind, the same brand first, then lightest. */
+    fun lighterGroceries(ref: Grocery, sameKind: List<Grocery>, title: String): List<Grocery> {
+        val tw = gwords(title)
+        return sameKind.filter { it.kcal < ref.kcal * 0.85 && it.label.lowercase() != ref.label.lowercase() && it.perMl == ref.perMl }
+            .sortedWith(compareByDescending<Grocery> { (gwords(it.label) intersect tw).size }.thenBy { it.kcal })
+            .distinctBy { it.label.lowercase() }
+            .take(3)
+    }
+
+    private fun k(v: Double) = if (v < 10) String.format(Locale.UK, "%.1f", v) else n(v)
+
+    fun groceryLine(title: String, ref: Grocery?, alts: List<Grocery>, offline: Boolean = false): Line {
+        if (offline) return Line("Couldn't reach Open Food Facts just now, so I can't compare $title. Try me again in a minute.", Mood.SLEEPY)
+        if (ref == null) return Line("I couldn't find $title on Open Food Facts to compare. Check kcal per 100 on the label against the alternatives.", Mood.WORRIED)
+        val unit = if (ref.perMl) "ml" else "g"
+        if (ref.kcal <= 5) return Line("$title is only about ${k(ref.kcal)} kcal per 100 $unit. Already a good pick, I've got nothing to add.", Mood.PROUD)
+        val head = "$title is about ${k(ref.kcal)} kcal per 100 $unit."
+        if (alts.isEmpty()) return Line("$head Nothing clearly lighter of the same kind on Open Food Facts, so this is a fair choice.", Mood.CHEEKY)
+        val list = alts.joinToString(", ") { "${it.label} (${k(it.kcal)})" }
+        val saving = ((1 - alts.first().kcal / ref.kcal) * 100).roundToInt()
+        return Line("$head Lighter of the same kind, per 100 $unit: $list. That's up to $saving% fewer calories.", Mood.HAPPY)
+    }
 
     fun product(title: String, per100: Int?, alternatives: List<Pair<String, Int>>, offline: Boolean = false): Line {
         if (alternatives.isEmpty()) {

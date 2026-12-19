@@ -185,4 +185,39 @@ class LemyBrainTest {
         assertTrue(line, line.contains("zero-sugar"))
         assertTrue(LemyBrain.product("Coca-Cola Original Taste 8x330ml", null, emptyList(), offline = true).text.startsWith("Couldn't reach Open Food Facts"))
     }
+
+    @Test fun pepsiPageReadsPepsiNotTheShopSimilarRow() {
+        val texts = t("Pepsi 2L", "£5.75", "Buy any 2 for £3.50 with Nectar, £0.88 / ltr available for delivery", "Pepsi 2L", "Add", "£2.45",
+            "£1.23 / litre", "Buy any 2 for £3.50 with Nectar, £0.88 / ltr", "Shop Similar", "Pepsi Max Lime No Sugar Cola Bottle 2L", "4.8/5 (34)")
+        assertEquals("Pepsi 2L", LemyBrain.productTitle(texts))
+        assertEquals("Pepsi", LemyBrain.searchTerms("Pepsi 2L"))
+    }
+
+    @Test fun supermarketSwapsComeFromTheSameCategory() {
+        val cola = listOf("en:beverages", "en:carbonated-drinks", "en:sodas", "en:colas")
+        val g = { n: String, b: String, k: Double -> LemyBrain.Grocery(n, b, k, cola, perMl = true) }
+        val results = listOf(g("Pepsi Max", "Pepsi", 0.4), g("Pepsi", "Pepsi", 44.0), g("Pepsi Max Cherry", "Pepsi", 0.4))
+        val ref = LemyBrain.bestMatch("Pepsi 2L", results)!!
+        assertEquals("Pepsi", ref.label)
+        assertEquals("en:colas", LemyBrain.category(ref))
+        val sameKind = results + listOf(g("Coca-Cola Zero Sugar", "Coca-Cola", 0.2), g("Dr Pepper Zero", "Dr Pepper", 0.8), g("Coca-Cola", "Coca-Cola", 42.0))
+        val alts = LemyBrain.lighterGroceries(ref, sameKind, "Pepsi 2L")
+        assertEquals("Pepsi Max", alts.first().label)
+        assertTrue(alts.none { it.label == "Coca-Cola" })
+        val line = LemyBrain.groceryLine("Pepsi 2L", ref, alts).text
+        assertTrue(line, line.startsWith("Pepsi 2L is about 44 kcal per 100 ml. Lighter of the same kind, per 100 ml: Pepsi Max (0.4)"))
+    }
+
+    @Test fun worksForNonDrinksToo() {
+        val cat = listOf("en:dairies", "en:fermented-milk-products", "en:yogurts", "en:greek-style-yogurts")
+        val g = { n: String, b: String, k: Double -> LemyBrain.Grocery(n, b, k, cat) }
+        val ref = LemyBrain.bestMatch("Sainsbury's Greek Style Yogurt 500g", listOf(g("Greek Style Yogurt", "Sainsbury's", 133.0), g("Fat Free Greek Style Yogurt", "Sainsbury's", 57.0)))!!
+        val alts = LemyBrain.lighterGroceries(ref, listOf(g("Fat Free Greek Style Yogurt", "Sainsbury's", 57.0), g("Fage Total 0%", "Fage", 54.0)), "Sainsbury's Greek Style Yogurt 500g")
+        assertEquals("Fat Free Greek Style Yogurt", alts.first().name)
+    }
+
+    @Test fun alreadyLightGetsAThumbsUp() {
+        val ref = LemyBrain.Grocery("Pepsi Max", "Pepsi", 0.4, emptyList(), perMl = true)
+        assertEquals(Mood.PROUD, LemyBrain.groceryLine("Pepsi Max 2L", ref, emptyList()).mood)
+    }
 }
