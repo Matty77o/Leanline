@@ -27,12 +27,19 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-4.14.1-sdk34
+
       - name: Run unit tests (calculation engine)
         run: |
           set -o pipefail
-          # Robolectric's default repo1.maven.org endpoint intermittently fails on GitHub runners.
-          # Use Maven Central's canonical hostname for its on-demand Android SDK artifacts.
-          gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log
+          # Robolectric downloads Android jars on first use; that download sometimes drops on GitHub runners.
+          # Use Maven Central's canonical hostname, and retry once before calling it a real failure.
+          gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log || \
+            { echo "Retrying tests once (download hiccup?)"; sleep 10; gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log; }
 
       - name: Restore permanent signing key
         id: key
