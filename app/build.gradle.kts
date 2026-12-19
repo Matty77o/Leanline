@@ -51,9 +51,7 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // The recorded water-drip sound (res/raw/water_pour.mp3) is committed to the repo,
-        // so builds never depend on downloading it. Credit: "Water drops dripping" by ZooFari,
-        // Wikimedia Commons, CC BY-SA 3.0 (trimmed to 4.5 s).
+        // The water reminder sound (res/raw/water_pour.mp3) is original: made by scripts/make_water_sound.py.
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }
