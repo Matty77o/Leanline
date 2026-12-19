@@ -76,7 +76,7 @@ android {
     namespace = "uk.matty77o.leanline"
     // Android 17 (API 37) when its SDK platform is installed, otherwise Android 16 (36).
     val sdkHome = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: ""
-    val api37 = java.io.File(sdkHome, "platforms").listFiles()?.firstOrNull { it.name.startsWith("android-37") }
+    val api37 = project.file("$sdkHome/platforms").listFiles()?.firstOrNull { f -> f.name.startsWith("android-37") }
     compileSdk = if (api37 != null) 37 else 36
 
     defaultConfig {
