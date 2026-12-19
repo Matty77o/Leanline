@@ -397,7 +397,10 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
             image?.let { input ->
                 recognizer.process(input)
                 .addOnSuccessListener { result ->
-                    val values = NutritionLabelOcr.parse(result.text)
+                    val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
+                        l.boundingBox?.let { b -> uk.matty77o.leanline.engine.OcrLine(l.text, b.left, b.top, b.right, b.bottom) }
+                    }
+                    val values = NutritionLabelOcr.read(lines, result.text)
                     if (values.isEmpty()) {
                         scanStatus = "Couldn't identify the nutrition rows. Try a clear, straight-on photo of the table."
                     } else {
@@ -410,7 +413,11 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                         values["fibre"]?.let { fibre = f2(it) }
                         values["salt"]?.let { salt = f2(it) }
                         confirmOdd = false
-                        scanStatus = "Read ${values.keys.joinToString()} per 100 ${if (liquid) "ml" else "g"}. Check every value against the pack before saving."
+                        val missing = listOf("energy", "fat", "saturates", "carbohydrate", "sugars", "fibre", "protein", "salt").filter { it !in values }
+                        val warn = NutritionLabelOcr.impossible(values) ?: NutritionLabelOcr.check(values)
+                        scanStatus = "Read ${values.size} of 8 values per 100 ${if (liquid) "ml" else "g"}" +
+                            (if (missing.isNotEmpty()) " (not found: ${missing.joinToString()})" else "") + ". " +
+                            (warn ?: "Check every value against the pack before saving.")
                     }
                     recognizer.close()
                 }
