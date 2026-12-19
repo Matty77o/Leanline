@@ -230,6 +230,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         fun avg(f: (FoodLogEntity) -> Double) = logs.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf(f) }?.average()
         val days = dao.daysRange(fromDay, toDay)
         val ex = dao.exercisesRange(fromDay, toDay)
+        val water = dao.waterRange(fromDay, toDay)
+        val fluidByDay = (water.groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.ml }.toDouble() }.keys + days.filter { it.hcWaterMl > 0 }.map { it.epochDay })
+            .associateWith { d -> water.filter { it.epochDay == d }.sumOf { it.ml }.toDouble() + (days.firstOrNull { it.epochDay == d }?.hcWaterMl ?: 0) }
+        val waist = dao.allMeasurements().filter { it.waistCm != null && it.epochDay <= toDay }.maxByOrNull { it.epochDay }
         val fromMs = java.time.LocalDate.ofEpochDay(fromDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
         val toMs = java.time.LocalDate.ofEpochDay(toDay + 1).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
         val cgm = dao.allGlucose().filter { it.epochMs in fromMs until toMs }
@@ -248,7 +252,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             uk.matty77o.leanline.report.DoctorReport.glucoseStats(cgm.map { it.epochMs to it.mmol }, (toDay - fromDay + 1).toInt()), meals,
             patientName = getApplication<Application>().getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", null),
             ageYears = m?.profile?.let { java.time.LocalDate.now().year - it.birthYear }, sex = m?.profile?.sex,
-            heightCm = m?.profile?.heightCm, goalKg = m?.profile?.targetWeightKg, usesInsulin = m?.profile?.usesInsulin == true)
+            heightCm = m?.profile?.heightCm, goalKg = m?.profile?.targetWeightKg, usesInsulin = m?.profile?.usesInsulin == true,
+            toilet = dao.toiletRange(fromDay, toDay).map { t -> uk.matty77o.leanline.report.ToiletVisit(t.epochDay, t.minuteOfDay, t.urine, t.bowel, t.urineMl,
+                t.urineColour, t.urgency, t.overnight, t.bristol, t.stoolSize, t.straining) },
+            avgFluidMl = fluidByDay.values.takeIf { it.isNotEmpty() }?.average(), fluidDays = fluidByDay.size,
+            avgEveningFluidMl = water.takeIf { it.isNotEmpty() }?.let { w -> w.filter { it.minuteOfDay >= 18 * 60 }.sumOf { it.ml }.toDouble() / fluidByDay.size.coerceAtLeast(1) },
+            sleepNights = days.count { it.sleepHours != null },
+            avgBedMin = days.mapNotNull { it.bedtimeMin }.takeIf { it.isNotEmpty() }?.average()?.toInt(),
+            avgWakeMin = days.mapNotNull { it.wakeMin }.takeIf { it.isNotEmpty() }?.average()?.toInt(),
+            avgInterruptions = days.mapNotNull { it.sleepInterruptions?.toDouble() }.takeIf { it.isNotEmpty() }?.average(),
+            avgDeepMin = days.mapNotNull { it.deepMin?.toDouble() }.takeIf { it.isNotEmpty() }?.average(),
+            avgRemMin = days.mapNotNull { it.remMin?.toDouble() }.takeIf { it.isNotEmpty() }?.average(),
+            waistCm = waist?.waistCm, waistDay = waist?.epochDay,
+            daily = (fromDay..toDay).map { day ->
+                val dayCgm = cgm.filter { java.time.Instant.ofEpochMilli(it.epochMs).atZone(Dates.zone).toLocalDate().toEpochDay() == day }
+                uk.matty77o.leanline.report.DailyRow(day, logs[day]?.sumOf { it.kcal }, days.firstOrNull { it.epochDay == day }?.steps,
+                    days.firstOrNull { it.epochDay == day }?.sleepHours, fluidByDay[day]?.toInt(), allW.lastOrNull { it.epochDay == day }?.kg,
+                    dayCgm.takeIf { it.size >= 12 }?.map { it.mmol }?.average(),
+                    dayCgm.takeIf { it.size >= 12 }?.let { l -> l.count { it.mmol in 3.9..10.0 } * 100.0 / l.size })
+            },
+            avgSalt = avg { it.salt }, avgSatFat = avg { it.satFat },
+            firstMealMin = logs.values.map { l -> l.minOf { it.minuteOfDay } }.takeIf { it.isNotEmpty() }?.average()?.toInt(),
+            lastMealMin = logs.values.map { l -> l.maxOf { it.minuteOfDay } }.takeIf { it.isNotEmpty() }?.average()?.toInt(),
+            lateEnergyPct = logs.values.flatten().let { all -> all.sumOf { it.kcal }.takeIf { it > 0 }?.let { tot -> all.filter { it.minuteOfDay >= 20 * 60 }.sumOf { it.kcal } * 100 / tot } },
+            exerciseTypes = ex.groupBy { it.type }.map { (type, l) ->
+                Triple(runCatching { uk.matty77o.leanline.engine.ExerciseType.valueOf(type).label }.getOrDefault(type), l.size, l.sumOf { it.minutes }) }
+                .sortedByDescending { it.third })
         uk.matty77o.leanline.report.DoctorReport.write(java.io.File(getApplication<Application>().cacheDir, "reports"), null, data)
     }
 

@@ -29,8 +29,42 @@ data class ReportData(
     val heightCm: Double? = null,
     val goalKg: Double? = null,
     val usesInsulin: Boolean = false,
-    val generatedDay: Long = Dates.today()
+    val generatedDay: Long = Dates.today(),
+    // Bladder, bowel and fluids
+    val toilet: List<ToiletVisit> = emptyList(),
+    val avgFluidMl: Double? = null, val avgEveningFluidMl: Double? = null, val fluidDays: Int = 0,
+    // Sleep detail
+    val sleepNights: Int = 0, val avgBedMin: Int? = null, val avgWakeMin: Int? = null, val avgInterruptions: Double? = null,
+    val avgDeepMin: Double? = null, val avgRemMin: Double? = null,
+    // Body measurements
+    val waistCm: Double? = null, val waistDay: Long? = null,
+    // Day by day, nutrition detail and exercise
+    val daily: List<DailyRow> = emptyList(),
+    val avgSalt: Double? = null, val avgSatFat: Double? = null,
+    val firstMealMin: Int? = null, val lastMealMin: Int? = null, val lateEnergyPct: Double? = null,
+    val exerciseTypes: List<Triple<String, Int, Double>> = emptyList()   // type, sessions, minutes
 )
+
+/** One day for the day-by-day charts and table. Null = not recorded. */
+data class DailyRow(val day: Long, val kcal: Double?, val steps: Int?, val sleepH: Double?, val fluidMl: Int?, val weightKg: Double?,
+                    val glucoseMean: Double?, val tirPct: Double?)
+
+/** One toilet visit as logged (the report doesn't depend on the database). */
+data class ToiletVisit(val day: Long, val minute: Int, val urine: Boolean, val bowel: Boolean, val urineMl: Int?, val colour: Int?,
+                       val urgency: Int?, val overnight: Boolean, val bristol: Int?, val size: String?, val straining: Boolean?)
+
+/** Bladder and bowel summary over the days the toilet log was used. */
+data class ToiletStats(
+    val days: Int, val urinePerDay: Double, val nightPerNight: Double, val voids: Int,
+    val measuredVoids: Int, val avgVoidMl: Double?, val maxVoidMl: Int?, val urgencyRecorded: Int, val someUrgencyPct: Double?, val urgentPct: Double?,
+    val colours: IntArray, val stools: Int, val stoolsPerDay: Double, val bristol: IntArray, val strainingRecorded: Int, val strainingPct: Double?,
+    val sizes: Map<String, Int>
+) {
+    val colourRecorded get() = colours.sum()
+    val darkColourPct get() = if (colourRecorded == 0) null else (colours.drop(3).sum() * 100.0 / colourRecorded)
+    val bristolRecorded get() = bristol.sum()
+    fun bristolPct(range: IntRange) = if (bristolRecorded == 0) null else range.sumOf { bristol[it - 1] } * 100.0 / bristolRecorded
+}
 
 /** Hour-of-day glucose spread for the 24-hour profile (AGP style). */
 data class HourBand(val hour: Int, val p5: Double, val p25: Double, val p50: Double, val p75: Double, val p95: Double)
@@ -49,6 +83,78 @@ data class GlucoseStats(val readings: Int, val avg: Double, val inRangePct: Doub
 data class MealRow(val day: Long, val meal: String, val foods: String, val kcal: Double, val carbs: Double, val before: Double, val after: Double)
 
 object DoctorReport {
+    fun toiletStats(v: List<ToiletVisit>): ToiletStats? {
+        if (v.isEmpty()) return null
+        val days = v.map { it.day }.toSet().size
+        val urine = v.filter { it.urine }
+        val measured = urine.mapNotNull { it.urineMl }
+        val urg = urine.mapNotNull { it.urgency }
+        val colours = IntArray(8); urine.mapNotNull { it.colour }.forEach { c -> colours[(c - 1).coerceIn(0, 7)]++ }
+        val stools = v.filter { it.bowel }
+        val bristol = IntArray(7); stools.mapNotNull { it.bristol }.forEach { b -> bristol[(b - 1).coerceIn(0, 6)]++ }
+        val strain = stools.mapNotNull { it.straining }
+        return ToiletStats(days, urine.size.toDouble() / days, urine.count { it.overnight }.toDouble() / days, urine.size,
+            measured.size, measured.takeIf { it.isNotEmpty() }?.average(), measured.maxOrNull(), urg.size,
+            urg.takeIf { it.isNotEmpty() }?.let { it.count { u -> u >= 1 } * 100.0 / it.size }, urg.takeIf { it.isNotEmpty() }?.let { it.count { u -> u >= 2 } * 100.0 / it.size },
+            colours, stools.size, stools.size.toDouble() / days, bristol, strain.size, strain.takeIf { it.isNotEmpty() }?.let { it.count { s -> s } * 100.0 / it.size },
+            stools.mapNotNull { it.size }.groupingBy { it }.eachCount())
+    }
+
+    /** NHS adult BMI categories. */
+    fun bmiCategory(bmi: Double) = when {
+        bmi < 18.5 -> "underweight"; bmi < 25 -> "healthy weight"; bmi < 30 -> "overweight"; bmi < 40 -> "obese"; else -> "severely obese"
+    }
+
+    /**
+     * Factual flags where the person's own numbers sit outside common reference values, for the clinician to look at.
+     * Worded as observations, never as a diagnosis or advice.
+     */
+    fun observations(d: ReportData): List<String> {
+        val out = mutableListOf<String>()
+        fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
+        fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
+        val g = d.glucose
+        if (g != null) {
+            if (g.inRangePct < 70) out += "Time in range ${f0(g.inRangePct)}% (consensus target >70%)."
+            if (g.belowPct >= 4) out += "Time below 3.9 mmol/L ${f1(g.belowPct)}% (target <4%); ${g.lowEpisodes} low episodes."
+            else if (g.lowEpisodes > 0) out += "${g.lowEpisodes} low glucose episode${if (g.lowEpisodes == 1) "" else "s"} (below 3.9 mmol/L for 15 minutes or more)."
+            if (g.veryLowPct >= 1) out += "Time below 3.0 mmol/L ${f1(g.veryLowPct)}% (target <1%)."
+            if (g.abovePct >= 25) out += "Time above 10.0 mmol/L ${f0(g.abovePct)}% (target <25%)."
+            if (g.cv > 36) out += "Glucose variability (CV) ${f0(g.cv)}% (target 36% or less)."
+            d.meals.filter { it.after - it.before >= 3 }.takeIf { it.size >= 2 }?.let { out += "${it.size} meals followed by a rise of 3 mmol/L or more within about 2 hours." }
+        }
+        val t = toiletStats(d.toilet)
+        if (t != null) {
+            if (t.nightPerNight >= 2) out += "Night-time urination ${f1(t.nightPerNight)} times a night on average (2 or more is commonly considered significant)."
+            else if (t.nightPerNight >= 1) out += "Night-time urination ${f1(t.nightPerNight)} times a night on average."
+            if (t.urinePerDay > 8) out += "Urination ${f1(t.urinePerDay)} times a day on average (typical adult range about 4–7)."
+            t.urgentPct?.let { if (it >= 20) out += "Urgency recorded on ${f0(it)}% of urine visits." }
+            t.darkColourPct?.let { if (it >= 40) out += "Urine colour 4 or darker on the colour chart for ${f0(it)}% of recorded visits." }
+            t.avgVoidMl?.let { if (t.measuredVoids >= 3 && it < 150) out += "Measured voided volume averaged ${f0(it)} ml (${t.measuredVoids} measured)." }
+            if (t.days >= 7 && t.stools * 7.0 / t.days < 3) out += "Bowel movements ${f1(t.stools * 7.0 / t.days)} a week on average (fewer than 3 a week)."
+            if (t.stoolsPerDay > 3) out += "Bowel movements ${f1(t.stoolsPerDay)} a day on average (more than 3 a day)."
+            t.bristolPct(1..2)?.let { if (t.bristolRecorded >= 3 && it >= 25) out += "Bristol stool types 1–2 (hard) in ${f0(it)}% of recorded stools." }
+            t.bristolPct(6..7)?.let { if (t.bristolRecorded >= 3 && it >= 25) out += "Bristol stool types 6–7 (loose or liquid) in ${f0(it)}% of recorded stools." }
+            t.strainingPct?.let { if (t.strainingRecorded >= 3 && it >= 25) out += "Straining recorded on ${f0(it)}% of bowel movements." }
+        }
+        d.avgFluidMl?.let { if (d.fluidDays >= 3 && it < 1500) out += "Logged fluid intake averaged ${f1(it / 1000)} L a day (NHS guide about 1.5–2 L)." }
+        d.avgSleep?.let { if (it < 7) out += "Sleep averaged ${f1(it)} hours a night (NHS guide for adults 7–9 hours)." }
+        d.avgFibre?.let { if (d.loggedDays >= 5 && it < 20) out += "Fibre averaged ${f0(it)} g a day (UK guideline 30 g)." }
+        d.avgKcal?.let { if (d.loggedDays >= 5 && it > d.targetKcal * 1.1) out += "Logged energy intake averaged ${f0(it)} kcal a day, above the planned ${f0(d.targetKcal)} kcal." }
+        if (d.trend.size >= 2) {
+            val ch = d.trend.last().second - d.trend.first().second
+            val wk = ((d.trend.last().first - d.trend.first().first).coerceAtLeast(1)) / 7.0
+            if (ch > 0.5) out += "Trend weight rose ${f1(ch)} kg over the period."
+            else if (ch / wk < -1.0) out += "Trend weight fell ${f1(-ch)} kg (${f1(-ch / wk)} kg a week), faster than 1 kg a week."
+        }
+        val bmiNow = d.heightCm?.takeIf { it > 50 }?.let { h -> d.trend.lastOrNull()?.second?.let { it / ((h / 100) * (h / 100)) } }
+        if (d.waistCm != null && d.heightCm != null) {
+            val whtr = d.waistCm / d.heightCm
+            if (whtr >= 0.5) out += "Waist-to-height ratio ${String.format(Locale.UK, "%.2f", whtr)} (NICE: 0.5 or above indicates increased health risk)."
+        } else if (bmiNow != null && bmiNow >= 30) out += "BMI ${f1(bmiNow)} kg/m² (${bmiCategory(bmiNow)})."
+        return out
+    }
+
     /** Standard CGM ranges: 3.9–10.0 mmol/L in range, below 3.0 very low, above 13.9 very high. */
     fun glucoseStats(values: List<Pair<Long, Double>>, days: Int? = null, zone: java.time.ZoneId = Dates.zone): GlucoseStats? {
         if (values.size < 12) return null
@@ -122,22 +228,26 @@ object DoctorReport {
         val days = (d.toDay - d.fromDay + 1).toInt()
         val period = "${Dates.uk(d.fromDay)} – ${Dates.uk(d.toDay)} ($days days)"
 
+        var pageTitle = "Patient-generated health summary"
         fun startPage() {
             pageNo++
             c = newPage(pageNo)
             c.drawColor(Color.WHITE)
             // Header band
             c.drawRect(0f, 0f, W.toFloat(), 62f, p.fill(NAVY))
-            c.drawText("LEANLINE", M, 24f, p.text(8.5f, Color.rgb(150, 180, 230), bold = true, spacing = 0.18f))
-            c.drawText(if (pageNo == 1) "Patient-generated health summary" else "Glucose (continuous glucose monitoring)", M, 46f, p.text(16f, Color.WHITE, bold = true))
+            drawLogo(c, M, 13f, 36f)
+            c.drawText("LEANLINE", M + 46f, 24f, p.text(8.5f, Color.rgb(150, 180, 230), bold = true, spacing = 0.18f))
+            c.drawText(pageTitle, M + 46f, 46f, p.text(16f, Color.WHITE, bold = true))
             p.right(c, period, W - M, 26f, p.text(9f, Color.rgb(210, 222, 240)))
             p.right(c, "Generated ${Dates.uk(d.generatedDay)}", W - M, 42f, p.text(8.5f, Color.rgb(170, 190, 220)))
             c.drawRect(0f, 62f, W.toFloat(), 65f, p.fill(BLUE))
             // Footer
-            c.drawLine(M, H - 34f, W - M, H - 34f, p.stroke(LINE, 0.8f))
-            c.drawText("Patient-generated data from the Leanline app. Not a clinical record. Estimates are labelled. Contains no treatment or insulin advice.",
-                M, H - 22f, p.text(7.4f, MUTED))
-            p.right(c, "Page $pageNo", W - M, H - 22f, p.text(7.5f, MUTED, bold = true))
+            c.drawLine(M, H - 40f, W - M, H - 40f, p.stroke(LINE, 0.8f))
+            c.drawText("DISCLAIMER  Patient-generated data recorded in the Leanline app by the patient and connected devices. Not a clinical record and not",
+                M, H - 29f, p.text(6.6f, MUTED))
+            c.drawText("verified by a clinician. Calories and some values are estimates. No diagnosis, treatment, medication or insulin advice is given or implied.",
+                M, H - 20f, p.text(6.6f, MUTED))
+            p.right(c, "Page $pageNo", W - M, H - 20f, p.text(7.5f, MUTED, bold = true))
             y = 84f
         }
         fun section(title: String) {
@@ -193,6 +303,24 @@ object DoctorReport {
         }
         y += 76f
 
+        // Observations for discussion
+        val obs = observations(d)
+        section("Observations for discussion")
+        val boxTop = y - 2f
+        val obsPaint = p.text(8.6f, INK)
+        val lines = if (obs.isEmpty()) listOf("Nothing outside the common reference values used in this report.") else obs.take(12)
+        val boxH = 12f + lines.size * 13.5f
+        c.drawRoundRect(RectF(M, boxTop, W - M, boxTop + boxH), 5f, 5f, p.fill(Color.rgb(255, 248, 235)))
+        c.drawRoundRect(RectF(M, boxTop, W - M, boxTop + boxH), 5f, 5f, p.stroke(Color.rgb(245, 214, 160), 0.8f))
+        lines.forEachIndexed { i, l ->
+            val ly = boxTop + 15f + i * 13.5f
+            c.drawCircle(M + 10f, ly - 3f, 2.2f, p.fill(if (obs.isEmpty()) GREEN else AMBER))
+            c.drawText(p.fit(l, W - 2 * M - 26f, obsPaint), M + 18f, ly, obsPaint)
+        }
+        y = boxTop + boxH + 6f
+        c.drawText("Factual comparisons with common reference values (NHS, NICE, international CGM consensus). Not a diagnosis.", M, y + 4f, p.text(7f, MUTED))
+        y += 8f
+
         // Weight chart
         section("Weight")
         if (d.trend.size >= 2 || d.weights.size >= 2) {
@@ -239,44 +367,9 @@ object DoctorReport {
             } }
         } else { c.drawText("Not enough weigh-ins in this period.", M, y, p.text(9f, MUTED)); y += 14f }
 
-        // Food and activity tables, side by side
-        section("Nutrition and activity")
-        val colW = (W - 2 * M - 12f) / 2
-        fun table(x: Float, top: Float, title: String, rows: List<Pair<String, String>>): Float {
-            var yy = top
-            c.drawRect(x, yy, x + colW, yy + 16f, p.fill(NAVY))
-            c.drawText(title, x + 8f, yy + 11f, p.text(8f, Color.WHITE, bold = true))
-            yy += 16f
-            rows.forEachIndexed { i, (k, v) ->
-                if (i % 2 == 0) c.drawRect(x, yy, x + colW, yy + 17f, p.fill(PANEL))
-                c.drawText(k, x + 8f, yy + 11.5f, p.text(8.3f, INK))
-                p.right(c, v, x + colW - 8f, yy + 11.5f, p.text(8.3f, NAVY, bold = true))
-                yy += 17f
-            }
-            c.drawRect(x, top, x + colW, yy, p.stroke(LINE, 0.8f))
-            return yy
-        }
-        val food = if (d.avgKcal != null) listOf(
-            "Energy" to "${f0(d.avgKcal)} kcal/day",
-            "Planned typical day" to "${f0(d.targetKcal)} kcal",
-            "Carbohydrate" to "${f0(d.avgCarbs ?: 0.0)} g/day",
-            "of which sugars" to "${f0(d.avgSugars ?: 0.0)} g/day",
-            "Protein" to "${f0(d.avgProtein ?: 0.0)} g/day",
-            "Fat" to "${f0(d.avgFat ?: 0.0)} g/day",
-            "Fibre" to "${f0(d.avgFibre ?: 0.0)} g/day") else listOf("Complete days logged" to "none")
-        val act = listOf(
-            "Average steps" to (d.avgSteps?.let { f0(it) } ?: "not recorded"),
-            "Days with steps" to "${d.stepDays} of $days",
-            "Exercise sessions" to "${d.exerciseSessions}",
-            "Exercise time" to "${f0(d.exerciseMinutes)} min",
-            "Average sleep" to (d.avgSleep?.let { "${f1(it)} h/night" } ?: "not recorded"))
-        val b1 = table(M, y, "FOOD (averages over ${d.loggedDays} logged days)", food)
-        val b2 = table(M + colW + 12f, y, "ACTIVITY AND SLEEP", act)
-        y = maxOf(b1, b2) + 12f
-        c.drawText("Logged days = 800 kcal or more recorded. Takeaway items from delivery apps carry calories only.", M, y, p.text(7.4f, MUTED))
-
         // ======================= PAGE 2: glucose =======================
         if (g != null) {
+            pageTitle = "Glucose (continuous glucose monitoring)"
             startPage()
             section("Glucose statistics and targets")
             // Metrics table with international consensus targets (Battelino et al., Diabetes Care 2019)
@@ -385,12 +478,12 @@ object DoctorReport {
             if (d.meals.isNotEmpty()) {
                 section("Glucose around meals (largest rises)")
                 val cols = floatArrayOf(M, M + 62f, M + 120f, M + 168f, M + 210f, M + 300f)
-                if (y + 40f > H - 50f) startPage()
+                if (y + 40f > H - 56f) startPage()
                 c.drawRect(M, y, W - M, y + 16f, p.fill(NAVY))
                 listOf("DATE", "MEAL", "KCAL", "CARBS", "MEAL → 2 H", "FOODS").forEachIndexed { i, s -> c.drawText(s, cols[i] + 6f, y + 11f, p.text(7.2f, Color.WHITE, bold = true)) }
                 y += 16f
                 d.meals.sortedByDescending { it.after - it.before }.take(14).forEachIndexed { i, m ->
-                    if (y + 18f > H - 50f) { startPage(); section("Glucose around meals (continued)") }
+                    if (y + 18f > H - 56f) { startPage(); section("Glucose around meals (continued)") }
                     if (i % 2 == 0) c.drawRect(M, y, W - M, y + 17f, p.fill(PANEL))
                     val rise = m.after - m.before
                     val t = p.text(7.8f, INK)
@@ -408,7 +501,222 @@ object DoctorReport {
                     M, y, p.text(7.4f, MUTED))
             }
         }
+        // ======================= DAY BY DAY, NUTRITION, ACTIVITY, BLADDER AND BOWEL =======================
+        fun need(h: Float) { if (y + h > H - 56f) startPage() }
+        fun table(x: Float, top: Float, width: Float, title: String, rows: List<Pair<String, String>>): Float {
+            var yy = top
+            c.drawRect(x, yy, x + width, yy + 16f, p.fill(NAVY))
+            c.drawText(title, x + 8f, yy + 11f, p.text(8f, Color.WHITE, bold = true))
+            yy += 16f
+            rows.forEachIndexed { i, (k, v) ->
+                if (i % 2 == 0) c.drawRect(x, yy, x + width, yy + 17f, p.fill(PANEL))
+                c.drawText(p.fit(k, width * 0.58f, p.text(8.3f, INK)), x + 8f, yy + 11.5f, p.text(8.3f, INK))
+                p.right(c, p.fit(v, width * 0.42f - 12f, p.text(8.3f, NAVY, bold = true)), x + width - 8f, yy + 11.5f, p.text(8.3f, NAVY, bold = true))
+                yy += 17f
+            }
+            c.drawRect(x, top, x + width, yy, p.stroke(LINE, 0.8f))
+            return yy
+        }
+        /** Daily bar chart with an optional reference line. */
+        fun bars(title: String, unit: String, values: List<Pair<Long, Double?>>, colour: Int, ref: Double? = null, refLabel: String? = null, h: Float = 110f) {
+            need(h + 46f)
+            c.drawText(title, M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 10f
+            val left = M + 30f; val top = y; val w = W - M - left
+            val max = (values.mapNotNull { it.second } + listOfNotNull(ref)).maxOrNull()?.let { it * 1.15 } ?: 1.0
+            for (i in 0..4) {
+                val v = max * i / 4; val yy = top + h - (v / max).toFloat() * h
+                c.drawLine(left, yy, left + w, yy, p.stroke(LINE, 0.6f))
+                p.right(c, f0(v), left - 5f, yy + 3f, p.text(7f, MUTED))
+            }
+            val n = values.size.coerceAtLeast(1); val slot = w / n
+            values.forEachIndexed { i, (day, v) ->
+                val x = left + i * slot
+                if (v != null) c.drawRoundRect(RectF(x + slot * 0.18f, top + h - (v / max).toFloat() * h, x + slot * 0.82f, top + h), 1.5f, 1.5f, p.fill(colour))
+                else c.drawText("·", x + slot * 0.45f, top + h - 2f, p.text(8f, MUTED))
+                if (n <= 14 || i % (n / 7 + 1) == 0) p.center(c, Dates.uk(day).substring(0, 5), x + slot / 2, top + h + 11f, p.text(6.6f, MUTED))
+            }
+            ref?.let { r ->
+                val yy = top + h - (r / max).toFloat() * h
+                c.drawLine(left, yy, left + w, yy, p.stroke(NAVY, 1.2f).apply { pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f) })
+                refLabel?.let { p.right(c, it, left + w, yy - 3f, p.text(7f, NAVY, bold = true)) }
+            }
+            c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
+            c.drawText(unit, M, top - 2f, p.text(7f, MUTED))
+            y = top + h + 22f
+        }
+
+        pageTitle = "Day by day and nutrition"
+        startPage()
+        val dailyRows = d.daily.sortedBy { it.day }
+        if (dailyRows.isNotEmpty()) {
+            section("Day by day")
+            bars("Energy intake", "kcal", dailyRows.map { it.day to it.kcal }, BLUE, d.targetKcal, "Plan ${f0(d.targetKcal)}")
+            if (dailyRows.any { it.steps != null }) bars("Steps", "steps", dailyRows.map { it.day to it.steps?.toDouble() }, GREEN, 10000.0, "10,000")
+            if (dailyRows.any { it.glucoseMean != null }) bars("Mean glucose", "mmol/L", dailyRows.map { it.day to it.glucoseMean }, Color.rgb(120, 90, 200), 10.0, "10.0", 90f)
+        }
+
+        section("Nutrition (averages over ${d.loggedDays} logged days)")
+        if (d.avgKcal != null) {
+            need(150f)
+            // Energy split donut
+            val prot = (d.avgProtein ?: 0.0) * 4; val carb = (d.avgCarbs ?: 0.0) * 4; val fat = (d.avgFat ?: 0.0) * 9
+            val tot = (prot + carb + fat).coerceAtLeast(1.0)
+            val cx = M + 62f; val cy = y + 64f; val r = 50f
+            var a0 = -90f
+            listOf(Triple(carb, BLUE, "Carbohydrate"), Triple(prot, GREEN, "Protein"), Triple(fat, AMBER, "Fat")).forEach { (v, col, _) ->
+                val sweep = (v / tot * 360).toFloat()
+                c.drawArc(RectF(cx - r, cy - r, cx + r, cy + r), a0, sweep, true, p.fill(col)); a0 += sweep
+            }
+            c.drawCircle(cx, cy, r * 0.58f, p.fill(Color.WHITE))
+            p.center(c, f0(d.avgKcal), cx, cy + 2f, p.text(11f, NAVY, bold = true)); p.center(c, "kcal/day", cx, cy + 12f, p.text(6.8f, MUTED))
+            var ly = y + 32f
+            listOf(Triple(carb, BLUE, "Carbohydrate"), Triple(prot, GREEN, "Protein"), Triple(fat, AMBER, "Fat")).forEach { (v, col, label) ->
+                c.drawRect(cx + r + 14f, ly - 7f, cx + r + 21f, ly, p.fill(col))
+                c.drawText("$label ${f0(v / tot * 100)}% of energy", cx + r + 26f, ly, p.text(8f, INK)); ly += 15f
+            }
+            val rows = listOfNotNull(
+                "Energy" to "${f0(d.avgKcal)} kcal (plan ${f0(d.targetKcal)})",
+                "Carbohydrate" to "${f0(d.avgCarbs ?: 0.0)} g",
+                "of which sugars" to "${f0(d.avgSugars ?: 0.0)} g",
+                "Fibre" to "${f0(d.avgFibre ?: 0.0)} g (UK guide 30 g)",
+                "Protein" to "${f0(d.avgProtein ?: 0.0)} g",
+                "Fat" to "${f0(d.avgFat ?: 0.0)} g",
+                d.avgSatFat?.let { "of which saturates" to "${f0(it)} g" },
+                d.avgSalt?.let { "Salt" to "${f1(it)} g (UK guide 6 g max)" })
+            val tb = table(M + 300f, y, W - M - (M + 300f), "DAILY AVERAGE", rows)
+            y = maxOf(y + 136f, tb + 10f)
+            val timing = listOfNotNull(
+                d.firstMealMin?.let { "Usual first food or drink" to Dates.time(it) },
+                d.lastMealMin?.let { "Usual last food or drink" to Dates.time(it) },
+                d.lateEnergyPct?.let { "Energy eaten after 20:00" to "${f0(it)}%" })
+            if (timing.isNotEmpty()) { need(80f); y = table(M, y, (W - 2 * M) / 2 - 6f, "MEAL TIMING", timing) + 10f }
+            c.drawText("Logged days = 800 kcal or more recorded. Takeaway items from delivery apps carry calories only.", M, y, p.text(7f, MUTED)); y += 6f
+        } else { c.drawText("No complete days of food logging in this period.", M, y, p.text(9f, MUTED)); y += 14f }
+
+        // Activity and sleep
+        pageTitle = "Activity, sleep, bladder and bowel"
+        startPage()
+        section("Activity and sleep")
+        val half = (W - 2 * M - 12f) / 2
+        val act = listOfNotNull(
+            "Average steps" to (d.avgSteps?.let { f0(it) } ?: "not recorded"),
+            "Days with steps" to "${d.stepDays} of $days",
+            "Exercise sessions" to "${d.exerciseSessions}",
+            "Exercise time" to "${f0(d.exerciseMinutes)} min",
+            *d.exerciseTypes.take(4).map { (t, n, mins) -> "· $t" to "$n × · ${f0(mins)} min" }.toTypedArray())
+        val sleep = listOfNotNull(
+            "Average sleep" to (d.avgSleep?.let { "${f1(it)} h (guide 7–9 h)" } ?: "not recorded"),
+            "Nights recorded" to "${d.sleepNights}",
+            d.avgBedMin?.let { "Usual bedtime" to Dates.time(((it % 1440) + 1440) % 1440) },
+            d.avgWakeMin?.let { "Usual wake time" to Dates.time(((it % 1440) + 1440) % 1440) },
+            d.avgInterruptions?.let { "Wakings a night" to f1(it) },
+            d.avgDeepMin?.let { "Deep sleep" to "${f0(it)} min" },
+            d.avgRemMin?.let { "REM sleep" to "${f0(it)} min" })
+        val e1 = table(M, y, half, "ACTIVITY", act)
+        val e2 = table(M + half + 12f, y, half, "SLEEP", sleep)
+        y = maxOf(e1, e2) + 14f
+
+        val t = toiletStats(d.toilet)
+        section("Bladder and fluids")
+        if (t != null || d.avgFluidMl != null) {
+            val urineRows = listOfNotNull(
+                t?.let { "Days with toilet log" to "${it.days}" },
+                t?.let { "Urination, per day" to "${f1(it.urinePerDay)} (typical 4–7)" },
+                t?.let { "Night-time urination" to "${f1(it.nightPerNight)} a night" },
+                t?.let { "Measured voids" to "${it.measuredVoids} of ${it.voids}" },
+                t?.avgVoidMl?.let { "Average voided volume" to "${f0(it)} ml" },
+                t?.maxVoidMl?.let { "Largest voided volume" to "$it ml" },
+                t?.someUrgencyPct?.let { "Any urgency" to "${f0(it)}% of ${t.urgencyRecorded}" },
+                t?.urgentPct?.let { "Strong urgency" to "${f0(it)}%" },
+                d.avgFluidMl?.let { "Fluid intake" to "${f1(it / 1000)} L/day (guide 1.5–2 L)" },
+                d.avgEveningFluidMl?.let { "Fluid after 18:00" to "${f0(it)} ml/day" })
+            val tb = table(M, y, half, "URINE AND FLUIDS", urineRows)
+            // Urine colour chart distribution
+            if (t != null && t.colourRecorded > 0) {
+                val x0 = M + half + 12f; val top = y; val w = half; val h = 100f
+                c.drawText("URINE COLOUR (${t.colourRecorded} recorded)", x0, top + 9f, p.text(7.6f, NAVY, bold = true))
+                val shades = intArrayOf(Color.rgb(250, 250, 225), Color.rgb(250, 246, 190), Color.rgb(248, 238, 150), Color.rgb(244, 226, 100),
+                    Color.rgb(236, 206, 60), Color.rgb(222, 180, 40), Color.rgb(196, 146, 30), Color.rgb(160, 110, 30))
+                val maxC = t.colours.maxOrNull()!!.coerceAtLeast(1)
+                val slot = w / 8
+                for (i in 0 until 8) {
+                    val bh = t.colours[i].toFloat() / maxC * (h - 30f)
+                    val x = x0 + i * slot
+                    c.drawRoundRect(RectF(x + 4f, top + h - bh, x + slot - 4f, top + h), 2f, 2f, p.fill(shades[i]))
+                    c.drawRoundRect(RectF(x + 4f, top + h - bh, x + slot - 4f, top + h), 2f, 2f, p.stroke(Color.rgb(200, 190, 150), 0.6f))
+                    p.center(c, "${i + 1}", x + slot / 2, top + h + 10f, p.text(7f, MUTED))
+                    if (t.colours[i] > 0) p.center(c, "${t.colours[i]}", x + slot / 2, top + h - bh - 3f, p.text(7f, NAVY, bold = true))
+                }
+                c.drawText("1–3 well hydrated · 4–8 increasingly concentrated", x0, top + h + 22f, p.text(7f, MUTED))
+                y = maxOf(tb, top + h + 28f) + 12f
+            } else y = tb + 12f
+        } else { c.drawText("No toilet visits or drinks logged in this period.", M, y, p.text(9f, MUTED)); y += 14f }
+
+        section("Bowel")
+        if (t != null && t.stools > 0) {
+            need(150f)
+            val bowelRows = listOfNotNull(
+                "Bowel movements" to "${t.stools} (${f1(t.stoolsPerDay * 7)} a week)",
+                t.bristolPct(3..4)?.let { "Types 3–4" to "${f0(it)}%" },
+                t.bristolPct(1..2)?.let { "Types 1–2 (hard)" to "${f0(it)}%" },
+                t.bristolPct(5..7)?.let { "Types 5–7 (soft to liquid)" to "${f0(it)}%" },
+                t.strainingPct?.let { "Straining" to "${f0(it)}% of ${t.strainingRecorded}" },
+                *t.sizes.entries.sortedBy { listOf("SMALL", "MEDIUM", "LARGE").indexOf(it.key) }
+                    .map { "Size: ${it.key.lowercase()}" to "${it.value}" }.toTypedArray())
+            val tb = table(M, y, half, "BOWEL MOVEMENTS", bowelRows)
+            if (t.bristolRecorded > 0) {
+                val x0 = M + half + 12f; val top = y; val w = half; val h = 100f
+                c.drawText("BRISTOL STOOL CHART (${t.bristolRecorded} recorded)", x0, top + 9f, p.text(7.6f, NAVY, bold = true))
+                val maxB = t.bristol.maxOrNull()!!.coerceAtLeast(1)
+                val slot = w / 7
+                for (i in 0 until 7) {
+                    val col = when (i + 1) { 1, 2 -> ORANGE; 3, 4 -> GREEN; 5 -> AMBER; else -> RED }
+                    val bh = t.bristol[i].toFloat() / maxB * (h - 30f)
+                    val x = x0 + i * slot
+                    c.drawRoundRect(RectF(x + 4f, top + h - bh, x + slot - 4f, top + h), 2f, 2f, p.fill(col))
+                    p.center(c, "${i + 1}", x + slot / 2, top + h + 10f, p.text(7f, MUTED))
+                    if (t.bristol[i] > 0) p.center(c, "${t.bristol[i]}", x + slot / 2, top + h - bh - 3f, p.text(7f, NAVY, bold = true))
+                }
+                c.drawText("1–2 hard · 3–4 typical · 5 soft · 6–7 loose to liquid", x0, top + h + 22f, p.text(7f, MUTED))
+                y = maxOf(tb, top + h + 28f) + 12f
+            } else y = tb + 12f
+        } else { c.drawText("No bowel movements logged in this period.", M, y, p.text(9f, MUTED)); y += 14f }
+
+        // Data completeness
+        section("Data completeness")
+        need(120f)
+        val comp = listOf(
+            "Food logged (800 kcal+)" to d.loggedDays, "Weigh-ins" to d.weights.size, "Steps recorded" to d.stepDays,
+            "Sleep recorded" to d.sleepNights, "Toilet log used" to (t?.days ?: 0), "Drinks logged" to d.fluidDays)
+        comp.forEachIndexed { i, (label, n) ->
+            val yy = y + i * 15f
+            c.drawText(label, M, yy + 8f, p.text(8.2f, INK))
+            val bx = M + 140f; val bw = W - M - bx - 60f
+            c.drawRoundRect(RectF(bx, yy, bx + bw, yy + 9f), 4.5f, 4.5f, p.fill(PANEL))
+            val frac = (n.toFloat() / days).coerceIn(0f, 1f)
+            if (frac > 0) c.drawRoundRect(RectF(bx, yy, bx + bw * frac, yy + 9f), 4.5f, 4.5f, p.fill(if (frac >= 0.7f) GREEN else if (frac >= 0.4f) AMBER else ORANGE))
+            p.right(c, if (label == "Weigh-ins") "$n" else "$n of $days days", W - M, yy + 8f, p.text(8f, NAVY, bold = true))
+        }
+        y += comp.size * 15f + 6f
+        g?.activePct?.let { c.drawText("CGM sensor active ${f0(it)}% of the period.", M, y + 4f, p.text(7.4f, MUTED)) }
+
         return pageNo
+    }
+
+    /** The Leanline app icon (gradient tile, progress ring and falling line), drawn as vectors so it's crisp in the PDF. */
+    fun drawLogo(c: Canvas, x: Float, y: Float, size: Float) {
+        val k = size / 108f
+        val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(x, y + size, x + size, y, Color.rgb(30, 102, 224), Color.rgb(10, 62, 158), android.graphics.Shader.TileMode.CLAMP)
+        }
+        c.drawRoundRect(RectF(x, y, x + size, y + size), size * 0.24f, size * 0.24f, tile)
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 7f * k; strokeCap = Paint.Cap.ROUND }
+        val oval = RectF(x + 28f * k, y + 28f * k, x + 80f * k, y + 80f * k)
+        c.drawArc(oval, -90f, 360f, false, ring.apply { color = Color.rgb(58, 123, 234) })
+        c.drawArc(oval, -150f, 60f, false, ring.apply { color = Color.WHITE })
+        val line = Path().apply { moveTo(x + 40f * k, y + 46f * k); lineTo(x + 50f * k, y + 56f * k); lineTo(x + 56f * k, y + 52f * k); lineTo(x + 68f * k, y + 64f * k) }
+        c.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f * k; color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND })
+        c.drawPath(Path().apply { moveTo(x + 62f * k, y + 66f * k); lineTo(x + 70f * k, y + 66f * k); lineTo(x + 70f * k, y + 58f * k); close() }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
     }
 
     /** Small paint helper so the drawing code stays readable. */

@@ -54,7 +54,20 @@ class ReportRenderTest {
             MealRow(from + 23, "SNACKS", "Example cereal bar", 190.0, 24.0, 6.4, 7.6),
             MealRow(from + 27, "DINNER", "Example chicken salad", 430.0, 14.0, 6.0, 6.6))
         return ReportData(from, to, weights, trend, 25, 2180.0, 230.0, 118.0, 78.0, 70.0, 24.0, 2200.0, 8120.0, 28, 9, 360.0, 7.1,
-            DoctorReport.glucoseStats(syntheticCgm(), 28, zone), meals, "Sample Patient (example data)", 45, "FEMALE", 168.0, 80.0, false, to + 1)
+            DoctorReport.glucoseStats(syntheticCgm(), 28, zone), meals, "Sample Patient (example data)", 45, "FEMALE", 168.0, 80.0, false, to + 1,
+            toilet = (0..27).flatMap { dd ->
+                val day = from + dd
+                (0 until 6).map { k -> ToiletVisit(day, 420 + k * 150, true, false, if (k % 3 == 0) 180 + k * 20 else null, 2 + (dd + k) % 4, k % 4, false, null, null, null) } +
+                    (if (dd % 3 != 0) listOf(ToiletVisit(day, 150, true, false, null, 3, 1, true, null, null, null)) else emptyList()) +
+                    (if (dd % 2 == 0) listOf(ToiletVisit(day, 480, false, true, null, null, null, false, 2 + dd % 4, listOf("SMALL", "MEDIUM", "LARGE")[dd % 3], dd % 5 == 0)) else emptyList())
+            },
+            avgFluidMl = 1350.0, avgEveningFluidMl = 420.0, fluidDays = 26,
+            sleepNights = 27, avgBedMin = 1405, avgWakeMin = 410, avgInterruptions = 2.1, avgDeepMin = 62.0, avgRemMin = 88.0,
+            waistCm = 98.0, waistDay = to - 2,
+            daily = (0..27).map { dd -> DailyRow(from + dd, if (dd % 9 == 4) null else 1900.0 + (dd * 53 % 7) * 90, 5200 + (dd * 37 % 9) * 700,
+                6.4 + (dd % 4) * 0.4, 1200 + (dd % 5) * 120, null, 6.6 + (dd % 5) * 0.3, 78.0 - (dd % 6) * 3) },
+            avgSalt = 7.2, avgSatFat = 29.0, firstMealMin = 455, lastMealMin = 1270, lateEnergyPct = 22.0,
+            exerciseTypes = listOf(Triple("Walking", 6, 210.0), Triple("Home workout / HIIT", 3, 45.0)))
     }
 
     @Test fun glucoseMathsMatchStandards() {
@@ -64,6 +77,14 @@ class ReportRenderTest {
         assertEquals(6.33, g.gmiPct, 0.02)
         assertEquals(0.0, g.cv, 1e-9)
         assertEquals(100.0, g.inRangePct, 1e-9)
+    }
+
+    @Test fun observationsAreFactual() {
+        val obs = DoctorReport.observations(sample())
+        assertTrue(obs.toString(), obs.any { it.startsWith("Night-time urination") })
+        assertTrue(obs.any { it.startsWith("Logged fluid intake") })
+        assertTrue(obs.any { it.startsWith("Waist-to-height ratio") })
+        assertTrue(obs.none { it.contains("diagnos", true) || it.contains("you should", true) })
     }
 
     @Test fun renderSample() {
@@ -78,6 +99,6 @@ class ReportRenderTest {
             Canvas(bmp!!).apply { scale(scale, scale) }
         }
         save()
-        assertTrue(pages >= 2)
+        assertTrue(pages >= 4)
     }
 }
