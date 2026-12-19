@@ -102,7 +102,14 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             if (m.profile.usesInsulin || m.alerts.isNotEmpty()) item { Banners(m) }
             order.filter { it !in hidden }.forEach { key ->
                 when (key) {
-                    "hero" -> item(key = key) { Hero(m) }
+                    "hero" -> item(key = key) {
+                        val haptic = LocalHapticFeedback.current
+                        val d = heroData(m, vm)
+                        CalorieHero(d)
+                        DailyRings(d, onWater = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml of water"
+                        }, onSteps = { nav.home(Tab.MOVE) })
+                    }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
                     "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
@@ -147,6 +154,13 @@ private fun Banners(m: DashboardModel) = AppCard(padding = 18.dp) {
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+@Composable
+private fun heroData(m: DashboardModel, vm: AppViewModel): HeroData {
+    val water by vm.water.collectAsState()
+    return HeroData(m.eaten.kcal, m.targets.kcal, m.activeKcal, m.activityBonusKcal, m.eaten.carbs, m.targets.carbs, m.eaten.fat, m.targets.fat,
+        m.eaten.protein, m.targets.protein, m.day?.totalWaterMl ?: 0, water.targetMl, m.day?.steps, 10_000)
 }
 
 @Composable
@@ -206,23 +220,8 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
             Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
     }
     TileRow {
-        Tile(Icons.AutoMirrored.Rounded.DirectionsWalk, OneUi.Orange, "Steps", m.day?.steps?.let { f0(it.toDouble()) } ?: "-",
-            m.day?.stepsSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
-        Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { "${f1(it)} h" } ?: "-",
-            m.day?.sleepSource?.let { "from $it" } ?: "set up automatic phone tracking", Modifier.weight(1f)) { nav.push(Route.Reminders) }
-    }
-    TileRow {
-        val water = m.day?.totalWaterMl ?: 0
-        val wt = vm.water.collectAsState().value.targetMl
-        Tile(Icons.Rounded.WaterDrop, OneUi.Teal, "Water", waterLabel(water), "of ${waterLabel(wt)}", Modifier.weight(1f), extra = {
-            Row(Modifier.padding(top = 10.dp)) {
-                Text("+ 250 ml", style = MaterialTheme.typography.labelLarge, color = OneUi.Teal,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Teal.copy(alpha = 0.14f)).clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        vm.addWater(250)
-                    }.padding(horizontal = 12.dp, vertical = 7.dp))
-            }
-        })
+        Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { String.format(java.util.Locale.UK, "%.1f h", it) } ?: "-",
+            m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
         val g = m.glucose
         when {
             g != null -> Tile(Icons.Rounded.Bloodtype, OneUi.Red, "Glucose", "${f1(g.latest.mmol)} ${Glucose.arrow(g.latest.direction)}",

@@ -71,6 +71,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Only the last 4 weeks are needed (the rolling balance is per week); loading every log ever would slow the app over time.
     private val allLogsHistory = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
+    val todayExercises = todayEx.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val recentExercises = ex28.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val glucose48 = today.flatMapLatest { t ->
         val start = java.time.LocalDate.ofEpochDay(t - 1).atStartOfDay(Dates.zone).toInstant().toEpochMilli()

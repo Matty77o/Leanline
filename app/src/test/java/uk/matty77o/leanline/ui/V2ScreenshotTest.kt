@@ -1,0 +1,82 @@
+package uk.matty77o.leanline.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import uk.matty77o.leanline.engine.ExerciseType
+import uk.matty77o.leanline.ui.screens.CalorieHero
+import uk.matty77o.leanline.ui.screens.DailyRings
+import uk.matty77o.leanline.ui.screens.HeroData
+import uk.matty77o.leanline.ui.screens.MoveContent
+import uk.matty77o.leanline.ui.screens.MoveData
+import uk.matty77o.leanline.ui.screens.MoveWorkout
+import java.io.File
+
+/** Leanline 2.0 screens in light and dark (saved to build/lemy-preview, attached to each release). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
+class V2ScreenshotTest {
+    private val hero = HeroData(1243.0, 2050.0, 412.0, 120.0, 140.0, 230.0, 41.0, 68.0, 96.0, 140.0, 1500, 2000, 6420, 10_000)
+    private val move = MoveData(6420, 10_000, "Samsung Health", 4.6, 412.0,
+        listOf(MoveWorkout(1, ExerciseType.HOME_WORKOUT, "Lemy's lock: 24 jumping jacks", "10:42 · 1 min · Lemy", 6.0),
+            MoveWorkout(2, ExerciseType.WALKING, "Walking", "12:10 · 34 min · GPS", 148.0)),
+        4, 186.0, 1240.0, true, true, "today 15:20")
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        val dir = File("build/lemy-preview").apply { mkdirs() }
+        try {
+            val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+            val view = androidx.compose.ui.platform.ComposeView(activity)
+            activity.setContentView(view)
+            view.setContent { LeanTheme { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() } } }
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val w = activity.resources.displayMetrics.widthPixels; val h = activity.resources.displayMetrics.heightPixels
+            view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            repeat(3) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(800)) }
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bmp))
+            File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } catch (e: Throwable) {
+            runCatching {
+                val bmp = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp); c.drawColor(android.graphics.Color.WHITE)
+                val p = android.graphics.Paint().apply { textSize = 22f; color = android.graphics.Color.BLACK }
+                (e.toString() + "\n" + e.stackTrace.take(25).joinToString("\n")).lines().forEachIndexed { i, l -> c.drawText(l.take(110), 10f, 30f + i * 28f, p) }
+                File(dir, "$name-error.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+
+    @Composable
+    private fun WithBar(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) { content() }
+        BottomBar(Nav().also { it.tab = tab }) {}
+    }
+
+    @Composable
+    private fun Today() = WithBar(Tab.TODAY) {
+        TabPage("Today", "Today, 19/12/2026") { item { CalorieHero(hero); DailyRings(hero, {}, {}) } }
+    }
+
+    @Composable
+    private fun Move() = WithBar(Tab.MOVE) { MoveContent(move, {}, {}, {}, {}, {}, {}, {}) }
+
+    @Test fun todayLight() = shot("v2-today-light") { Today() }
+    @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }
+    @Test fun moveLight() = shot("v2-move-light") { Move() }
+    @Config(qualifiers = "+night") @Test fun moveDark() = shot("v2-move-dark") { Move() }
+}

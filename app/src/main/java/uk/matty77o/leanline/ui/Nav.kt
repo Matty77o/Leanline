@@ -41,7 +41,7 @@ sealed interface Route {
     data class EarnCalories(val kcal: Int, val quick: Boolean = false, val wanted: Int = kcal) : Route
 }
 
-enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), PROGRESS("Progress"), ME("Me") }
+enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), MOVE("Move"), PROGRESS("Progress"), ME("Me") }
 
 class Nav {
     val stack = mutableStateListOf<Route>()

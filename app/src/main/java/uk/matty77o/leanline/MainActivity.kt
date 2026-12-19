@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CompareArrows
@@ -206,6 +207,7 @@ private fun Root(vm: AppViewModel) {
                             null -> when (key.tab) {
                                 Tab.TODAY -> TodayScreen(m, vm)
                                 Tab.DIARY -> DiaryScreen(vm, m)
+                                Tab.MOVE -> uk.matty77o.leanline.ui.screens.MoveScreen(vm, m)
                                 Tab.PROGRESS -> ProgressScreen(vm, m)
                                 Tab.ME -> MeScreen(vm, m)
                             }
@@ -251,7 +253,7 @@ private fun Root(vm: AppViewModel) {
 }
 
 @Composable
-private fun BottomBar(nav: Nav, onAdd: () -> Unit) {
+internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     Surface(color = MaterialTheme.colorScheme.surface) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().height(76.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -262,6 +264,7 @@ private fun BottomBar(nav: Nav, onAdd: () -> Unit) {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
                 }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(30.dp)) }
             }
+            NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, Modifier.weight(1f)) { nav.home(Tab.MOVE) }
             NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
             NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, Modifier.weight(1f)) { nav.home(Tab.ME) }
         }
@@ -273,7 +276,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifie
     val color = if (selected) MaterialTheme.colorScheme.primary else Muted
     Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .padding(horizontal = 18.dp, vertical = 4.dp)) { Icon(icon, label, tint = color) }
+            .padding(horizontal = 14.dp, vertical = 4.dp)) { Icon(icon, label, tint = color) }
         Spacer(Modifier.height(3.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = color)
     }

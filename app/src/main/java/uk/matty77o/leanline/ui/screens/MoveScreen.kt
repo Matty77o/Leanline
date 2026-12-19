@@ -1,0 +1,195 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.engine.Exercise
+import uk.matty77o.leanline.engine.ExerciseType
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.DashboardModel
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.Ring
+import uk.matty77o.leanline.ui.Route
+import uk.matty77o.leanline.ui.Stat
+import uk.matty77o.leanline.ui.TabPage
+import uk.matty77o.leanline.ui.f0
+import uk.matty77o.leanline.ui.toInput
+
+/** One workout row on the Move tab. */
+data class MoveWorkout(val id: Long, val type: ExerciseType, val title: String, val detail: String, val kcal: Double)
+
+/** Everything the Move tab shows, so it can be drawn (and screenshot-tested) without the database. */
+data class MoveData(
+    val steps: Int?, val stepsGoal: Int, val stepsSource: String?, val distanceKm: Double?,
+    val activeKcal: Double,
+    val today: List<MoveWorkout>,
+    val weekDays: Int, val weekMinutes: Double, val weekKcal: Double,
+    val hourlyOn: Boolean, val lockOn: Boolean, val lockNext: String?
+)
+
+@Composable
+fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    val todayEx by vm.todayExercises.collectAsState()
+    val recent by vm.recentExercises.collectAsState()
+    var editSteps by remember { mutableStateOf(false) }
+    if (editSteps) StepsSleepDialog(vm, m.day, Dates.today()) { editSteps = false }
+    val body = m.metabolic.body(m.trendKg)
+    val monday = java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay()
+    val week = recent.filter { it.epochDay >= monday }
+    fun typeOf(t: String) = runCatching { ExerciseType.valueOf(t) }.getOrDefault(ExerciseType.HOME_WORKOUT)
+    val lockNext = uk.matty77o.leanline.lock.LockPrefs.nextAt(ctx).takeIf { it > System.currentTimeMillis() }?.let {
+        val z = java.time.Instant.ofEpochMilli(it).atZone(Dates.zone)
+        (if (z.toLocalDate().toEpochDay() == Dates.today()) "today " else "tomorrow ") + Dates.time(z.hour * 60 + z.minute)
+    }
+    val d = MoveData(
+        m.day?.steps, 10_000, m.day?.stepsSource, m.day?.distanceKm, m.activeKcal,
+        todayEx.map { e ->
+            val r = Exercise.evaluate(body, e.toInput())
+            MoveWorkout(e.id, typeOf(e.type), e.notes.takeIf { it.isNotBlank() } ?: typeOf(e.type).label,
+                "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · ${e.source}", if (r.counted) r.netKcal else 0.0)
+        },
+        week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
+        week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
+        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext)
+    MoveContent(d,
+        onSteps = { editSteps = true },
+        onAdd = { nav.push(Route.AddExercise(Dates.today())) },
+        onWalk = { nav.push(Route.Track) },
+        onEarn = { nav.push(Route.NeedMore) },
+        onWorkout = { nav.push(Route.ExerciseDetail(it)) },
+        onHourly = { nav.push(Route.Reminders) },
+        onLock = { nav.push(Route.Lemy) })
+}
+
+@Composable
+fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
+                onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit) {
+    TabPage("Move", "Steps, workouts and Lemy's challenges") {
+        item {
+            AppCard(onClick = onSteps) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ring((d.steps ?: 0).toDouble() / d.stepsGoal, 132.dp, 14.dp, OneUi.Orange, track = OneUi.Orange.copy(alpha = 0.16f)) {
+                        Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, null, tint = OneUi.Orange, modifier = Modifier.size(34.dp))
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(d.steps?.let { f0(it.toDouble()) } ?: "-", style = MaterialTheme.typography.displaySmall)
+                        Text("of ${f0(d.stepsGoal.toDouble())} steps", style = MaterialTheme.typography.bodyLarge, color = Muted)
+                        Text(listOfNotNull(d.distanceKm?.let { String.format(java.util.Locale.UK, "%.1f km", it) }, "${f0(d.activeKcal)} active kcal",
+                            d.stepsSource?.let { "from $it" } ?: "tap to enter").joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Action(Icons.Rounded.FitnessCenter, OneUi.Blue, "Log a\nworkout", Modifier.weight(1f), onAdd)
+                Action(Icons.Rounded.MyLocation, OneUi.Green, "GPS\nwalk", Modifier.weight(1f), onWalk)
+                Action(Icons.Rounded.Bolt, OneUi.Red, "Earn\ncalories", Modifier.weight(1f), onEarn)
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("Today's workouts", if (d.today.isEmpty()) null else "${f0(d.today.sumOf { it.kcal })} kcal")
+                if (d.today.isEmpty()) Text("Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                d.today.forEach { w ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(OneUi.Blue.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                            Icon(w.type.icon, null, tint = OneUi.Blue)
+                        }
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(w.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                            Text(w.detail, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("This week")
+                Row {
+                    Stat("active days", "${d.weekDays}", Modifier.weight(1f), OneUi.Green)
+                    Stat("minutes", f0(d.weekMinutes), Modifier.weight(1f))
+                    Stat("kcal burnt", f0(d.weekKcal), Modifier.weight(1f), OneUi.Orange)
+                }
+            }
+        }
+        item {
+            AppCard(padding = 8.dp) {
+                Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly 100 steps alarm", if (d.hourlyOn) "On: from your first steps until 10pm" else "Off", onHourly)
+                Toggle(Icons.Rounded.Lock, OneUi.Purple, "Lemy's exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
+            }
+        }
+        item { Note("Workout calories count towards today's target automatically. Steps come from Health Connect, or tap the ring to enter them.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
+    }
+}
+
+@Composable
+private fun Action(icon: ImageVector, tint: Color, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = tint)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Toggle(icon: ImageVector, tint: Color, title: String, sub: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = Muted)
+    }
+}
