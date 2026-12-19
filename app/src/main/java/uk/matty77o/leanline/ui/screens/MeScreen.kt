@@ -142,13 +142,13 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                 }
                 Text(d.name.ifBlank { "Add your name" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(top = 12.dp).clickable(onClick = onName))
-                Text("${f1(d.nowKg)} kg now · goal ${f1(d.goalKg)} kg", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted)
+                Text("${String.format(java.util.Locale.UK, "%.1f", d.nowKg)} kg now · goal ${String.format(java.util.Locale.UK, "%.1f", d.goalKg)} kg", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted)
             }
         }
         item {
             AppCard(onClick = onGoals, padding = 18.dp) {
                 Row {
-                    Stat(if (d.lostKg >= 0) "kg lost" else "kg gained", f1(kotlin.math.abs(d.lostKg)), Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(d.lostKg))
+                    Stat(if (d.lostKg >= 0) "kg lost" else "kg gained", String.format(java.util.Locale.UK, "%.1f", kotlin.math.abs(d.lostKg)), Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(d.lostKg))
                     Stat("days in", "${d.daysIn}", Modifier.weight(1f))
                     Stat("kcal a day", f0(d.budget), Modifier.weight(1f))
                 }

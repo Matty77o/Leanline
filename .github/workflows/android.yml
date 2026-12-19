@@ -25,7 +25,7 @@ jobs:
         with:
           packages: 'platform-tools'
       - name: Install Android platform and build tools
-        run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+        run: sdkmanager --install "platforms;android-37" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
       - name: Cache Robolectric's Android jars
         uses: actions/cache@v4

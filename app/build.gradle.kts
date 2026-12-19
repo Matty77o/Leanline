@@ -74,12 +74,12 @@ val runNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 
 android {
     namespace = "uk.matty77o.leanline"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "uk.matty77o.leanline"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 37
         versionCode = runNumber + 100
         versionName = "2.0.0"
     }
