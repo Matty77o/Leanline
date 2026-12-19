@@ -71,7 +71,10 @@ data class DashboardModel(
     val baseKcal: Double,              // plan for a typical day
     val activityBonusKcal: Double,     // added today because you're more active than typical
     val activeKcal: Double,            // steps + exercise + other movement (above resting)
-    val glucose: GlucoseSummary?
+    val glucose: GlucoseSummary?,
+    val maxBorrowKcal: Double = 0.0,   // most you can still borrow from tomorrow today
+    val borrowedToday: Double = 0.0,   // borrowed from tomorrow today
+    val repayingToday: Double = 0.0    // borrowed yesterday, taken off today
 )
 
 data class GlucoseSummary(val latest: GlucoseEntity, val minutesAgo: Long, val avgToday: Double?, val tirPct: Double?, val today: List<GlucoseEntity>)
@@ -121,7 +124,8 @@ object Calc {
         today: Long,
         glucose: List<GlucoseEntity> = emptyList(),
         strideM: Double? = null,
-        takeaway: List<uk.matty77o.leanline.engine.TakeawayPlan.Plan> = emptyList()
+        takeaway: List<uk.matty77o.leanline.engine.TakeawayPlan.Plan> = emptyList(),
+        borrows: List<uk.matty77o.leanline.engine.CalorieBorrow.Borrow> = emptyList()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
         val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
@@ -169,7 +173,8 @@ object Calc {
         // On a planned active day the plan already expects extra activity, so measured activity only adds
         // what goes beyond the planned bonus (never both). Rest days keep their planned reduction, but
         // unplanned activity still earns its measured bonus.
-        val takeawayToday = if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today, takeaway, baseTargets.kcal) else 0.0
+        val takeawayToday = (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today, takeaway, baseTargets.kcal) else 0.0) +
+            uk.matty77o.leanline.engine.CalorieBorrow.adjustment(today, borrows)
         val combinedAdjustment = (if (weeklyAdjustment > 0) maxOf(bonus, weeklyAdjustment) else bonus + weeklyAdjustment) + takeawayToday
         val activityTargets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
@@ -191,7 +196,8 @@ object Calc {
                 val workouts = exercises28.filter { it.epochDay == d }.map { uk.matty77o.leanline.engine.Exercise.evaluate(bodyForEx, it.toInput()) }
                     .filter { it.counted }.sumOf { it.netKcal } / 0.9
                 val allowed = baseTargets.kcal + (if (plan > 0) maxOf(plan, workouts) else plan + workouts) +
-                    (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0)
+                    (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0) +
+                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows)
                 allowed - eaten
             }
         val daysRemaining = 8 - todayDate.dayOfWeek.value
@@ -239,7 +245,14 @@ object Calc {
             lost, (latest.trend - p.targetWeightKg).coerceAtLeast(0.0), (lost / totalToLose).coerceIn(0.0, 1.0),
             targets, eaten, exp, eaten.kcal - exp.total, meals, prediction, m, day, exSource, fullDays.size, alerts,
             baseTargets.kcal, targets.kcal - baseTargets.kcal, active,
-            Glucose.summary(glucose, java.time.LocalDate.ofEpochDay(today).atStartOfDay(Dates.zone).toInstant().toEpochMilli(), System.currentTimeMillis())
+            Glucose.summary(glucose, java.time.LocalDate.ofEpochDay(today).atStartOfDay(Dates.zone).toInstant().toEpochMilli(), System.currentTimeMillis()),
+            uk.matty77o.leanline.engine.CalorieBorrow.maxToday(today, borrows,
+                baseTargets.kcal + (if (p.overrideKcal == null) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(plannedActiveDays, p.activeDayBonusKcal,
+                    java.time.LocalDate.ofEpochDay(today + 1).dayOfWeek.value, baseTargets.kcal, minimumKcal) else 0.0) +
+                    (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today + 1, takeaway, baseTargets.kcal) else 0.0),
+                minimumKcal),
+            borrows.filter { it.day == today }.sumOf { it.kcal },
+            borrows.filter { it.day + 1 == today }.sumOf { it.kcal }
         )
     }
 }

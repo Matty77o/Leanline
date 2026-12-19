@@ -205,7 +205,7 @@ fun LockContent(
 /** Front camera preview, with each frame's pose passed to [onBody]. Frames are analysed in memory and thrown away. */
 @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
-private fun PoseCamera(onBody: (Body) -> Unit) {
+internal fun PoseCamera(onBody: (Body) -> Unit) {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -241,15 +241,18 @@ private fun PoseCamera(onBody: (Body) -> Unit) {
 
 /** Saves the lock's reps as a home workout, with the calories Lemy worked out (above resting, counted by the camera). */
 private suspend fun logLockWorkout(ctx: android.content.Context, move: Move, reps: Int, seconds: Double) =
+    logCameraWorkout(ctx, move, seconds, RepCounter.kcal(move, seconds, LemyPrefs.weightKg(ctx)), "Lemy's lock: $reps ${move.label}")
+
+/** Saves camera-counted reps as a home workout, so the calories count towards what you've burnt today. */
+internal suspend fun logCameraWorkout(ctx: android.content.Context, move: Move, seconds: Double, kcal: Double, notes: String) =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
-            val kcal = RepCounter.kcal(move, seconds, LemyPrefs.weightKg(ctx))
             val start = uk.matty77o.leanline.data.Dates.nowMinute() - kotlin.math.ceil(seconds / 60.0).toInt()
             uk.matty77o.leanline.data.LeanDb.get(ctx).dao().insertExercise(uk.matty77o.leanline.data.ExerciseEntity(
                 epochDay = uk.matty77o.leanline.data.Dates.today(), minuteOfDay = start.coerceAtLeast(0),
                 type = uk.matty77o.leanline.engine.ExerciseType.HOME_WORKOUT.name,
                 intensity = (if (move == Move.SQUATS) uk.matty77o.leanline.engine.Intensity.MODERATE else uk.matty77o.leanline.engine.Intensity.VIGOROUS).name,
                 minutes = (seconds / 60.0).coerceAtLeast(0.5), claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE",
-                countedInSteps = false, notes = "Lemy's lock: $reps ${move.label}", source = "Lemy", verifiedBy = "Reps counted by camera"))
+                countedInSteps = false, notes = notes, source = "Lemy", verifiedBy = "Reps counted by camera"))
         }
     }

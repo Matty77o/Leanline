@@ -224,6 +224,8 @@ private fun Root(vm: AppViewModel) {
                             Route.Takeaway -> uk.matty77o.leanline.ui.screens.TakeawayScreen(vm)
                             Route.Report -> uk.matty77o.leanline.ui.screens.ReportScreen(vm)
                             Route.RecipeLink -> uk.matty77o.leanline.ui.screens.RecipeLinkScreen(vm)
+                            Route.NeedMore -> uk.matty77o.leanline.ui.screens.NeedMoreScreen(vm, m)
+                            is Route.EarnCalories -> uk.matty77o.leanline.ui.screens.EarnCaloriesScreen(vm, route)
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
                             Route.ProductCompare -> ProductCompareScreen()
@@ -300,6 +302,10 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                     onDismiss(); nav.push(Route.AddExercise(today))
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.material3.Button(onClick = { onDismiss(); nav.push(Route.NeedMore) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OneUi.Red),
+                modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("I need more calories", style = MaterialTheme.typography.titleMedium) }
             Spacer(Modifier.height(18.dp))
             Text("Tools and games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

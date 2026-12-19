@@ -94,13 +94,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         uk.matty77o.leanline.data.TakeawayPrefs.save(getApplication(), list); takeawayPlans.value = list
     }
 
+    // ---------- borrowing calories from tomorrow ----------
+    val borrows = MutableStateFlow(uk.matty77o.leanline.data.BorrowPrefs.all(app))
+    fun borrowFromTomorrow(kcal: Double) {
+        val list = borrows.value + uk.matty77o.leanline.engine.CalorieBorrow.Borrow(Dates.today(), kcal)
+        uk.matty77o.leanline.data.BorrowPrefs.save(getApplication(), list); borrows.value = list
+    }
+    fun undoBorrowToday() {
+        val list = borrows.value.filter { it.day != Dates.today() }
+        uk.matty77o.leanline.data.BorrowPrefs.save(getApplication(), list); borrows.value = list
+    }
+
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans) { d, tp -> d to tp }
+        combine(today, takeawayPlans, borrows) { d, tp, b -> Triple(d, tp, b) }
     ) { p, w, t, h, dt ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second) }
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
