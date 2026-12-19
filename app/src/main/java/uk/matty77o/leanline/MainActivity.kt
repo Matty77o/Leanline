@@ -275,7 +275,7 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.weight(1f).height(66.dp).shadow(18.dp, pill, clip = false).clip(pill)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.985f)).border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill)
             .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
             NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }

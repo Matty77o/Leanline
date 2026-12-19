@@ -152,4 +152,11 @@ class EliteFeaturesTest {
         val f = PhotoFeedback.feedback(first.copy(epochDay = 105), first, first, goodWeek)
         assertTrue(f.progress!!.contains("Too soon"))
     }
+
+    @Test fun waterShowsExactLitres() {
+        assertEquals("1.75", uk.matty77o.leanline.ui.screens.litres(1750))
+        assertEquals("2", uk.matty77o.leanline.ui.screens.litres(2000))
+        assertEquals("0.25", uk.matty77o.leanline.ui.screens.litres(250))
+        assertEquals("1.5", uk.matty77o.leanline.ui.screens.litres(1500))
+    }
 }

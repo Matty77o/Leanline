@@ -81,9 +81,8 @@ private fun HeroStat(label: String, v: Double, modifier: Modifier) = Column(modi
 fun DailyRings(d: HeroData, onWater: () -> Unit, onSteps: () -> Unit) = AppCard(padding = 12.dp) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         MiniRing("Protein", d.protein / d.proteinT.coerceAtLeast(1.0), OneUi.Purple, f0(d.protein), "of ${f0(d.proteinT)} g", null)
-        MiniRing("Water", d.waterMl.toDouble() / d.waterT.coerceAtLeast(1), OneUi.Teal,
-            if (d.waterMl < 1000) "${d.waterMl}" else String.format(java.util.Locale.UK, "%.1f", d.waterMl / 1000.0),
-            "of ${String.format(java.util.Locale.UK, "%.1f", d.waterT / 1000.0)} L · tap +250", onWater)
+        MiniRing("Water", d.waterMl.toDouble() / d.waterT.coerceAtLeast(1), OneUi.Teal, litres(d.waterMl),
+            "of ${litres(d.waterT)} L · tap +250", onWater)
         MiniRing("Steps", (d.steps ?: 0).toDouble() / d.stepsGoal.coerceAtLeast(1), OneUi.Orange, d.steps?.let { f0(it.toDouble()) } ?: "-",
             "of ${f0(d.stepsGoal.toDouble())}", onSteps)
     }
@@ -101,3 +100,6 @@ private fun MiniRing(label: String, p: Double, color: Color, value: String, sub:
         Text(sub, style = MaterialTheme.typography.labelSmall, color = Muted)
     }
 }
+
+/** Litres exactly, to the 250 ml steps you log in: 1.75, 1.5, 2, 0.25 (never rounded to 1.8). */
+internal fun litres(ml: Int): String = java.math.BigDecimal(ml).divide(java.math.BigDecimal(1000)).stripTrailingZeros().toPlainString()
