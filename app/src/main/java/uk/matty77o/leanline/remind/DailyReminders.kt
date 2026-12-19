@@ -43,7 +43,9 @@ data class MealReminderSettings(
     val dinnerHour: Int = 18,
     val calorieHour: Int = 20,
     val bedtimeReminder: Boolean = true,
-    val weeklyWeighIn: Boolean = true
+    val weeklyWeighIn: Boolean = true,
+    /** Wind-down reminder time, minutes after midnight (21:00–23:30). */
+    val windDownMinute: Int = 23 * 60 + 30
 )
 
 object WeighInReminderSchedule {
@@ -66,7 +68,8 @@ object MealReminderPrefs {
             it.getInt("dinner_hour", 18).coerceIn(16, 22),
             it.getInt("calorie_hour", 20).coerceIn(17, 22),
             it.getBoolean("bedtime_reminder", true),
-            it.getBoolean("weekly_weigh_in", true)
+            it.getBoolean("weekly_weigh_in", true),
+            it.getInt("wind_down_min", 23 * 60 + 30).coerceIn(21 * 60, 23 * 60 + 30)
         )
     }
     fun save(ctx: Context, s: MealReminderSettings) {
@@ -75,7 +78,8 @@ object MealReminderPrefs {
             .putBoolean("dinner", s.dinner).putBoolean("calories", s.calorieNudge)
             .putInt("breakfast_hour", s.breakfastHour).putInt("lunch_hour", s.lunchHour)
             .putInt("dinner_hour", s.dinnerHour).putInt("calorie_hour", s.calorieHour)
-            .putBoolean("bedtime_reminder", s.bedtimeReminder).putBoolean("weekly_weigh_in", s.weeklyWeighIn).apply()
+            .putBoolean("bedtime_reminder", s.bedtimeReminder).putBoolean("weekly_weigh_in", s.weeklyWeighIn)
+            .putInt("wind_down_min", s.windDownMinute).apply()
         schedule(ctx)
     }
     fun schedule(ctx: Context) {
@@ -182,9 +186,9 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (s.calorieNudge && minute in (s.calorieHour * 60)..(s.calorieHour * 60 + 20) && !MealReminderPrefs.wasSent(ctx, "calories", day)) {
             calorieNudge(ctx, day)
         }
-        if (s.bedtimeReminder) due(ctx, "bedtime", day, minute, 23 * 60 + 30, 29, 25,
+        if (s.bedtimeReminder) due(ctx, "bedtime", day, minute, s.windDownMinute, 29, 25,
             "Time to start winding down 🌙",
-            "Your pillow has requested your presence. Start winding down now so you can aim to be asleep around midnight for your 9 am start.")
+            "Your pillow has requested your presence. Screens down, lights low — a regular bedtime helps appetite as well as energy.")
         if (s.weeklyWeighIn && minute in (9 * 60 + 15)..(10 * 60 + 15)) weeklyWeighIn(ctx, day)
         return Result.success()
     }

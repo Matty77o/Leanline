@@ -44,8 +44,11 @@ object CoFidDatabase {
     }
 
     private fun load(context: Context): List<CoFidFood> {
-        val stream = context.assets.open("cofid2021.jsonl.gz")
-        return GZIPInputStream(stream).bufferedReader(Charsets.UTF_8).useLines { lines ->
+        // The dataset ships as plain JSON lines (the Android build tools strip ".gz" from asset names,
+        // which is why opening "cofid2021.jsonl.gz" always failed). Fall back to a gzip copy if present.
+        val reader = runCatching { context.assets.open("cofid2021.jsonl").bufferedReader(Charsets.UTF_8) }
+            .getOrElse { GZIPInputStream(context.assets.open("cofid2021.jsonl.gz")).bufferedReader(Charsets.UTF_8) }
+        return reader.useLines { lines ->
             lines.mapNotNull { line ->
                 runCatching {
                     val o = JSONObject(line)

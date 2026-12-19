@@ -421,26 +421,47 @@ fun TrackScreen(vm: AppViewModel) {
     }
     val stride = Stride.get(ctx)
     var homeStatus by remember { mutableStateOf(if (AutoWalkDetection.hasHome(ctx)) "Home location saved on this phone" else "Home location not set") }
-    val homePerms = buildList {
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
-        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-        if (Build.VERSION.SDK_INT >= 29) add(Manifest.permission.ACTIVITY_RECOGNITION)
+    // Android only allows background location to be requested on its own, AFTER foreground location
+    // has been granted, so the permissions are asked for one step at a time.
+    fun saveHome() {
+        LocationServices.getFusedLocationProviderClient(ctx).lastLocation.addOnSuccessListener { loc ->
+            if (loc != null) {
+                AutoWalkDetection.saveHomeAndEnable(ctx, loc.latitude, loc.longitude)
+                homeStatus = if (AutoWalkDetection.missingStep(ctx) == null) "Home saved privately · automatic walk detection on"
+                    else "Home saved. Tap again to finish the remaining permission."
+                vm.message.value = homeStatus
+            } else homeStatus = "Couldn't get a location. Try again outdoors or with GPS enabled."
+        }.addOnFailureListener { homeStatus = "Couldn't read your location: ${it.message}" }
     }
-    val homeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        val fine = granted[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (fine) {
-            LocationServices.getFusedLocationProviderClient(ctx).lastLocation.addOnSuccessListener { loc ->
-                if (loc != null) {
-                    AutoWalkDetection.saveHomeAndEnable(ctx, loc.latitude, loc.longitude)
-                    homeStatus = "Home saved privately · automatic walk detection enabled"
-                    vm.message.value = homeStatus
-                } else {
-                    homeStatus = "Couldn't get a location. Try again outdoors or with GPS enabled."
+    var nextHomeStep: (() -> Unit)? = null
+    val lastAsked = remember { arrayOfNulls<String>(1) } // survives recomposition without triggering one
+    val homeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        val missing = AutoWalkDetection.missingStep(ctx)
+        when {
+            missing == null -> saveHome()
+            // The step just asked for was refused: stop here rather than asking again in a loop.
+            missing == lastAsked[0] -> homeStatus = when (missing) {
+                Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location permission is required."
+                Manifest.permission.ACTIVITY_RECOGNITION -> "Physical activity permission is needed to notice when you start walking."
+                else -> "Background location wasn't allowed. In Settings → Apps → Leanline → Permissions → Location, choose \"Allow all the time\"."
+            }
+            else -> nextHomeStep?.invoke()
+        }
+    }
+    nextHomeStep = {
+        val step = AutoWalkDetection.missingStep(ctx)
+        lastAsked[0] = step
+        when (step) {
+            null -> saveHome()
+            Manifest.permission.ACCESS_FINE_LOCATION -> homeLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            else -> {
+                if (step == Manifest.permission.ACCESS_BACKGROUND_LOCATION) {
+                    homeStatus = "Last step: choose \"Allow all the time\" so walks can start while the app is closed."
+                    if (!AutoWalkDetection.hasHome(ctx)) saveHome()
                 }
-            }.addOnFailureListener { homeStatus = "Couldn't read your location: ${it.message}" }
-        } else homeStatus = "Precise location permission is required."
+                homeLauncher.launch(arrayOf(step))
+            }
+        }
     }
     SubPage("GPS walk", { nav.pop() }, "Pairs your route with Health Connect steps") {
         item {
@@ -448,12 +469,12 @@ fun TrackScreen(vm: AppViewModel) {
                 CardTitle("Automatic outdoor walks", icon = Icons.Rounded.MyLocation)
                 Note("Save your home location once while you're at home. Leanline stores it only on this phone, then starts GPS tracking when it detects walking outside a 150 m home zone.")
                 Text(homeStatus, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                OutlinedButton(onClick = { homeLauncher.launch(homePerms.toTypedArray()) },
+                OutlinedButton(onClick = { nextHomeStep?.invoke() },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text(if (AutoWalkDetection.hasHome(ctx)) "Update home location and enable" else "Set home location and enable")
                 }
                 if (AutoWalkDetection.enabled(ctx)) TextButton(onClick = {
-                    ctx.getSharedPreferences("private_walk_detection", 0).edit().putBoolean("enabled", false).apply()
+                    AutoWalkDetection.disable(ctx)
                     homeStatus = "Automatic walk detection is off"
                 }) { Text("Turn automatic detection off") }
                 Note("Android needs background location and physical-activity permission for automatic detection. If Android doesn't grant background location here, allow it in Settings → Apps → Leanline → Permissions.")

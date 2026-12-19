@@ -52,6 +52,7 @@ object AutoWalkDetection {
         val activity = Build.VERSION.SDK_INT < 29 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
         if (!fine || !background || !activity) return
+        try {
 
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lat = p.getFloat(LAT, 0f).toDouble()
@@ -70,6 +71,27 @@ object AutoWalkDetection {
         )
         ActivityRecognition.getClient(ctx).requestActivityTransitionUpdates(
             ActivityTransitionRequest(transitions), activityPendingIntent(ctx))
+        } catch (_: SecurityException) {
+            // A permission was revoked between the check and the call; detection simply stays off.
+        }
+    }
+
+    /** Turn detection off properly: stop the geofence and activity updates, not just the setting. */
+    fun disable(ctx: Context) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, false).apply()
+        runCatching { LocationServices.getGeofencingClient(ctx).removeGeofences(geofencePendingIntent(ctx)) }
+        runCatching { ActivityRecognition.getClient(ctx).removeActivityTransitionUpdates(activityPendingIntent(ctx)) }
+    }
+
+    /** What's still missing for automatic detection, in the order Android requires them to be asked for. */
+    fun missingStep(ctx: Context): String? {
+        fun has(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+        return when {
+            !has(Manifest.permission.ACCESS_FINE_LOCATION) -> Manifest.permission.ACCESS_FINE_LOCATION
+            Build.VERSION.SDK_INT >= 29 && !has(Manifest.permission.ACTIVITY_RECOGNITION) -> Manifest.permission.ACTIVITY_RECOGNITION
+            Build.VERSION.SDK_INT >= 29 && !has(Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            else -> null
+        }
     }
 
     private fun geofencePendingIntent(ctx: Context) = PendingIntent.getBroadcast(ctx, 710,
@@ -111,8 +133,9 @@ object AutoWalkDetection {
                 (event.activityType == DetectedActivity.WALKING || event.activityType == DetectedActivity.ON_FOOT) &&
                     event.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
                     p.getBoolean(AWAY, false) && !WalkTrackerService.state.value.running -> {
-                    WalkTrackerService.start(ctx)
-                    p.edit().putBoolean("auto_started", true).apply()
+                    // Android can refuse a background service start; never crash the receiver over it.
+                    if (runCatching { WalkTrackerService.start(ctx) }.isSuccess)
+                        p.edit().putBoolean("auto_started", true).apply()
                 }
             }
         }

@@ -26,6 +26,13 @@ class MorningWaterAlarmTest {
     @Test fun clampsInvalidHour() {
         val now = ZonedDateTime.parse("2026-12-17T06:00:00+00:00[Europe/London]")
         val next = WaterPrefs.nextMorningTrigger(now, 30)
-        assertEquals("2026-12-17T23:00", next.toLocalDateTime().toString())
+        // Never inside quiet hours (23:00–08:00): an invalid hour is clamped to 22:00 at the latest.
+        assertEquals("2026-12-17T22:00", next.toLocalDateTime().toString())
+    }
+
+    @Test fun neverBeforeEight() {
+        val now = ZonedDateTime.parse("2026-12-17T05:00:00+00:00[Europe/London]")
+        val next = WaterPrefs.nextMorningTrigger(now, 6)
+        assertEquals("2026-12-17T08:00", next.toLocalDateTime().toString())
     }
 }

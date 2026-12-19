@@ -1,7 +1,6 @@
 
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
-import java.net.URL
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -52,29 +51,9 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // Bundle a genuine recording of individual water drops (not generated audio).
-        // Source: "Water drops dripping.ogg" by ZooFari, Wikimedia Commons, CC BY-SA 3.0.
-        // Recorded sound of water dripping from a faucet into a bowl; trimmed for notification use.
-        val source = raw.resolve("water_source.ogg")
-        val audioConnection = URL("https://upload.wikimedia.org/wikipedia/commons/1/1c/Water_drops_dripping.ogg").openConnection()
-        audioConnection.connectTimeout = 20000
-        audioConnection.readTimeout = 60000
-        audioConnection.setRequestProperty("User-Agent", "Leanline-Android-Build/1.0")
-        audioConnection.getInputStream().use { input ->
-            source.outputStream().use { output -> input.copyTo(output) }
-        }
-        check(source.length() > 100000L) { "The recorded water-drip audio download is missing or unexpectedly small" }
-        val waterSound = raw.resolve("water_pour.mp3")
-        val trim = ProcessBuilder(
-            "ffmpeg", "-y", "-v", "error", "-i", source.absolutePath,
-            "-t", "4.5", "-ac", "1", "-ar", "44100", "-af", "volume=0.70",
-            "-codec:a", "libmp3lame", "-b:a", "96k", waterSound.absolutePath
-        ).redirectErrorStream(true).start()
-        val trimOutput = trim.inputStream.bufferedReader().use { it.readText() }
-        check(trim.waitFor() == 0 && waterSound.length() > 10000L) {
-            "Could not package the recorded water-drip sound with ffmpeg: $trimOutput"
-        }
-        source.delete()
+        // The recorded water-drip sound (res/raw/water_pour.mp3) is committed to the repo,
+        // so builds never depend on downloading it. Credit: "Water drops dripping" by ZooFari,
+        // Wikimedia Commons, CC BY-SA 3.0 (trimmed to 4.5 s).
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }

@@ -27,22 +27,6 @@ jobs:
       - name: Install Android platform and build tools
         run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
 
-      - name: Install audio tooling for notification sound
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes ffmpeg
-
-      - name: Download and package official UK CoFID 2021 food data
-        run: |
-          set -euo pipefail
-          mkdir -p app/src/main/assets
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://assets.publishing.service.gov.uk/media/60538b91e90e07527df82ae4/McCance_Widdowsons_Composition_of_Foods_Integrated_Dataset_2021..xlsx" \
-            -o /tmp/cofid-2021.xlsx
-          python3 -m venv /tmp/cofid-venv
-          /tmp/cofid-venv/bin/pip install --disable-pip-version-check openpyxl==3.1.5
-          /tmp/cofid-venv/bin/python scripts/build_cofid.py /tmp/cofid-2021.xlsx app/src/main/assets/cofid2021.jsonl.gz 2>&1 | tee cofid.log
-
       - name: Run unit tests (calculation engine)
         run: |
           set -o pipefail
@@ -93,3 +77,11 @@ jobs:
             --notes "Install Leanline.apk over the previous version - your data is kept. Always-latest link: https://github.com/${{ github.repository }}/releases/latest/download/Leanline.apk" \
             --latest
 
+      - name: Report build errors on the commit
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch build.log
+          { echo '### Build failed'; echo '```'; grep -E '^e: |error:|What went wrong|FAILED|Exception|expected|Unresolved|> ' build.log | head -120; echo '```'; } > summary.md
+          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -F body=@summary.md || true

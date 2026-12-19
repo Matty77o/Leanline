@@ -80,6 +80,14 @@
             android:exported="false"
             android:foregroundServiceType="location" />
         <receiver android:name=".remind.WaterActionReceiver" android:exported="false" />
+        <receiver android:name=".track.AutoWalkReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="uk.matty77o.leanline.AUTO_WALK_GEOFENCE" />
+                <action android:name="uk.matty77o.leanline.AUTO_WALK_ACTIVITY" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".remind.MorningWaterReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="uk.matty77o.leanline.ACTION_MORNING_WATER" />

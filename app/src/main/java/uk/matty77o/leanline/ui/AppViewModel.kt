@@ -67,7 +67,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val todayLogsState = today.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val todayEx = today.flatMapLatest { dao.exercisesFor(it) }
     private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
-    private val allLogsHistory = dao.allLogsFlow()
+    // Only the last 4 weeks are needed (the rolling balance is per week); loading every log ever would slow the app over time.
+    private val allLogsHistory = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
 
     private val glucose48 = today.flatMapLatest { t ->
@@ -379,6 +380,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val weekWeights = weights.value.filter { it.epochDay >= d - 6 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
         fun kcal(v: Double) = "%.0f kcal".format(java.util.Locale.UK, v)
         fun g(v: Double) = "%.1f g".format(java.util.Locale.UK, v)
+        // Whole word only, so "update", "upload" or "cup" don't count as "weight went up".
+        val up = Regex("\\bup\\b").containsMatchIn(q)
+        uk.matty77o.leanline.engine.AssistantSafety.refusal(q)?.let { return@withContext it }
         when {
             "active day" in q || "rest day" in q || "weekly plan" in q -> {
                 val active = m.profile.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull()?.takeIf { day -> day in 1..7 } }.toSet()
@@ -436,7 +440,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val sessions = weekExercises.size
                 val days = weekExercises.map { it.epochDay }.distinct().size
                 if (sessions == 0) "There are no exercise sessions logged in the last seven days."
-                else "You logged $sessions exercise session(s), totalling $minutes minutes across $days day(s) in the last seven days. Average session length: ${"%.0f".format(java.util.Locale.UK, minutes.toDouble() / sessions)} minutes. These are logged durations, not a measure of exact calories burned."
+                else "You logged $sessions exercise session(s), totalling ${"%.0f".format(java.util.Locale.UK, minutes.toDouble())} minutes across $days day(s) in the last seven days. Average session length: ${"%.0f".format(java.util.Locale.UK, minutes.toDouble() / sessions)} minutes. These are logged durations, not a measure of exact calories burned."
             }
             ("water" in q || "hydration" in q || "drink" in q) && ("week" in q || "weekly" in q || "average" in q) && !("weight" in q || "scale" in q) -> {
                 val daily = weekWater.groupBy { it.epochDay }.values.map { entries -> entries.sumOf { it.ml }.toDouble() }
@@ -452,12 +456,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     "You have ${weekWeights.size} weigh-ins in the last seven days. From ${Dates.uk(first.epochDay)} to ${Dates.uk(last.epochDay)}, recorded scale weight changed ${uk.matty77o.leanline.ui.signedKg(last.kg - first.kg)}. This is scale change, not a direct measurement of fat loss."
                 }
             }
-            ("salt" in q || "sodium" in q) && ("weight" in q || "scale" in q || "up" in q || "fluctuat" in q) -> {
+            ("salt" in q || "sodium" in q) && ("weight" in q || "scale" in q || up || "fluctuat" in q) -> {
                 val daysLogged = weekLogs.map { it.epochDay }.distinct().size
                 val salt = weekLogs.sumOf { it.salt }
                 "Your food log contains ${g(salt)} of salt over the last seven days across ${daysLogged} logged day(s). Higher sodium intake can temporarily affect water retention, but the food log may be incomplete and this alone cannot explain a scale change. Check the trend over several weigh-ins rather than one reading."
             }
-            ("carb" in q || "glycogen" in q) && ("weight" in q || "scale" in q || "up" in q || "fluctuat" in q) -> {
+            ("carb" in q || "glycogen" in q) && ("weight" in q || "scale" in q || up || "fluctuat" in q) -> {
                 val daysLogged = weekLogs.map { it.epochDay }.distinct().size
                 val carbs = weekLogs.sumOf { it.carbs }
                 "You logged ${g(carbs)} of carbohydrate across ${daysLogged} day(s) in the last week. Changes in carbohydrate intake can change glycogen stores and the water stored alongside them, moving scale weight without an equivalent change in body fat. This is a possible mechanism, not a direct glycogen measurement."
@@ -515,10 +519,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val entries = logs.filter { entry -> if (meal == "snack") entry.meal.equals("SNACKS", true) else entry.meal.equals(meal, true) }
                 "Today, ${meal.replaceFirstChar { it.uppercase() }}: ${kcal(entries.sumOf { it.kcal })} across ${entries.size} logged items. ${if (entries.isEmpty()) "Nothing has been recorded for this meal." else entries.joinToString { it.name }}."
             }
-            ("weight" in q || "scale" in q || "weigh" in q) && !("why" in q || "increase" in q || "increased" in q || "up" in q || "fluctuat" in q) -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
+            ("weight" in q || "scale" in q || "weigh" in q) && !("why" in q || "increase" in q || "increased" in q || up || "fluctuat" in q) -> "Latest recorded weight: ${latest?.let { "%.2f kg on %s".format(java.util.Locale.UK, it.kg, Dates.uk(it.epochDay)) } ?: "not recorded"}. Smoothed trend: ${"%.2f".format(java.util.Locale.UK, m.trendKg)} kg. The trend reduces short-term water and digestive fluctuations."
             ("lost" in q || "progress" in q || "goal" in q || "target" in q || "prediction" in q) && !("week" in q || "weekly" in q || "average" in q) -> {
                 val date = m.prediction.central.daysToTarget?.let { Dates.uk(d + it) } ?: "not currently predictable"
-                "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct)}% complete). Current modelled target date: $date. Expected trend: ${"%.2f".format(java.util.Locale.UK, m.prediction.weeklyLossKg)} kg/week; modelled monthly equivalent: ${"%.2f".format(java.util.Locale.UK, m.prediction.monthlyLossKg)} kg. Basis: ${m.prediction.basis}."
+                "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct * 100)}% complete). Current modelled target date: $date. Expected trend: ${"%.2f".format(java.util.Locale.UK, m.prediction.weeklyLossKg)} kg/week; modelled monthly equivalent: ${"%.2f".format(java.util.Locale.UK, m.prediction.monthlyLossKg)} kg. Basis: ${m.prediction.basis}."
             }
             "step" in q || "walk" in q -> "Today's recorded steps: ${day?.steps?.toString() ?: "not recorded"}. Estimated step energy: ${kcal(m.expenditure.kcalOf("Steps"))}. If no step data has synced, this may use your typical-step estimate."
             "sleep" in q -> "Today's recorded sleep: ${day?.sleepHours?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not recorded"}. Sleep energy is part of resting expenditure and is never added twice."
@@ -528,7 +532,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val s = uk.matty77o.leanline.engine.Reports.summarise(buildDays(d - 6, d))
                 "Last 7 days: ${s.loggedDays} complete-looking food-log days. Average intake: ${s.avgIn?.let(::kcal) ?: "not enough data"}; average estimated expenditure: ${kcal(s.avgOut)}; average balance: ${s.avgBalance?.let { if (it < 0) "deficit ${kcal(-it)}" else "surplus ${kcal(it)}" } ?: "not available"}. Trend change: ${s.trendChangeKg?.let { "%.2f kg".format(java.util.Locale.UK, it) } ?: "not enough weigh-ins"}."
             }
-            "why" in q || "increase" in q || "increased" in q || "up" in q || "fluctuat" in q -> {
+            "why" in q || "increase" in q || "increased" in q || up || "fluctuat" in q -> {
                 val change = explainLastChange()
                 if (change == null) "I need at least two weigh-ins to compare changes. A short-term increase can reflect water, glycogen, food and fluid in the digestive system, urine or stool—not necessarily fat gain."
                 else change.first + "\n" + change.second.joinToString("\n") { f -> "• ${f.label}: ${f.kg?.let { "%.2f kg".format(java.util.Locale.UK, it) } ?: "unknown"} — ${f.note}" } + "\nThese are estimates based on recorded information, not direct measurements."

@@ -150,7 +150,7 @@ private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
                 Text("Target ${f1(m.targets.fibre)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
-        Text("Daily targets include your carried nutrition balance, spread over the remaining days of this week. Any amount not yet adjusted carries into next week.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
+        Text("Today's calorie target includes any allowance left over (or overspent) earlier this week, spread over the days left. It resets every Monday.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

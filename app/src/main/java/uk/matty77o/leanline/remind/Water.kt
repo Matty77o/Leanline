@@ -65,7 +65,7 @@ object WaterPrefs {
             return
         }
         val now = ZonedDateTime.now(Dates.zone)
-        val target = if (forceTomorrow) now.toLocalDate().plusDays(1).atTime(hour.coerceIn(0, 23), 0).atZone(now.zone) else nextMorningTrigger(now, hour)
+        val target = if (forceTomorrow) now.toLocalDate().plusDays(1).atTime(hour.coerceIn(QUIET_END, QUIET_START - 1), 0).atZone(now.zone) else nextMorningTrigger(now, hour)
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, target.toInstant().toEpochMilli(), pending)
     }
 
@@ -78,7 +78,7 @@ object WaterPrefs {
     }
 
     internal fun nextMorningTrigger(now: ZonedDateTime, hour: Int): ZonedDateTime {
-        val target = now.toLocalDate().atTime(hour.coerceIn(0, 23), 0).atZone(now.zone)
+        val target = now.toLocalDate().atTime(hour.coerceIn(QUIET_END, QUIET_START - 1), 0).atZone(now.zone)
         return when {
             now.isBefore(target) -> target
             !now.isAfter(target.plusMinutes(60)) -> now.plusSeconds(5)
