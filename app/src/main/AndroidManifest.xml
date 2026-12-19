@@ -89,6 +89,7 @@
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:taskAffinity="uk.matty77o.leanline.lock"
+            android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Leanline" />
         <service
             android:name=".lemy.LemyService"

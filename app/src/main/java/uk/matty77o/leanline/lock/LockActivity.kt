@@ -27,10 +27,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -142,24 +142,25 @@ fun LockContent(
 ) {
     val done = doneKcal != null
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        // Always one screen, never scrolls: the camera view takes whatever space is left.
+        Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Just Lemy in a round bubble: cross while he's got your phone, worried if he can't see you, proud when you're done.
-        Box(Modifier.padding(top = 8.dp, bottom = 10.dp).size(150.dp).clip(androidx.compose.foundation.shape.CircleShape)
+        Box(Modifier.padding(bottom = 8.dp).size(if (showCode) 84.dp else 120.dp).clip(androidx.compose.foundation.shape.CircleShape)
             .background(if (done) Color(0xFF2E4A2E) else Color(0xFF4A2620)), contentAlignment = Alignment.Center) {
             AndroidView(factory = { c -> LemyView(c).apply { cave = false; showInstantly(); mood = Mood.ANGRY } },
                 update = { v -> v.mood = if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.ANGRY },
-                modifier = Modifier.size(130.dp))
+                modifier = Modifier.size(if (showCode) 74.dp else 106.dp))
         }
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
-            color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
         Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal. You got up and moved, which is the whole point."
-            else "Do $target ${move.label} (that's at least 10 kcal at your weight) and you can have it back. ${move.how} Prop the phone up and step back so I can see you.",
-            color = Color(0xFFE8DCCB), fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+            else "Do $target ${move.label} (at least 10 kcal) to get it back. ${move.how}",
+            color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
 
         if (!done) {
-            Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(340.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black),
+            Box(Modifier.padding(top = 12.dp).fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black),
                 contentAlignment = Alignment.Center) {
                 camera()
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
@@ -170,26 +171,29 @@ fun LockContent(
                 }
             }
         } else {
-            Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp), shape = RoundedCornerShape(50)) {
-                Text("Unlock my phone", fontSize = 18.sp)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) {
+                    Text("Unlock my phone", fontSize = 18.sp)
+                }
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
                 Text("Emergency call 999")
             }
             OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f)) { Text("Emergency code", color = Color.White) }
         }
         if (showCode) {
-            OutlinedTextField(code, onCodeChange, label = { Text("Emergency code") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-            codeError?.let { Text(it, color = Color(0xFFFF8A80)) }
-            TextButton(onClick = onCodeSubmit) { Text("Unlock with code", color = Color(0xFFFFC56B)) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                OutlinedTextField(code, onCodeChange, label = { Text(codeError ?: "Emergency code") }, isError = codeError != null,
+                    singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    modifier = Modifier.weight(1f))
+                TextButton(onClick = onCodeSubmit) { Text("Unlock", color = Color(0xFFFFC56B)) }
+            }
         }
-        Text("Calls coming in will always get through.", color = Color(0xFF9E9488), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        Text("Calls coming in will always get through.", color = Color(0xFF9E9488), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
