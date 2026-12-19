@@ -212,6 +212,6 @@ internal fun LockCard(serviceOn: Boolean) {
             }
         }
         msg?.let { Note(it) }
-        Note("Safety: the lock never starts before 9am or after 9pm, waits at least 2 hours between locks, lets calls through, has an Emergency call 999 button, and skips itself if your CGM shows you low or dropping.")
+        Note("Safety: the lock only starts while you are actually using the phone (unlocked and tapping or scrolling), never before 9am or after 9pm, waits at least 2 hours between locks, lets calls through, has an Emergency call 999 button, and skips itself if your CGM shows you low or dropping.")
     }
 }

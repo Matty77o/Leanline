@@ -90,6 +90,25 @@ class LemyService : AccessibilityService() {
 
     // ---------------- Lemy's exercise lock ----------------
     private var lastBounce = 0L
+    /** Recent taps, scrolls and typing: proof someone is actually using the phone right now. */
+    private val interactions = ArrayDeque<Long>()
+
+    private fun noteInteraction(event: AccessibilityEvent, pkg: String) {
+        val real = event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+        if (!real || pkg == "com.android.systemui" || pkg.contains("aod") || pkg.contains("keyguard")) return
+        val now = System.currentTimeMillis()
+        interactions.addLast(now)
+        while (interactions.isNotEmpty() && now - interactions.first() > 90_000L) interactions.removeFirst()
+    }
+
+    /** Screen on, phone unlocked, and at least 2 taps/scrolls/typing in the last 90 seconds. */
+    private fun inUse(now: Long): Boolean {
+        while (interactions.isNotEmpty() && now - interactions.first() > 90_000L) interactions.removeFirst()
+        val power = getSystemService(android.os.PowerManager::class.java)
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        return power.isInteractive && !keyguard.isKeyguardLocked && interactions.size >= 2
+    }
     private fun isCallApp(pkg: String) = pkg.contains("dialer") || pkg.contains("incall") || pkg.contains("telecom") ||
         pkg == "com.android.phone" || pkg.contains("emergency") || pkg.contains("sos")
 
@@ -104,6 +123,7 @@ class LemyService : AccessibilityService() {
     private fun lockTick(pkg: String, event: AccessibilityEvent) {
         val L = uk.matty77o.leanline.lock.LockPrefs
         if (!L.enabled(this)) return
+        noteInteraction(event, pkg)
         val now = System.currentTimeMillis()
         if (isCallApp(pkg)) { L.allowEmergency(this, 10); return }   // calls always get through
         if (L.locked(this)) {
@@ -112,9 +132,12 @@ class LemyService : AccessibilityService() {
             if (now - lastBounce > 800) { lastBounce = now; showLock() }
             return
         }
-        if (now < L.nextAt(this) || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (now < L.nextAt(this)) return
+        // Only when you're actually using the phone: not when a notification lights it up on the table.
+        if (!inUse(now)) return
         if (!uk.matty77o.leanline.lock.LockPrefs.inWindow(now)) { L.scheduleNext(this, now); return }
         if (now < L.emergencyUntil(this)) return
+        if (pkg == "com.android.systemui" || pkg.contains("aod") || pkg.contains("keyguard")) return
         if (!LemyPrefs.glucoseOkForExercise(this, now)) { L.postpone(this, 30); return }
         L.lockNow(this)
         showLock()
