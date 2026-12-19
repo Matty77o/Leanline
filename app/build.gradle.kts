@@ -51,7 +51,7 @@ val generateNotificationSounds by tasks.registering {
             return amplitude * (sin(2.0 * PI * frequency * x) +
                 0.28 * sin(2.0 * PI * frequency * 2.01 * x)) * exp(-x * 4.0)
         }
-        // The water reminder sound (res/raw/water_pour.mp3) is original: made by scripts/make_water_sound.py.
+        // The water reminder sound (res/raw/water_pour.mp3) is Matthew's own recording of water being poured.
         writeWav("meal_chime", 0.9) { t, _ ->
             bell(t, 0.0, 880.0, 0.25, 0.55) + bell(t, 0.18, 1175.0, 0.20, 0.55)
         }

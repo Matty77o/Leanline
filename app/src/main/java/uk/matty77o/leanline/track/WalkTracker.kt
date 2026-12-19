@@ -202,9 +202,9 @@ fun ensureChannel(ctx: Context) {
     }
     // Remove channels left over from earlier builds so they don't clutter the app's notification settings.
     (listOf("water", "meals", "sleep", "weight", "calories", "reminders") +
-        (1..8).map { "water_v$it" } + listOf("meals_v1", "sleep_v1", "weight_v1", "calories_v1"))
+        (1..9).map { "water_v$it" } + listOf("meals_v1", "sleep_v1", "weight_v1", "calories_v1"))
         .forEach { old -> if (nm.getNotificationChannel(old) != null) nm.deleteNotificationChannel(old) }
-    soundChannel("water_v9", "Water reminders · pouring into a glass", R.raw.water_pour)
+    soundChannel("water_v10", "Water reminders · pouring water", R.raw.water_pour)
     soundChannel("meals_v2", "Meal reminders · gentle chime", R.raw.meal_chime)
     soundChannel("sleep_v2", "Bedtime · soft wind-down", R.raw.bedtime_soft)
     soundChannel("weight_v2", "Weigh-in · gentle double ding", R.raw.weighin_ding)
