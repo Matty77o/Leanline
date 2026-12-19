@@ -52,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.composed
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -487,12 +488,12 @@ fun TimeChip(minute: Int, label: String = "Time", onChange: (Int) -> Unit) {
  * Material 3 Expressive press: the thing you tap squashes slightly and springs back with a little bounce.
  * Respects "remove animations".
  */
-fun Modifier.bouncyClick(onClick: () -> Unit): Modifier = androidx.compose.ui.composed {
+fun Modifier.bouncyClick(onClick: () -> Unit): Modifier = this.composed {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
     val scale by animateFloatAsState(if (pressed && !reduced) 0.94f else 1f,
         androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f), label = "press")
-    this.graphicsLayer { scaleX = scale; scaleY = scale }
+    Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
         .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick)
 }
