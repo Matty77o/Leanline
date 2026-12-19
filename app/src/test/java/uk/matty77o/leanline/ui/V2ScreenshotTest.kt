@@ -64,7 +64,7 @@ class V2ScreenshotTest {
     @Composable
     private fun WithBar(tab: Tab, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) { content() }
-        BottomBar(Nav().also { it.tab = tab }) {}
+        uk.matty77o.leanline.BottomBar(Nav().also { it.tab = tab }) {}
     }
 
     @Composable
