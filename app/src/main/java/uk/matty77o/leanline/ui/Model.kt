@@ -166,7 +166,14 @@ object Calc {
         val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
         val plannedActiveDays = p.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
         val minimumKcal = if (p.sex == "MALE") 1500.0 else 1200.0
-        val weeklyAdjustment = if (p.overrideKcal == null) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
+        val christmasEve = java.time.LocalDate.of(2026, 12, 24).toEpochDay()
+        val christmasDay = java.time.LocalDate.of(2026, 12, 25).toEpochDay()
+        val christmasDays = setOf(christmasEve, christmasDay)
+        val recoveryWeekStart = java.time.LocalDate.of(2026, 12, 28).toEpochDay()
+        val recoveryWeekEnd = recoveryWeekStart + 6
+        val isChristmasExcused = today in christmasDays
+        val isChristmasRecoveryWeek = today in recoveryWeekStart..recoveryWeekEnd
+        val weeklyAdjustment = if (p.overrideKcal == null && !isChristmasExcused) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
             plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value,
             baseTargets.kcal, minimumKcal
         ) else 0.0
@@ -187,13 +194,6 @@ object Calc {
         val todayDate = java.time.LocalDate.ofEpochDay(today)
         val monday = todayDate.with(java.time.DayOfWeek.MONDAY).toEpochDay()
         val bodyForEx = m.body(latest.trend)
-        val christmasEve = java.time.LocalDate.of(2026, 12, 24).toEpochDay()
-        val christmasDay = java.time.LocalDate.of(2026, 12, 25).toEpochDay()
-        val christmasDays = setOf(christmasEve, christmasDay)
-        val recoveryWeekStart = java.time.LocalDate.of(2026, 12, 28).toEpochDay()
-        val recoveryWeekEnd = recoveryWeekStart + 6
-        val isChristmasExcused = today in christmasDays
-        val isChristmasRecoveryWeek = today in recoveryWeekStart..recoveryWeekEnd
         val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && it.epochDay !in christmasDays }
             .groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
             .filterValues { it >= 800.0 }
