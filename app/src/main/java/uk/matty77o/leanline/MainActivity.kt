@@ -271,21 +271,22 @@ private fun Root(vm: AppViewModel) {
 internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val pill = RoundedCornerShape(50)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
-        Row(Modifier.fillMaxWidth().height(70.dp).shadow(18.dp, pill, clip = false).clip(pill)
+    // One UI 9: the five tabs sit evenly in a floating pill, with + as its own round button beside it.
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.weight(1f).height(66.dp).shadow(18.dp, pill, clip = false).clip(pill)
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill)
             .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
             NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).bouncyClick {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
-                }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(30.dp)) }
-            }
             NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, Modifier.weight(1f)) { nav.home(Tab.MOVE) }
             NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
             NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, Modifier.weight(1f)) { nav.home(Tab.ME) }
         }
+        Box(Modifier.size(66.dp).shadow(18.dp, CircleShape, clip = false).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape).bouncyClick {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
+            }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(32.dp)) }
     }
 }
 
