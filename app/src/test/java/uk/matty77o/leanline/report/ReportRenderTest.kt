@@ -35,7 +35,10 @@ class ReportRenderTest {
         return (0 until 28 * 288).map { i ->
             val hour = (i % 288) / 12.0
             fun bump(at: Double, size: Double) = size * exp(-((hour - at - 0.9) * (hour - at - 0.9)) / 0.6)
-            val v = 6.0 + 0.5 * sin(hour / 24 * 2 * PI) + bump(8.0, 3.0) + bump(13.0, 2.4) + bump(19.0, 3.4) + (rnd.nextDouble() - 0.5) * 1.4
+            val day = i / 288
+            val dinner = 3.0 + (day * 37 % 7) * 0.8          // some evenings much bigger than others
+            val v = 6.4 + 0.5 * sin(hour / 24 * 2 * PI) + bump(8.0, 3.6) + bump(13.0, 2.6) + bump(19.0, dinner) + (rnd.nextDouble() - 0.5) * 2.6 -
+                (if (hour in 3.0..4.5 && day % 9 == 0) 2.8 else 0.0)
             start + i * 5 * 60_000L to v.coerceIn(2.8, 18.0)
         }
     }

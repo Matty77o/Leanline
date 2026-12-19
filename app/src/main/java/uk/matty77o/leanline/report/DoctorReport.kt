@@ -136,7 +136,7 @@ object DoctorReport {
             // Footer
             c.drawLine(M, H - 34f, W - M, H - 34f, p.stroke(LINE, 0.8f))
             c.drawText("Patient-generated data from the Leanline app. Not a clinical record. Estimates are labelled. Contains no treatment or insulin advice.",
-                M, H - 22f, p.text(7f, MUTED))
+                M, H - 22f, p.text(7.4f, MUTED))
             p.right(c, "Page $pageNo", W - M, H - 22f, p.text(7.5f, MUTED, bold = true))
             y = 84f
         }
@@ -168,8 +168,8 @@ object DoctorReport {
             val col = i % 4; val row = i / 4
             val x = M + 12f + col * ((W - 2 * M - 24f) / 4)
             val yy = y + 20f + row * 28f
-            c.drawText(k.uppercase(Locale.UK), x, yy - 3f, p.text(6.8f, MUTED, bold = true, spacing = 0.06f))
-            c.drawText(v, x, yy + 9f, p.text(10f, INK, bold = true))
+            c.drawText(k.uppercase(Locale.UK), x, yy - 3f, p.text(7.2f, MUTED, bold = true, spacing = 0.06f))
+            c.drawText(p.fit(v, (W - 2 * M - 24f) / 4 - 10f, p.text(10f, INK, bold = true)), x, yy + 9f, p.text(10f, INK, bold = true))
         }
         y += 80f
 
@@ -187,9 +187,9 @@ object DoctorReport {
             val x = M + i * (tileW + 8f)
             c.drawRoundRect(RectF(x, y, x + tileW, y + 62f), 6f, 6f, p.stroke(LINE, 0.9f))
             c.drawRect(x, y + 6f, x + 2.5f, y + 56f, p.fill(if (i == 2 && g != null) (if (g.inRangePct >= 70) GREEN else AMBER) else BLUE))
-            c.drawText(k.uppercase(Locale.UK), x + 10f, y + 15f, p.text(6.8f, MUTED, bold = true, spacing = 0.06f))
+            c.drawText(k.uppercase(Locale.UK), x + 10f, y + 15f, p.text(7.2f, MUTED, bold = true, spacing = 0.06f))
             c.drawText(v, x + 10f, y + 38f, p.text(18f, NAVY, bold = true))
-            c.drawText(s, x + 10f, y + 52f, p.text(6.8f, MUTED))
+            c.drawText(p.fit(s, tileW - 14f, p.text(7.5f, MUTED)), x + 10f, y + 52f, p.text(7.5f, MUTED))
         }
         y += 76f
 
@@ -208,11 +208,11 @@ object DoctorReport {
                 val kg = lo + (hi - lo) * i / steps
                 val yy = py(kg)
                 c.drawLine(left, yy, left + w, yy, p.stroke(LINE, 0.6f))
-                p.right(c, f1(kg), left - 5f, yy + 3f, p.text(7f, MUTED))
+                p.right(c, f1(kg), left - 5f, yy + 3f, p.text(7.4f, MUTED))
             }
             listOf(d.fromDay, (d.fromDay + d.toDay) / 2, d.toDay).forEach { day ->
                 val x = px(day); c.drawLine(x, top + h, x, top + h + 3f, p.stroke(MUTED, 0.6f))
-                p.center(c, Dates.uk(day), x, top + h + 12f, p.text(7f, MUTED))
+                p.center(c, Dates.uk(day), x, top + h + 12f, p.text(7.4f, MUTED))
             }
             d.goalKg?.takeIf { it in lo..hi }?.let { goal ->
                 c.drawLine(left, py(goal), left + w, py(goal), p.stroke(GREEN, 1f).apply { pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f) })
@@ -273,7 +273,7 @@ object DoctorReport {
         val b1 = table(M, y, "FOOD (averages over ${d.loggedDays} logged days)", food)
         val b2 = table(M + colW + 12f, y, "ACTIVITY AND SLEEP", act)
         y = maxOf(b1, b2) + 12f
-        c.drawText("Logged days = 800 kcal or more recorded. Takeaway items from delivery apps carry calories only.", M, y, p.text(7f, MUTED))
+        c.drawText("Logged days = 800 kcal or more recorded. Takeaway items from delivery apps carry calories only.", M, y, p.text(7.4f, MUTED))
 
         // ======================= PAGE 2: glucose =======================
         if (g != null) {
@@ -329,19 +329,20 @@ object DoctorReport {
                 Triple(g.veryLowPct, DARKRED, "Very low <3.0"))
             var sy = btop
             val total = segs.sumOf { it.first }.coerceAtLeast(0.01)
-            segs.forEach { (pct, col, label) ->
+            segs.forEachIndexed { i, (pct, col, label) ->
                 val hh = (pct / total * bh).toFloat()
                 if (hh > 0f) c.drawRect(bx, sy, bx + bw, sy + hh, p.fill(col))
-                val ly = sy + hh / 2 + 3f
-                c.drawRect(bx + bw + 8f, ly - 6f, bx + bw + 14f, ly, p.fill(col))
-                c.drawText("${f1(pct)}%", bx + bw + 18f, ly, p.text(8.3f, NAVY, bold = true))
-                c.drawText(label, bx + bw + 52f, ly, p.text(7f, MUTED))
+                // Legend rows are evenly spaced so small or empty ranges never overlap.
+                val ly = btop + 10f + i * (bh - 14f) / 4
+                c.drawRect(bx + bw + 8f, ly - 7f, bx + bw + 15f, ly, p.fill(col))
+                c.drawText("${f1(pct)}%", bx + bw + 19f, ly, p.text(8.6f, NAVY, bold = true))
+                c.drawText(label, bx + bw + 19f, ly + 10f, p.text(7.3f, MUTED))
                 sy += hh
             }
             c.drawRect(bx, btop, bx + bw, btop + bh, p.stroke(LINE, 0.8f))
             y = yy + 12f
             c.drawText("*International consensus targets for most adults with diabetes (Battelino et al., Diabetes Care 2019). Shown for reference only.",
-                M, y, p.text(6.8f, MUTED))
+                M, y, p.text(7.4f, MUTED))
             y += 8f
 
             // 24-hour glucose profile
@@ -358,7 +359,7 @@ object DoctorReport {
                 }
                 for (hh in 0..24 step 3) {
                     val x = gx(hh.toDouble()); c.drawLine(x, top + h, x, top + h + 3f, p.stroke(MUTED, 0.6f))
-                    p.center(c, String.format(Locale.UK, "%02d:00", hh % 24), x, top + h + 12f, p.text(7f, MUTED))
+                    p.center(c, String.format(Locale.UK, "%02d:00", hh % 24), x, top + h + 12f, p.text(7.4f, MUTED))
                 }
                 fun band(lower: (HourBand) -> Double, upper: (HourBand) -> Double, colour: Int) {
                     val path = Path()
@@ -371,7 +372,7 @@ object DoctorReport {
                 val med = Path(); g.profile.forEachIndexed { i, b -> val x = gx(b.hour + 0.5); if (i == 0) med.moveTo(x, gy(b.p50)) else med.lineTo(x, gy(b.p50)) }
                 c.drawPath(med, p.stroke(NAVY, 2f))
                 c.drawRect(left, top, left + w, top + h, p.stroke(LINE, 0.8f))
-                c.drawText("mmol/L", M, top - 2f, p.text(7f, MUTED))
+                c.drawText("mmol/L", M, top - 2f, p.text(7.4f, MUTED))
                 y = top + h + 24f
                 c.drawLine(M, y - 3f, M + 16f, y - 3f, p.stroke(NAVY, 2f)); c.drawText("Median", M + 20f, y, p.text(7.5f, MUTED))
                 c.drawRect(M + 60f, y - 7f, M + 74f, y + 1f, p.fill(Color.argb(95, 30, 96, 200))); c.drawText("25–75th percentile", M + 78f, y, p.text(7.5f, MUTED))
@@ -404,7 +405,7 @@ object DoctorReport {
                 }
                 y += 10f
                 c.drawText("Reading at the meal and about 2 hours later. Dot: rise under 1.5 (green), 1.5–3 (amber), 3 or more mmol/L (red). For discussion only.",
-                    M, y, p.text(6.8f, MUTED))
+                    M, y, p.text(7.4f, MUTED))
             }
         }
         return pageNo
