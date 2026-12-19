@@ -94,7 +94,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val hidden by vm.hiddenCards.collectAsState()
     val syncing by vm.syncing.collectAsState()
     Box(Modifier.fillMaxSize()) {
-        TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.LONG, java.util.Locale.UK)}" },
+        TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" },
             compact = true, action = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(end = 6.dp)) {
                 uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.QuestionMark, "Ask Lemy") { nav.push(Route.Assistant) }
