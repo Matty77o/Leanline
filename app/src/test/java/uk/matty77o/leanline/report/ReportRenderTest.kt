@@ -58,7 +58,8 @@ class ReportRenderTest {
             toilet = (0..27).flatMap { dd ->
                 val day = from + dd
                 (0 until 6).map { k -> ToiletVisit(day, 420 + k * 150, true, false, if (k % 3 == 0) 180 + k * 20 else null, 2 + (dd + k) % 4, k % 4, false, null, null, null) } +
-                    (if (dd % 3 != 0) listOf(ToiletVisit(day, 150, true, false, null, 3, 1, true, null, null, null)) else emptyList()) +
+                    (if (dd % 3 != 0) listOf(ToiletVisit(day, 150, true, false, null, 3, 1, true, null, null, null), ToiletVisit(day, 290, true, false, null, 4, 1, true, null, null, null))
+                        else listOf(ToiletVisit(day, 200, true, false, null, 3, 0, true, null, null, null))) +
                     (if (dd % 2 == 0) listOf(ToiletVisit(day, 480, false, true, null, null, null, false, 2 + dd % 4, listOf("SMALL", "MEDIUM", "LARGE")[dd % 3], dd % 5 == 0)) else emptyList())
             },
             avgFluidMl = 1350.0, avgEveningFluidMl = 420.0, fluidDays = 26,
