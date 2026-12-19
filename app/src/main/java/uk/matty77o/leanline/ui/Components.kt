@@ -52,6 +52,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -145,7 +148,7 @@ fun SectionLabel(text: String, action: String? = null, onAction: (() -> Unit)? =
 fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(CardShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.bouncyClick(onClick) else Modifier),
         color = MaterialTheme.colorScheme.surface, shape = CardShape,
         border = androidx.compose.foundation.BorderStroke(1.dp, glassEdge())
     ) { Column(Modifier.padding(padding), content = content) }
@@ -159,7 +162,7 @@ fun glassEdge(): Color = if (LocalDark.current) Color.White.copy(alpha = 0.09f) 
 @Composable
 fun HeaderButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(modifier.size(44.dp).shadow(6.dp, CircleShape, clip = false).clip(CircleShape).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, glassEdge(), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        .border(1.dp, glassEdge(), CircleShape).bouncyClick(onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
     }
 }
@@ -477,4 +480,19 @@ fun TimeChip(minute: Int, label: String = "Time", onChange: (Int) -> Unit) {
         Text(uk.matty77o.leanline.data.Dates.time(minute), style = MaterialTheme.typography.titleMedium)
     }
     if (open) TimeDialog(minute, label, { open = false }) { onChange(it); open = false }
+}
+
+
+/**
+ * Material 3 Expressive press: the thing you tap squashes slightly and springs back with a little bounce.
+ * Respects "remove animations".
+ */
+fun Modifier.bouncyClick(onClick: () -> Unit): Modifier = androidx.compose.ui.composed {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val reduced = LocalReducedMotion.current
+    val scale by animateFloatAsState(if (pressed && !reduced) 0.94f else 1f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f), label = "press")
+    this.graphicsLayer { scaleX = scale; scaleY = scale }
+        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick)
 }

@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+import uk.matty77o.leanline.ui.bouncyClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +172,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
 
 @Composable
 private fun Action(icon: ImageVector, tint: Color, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(vertical = 16.dp),
+    Column(modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).bouncyClick(onClick).padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(tint.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = tint)

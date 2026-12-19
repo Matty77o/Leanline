@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+import uk.matty77o.leanline.ui.bouncyClick
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -111,7 +112,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}")
     MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
-        onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) })
+        onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) })
     if (editName) {
         var t by remember { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
@@ -129,7 +130,7 @@ data class MeData(
 
 @Composable
 fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
-              onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit) {
+              onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {}) {
     TabPage("Me", compact = true) {
         item {
             // Profile header: avatar, name and where you're at.
@@ -166,7 +167,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                     { MeTile(Icons.Rounded.Backup, OneUi.Purple, "Backup and data", "Back up, restore, export", it, onData) })
                 TilePair({ MeTile(Icons.Rounded.SpaceDashboard, OneUi.Amber, "Today layout", "Reorder or hide cards", it, onLayout) },
                     { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
-                TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) }, null)
+                TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
+                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in 2.0", it, onWhatsNew) })
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
@@ -183,7 +185,7 @@ private fun TilePair(a: @Composable (Modifier) -> Unit, b: (@Composable (Modifie
 private fun MeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.height(124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface)
         .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
-        .clickable(onClick = onClick).padding(16.dp)) {
+        .bouncyClick(onClick).padding(16.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.size(42.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }
         Spacer(Modifier.weight(1f))

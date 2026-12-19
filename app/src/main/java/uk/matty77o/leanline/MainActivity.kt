@@ -1,5 +1,6 @@
 package uk.matty77o.leanline
 
+import uk.matty77o.leanline.ui.bouncyClick
 import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -189,6 +190,16 @@ private fun Root(vm: AppViewModel) {
                 Box(Modifier.padding(top = 120.dp, start = 24.dp, end = 24.dp)) { SkeletonRows(6) }
             } else {
                 BackHandler(nav.stack.isNotEmpty() || nav.tab != Tab.TODAY) { if (!nav.pop()) nav.home(Tab.TODAY) }
+                // First open after updating to a new major version: show what's new once.
+                val appCtx = androidx.compose.ui.platform.LocalContext.current
+                LaunchedEffect(Unit) {
+                    val prefs = appCtx.getSharedPreferences("whats_new", android.content.Context.MODE_PRIVATE)
+                    val major = BuildConfig.VERSION_NAME.substringBefore('.')
+                    if (prefs.getString("seen_major", null) != major) {
+                        prefs.edit().putString("seen_major", major).apply()
+                        nav.push(Route.WhatsNew)
+                    }
+                }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snack) },
@@ -233,6 +244,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Body -> uk.matty77o.leanline.ui.screens.BodyScreen(vm, m)
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
                             Route.MealPlan -> uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m)
+                            Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
                             is Route.EarnCalories -> uk.matty77o.leanline.ui.screens.EarnCaloriesScreen(vm, route)
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
@@ -266,7 +278,7 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
             NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
             NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).bouncyClick {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
                 }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(30.dp)) }
             }
@@ -280,9 +292,13 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
 @Composable
 private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.primary else Muted
-    Column(modifier.clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 3.dp)) { Icon(icon, label, tint = color, modifier = Modifier.size(22.dp)) }
+    Column(modifier.clip(RoundedCornerShape(24.dp)).bouncyClick(onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Expressive: the selected pill springs out to full width and fades in.
+        val pad by androidx.compose.animation.core.animateDpAsState(if (selected) 14.dp else 6.dp,
+            androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), label = "navpill")
+        val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, label = "navbg")
+        Box(Modifier.clip(RoundedCornerShape(50)).background(bg)
+            .padding(horizontal = pad, vertical = 3.dp)) { Icon(icon, label, tint = color, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.height(2.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }

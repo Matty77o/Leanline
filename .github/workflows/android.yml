@@ -90,7 +90,7 @@ jobs:
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Leanline ${VERSION} (build ${{ github.run_number }})" \
-            --notes "Install Leanline.apk over the previous version - your data is kept. Always-latest link: https://github.com/${{ github.repository }}/releases/latest/download/Leanline.apk" \
+            --notes-file WHATSNEW.md \
             --latest
 
       - name: Report build errors on the commit

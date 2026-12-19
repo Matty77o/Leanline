@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 
 /** Samsung One UI-inspired palette: near-white / true-black backgrounds, raised cards, Samsung blue accents. */
 object OneUi {
@@ -49,11 +50,12 @@ private val DarkColors = darkColorScheme(
     error = OneUi.Red, outline = Color(0xFF333338)
 )
 
+// Expressive type: heavier headlines and titles so numbers and headings pop.
 private val Type = Typography(
-    displaySmall = TextStyle(fontSize = 38.sp, fontWeight = FontWeight.Normal, lineHeight = 44.sp),
-    headlineMedium = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
+    displaySmall = TextStyle(fontSize = 38.sp, fontWeight = FontWeight.Medium, lineHeight = 44.sp),
+    headlineMedium = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold),
+    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold),
     titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
     bodyLarge = TextStyle(fontSize = 16.sp),
     bodyMedium = TextStyle(fontSize = 14.sp),
@@ -63,6 +65,16 @@ private val Type = Typography(
     labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
 )
 
+/** Material 3 Expressive shapes: rounder everywhere, to sit with One UI 9.5's pills. */
+private val ExpressiveShapes = androidx.compose.material3.Shapes(
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(36.dp)
+)
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LeanTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
@@ -71,6 +83,8 @@ fun LeanTheme(content: @Composable () -> Unit) {
         runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
     CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark) {
-        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Type, content = content)
+        // Material 3 Expressive: expressive (springy) motion, rounder shapes and bolder type, on One UI 9.5 colours.
+        androidx.compose.material3.MaterialExpressiveTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Type,
+            shapes = ExpressiveShapes, motionScheme = androidx.compose.material3.MotionScheme.expressive(), content = content)
     }
 }
