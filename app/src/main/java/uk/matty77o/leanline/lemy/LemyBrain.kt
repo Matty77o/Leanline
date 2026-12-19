@@ -1,0 +1,196 @@
+package uk.matty77o.leanline.lemy
+
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+enum class Mood { HAPPY, SAD, CHEEKY, SURPRISED, PROUD, WORRIED, SLEEPY }
+
+data class Line(val text: String, val mood: Mood)
+
+/** One piece of text read off the screen, in reading order. */
+data class ScreenText(val text: String, val top: Int = 0)
+
+data class MenuItem(val name: String, val kcal: Int)
+
+/** What Lemy knows about today, saved by the app whenever the dashboard changes. */
+data class DaySnapshot(
+    val kcalTarget: Double,
+    val kcalEaten: Double,
+    val carbsTarget: Double,
+    val carbsEaten: Double,
+    val weekChangeKg: Double?,
+    val isToday: Boolean
+) {
+    val kcalLeft get() = kcalTarget - kcalEaten
+    val carbsLeft get() = carbsTarget - carbsEaten
+}
+
+/**
+ * Lemy's brain: reads what's on screen in Sainsbury's, Uber Eats, Deliveroo and Just Eat and decides
+ * what to say. Pure Kotlin so it can be unit tested. It never invents calories: if a menu doesn't
+ * show them, Lemy says so. It never gives insulin or medication advice.
+ */
+object LemyBrain {
+    const val SAINSBURYS = "com.sainsburys.gol"
+    const val UBER_EATS = "com.ubercab.eats"
+    const val DELIVEROO = "com.deliveroo.orderapp"
+    const val JUST_EAT = "com.justeat.app.uk"
+    val apps = mapOf(
+        SAINSBURYS to "Sainsbury's", UBER_EATS to "Uber Eats",
+        DELIVEROO to "Deliveroo", JUST_EAT to "Just Eat"
+    )
+
+    private val kcalRe = Regex("""(\d{1,2}[,.]\d{3}|\d{2,4})\s*(?:k\s?cal|kcal|cal\b|calories)""", RegexOption.IGNORE_CASE)
+    private val priceRe = Regex("""£\s?\d""")
+    private val junkRe = Regex("""^(add|basket|checkout|view basket|menu|search|popular|offers?|reviews?|info|delivery|collection|\d+(\.\d+)?|\d+\s*(min|mins)|.*\brating\b.*|free delivery.*)$""", RegexOption.IGNORE_CASE)
+
+    fun kcalIn(text: String): Int? = kcalRe.find(text)?.groupValues?.get(1)
+        ?.replace(",", "")?.replace(".", "")?.toIntOrNull()?.takeIf { it in 10..5000 }
+
+    private fun looksLikeName(t: String): Boolean {
+        val s = t.trim()
+        if (s.length !in 3..70) return false
+        if (kcalRe.containsMatchIn(s) || priceRe.containsMatchIn(s) || junkRe.matches(s)) return false
+        if (s.count { it.isLetter() } < 3) return false
+        return true
+    }
+
+    /** Menu items with calories shown next to them. The name is the nearest sensible text above the kcal. */
+    fun menuItems(texts: List<ScreenText>): List<MenuItem> {
+        val out = LinkedHashMap<String, MenuItem>()
+        texts.forEachIndexed { i, t ->
+            val kcal = kcalIn(t.text) ?: return@forEachIndexed
+            // Name in the same text ("Chicken Wrap · 420 kcal") or within the 4 texts before it.
+            val inline = t.text.substring(0, kcalRe.find(t.text)!!.range.first)
+                .split('·', '•', '|', '\n').map { it.trim().trimEnd(',', '-', '–') }.lastOrNull { looksLikeName(it) }
+            val name = inline ?: (i - 1 downTo maxOf(0, i - 4)).map { texts[it].text.trim() }.firstOrNull { looksLikeName(it) && it.length <= 60 }
+            if (name != null && name !in out) out[name] = MenuItem(name, kcal)
+        }
+        return out.values.toList()
+    }
+
+    /** kcal per 100 g/ml from a product page nutrition table, if shown. */
+    fun per100(texts: List<ScreenText>): Int? {
+        val joined = texts.joinToString("\n") { it.text }
+        if (!Regex("per\\s*100\\s*(g|ml)", RegexOption.IGNORE_CASE).containsMatchIn(joined)) return null
+        val energy = texts.indexOfFirst { it.text.contains("energy", true) }
+        if (energy < 0) return null
+        return (energy until minOf(texts.size, energy + 6)).firstNotNullOfOrNull { kcalIn(texts[it].text) }
+    }
+
+    /** The product title on a Sainsbury's product page, roughly: the longest early sensible line. */
+    fun productTitle(texts: List<ScreenText>): String? =
+        texts.take(15).map { it.text.trim() }.filter { looksLikeName(it) && it.split(' ').size >= 2 }.maxByOrNull { it.length }
+
+    /** Strip brand and pack size so Open Food Facts can find comparable products. */
+    fun searchTerms(title: String): String = title
+        .replace(Regex("(?i)sainsbury'?s|taste the difference|by sainsbury'?s|be good to yourself"), "")
+        .replace(Regex("(?i)\\b\\d+(\\.\\d+)?\\s*(g|kg|ml|l|x|pk|pack)\\b"), "")
+        .replace(Regex("[^A-Za-z ]"), " ").split(' ').filter { it.length > 2 }.take(4).joinToString(" ")
+
+    private fun n(v: Double) = String.format(Locale.UK, "%,d", v.roundToInt())
+    private fun n(v: Int) = String.format(Locale.UK, "%,d", v)
+
+    // ---------------- what Lemy says ----------------
+
+    fun greeting(app: String, s: DaySnapshot?, rnd: Random = Random.Default): Line {
+        if (s == null || !s.isToday) return Line(pick(rnd,
+            "Alright? Open Leanline once today so I know what you've eaten, then I'm all yours.",
+            "Oi, I've been asleep in this cave. Pop into Leanline so I can catch up on today."), Mood.SLEEPY)
+        val left = s.kcalLeft
+        val carbs = if (s.carbsTarget > 0) " and about ${n(s.carbsLeft.coerceAtLeast(0.0))} g carbs" else ""
+        if (s.weekChangeKg != null && s.weekChangeKg <= -0.3 && left > 200)
+            return Line("Down ${String.format(Locale.UK, "%.1f", -s.weekChangeKg)} kg on the trend this week. Look at you. " +
+                "${n(left)} kcal$carbs left today, so let's not undo it in $app, yeah?", Mood.PROUD)
+        return when {
+            left > 700 -> Line(pick(rnd,
+                "Alright mate. ${n(left)} kcal$carbs left today. Room for a proper meal, I'll keep an eye on the menu.",
+                "$app, is it? You've got ${n(left)} kcal$carbs left. Plenty, just don't go mad."), Mood.HAPPY)
+            left > 300 -> Line(pick(rnd,
+                "${n(left)} kcal$carbs left. Something sensible will fit fine. I'll point out the lighter bits.",
+                "Right, ${n(left)} kcal to play with. Doable. Let's be clever about it."), Mood.CHEEKY)
+            left > 0 -> Line(pick(rnd,
+                "Easy, tiger. Only ${n(left)} kcal left today. Snack-sized, not feast-sized.",
+                "${n(left)} kcal left. I'm not saying no, I'm saying small."), Mood.WORRIED)
+            else -> Line(pick(rnd,
+                "We're ${n(-left)} kcal over already. Not the end of the world. Something light, or tomorrow's a fresh start.",
+                "Already ${n(-left)} kcal over today. I'm not cross, just... a bit sad in my cave."), Mood.SAD)
+        }
+    }
+
+    /** React to a takeaway menu on screen. */
+    fun takeaway(app: String, items: List<MenuItem>, s: DaySnapshot?, rnd: Random = Random.Default): Line? {
+        if (items.isEmpty()) return null
+        val mains = items.filter { it.kcal >= 250 }.ifEmpty { items }
+        val heaviest = mains.maxBy { it.kcal }
+        val lightest = mains.sortedBy { it.kcal }.filter { mains.size == 1 || it != heaviest }.take(3)
+        val left = s?.takeIf { it.isToday }?.kcalLeft
+        val light = lightest.joinToString(", ") { "${it.name} (${n(it.kcal)})" }
+        val heavyNote = when {
+            left != null && heaviest.kcal > left + 200 ->
+                " ${heaviest.name} is ${n(heaviest.kcal)} kcal. That's more than you've got left today, mate."
+            heaviest.kcal >= 1200 -> " ${heaviest.name} is ${n(heaviest.kcal)} kcal. That's not a meal, that's a lifestyle."
+            else -> ""
+        }
+        val mood = when {
+            left != null && heaviest.kcal > left + 200 -> Mood.SURPRISED
+            else -> Mood.CHEEKY
+        }
+        return Line("Lightest ones I can see: $light.$heavyNote", mood)
+    }
+
+    fun noCalories(app: String, rnd: Random = Random.Default): Line = Line(pick(rnd,
+        "This place doesn't show calories, so I won't make numbers up. Grilled beats fried, and skip the extra side.",
+        "No calories on this menu. Rule of thumb: one main, no starter, sauces on the side. I'll stop judging now."),
+        Mood.WORRIED)
+
+    fun product(title: String, per100: Int?, alternatives: List<Pair<String, Int>>): Line {
+        if (alternatives.isEmpty()) return Line(
+            if (per100 != null) "$title is ${n(per100)} kcal per 100. I couldn't find a lighter match on Open Food Facts, so this'll do."
+            else "Couldn't find lighter matches for $title on Open Food Facts. Check the label for kcal per 100 g.", Mood.CHEEKY)
+        val alt = alternatives.take(3).joinToString(", ") { "${it.first} (${n(it.second)} per 100)" }
+        val start = if (per100 != null) "$title is ${n(per100)} kcal per 100. " else ""
+        return Line("${start}Lighter swaps on Open Food Facts: $alt.", Mood.HAPPY)
+    }
+
+    fun idle(rnd: Random = Random.Default): Line = listOf(
+        Line("I'm just sat here. Judging. Lovingly.", Mood.CHEEKY),
+        Line("Scroll to a menu with calories and I'll find you the lighter bits.", Mood.HAPPY),
+        Line("Fancy a cuppa instead? Zero kcal if you skip the biscuits. Go on, skip the biscuits.", Mood.CHEEKY),
+        Line("Long-press me and I'll go back in my cave till next time.", Mood.SLEEPY),
+        Line("Drink some water. I'm a leopard, not your mum, but still.", Mood.HAPPY)
+    ).random(rnd)
+
+    fun goodbye(rnd: Random = Random.Default): Line = Line(pick(rnd, "Right, I'm off for a nap.", "Back to the cave. Be good.", "Ta-ra!"), Mood.SLEEPY)
+
+    /** The weekly check-in Lemy gives on Monday in the app. */
+    fun weeklyCheckIn(avgKcal: Double?, targetKcal: Double, loggedDays: Int, trendChangeKg: Double?, avgSteps: Double?): Line {
+        val parts = mutableListOf<String>()
+        val mood: Mood
+        if (trendChangeKg == null) {
+            parts += "Not enough weigh-ins last week for me to say how the trend moved."
+            mood = Mood.CHEEKY
+        } else if (trendChangeKg <= -0.2) {
+            parts += "Trend down ${String.format(Locale.UK, "%.1f", -trendChangeKg)} kg last week. Proper job."
+            mood = Mood.PROUD
+        } else if (trendChangeKg < 0.2) {
+            parts += "Trend held steady last week. Water and salt hide progress sometimes, so keep going."
+            mood = Mood.HAPPY
+        } else {
+            parts += "Trend up ${String.format(Locale.UK, "%.1f", trendChangeKg)} kg last week. Happens. We go again."
+            mood = Mood.SAD
+        }
+        parts += "You logged food on $loggedDays of 7 days" + (avgKcal?.let { ", averaging ${n(it)} kcal against a target of ${n(targetKcal)}." } ?: ".")
+        avgSteps?.let { parts += "Average ${n(it)} steps a day." }
+        parts += when {
+            loggedDays < 5 -> "One thing to try: log every day this week, even the rubbish days. Especially the rubbish days."
+            avgKcal != null && avgKcal > targetKcal + 150 -> "One thing to try: plan dinner before 5pm so takeaway o'clock doesn't sneak up on you."
+            avgSteps != null && avgSteps < 6000 -> "One thing to try: a 15-minute walk after dinner. I'll come with you. Metaphorically."
+            else -> "One thing to try: same again. Boring works."
+        }
+        return Line(parts.joinToString(" "), mood)
+    }
+
+    private fun pick(rnd: Random, vararg s: String) = s[rnd.nextInt(s.size)]
+}

@@ -1,0 +1,147 @@
+package uk.matty77o.leanline.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import uk.matty77o.leanline.lemy.LemyBrain
+import uk.matty77o.leanline.lemy.LemyPrefs
+import uk.matty77o.leanline.lemy.LemyStage
+import uk.matty77o.leanline.lemy.Line
+import uk.matty77o.leanline.lemy.Mood
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.SubPage
+
+/** Lemy in the app: crawls out of his cave when the page opens. Shared by the setup and Ask Lemy pages. */
+@Composable
+fun LemyCave(onReady: (LemyStage) -> Unit, modifier: Modifier = Modifier, firstLine: Line? = null) {
+    Box(modifier.fillMaxWidth().wrapContentHeight(), contentAlignment = Alignment.BottomEnd) {
+        AndroidView(factory = { ctx ->
+            LemyStage(ctx).also { stage ->
+                onReady(stage)
+                stage.postDelayed({ stage.lemy.emerge() }, 350)
+                if (firstLine != null) stage.postDelayed({ stage.say(firstLine) }, 1500)
+            }
+        })
+    }
+}
+
+@Composable
+fun LemyScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    var stage by remember { mutableStateOf<LemyStage?>(null) }
+    var serviceOn by remember { mutableStateOf(LemyPrefs.serviceOn(ctx)) }
+    var enabled by remember { mutableStateOf(LemyPrefs.enabled(ctx)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) serviceOn = LemyPrefs.serviceOn(ctx) }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+    }
+
+    SubPage("Lemy", { nav.pop() }, "Your cheeky leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat") {
+        item {
+            AppCard(padding = 14.dp) {
+                LemyCave({ stage = it }, Modifier.height(260.dp),
+                    Line("Alright! I'm Lemy. I live in this cave and pop out when you open a food app. Tap me there and I'll find the lighter options.", Mood.HAPPY))
+                Text("Try his moods", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                val moods = listOf(
+                    "Happy" to Line("Look at that, right on target today. Chuffed for you.", Mood.HAPPY),
+                    "Cheeky" to Line("A large chips AND a side of chips? Bold move. Respect. Still no.", Mood.CHEEKY),
+                    "Proud" to Line("Trend's down again this week. Proper job, mate.", Mood.PROUD),
+                    "Shocked" to Line("1,650 kcal for one burger?! That's your whole day, that is.", Mood.SURPRISED),
+                    "Worried" to Line("Only 180 kcal left. Snack-sized, not feast-sized.", Mood.WORRIED),
+                    "Sad" to Line("We're a bit over today. Not cross. Just... sad in my cave.", Mood.SAD),
+                    "Sleepy" to Line("Pop into Leanline so I know what you've eaten. Zzz.", Mood.SLEEPY)
+                )
+                moods.chunked(4).forEach { row ->
+                    PillRow(row.map { it.first }, -1) { i -> stage?.say(row[i].second) }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = {
+                        stage?.let { s -> s.quiet(); s.lemy.onHidden = { s.postDelayed({ s.lemy.emerge() }, 500) }; s.lemy.retreat() }
+                    }, modifier = Modifier.weight(1f)) { Text("Back in the cave") }
+                    OutlinedButton(onClick = { stage?.say(LemyBrain.greeting("Uber Eats", LemyPrefs.snapshot(ctx))) },
+                        modifier = Modifier.weight(1f)) { Text("Today's chat") }
+                }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("Set up Lemy")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (serviceOn) "Lemy is switched on" else "Lemy isn't switched on yet", style = MaterialTheme.typography.titleMedium,
+                            color = if (serviceOn) OneUi.Green else OneUi.Orange)
+                        Text("Android calls this an accessibility service. It's how Lemy reads menus on screen.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                }
+                if (!serviceOn) {
+                    Text("1. Because Leanline isn't from the Play Store, Android blocks this at first. Tap below, then the ⋮ menu (top right) → Allow restricted settings.",
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                    OutlinedButton(onClick = {
+                        ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open Leanline's app info") }
+                    Text("2. Then open Accessibility → Installed apps → Lemy (Leanline) and switch it on.",
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+                    Button(onClick = {
+                        ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open accessibility settings") }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Show Lemy in food apps", style = MaterialTheme.typography.titleMedium)
+                            Text("Turn off to hide him without changing Android settings.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Switch(enabled, { enabled = it; LemyPrefs.setEnabled(ctx, it) })
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                CardTitle("What Lemy does")
+                Text("• Crawls out of his cave when you open Sainsbury's, Uber Eats, Deliveroo or Just Eat, and tells you what you've got left today.\n" +
+                    "• On takeaway menus that show calories, he points out the lightest mains and warns you about the monsters.\n" +
+                    "• On a Sainsbury's product, tap him and he looks for lighter swaps on Open Food Facts.\n" +
+                    "• Tap him to talk, drag him up or down, long-press to send him back in his cave until next time.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Note("Privacy: Lemy only reads the screen in those four apps, never password fields, and nothing he reads is saved or sent anywhere. The only thing that leaves your phone is a product name when you ask him to look up a Sainsbury's swap. He never makes calories up, and he never gives insulin or medication advice.")
+            }
+        }
+    }
+}

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import androidx.room.withTransaction
@@ -97,6 +98,88 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { dao.profileNow(); profileLoaded.value = true }
+        // Keep Lemy up to date with today's numbers so he can talk sense in other apps.
+        viewModelScope.launch { dashboard.collect { m -> if (m != null) uk.matty77o.leanline.lemy.LemyPrefs.save(getApplication(), m) } }
+    }
+
+    // ---------- shopping list ----------
+    val shopping = dao.shopping().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun addShopping(name: String, amount: String = "") = viewModelScope.launch {
+        if (name.isNotBlank()) dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = name.trim(), amount = amount.trim()))
+    }
+    fun toggleShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.saveShopping(i.copy(done = !i.done)) }
+    fun deleteShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.deleteShopping(i) }
+    fun clearDoneShopping() = viewModelScope.launch { dao.clearDoneShopping() }
+    suspend fun recipeNames() = dao.recipeNames()
+    /** Add a recipe's ingredients, scaled for the number of batches; items already on the list are merged by name. */
+    fun addRecipeToShopping(recipeId: Long, recipeName: String, batches: Int = 1) = viewModelScope.launch {
+        val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
+        dao.recipeItemsNow(recipeId).groupBy { it.name }.forEach { (name, items) ->
+            val grams = items.sumOf { it.grams } * batches
+            val amount = if (grams >= 1000) String.format(java.util.Locale.UK, "%.1f kg", grams / 1000) else "${grams.toInt()} g"
+            val old = existing[name.lowercase()]
+            if (old != null) dao.saveShopping(old.copy(amount = listOf(old.amount, amount).filter { it.isNotBlank() }.joinToString(" + "),
+                fromRecipe = listOfNotNull(old.fromRecipe, recipeName).distinct().joinToString(", ")))
+            else dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = name, amount = amount, fromRecipe = recipeName))
+        }
+        message.value = "Added $recipeName to your shopping list"
+    }
+
+    // ---------- usual foods ----------
+    /** Foods you've logged at least 3 times in a meal over the last 4 weeks, most frequent first. */
+    val usuals: StateFlow<Map<String, List<FoodLogEntity>>> = logs28.map { logs ->
+        logs.groupBy { it.meal }.mapValues { (_, l) ->
+            l.groupBy { it.foodId?.toString() ?: it.name.lowercase() }.values.filter { it.size >= 3 }
+                .sortedByDescending { it.size }.take(4)
+                .map { group ->
+                    val latest = group.maxWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+                    val grams = group.map { it.grams }.sorted()[group.size / 2]
+                    val f = if (latest.grams > 0) grams / latest.grams else 1.0
+                    latest.copy(id = 0, grams = grams, kcal = latest.kcal * f, protein = latest.protein * f, fat = latest.fat * f,
+                        satFat = latest.satFat * f, carbs = latest.carbs * f, sugars = latest.sugars * f, fibre = latest.fibre * f,
+                        salt = latest.salt * f, polyols = latest.polyols * f)
+                }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    fun logUsual(template: FoodLogEntity, day: Long) = viewModelScope.launch {
+        dao.insertLog(template.copy(id = 0, epochDay = day, minuteOfDay = if (day == Dates.today()) Dates.nowMinute() else template.minuteOfDay))
+        message.value = "Logged ${template.name}"
+        refreshWidget()
+    }
+
+    // ---------- glucose after meals ----------
+    data class MealGlucose(val day: Long, val meal: String, val foods: String, val kcal: Double, val carbs: Double, val before: Double, val after: Double)
+    /** Meals in the last 14 days with a CGM reading at the meal and about 2 hours later. Display only. */
+    suspend fun mealGlucose(): List<MealGlucose> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val logs = dao.logsRange(t - 14, t)
+        val fromMs = java.time.LocalDate.ofEpochDay(t - 14).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        val cgm = dao.allGlucose().filter { it.epochMs >= fromMs }
+        if (cgm.isEmpty()) return@withContext emptyList()
+        logs.groupBy { it.epochDay to it.meal }.mapNotNull { (key, items) ->
+            val first = items.minOf { it.minuteOfDay }
+            val ms = java.time.LocalDate.ofEpochDay(key.first).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + first * 60_000L
+            val before = Glucose.near(cgm, ms) ?: return@mapNotNull null
+            val after = Glucose.near(cgm, ms + 2 * 3_600_000L) ?: return@mapNotNull null
+            MealGlucose(key.first, key.second, items.joinToString(", ") { it.name }, items.sumOf { it.kcal }, items.sumOf { it.carbs }, before.mmol, after.mmol)
+        }.sortedByDescending { it.day }
+    }
+
+    /** Lemy's weekly check-in for last week (Monday to Sunday). */
+    suspend fun weeklyCheckIn(): uk.matty77o.leanline.lemy.Line? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val m = dashboard.value ?: return@withContext null
+        val today = java.time.LocalDate.ofEpochDay(Dates.today())
+        val lastMonday = today.with(java.time.DayOfWeek.MONDAY).minusWeeks(1).toEpochDay()
+        val lastSunday = lastMonday + 6
+        val byDay = dao.logsRange(lastMonday, lastSunday).groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.kcal } }
+            .filterValues { it >= 800 }
+        val steps = dao.daysRange(lastMonday, lastSunday).mapNotNull { it.steps?.toDouble() }
+        val end = m.trend.lastOrNull { it.epochDay <= lastSunday }
+        val start = m.trend.lastOrNull { it.epochDay <= lastMonday - 1 }
+        val change = if (end != null && start != null && end.epochDay > start.epochDay) end.trend - start.trend else null
+        uk.matty77o.leanline.lemy.LemyBrain.weeklyCheckIn(
+            byDay.values.takeIf { it.isNotEmpty() }?.average(), m.baseKcal, byDay.size, change,
+            steps.takeIf { it.isNotEmpty() }?.average())
     }
 
     fun refreshDate() { val t = Dates.today(); if (today.value != t) { today.value = t } }

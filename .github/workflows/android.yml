@@ -70,7 +70,8 @@ jobs:
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           TAG="v${VERSION}-build${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk Leanline.apk
-          gh release create "$TAG" Leanline.apk \
+          PREVIEWS=$(ls app/build/lemy-preview/*.png 2>/dev/null || true)
+          gh release create "$TAG" Leanline.apk $PREVIEWS \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Leanline ${VERSION} (build ${{ github.run_number }})" \

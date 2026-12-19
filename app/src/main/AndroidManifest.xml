@@ -80,6 +80,16 @@
             android:exported="false"
             android:foregroundServiceType="location" />
         <receiver android:name=".remind.WaterActionReceiver" android:exported="false" />
+        <service
+            android:name=".lemy.LemyService"
+            android:exported="false"
+            android:label="Lemy (Leanline)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/lemy_accessibility" />
+        </service>
         <receiver android:name=".track.AutoWalkReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="uk.matty77o.leanline.AUTO_WALK_GEOFENCE" />

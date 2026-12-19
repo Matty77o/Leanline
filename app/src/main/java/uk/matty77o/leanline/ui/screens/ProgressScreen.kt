@@ -91,12 +91,26 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 val pts = m.trend.filter { it.epochDay >= today - days }
                 val base = (pts.firstOrNull()?.epochDay ?: today).toDouble()
                 val forecast = m.prediction.central.curve.map { (d, w) -> (today - base + d) to w }.filter { it.first <= today - base + days / 2.0 + 14 }
+                // Planned path: start weight, losing your chosen kg per week, levelling off at the goal.
+                val pr = m.profile
+                val planFrom = maxOf(pr.startEpochDay, today - days)
+                val plan = (planFrom..today step maxOf(1L, (today - planFrom) / 40)).toList().plus(today).distinct().map { d ->
+                    (d - base) to maxOf(pr.targetWeightKg, pr.startWeightKg - pr.goalKgPerWeek * (d - pr.startEpochDay) / 7.0)
+                }
                 LineChart(listOf(
+                    ChartSeries(plan, OneUi.Amber, dashed = true),
                     ChartSeries(pts.map { (it.epochDay - base) to it.actual }, OneUi.Blue.copy(alpha = 0.45f), dots = true),
                     ChartSeries(pts.map { (it.epochDay - base) to it.trend }, OneUi.Blue, width = 6f),
                     ChartSeries(forecast, OneUi.Purple, dashed = true)
                 ), target = m.profile.targetWeightKg)
-                Legend(listOf("Scale" to OneUi.Blue.copy(alpha = 0.45f), "Trend" to OneUi.Blue, "Forecast" to OneUi.Purple, "Goal" to OneUi.Green))
+                Legend(listOf("Scale" to OneUi.Blue.copy(alpha = 0.45f), "Trend" to OneUi.Blue, "Plan" to OneUi.Amber, "Forecast" to OneUi.Purple, "Goal" to OneUi.Green))
+                val planToday = maxOf(pr.targetWeightKg, pr.startWeightKg - pr.goalKgPerWeek * (today - pr.startEpochDay) / 7.0)
+                val vsPlan = m.trendKg - planToday
+                Note(when {
+                    vsPlan <= -0.1 -> "You're ${f1(-vsPlan)} kg ahead of your plan (${f1(planToday)} kg by today at ${f1(pr.goalKgPerWeek)} kg a week)."
+                    vsPlan >= 0.1 -> "You're ${f1(vsPlan)} kg behind your plan (${f1(planToday)} kg by today at ${f1(pr.goalKgPerWeek)} kg a week)."
+                    else -> "Right on your plan of ${f1(pr.goalKgPerWeek)} kg a week."
+                })
                 Button(onClick = { logOpen = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp)) {
                     Text("Log weigh-in", style = MaterialTheme.typography.titleMedium)
                 }
@@ -127,6 +141,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 Note("Only the first line is fat or lean tissue. Everything else is water, food and waste moving through, which is why one day's reading says little about fat loss.")
             }
         } }
+        item { WeightAverages(weights.map { it.epochDay to it.kg }, today) }
+        item { GlucoseAfterMeals(vm) }
         item {
             val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)
             AppCard {
@@ -199,4 +215,55 @@ fun LogWeightDialog(onDismiss: () -> Unit, onSave: (Double, Double?) -> Unit) {
         },
         confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv) }, enabled = valid) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+/** Weekly and monthly averages of your scale readings, with the change from the period before. */
+@Composable
+private fun WeightAverages(readings: List<Pair<Long, Double>>, today: Long) {
+    if (readings.size < 3) return
+    AppCard {
+        CardTitle("Weekly and monthly averages")
+        val td = java.time.LocalDate.ofEpochDay(today)
+        val weeks = (0 until 6).map { i ->
+            val start = td.with(java.time.DayOfWeek.MONDAY).minusWeeks(i.toLong()).toEpochDay()
+            Triple(if (i == 0) "This week" else "w/c ${Dates.uk(start)}", start, start + 6)
+        }
+        val months = (0 until 6).map { i ->
+            val first = td.withDayOfMonth(1).minusMonths(i.toLong())
+            Triple(first.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK) + " " + first.year,
+                first.toEpochDay(), first.plusMonths(1).toEpochDay() - 1)
+        }
+        listOf("Weeks" to weeks, "Months" to months).forEach { (label, periods) ->
+            Text(label, style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+            val avgs = periods.map { (name, a, b) -> name to readings.filter { it.first in a..b }.map { it.second }.takeIf { it.isNotEmpty() }?.average() }
+            avgs.forEachIndexed { i, (name, avg) ->
+                if (avg != null) {
+                    val prev = avgs.drop(i + 1).firstOrNull { it.second != null }?.second
+                    KeyValue(name, "${f2(avg)} kg", prev?.let { "${signedKg(avg - it)} vs the one before" },
+                        if (prev != null && avg < prev) OneUi.Green else Muted)
+                }
+            }
+        }
+        Note("Averages of your actual weigh-ins, so one odd morning matters less. Periods with no weigh-ins are skipped.")
+    }
+}
+
+/** How your CGM moved around each meal: a reading at the meal and about 2 hours later. Display only. */
+@Composable
+private fun GlucoseAfterMeals(vm: AppViewModel) {
+    var rows by remember { mutableStateOf<List<AppViewModel.MealGlucose>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { rows = runCatching { vm.mealGlucose() }.getOrDefault(emptyList()) }
+    if (rows.isEmpty()) return
+    AppCard {
+        CardTitle("Glucose after meals")
+        Text("Last 14 days, biggest rises first", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        rows.sortedByDescending { it.after - it.before }.take(8).forEach { r ->
+            val rise = r.after - r.before
+            KeyValue("${Dates.uk(r.day)} · ${r.meal.lowercase().replaceFirstChar { it.uppercase() }}",
+                "${f1(r.before)} → ${f1(r.after)} mmol/L",
+                "${r.foods.take(70)} · ${f0(r.kcal)} kcal · ${f0(r.carbs)} g carbs",
+                if (rise >= 3) OneUi.Red else if (rise >= 1.5) OneUi.Orange else OneUi.Green)
+        }
+        Note("CGM readings shown for your information only. Not treatment or insulin advice; talk to your diabetes team about patterns.")
+    }
 }

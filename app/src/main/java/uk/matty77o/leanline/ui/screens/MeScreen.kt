@@ -18,6 +18,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -111,7 +113,9 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         item { SectionLabel("App") }
         item {
             GroupCard {
-                ListRow("Weight-loss assistant", "Ask questions about your own food, activity and progress", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
+                ListRow("Lemy", "Your leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat", Icons.Rounded.Pets, OneUi.Orange, onClick = { nav.push(Route.Lemy) })
+                ListRow("Ask Lemy", "Questions about your food, activity, progress, plus a weekly check-in", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
+                ListRow("Shopping list", "From your recipes and your own items", Icons.Rounded.ShoppingCart, OneUi.Green, onClick = { nav.push(Route.Shopping) })
                 RowDivider()
                 ListRow("Craving Quest", "A playable memory game for a craving moment — with no food rules", Icons.Rounded.Flag, OneUi.Purple, onClick = { nav.push(Route.Cravings) })
                 RowDivider()

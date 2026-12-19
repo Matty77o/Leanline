@@ -107,6 +107,13 @@ interface LeanDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putWater(l: List<WaterLogEntity>)
     @Query("DELETE FROM water_log") suspend fun clearWater()
 
+    // ---- shopping list ----
+    @Query("SELECT * FROM shopping ORDER BY done, addedMs") fun shopping(): Flow<List<ShoppingItemEntity>>
+    @Upsert suspend fun saveShopping(i: ShoppingItemEntity)
+    @Delete suspend fun deleteShopping(i: ShoppingItemEntity)
+    @Query("DELETE FROM shopping WHERE done = 1") suspend fun clearDoneShopping()
+    @Query("SELECT f.id AS id, f.name AS name FROM food f INNER JOIN recipe r ON r.foodId = f.id ORDER BY f.name") suspend fun recipeNames(): List<RecipeName>
+
     // ---- recipes ----
     @Query("SELECT * FROM recipe WHERE foodId = :id") suspend fun recipe(id: Long): RecipeEntity?
     @Upsert suspend fun saveRecipe(r: RecipeEntity)
@@ -191,13 +198,22 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** v6 → v7: shopping list. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `shopping` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `amount` TEXT NOT NULL, `done` INTEGER NOT NULL, `fromRecipe` TEXT, `addedMs` INTEGER NOT NULL)")
+    }
+}
+
+data class RecipeName(val id: Long, val name: String)
+
 /**
  * Every schema change MUST ship an explicit Migration (never fallbackToDestructiveMigration),
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
-    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class],
-    version = 6,
+    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class],
+    version = 7,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -206,7 +222,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7).build().also { inst = it }
         }
     }
 }

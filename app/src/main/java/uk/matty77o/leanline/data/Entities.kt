@@ -196,3 +196,14 @@ data class RecipeItemEntity(
 ) {
     fun per100() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }
+
+/** Shopping list item: typed in, or added from a recipe. */
+@Entity(tableName = "shopping")
+data class ShoppingItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val amount: String = "",
+    val done: Boolean = false,
+    val fromRecipe: String? = null,
+    val addedMs: Long = System.currentTimeMillis()
+)

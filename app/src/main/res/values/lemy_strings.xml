@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lemy_description">Lemy is Leanline\'s leopard cub. When you open Sainsbury\'s, Uber Eats, Deliveroo or Just Eat, he reads the menu or product on screen and suggests lower-calorie options. He only reads those four apps, skips password fields, and doesn\'t save or send what he reads.</string>
+    <string name="lemy_summary">Lower-calorie tips in food apps</string>
+</resources>

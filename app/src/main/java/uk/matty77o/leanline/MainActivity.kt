@@ -219,6 +219,8 @@ private fun Root(vm: AppViewModel) {
                             Route.Data -> DataScreen(vm)
                             Route.About -> AboutScreen()
                             Route.Assistant -> AssistantScreen(vm)
+                            Route.Lemy -> uk.matty77o.leanline.ui.screens.LemyScreen(vm)
+                            Route.Shopping -> uk.matty77o.leanline.ui.screens.ShoppingScreen(vm)
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)
                             Route.ProductCompare -> ProductCompareScreen()

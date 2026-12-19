@@ -1,0 +1,98 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import uk.matty77o.leanline.data.RecipeName
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.SubPage
+
+@Composable
+fun ShoppingScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val items by vm.shopping.collectAsState()
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var recipes by remember { mutableStateOf<List<RecipeName>>(emptyList()) }
+    var batches by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) { recipes = vm.recipeNames() }
+
+    val left = items.count { !it.done }
+    SubPage("Shopping list", { nav.pop() }, if (items.isEmpty()) "Add items or a recipe's ingredients" else "$left to get · ${items.size - left} done") {
+        item {
+            AppCard {
+                CardTitle("Add an item")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(name, { name = it }, label = { Text("Item") }, singleLine = true, modifier = Modifier.weight(1.6f), shape = RoundedCornerShape(16.dp))
+                    OutlinedTextField(amount, { amount = it }, label = { Text("Amount") }, singleLine = true, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp))
+                }
+                Button(onClick = { vm.addShopping(name, amount); name = ""; amount = "" }, enabled = name.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add to list") }
+            }
+        }
+        if (recipes.isNotEmpty()) item {
+            AppCard {
+                CardTitle("Add a recipe's ingredients")
+                Text("How many batches?", style = MaterialTheme.typography.labelLarge, color = Muted)
+                PillRow(listOf("1", "2", "3"), batches) { batches = it }
+                recipes.forEach { r ->
+                    Text(r.name, style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth().clickable { vm.addRecipeToShopping(r.id, r.name, batches + 1) }.padding(vertical = 12.dp))
+                }
+                Note("Ingredients with the same name are merged. Amounts are what the recipe uses, so check what's already in the cupboard.")
+            }
+        }
+        if (items.isNotEmpty()) item {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Your list", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    if (items.any { it.done }) TextButton(onClick = { vm.clearDoneShopping() }) { Text("Clear ticked") }
+                }
+                items.forEach { i ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { vm.toggleShopping(i) }) {
+                        Checkbox(i.done, { vm.toggleShopping(i) })
+                        Column(Modifier.weight(1f)) {
+                            Text(i.name, style = MaterialTheme.typography.bodyLarge,
+                                textDecoration = if (i.done) TextDecoration.LineThrough else null,
+                                color = if (i.done) Muted else MaterialTheme.colorScheme.onSurface)
+                            val sub = listOfNotNull(i.amount.takeIf { it.isNotBlank() }, i.fromRecipe?.let { "for $it" }).joinToString(" · ")
+                            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        IconButton(onClick = { vm.deleteShopping(i) }) { Icon(Icons.Rounded.Close, "Remove ${i.name}", tint = Muted) }
+                    }
+                }
+            }
+        }
+    }
+}

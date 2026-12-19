@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,11 +44,13 @@ fun AssistantScreen(vm: AppViewModel) {
     var question by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var stage by remember { mutableStateOf<uk.matty77o.leanline.lemy.LemyStage?>(null) }
     val prompts = listOf(
         "Calories today" to "How many calories have I eaten today?",
         "Protein today" to "How much protein have I had today?",
         "Calorie balance" to "What is my estimated calorie deficit?",
         "Weight change" to "Why has my weight gone up?",
+        "Weekly check-in" to WEEKLY,
         "Weekly summary" to "How am I doing this week?",
         "Target date" to "When might I reach my target?",
         "Average steps" to "What were my average steps this week?",
@@ -58,17 +61,29 @@ fun AssistantScreen(vm: AppViewModel) {
 
     fun ask(text: String) {
         if (text.isBlank() || loading) return
-        question = text
+        question = if (text == WEEKLY) "How did last week go?" else text
         loading = true
         answer = null
         scope.launch {
-            answer = runCatching { vm.assistantReply(text) }
-                .getOrElse { "I couldn't analyse that just now: ${it.message ?: "unknown error"}" }
+            val line = runCatching {
+                if (text == WEEKLY) vm.weeklyCheckIn() ?: uk.matty77o.leanline.lemy.Line("Not enough data yet for a check-in. Log a week and ask me again.", uk.matty77o.leanline.lemy.Mood.SLEEPY)
+                else {
+                    val reply = vm.assistantReply(text)
+                    val refused = uk.matty77o.leanline.engine.AssistantSafety.refusal(text) != null
+                    uk.matty77o.leanline.lemy.Line(reply, if (refused) uk.matty77o.leanline.lemy.Mood.WORRIED else uk.matty77o.leanline.lemy.Mood.HAPPY)
+                }
+            }.getOrElse { uk.matty77o.leanline.lemy.Line("I couldn't work that out just now: ${it.message ?: "unknown error"}", uk.matty77o.leanline.lemy.Mood.SAD) }
+            answer = line.text
+            stage?.say(line)
             loading = false
         }
     }
 
-    SubPage("Ask Leanline", { nav.pop() }, "Your weight-loss data, explained privately on this device") {
+    SubPage("Ask Lemy", { nav.pop() }, "Your weight-loss data, explained privately on this device") {
+        item {
+            LemyCave({ stage = it }, Modifier.height(230.dp),
+                uk.matty77o.leanline.lemy.Line("Go on then, ask me anything about your food, weight or week.", uk.matty77o.leanline.lemy.Mood.HAPPY))
+        }
         item {
             AppCard(padding = 18.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +112,7 @@ fun AssistantScreen(vm: AppViewModel) {
                 ) {
                     if (loading) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
                     else Icon(Icons.Rounded.Send, null, modifier = Modifier.padding(end = 8.dp))
-                    Text(if (loading) "Analysing your records…" else "Ask Leanline")
+                    Text(if (loading) "Lemy is thinking…" else "Ask Lemy")
                 }
             }
         }
@@ -136,3 +151,5 @@ fun AssistantScreen(vm: AppViewModel) {
         }
     }
 }
+
+private const val WEEKLY = "__weekly_check_in__"

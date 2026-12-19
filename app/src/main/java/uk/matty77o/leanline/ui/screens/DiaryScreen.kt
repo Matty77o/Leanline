@@ -242,7 +242,30 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                     else "Glucose ${f1(before!!.mmol)} mmol/L at the meal · 2-hour reading not available yet",
                     style = MaterialTheme.typography.labelLarge, color = OneUi.Red, modifier = Modifier.padding(top = 10.dp))
             }
-        } else if (day <= Dates.today()) {
+        }
+        val usualMap by vm.usuals.collectAsState()
+        val usual = usualMap[meal.name].orEmpty().filter { u -> items.none { it.name.equals(u.name, true) } }
+        if (usual.isNotEmpty() && day <= Dates.today()) {
+            Text("Your usuals · tap to log", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+            usual.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                    row.forEach { u ->
+                        androidx.compose.material3.Surface(
+                            shape = RoundedCornerShape(14.dp), color = meal.tint.copy(alpha = 0.14f),
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { vm.logUsual(u, day) }
+                        ) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Text("+ ${u.name}", style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text("${f0(u.grams)} g · ${f0(u.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
+                            }
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        if (items.isEmpty() && day <= Dates.today()) {
             Text("Copy from yesterday", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).clickable { vm.copyMeal(day - 1, meal, day) }.padding(horizontal = 4.dp, vertical = 6.dp))
         }

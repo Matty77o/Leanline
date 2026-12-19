@@ -1,0 +1,56 @@
+package uk.matty77o.leanline.lemy
+
+import android.content.ComponentName
+import android.content.Context
+import android.provider.Settings
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.ui.DashboardModel
+
+/** Small on-device store for Lemy: on/off, where you dragged him, and today's numbers. */
+object LemyPrefs {
+    private const val PREFS = "lemy"
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun enabled(ctx: Context) = prefs(ctx).getBoolean("enabled", true)
+    fun setEnabled(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("enabled", on).apply()
+
+    fun offsetY(ctx: Context, density: Float) = prefs(ctx).getInt("offset_y", (170 * density).toInt())
+    fun saveOffsetY(ctx: Context, y: Int) = prefs(ctx).edit().putInt("offset_y", y).apply()
+
+    /** Is Lemy switched on in Android's accessibility settings? */
+    fun serviceOn(ctx: Context): Boolean {
+        val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val me = ComponentName(ctx, LemyService::class.java)
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
+    }
+
+    fun save(ctx: Context, m: DashboardModel) {
+        val week = m.trend.takeIf { it.size >= 2 }?.let { t ->
+            val last = t.last()
+            val ref = t.lastOrNull { it.epochDay <= last.epochDay - 7 } ?: return@let null
+            last.trend - ref.trend
+        }
+        prefs(ctx).edit()
+            .putLong("day", Dates.today())
+            .putFloat("kcal_target", m.targets.kcal.toFloat())
+            .putFloat("kcal_eaten", m.eaten.kcal.toFloat())
+            .putFloat("carbs_target", m.targets.carbs.toFloat())
+            .putFloat("carbs_eaten", m.eaten.carbs.toFloat())
+            .apply { if (week != null) putFloat("week_change", week.toFloat()) else remove("week_change") }
+            .apply()
+    }
+
+    fun snapshot(ctx: Context): DaySnapshot? {
+        val p = prefs(ctx)
+        if (!p.contains("day")) return null
+        return DaySnapshot(
+            kcalTarget = p.getFloat("kcal_target", 0f).toDouble(),
+            kcalEaten = p.getFloat("kcal_eaten", 0f).toDouble(),
+            carbsTarget = p.getFloat("carbs_target", 0f).toDouble(),
+            carbsEaten = p.getFloat("carbs_eaten", 0f).toDouble(),
+            weekChangeKg = if (p.contains("week_change")) p.getFloat("week_change", 0f).toDouble() else null,
+            isToday = p.getLong("day", 0) == Dates.today()
+        )
+    }
+}

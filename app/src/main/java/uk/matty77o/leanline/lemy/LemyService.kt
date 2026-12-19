@@ -1,0 +1,230 @@
+package uk.matty77o.leanline.lemy
+
+import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/**
+ * Lemy's eyes. Android delivers app-switch events from every app, but Lemy only looks at the
+ * package name of those; screen text is read ONLY in Sainsbury's, Uber Eats, Deliveroo and Just Eat.
+ * Nothing read here is stored or sent anywhere. The only network call is an Open Food Facts search
+ * for a Sainsbury's product name, and only when you tap Lemy on a product page.
+ */
+class LemyService : AccessibilityService() {
+    private val main = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var stage: LemyStage? = null
+    private var params: WindowManager.LayoutParams? = null
+    private var currentApp: String? = null
+    private var dismissedFor: String? = null
+    private var lastScreenHash = 0
+    private var lastTexts: List<ScreenText> = emptyList()
+    private var lastSaidMenuHash = 0
+    private val analyse = Runnable { readScreen() }
+    private val ignorePackages = setOf("com.android.systemui", "android")
+
+    override fun onServiceConnected() { running = true }
+
+    override fun onDestroy() {
+        running = false
+        scope.cancel()
+        removeStage()
+        super.onDestroy()
+    }
+
+    override fun onInterrupt() {}
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName || pkg in ignorePackages || pkg.contains("inputmethod") || pkg.contains("honeyboard") || pkg.contains("keyboard")) return
+        if (!LemyPrefs.enabled(this)) { removeStage(); return }
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                if (pkg in LemyBrain.apps) {
+                    if (currentApp != pkg) enterApp(pkg)
+                    scheduleRead()
+                } else if (currentApp != null && event.isFullScreenWindow()) leaveApp()
+            }
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.TYPE_VIEW_SCROLLED ->
+                if (pkg == currentApp) scheduleRead()
+        }
+    }
+
+    /** Ignore pop-ups and dialogs from other apps; only a real app switch sends Lemy home. */
+    private fun AccessibilityEvent.isFullScreenWindow(): Boolean {
+        val cls = className?.toString() ?: return true
+        return !(cls.contains("Dialog") || cls.contains("PopupWindow") || cls.contains("Toast"))
+    }
+
+    private fun enterApp(pkg: String) {
+        currentApp = pkg
+        lastScreenHash = 0; lastSaidMenuHash = 0
+        if (dismissedFor == pkg) return
+        dismissedFor = null
+        val s = showStage()
+        main.postDelayed({
+            s.lemy.emerge()
+            main.postDelayed({ s.say(LemyBrain.greeting(LemyBrain.apps[pkg] ?: "here", LemyPrefs.snapshot(this))) }, 1150)
+        }, 500)
+    }
+
+    private fun leaveApp() {
+        val pkg = currentApp ?: return
+        currentApp = null
+        if (dismissedFor != pkg) dismissedFor = null
+        main.removeCallbacks(analyse)
+        stage?.let { s ->
+            s.quiet()
+            s.lemy.onHidden = { removeStage() }
+            s.lemy.retreat()
+        }
+    }
+
+    private fun scheduleRead() {
+        main.removeCallbacks(analyse)
+        main.postDelayed(analyse, 1400)
+    }
+
+    /** Collect visible text in reading order (top to bottom, left to right). */
+    private fun collect(): List<ScreenText> {
+        val root = rootInActiveWindow ?: return emptyList()
+        if (root.packageName?.toString() != currentApp) return emptyList()
+        val out = mutableListOf<Triple<Int, Int, String>>()
+        val r = Rect()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 40 || out.size > 400) return
+            if (n.isPassword) return
+            if (n.isVisibleToUser) {
+                val t = (n.text ?: n.contentDescription)?.toString()?.trim()
+                if (!t.isNullOrEmpty() && t.length < 300) { n.getBoundsInScreen(r); out += Triple(r.top, r.left, t) }
+            }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(root, 0)
+        return out.sortedWith(compareBy({ it.first / 12 }, { it.second })).map { ScreenText(it.third, it.first) }
+    }
+
+    private fun readScreen() {
+        val pkg = currentApp ?: return
+        val s = stage ?: return
+        if (s.lemy.phase != LemyView.Phase.OUT) { scheduleRead(); return }
+        val texts = runCatching { collect() }.getOrDefault(emptyList())
+        val hash = texts.joinToString("|") { it.text }.hashCode()
+        if (hash == lastScreenHash) return
+        lastScreenHash = hash
+        lastTexts = texts
+        if (pkg == LemyBrain.SAINSBURYS) return // products are looked up when you tap Lemy
+        val items = LemyBrain.menuItems(texts)
+        if (items.size >= 2) {
+            val menuHash = items.map { it.name }.toSet().hashCode()
+            if (abs(menuHash - lastSaidMenuHash) == 0) return
+            lastSaidMenuHash = menuHash
+            LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))?.let { s.say(it) }
+        }
+    }
+
+    /** Tap: tell me about this screen. */
+    private fun onTap() {
+        val pkg = currentApp ?: return
+        val s = stage ?: return
+        val texts = runCatching { collect() }.getOrDefault(lastTexts)
+        if (pkg == LemyBrain.SAINSBURYS) {
+            val title = LemyBrain.productTitle(texts)
+            if (title == null) { s.say(LemyBrain.idle()); return }
+            val per100 = LemyBrain.per100(texts)
+            s.say(Line("Hang on, having a sniff around Open Food Facts for lighter ${LemyBrain.searchTerms(title).lowercase()}…", Mood.CHEEKY))
+            scope.launch {
+                val alts = runCatching {
+                    uk.matty77o.leanline.net.OpenFoodFacts.searchUk(LemyBrain.searchTerms(title))
+                }.getOrDefault(emptyList())
+                    .filter { it.kcal != null && (per100 == null || it.kcal < per100 * 0.85) }
+                    .sortedBy { it.kcal }
+                    .map { (listOf(it.brand, it.name).filter { b -> b.isNotBlank() }.joinToString(" ")) to it.kcal!!.toInt() }
+                    .distinctBy { it.first }
+                stage?.say(LemyBrain.product(title, per100, alts))
+            }
+            return
+        }
+        val items = LemyBrain.menuItems(texts)
+        val line = when {
+            items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))
+            texts.any { it.text.contains("£") } -> LemyBrain.noCalories(LemyBrain.apps[pkg] ?: "")
+            else -> null
+        } ?: LemyBrain.idle()
+        s.say(line)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun showStage(): LemyStage {
+        stage?.let { return it }
+        val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val s = LemyStage(this)
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            y = LemyPrefs.offsetY(this@LemyService, resources.displayMetrics.density)
+        }
+        // Tap = talk, drag = move up/down, long-press = back in the cave until next time.
+        var downY = 0f; var startY = 0; var moved = false; var downAt = 0L
+        val longPress = Runnable {
+            if (!moved) {
+                dismissedFor = currentApp
+                s.say(LemyBrain.goodbye())
+                main.postDelayed({ s.quiet(); s.lemy.onHidden = { removeStage() }; s.lemy.retreat() }, 1500)
+            }
+        }
+        s.lemy.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downY = e.rawY; startY = lp.y; moved = false; downAt = System.currentTimeMillis(); main.postDelayed(longPress, 650) }
+                MotionEvent.ACTION_MOVE -> {
+                    val dy = e.rawY - downY
+                    if (abs(dy) > 12 * resources.displayMetrics.density) { moved = true; main.removeCallbacks(longPress) }
+                    if (moved) {
+                        lp.y = (startY - dy).toInt().coerceIn(0, resources.displayMetrics.heightPixels - 300)
+                        runCatching { wm.updateViewLayout(s, lp) }
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    main.removeCallbacks(longPress)
+                    if (moved) LemyPrefs.saveOffsetY(this, lp.y)
+                    else if (System.currentTimeMillis() - downAt < 600 && e.actionMasked == MotionEvent.ACTION_UP) onTap()
+                }
+            }
+            true
+        }
+        runCatching { wm.addView(s, lp) }.onFailure { return s }
+        stage = s; params = lp
+        return s
+    }
+
+    private fun removeStage() {
+        val s = stage ?: return
+        stage = null
+        runCatching { (getSystemService(Context.WINDOW_SERVICE) as WindowManager).removeView(s) }
+    }
+
+    companion object {
+        @Volatile var running = false
+            private set
+    }
+}
