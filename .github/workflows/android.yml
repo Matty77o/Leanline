@@ -25,7 +25,14 @@ jobs:
         with:
           packages: 'platform-tools'
       - name: Install Android platform and build tools
-        run: sdkmanager --install "platforms;android-37" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+          # Android 17 (API 37): use whichever package name the SDK offers, if any; the build falls back to 36 otherwise.
+          sdkmanager --list 2>/dev/null | grep -oE "platforms;android-3[6-9][^ |]*" | sort -u > sdk-platforms.txt || true
+          cat sdk-platforms.txt
+          P=$(grep -E "platforms;android-37" sdk-platforms.txt | grep -v -i "ext\|preview" | head -1)
+          if [ -n "$P" ]; then sdkmanager --install "$P" || true; fi
+          ls "$ANDROID_HOME/platforms" | tee -a sdk-platforms.txt
 
       - name: Cache Robolectric's Android jars
         uses: actions/cache@v4
@@ -78,7 +85,8 @@ jobs:
           TAG="v${VERSION}-build${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk Leanline.apk
           PREVIEWS=$(ls app/build/lemy-preview/*.png 2>/dev/null || true)
-          gh release create "$TAG" Leanline.apk $PREVIEWS \
+          { echo "Platforms offered/installed:"; cat sdk-platforms.txt 2>/dev/null; } > build-info.txt
+          gh release create "$TAG" Leanline.apk $PREVIEWS build-info.txt \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Leanline ${VERSION} (build ${{ github.run_number }})" \

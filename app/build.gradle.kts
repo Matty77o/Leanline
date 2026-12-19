@@ -74,12 +74,15 @@ val runNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 
 android {
     namespace = "uk.matty77o.leanline"
-    compileSdk = 37
+    // Android 17 (API 37) when its SDK platform is installed, otherwise Android 16 (36).
+    val sdkHome = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: ""
+    val api37 = java.io.File(sdkHome, "platforms").listFiles()?.firstOrNull { it.name.startsWith("android-37") }
+    compileSdk = if (api37 != null) 37 else 36
 
     defaultConfig {
         applicationId = "uk.matty77o.leanline"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = if (api37 != null) 37 else 36
         versionCode = runNumber + 100
         versionName = "2.0.0"
     }
