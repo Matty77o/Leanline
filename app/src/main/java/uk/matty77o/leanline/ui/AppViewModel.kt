@@ -331,8 +331,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ex.sumOf { e -> uk.matty77o.leanline.engine.Sweat.estimateMl(e.minutes, runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(e.intensity) }.getOrDefault(uk.matty77o.leanline.engine.Intensity.MODERATE)) })
     }
 
-    fun addWeight(kg: Double, bodyFat: Double?, day: Long) = viewModelScope.launch {
-        val min = Dates.nowMinute()
+    /** Change a weigh-in's weight or time; the empty-stomach equivalent is worked out again for the new time. */
+    fun editWeight(w: WeightEntity, kg: Double, bodyFat: Double?, minute: Int) = viewModelScope.launch {
+        val temp = temporaryWeight(kg, w.epochDay, minute)
+        dao.updateWeight(w.copy(kg = kg, bodyFatPct = bodyFat, minuteOfDay = minute,
+            morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))
+        message.value = if (temp.temporaryKg >= 0.1) "Updated. That reading counts as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg after taking off food and drink."
+            else "Updated. Before eating or drinking at that time, so it counts as ${"%.2f".format(java.util.Locale.UK, kg)} kg."
+        refreshWidget()
+    }
+
+    fun addWeight(kg: Double, bodyFat: Double?, day: Long, minute: Int = Dates.nowMinute()) = viewModelScope.launch {
+        val min = minute
         val temp = temporaryWeight(kg, day, min)
         val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat,
             morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))

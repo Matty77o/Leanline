@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +63,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
     val weights by vm.weights.collectAsState()
     var range by remember { mutableIntStateOf(1) }
     var logOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<uk.matty77o.leanline.data.WeightEntity?>(null) }
     val today = Dates.today()
 
     var mode by remember { mutableIntStateOf(0) }
@@ -182,7 +185,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 if (list.isEmpty()) Note("No weigh-ins yet", Modifier.padding(20.dp))
                 list.forEachIndexed { i, w ->
                     var confirm by remember(w.id) { mutableStateOf(false) }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { editing = w }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${f2(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)} % fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                             Text("${Dates.uk(w.epochDay)} ${Dates.time(w.minuteOfDay)} · ${w.source}", style = MaterialTheme.typography.bodyMedium, color = Muted)
@@ -196,31 +199,43 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             }
         }
     }
-    if (logOpen) {
-        val transit by androidx.compose.runtime.produceState<Double?>(null) { value = runCatching { vm.temporaryWeight(0.0, today, Dates.nowMinute()).temporaryKg }.getOrNull() }
-        LogWeightDialog(onDismiss = { logOpen = false }, inTransitKg = transit) { kg, bf -> vm.addWeight(kg, bf, today); logOpen = false }
-    }
+    if (logOpen) LogWeightDialog(vm, today, onDismiss = { logOpen = false }) { kg, bf, min -> vm.addWeight(kg, bf, today, min); logOpen = false }
+    editing?.let { w -> LogWeightDialog(vm, w.epochDay, w, onDismiss = { editing = null }) { kg, bf, min -> vm.editWeight(w, kg, bf, min); editing = null } }
 }
 
+/**
+ * Log a weigh-in, or edit one ([existing]). The time matters: a reading after eating or drinking is counted at its
+ * empty-stomach equivalent, so pick when you actually stood on the scales.
+ */
 @Composable
-fun LogWeightDialog(onDismiss: () -> Unit, inTransitKg: Double? = null, onSave: (Double, Double?) -> Unit) {
+fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.data.WeightEntity? = null, onDismiss: () -> Unit,
+                    onSave: (kg: Double, bodyFat: Double?, minute: Int) -> Unit) {
     val haptic = LocalHapticFeedback.current
-    var kg by remember { mutableStateOf("") }
-    var bf by remember { mutableStateOf("") }
+    var kg by remember { mutableStateOf(existing?.kg?.let { f2(it) } ?: "") }
+    var bf by remember { mutableStateOf(existing?.bodyFatPct?.let { f1(it) } ?: "") }
+    var minute by remember { mutableStateOf(existing?.minuteOfDay ?: Dates.nowMinute()) }
+    val transit by androidx.compose.runtime.produceState<Double?>(null, minute) {
+        value = runCatching { vm.temporaryWeight(0.0, existing?.epochDay ?: day, minute).temporaryKg }.getOrNull()
+    }
     val v = kg.toDoubleUk(); val bfv = bf.toDoubleUk()
     val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0))
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Log weigh-in") },
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "Log weigh-in" else "Edit weigh-in") },
         text = {
             Column {
                 NumField("Weight", kg, { kg = it }, suffix = "kg")
                 NumField("Body fat (optional)", bf, { bf = it }, suffix = "%")
-                if (inTransitKg != null && inTransitKg >= 0.1) {
-                    Note("You've eaten and drunk today, so about ${f1(inTransitKg)} kg of food and drink is still in your body. " +
-                        "The app takes that off for your trend" + (v?.let { " (this reading would count as ${f2(it - inTransitKg)} kg)" } ?: "") + ".")
-                } else Note("For comparable readings, weigh first thing in the morning after the toilet, before eating or drinking.")
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("Weighed at", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    uk.matty77o.leanline.ui.TimeChip(minute, "Weighed at") { minute = it }
+                }
+                val t = transit
+                if (t != null && t >= 0.1) {
+                    Note("At that time about ${f1(t)} kg of the day's food and drink was still in your body. " +
+                        "The app takes that off for your trend" + (v?.let { " (this reading counts as ${f2(it - t)} kg)" } ?: "") + ".")
+                } else Note("Before eating or drinking at that time, so it counts as it is. For comparable readings, weigh first thing after the toilet.")
             }
         },
-        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv) }, enabled = valid) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute) }, enabled = valid) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
