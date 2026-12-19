@@ -40,7 +40,7 @@ class LemyView(context: Context) : View(context) {
     private var phaseStart = 0L
     private var moodSince = 0L
     private val density = resources.displayMetrics.density
-    private val wUnits = 160f
+    private val wUnits = 200f
     private val hUnits = 130f
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -71,16 +71,16 @@ class LemyView(context: Context) : View(context) {
 
     init {
         rockPath.apply {
-            moveTo(58f, 130f)
-            cubicTo(56f, 92f, 78f, 52f, 112f, 46f)
-            cubicTo(140f, 42f, 160f, 60f, 160f, 76f)
-            lineTo(160f, 130f); close()
+            moveTo(104f, 130f)
+            cubicTo(102f, 100f, 120f, 70f, 150f, 66f)
+            cubicTo(178f, 62f, 200f, 80f, 200f, 94f)
+            lineTo(200f, 130f); close()
         }
-        opening.addOval(RectF(64f, 86f, 116f, 138f), Path.Direction.CW)
+        opening.addOval(RectF(110f, 94f, 156f, 140f), Path.Direction.CW)
         rockWithHole.op(rockPath, opening, Path.Op.DIFFERENCE)
         val back = Path().apply {
-            moveTo(58f, 130f); cubicTo(56f, 92f, 78f, 52f, 112f, 46f)
-            lineTo(112f, -40f); lineTo(170f, -40f); lineTo(170f, 140f); lineTo(58f, 140f); close()
+            moveTo(104f, 130f); cubicTo(102f, 100f, 120f, 70f, 150f, 66f)
+            lineTo(150f, -40f); lineTo(210f, -40f); lineTo(210f, 140f); lineTo(104f, 140f); close()
         }
         behindRock.op(back, opening, Path.Op.DIFFERENCE)
     }
@@ -116,7 +116,7 @@ class LemyView(context: Context) : View(context) {
 
         // Ground and grass tufts
         p.color = grass
-        c.drawRoundRect(RectF(0f, 124f, 160f, 136f), 6f, 6f, p)
+        c.drawRoundRect(RectF(0f, 124f, 200f, 136f), 6f, 6f, p)
         // Cave (rock with a hole), dark inside
         p.color = caveDark; c.drawPath(opening, p)
 
@@ -134,7 +134,7 @@ class LemyView(context: Context) : View(context) {
         if (out > 0f) {
             c.save()
             c.clipOutPath(behindRock)
-            val cx = 104f - 62f * out            // slides out to the left
+            val cx = 158f - 120f * out            // crawls all the way out to the left
             drawCub(c, cx, t, crawling, if (phase == Phase.RETREATING) -1 else 1)
             c.restore()
         }
@@ -142,10 +142,10 @@ class LemyView(context: Context) : View(context) {
         // Rock drawn last so the cub appears from behind it
         p.color = rock; c.drawPath(rockWithHole, p)
         p.color = rockLight
-        c.drawOval(RectF(112f, 54f, 140f, 64f), p)
-        c.drawOval(RectF(126f, 88f, 150f, 96f), p)
+        c.drawOval(RectF(156f, 72f, 178f, 80f), p)
+        c.drawOval(RectF(170f, 100f, 190f, 107f), p)
         stroke.color = Color.rgb(90, 88, 98); stroke.strokeWidth = 2f
-        c.drawArc(RectF(64f, 86f, 116f, 138f), 180f, 180f, false, stroke)
+        c.drawArc(RectF(110f, 94f, 156f, 140f), 180f, 180f, false, stroke)
         c.restore()
     }
 
@@ -310,7 +310,8 @@ class BubbleDrawable(private val density: Float) : Drawable() {
         val body = RectF(b.left + 4f * density, b.top + 4f * density, b.right - 4f * density, b.bottom - tail)
         val path = Path().apply {
             addRoundRect(body, r, r, Path.Direction.CW)
-            val tx = body.right - 70f * density
+            // Point at Lemy's head (about 150 dp in from the right edge, where he sits once out of the cave)
+            val tx = maxOf(body.left + 24f * density, body.right - 150f * density)
             moveTo(tx - 10f * density, body.bottom - 1f); lineTo(tx + 14f * density, b.bottom.toFloat() - 2f); lineTo(tx + 10f * density, body.bottom - 1f); close()
         }
         canvas.drawPath(path, fill); canvas.drawPath(path, border)
