@@ -35,7 +35,6 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class LockScreenshotTest {
-    @get:Rule val compose = createComposeRule()
 
     /** Stand-in for the live front camera: a person mid jumping jack. */
     @Composable
@@ -56,13 +55,30 @@ class LockScreenshotTest {
     }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
+        val dir = File("build/lemy-preview").apply { mkdirs() }
         try {
-            compose.setContent { LeanTheme { content() } }
-            compose.waitForIdle()
-            val bmp: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-            val dir = File("build/lemy-preview").apply { mkdirs() }
+            val activity = org.robolectric.Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).setup().get()
+            val view = androidx.compose.ui.platform.ComposeView(activity)
+            activity.setContentView(view)
+            view.setContent { LeanTheme { content() } }
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val w = activity.resources.displayMetrics.widthPixels; val h = activity.resources.displayMetrics.heightPixels
+            view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bmp))
             File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } catch (e: Throwable) {
+            // Write the problem into an image so it shows up with the release.
+            runCatching {
+                val bmp = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp); c.drawColor(android.graphics.Color.WHITE)
+                val p = android.graphics.Paint().apply { textSize = 22f; color = android.graphics.Color.BLACK }
+                (e.toString() + "\n" + e.stackTrace.take(25).joinToString("\n")).lines().forEachIndexed { i, l -> c.drawText(l.take(110), 10f, 30f + i * 28f, p) }
+                File(dir, "$name-error.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
             Assume.assumeNoException("Screens can't be drawn here", e)
         }
     }
