@@ -116,11 +116,9 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                         style = MaterialTheme.typography.bodyMedium)
                     Note("Even flat out, $kcal kcal takes about ${f0(ceil(fullQuick))} min. Nothing burns calories much faster than that, so pick a time and top up from tomorrow.")
                     var mins by remember { mutableStateOf(15) }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(5, 10, 15, 20, 30).forEach { t ->
-                            androidx.compose.material3.FilterChip(selected = mins == t, onClick = { mins = t }, label = { Text("$t min") }, modifier = Modifier.weight(1f))
-                        }
-                    }
+                    val choices = listOf(5, 10, 15, 20, 30)
+                    Text("Minutes", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                    uk.matty77o.leanline.ui.PillRow(choices.map { "$it" }, choices.indexOf(mins)) { mins = choices[it] }
                     val burn = minOf(kcal.toDouble(), uk.matty77o.leanline.lock.Circuit.quickKcal(mins, kg))
                     val rest = kcal - burn
                     KeyValue("Burns about", "${f0(burn)} kcal")

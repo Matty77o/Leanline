@@ -109,7 +109,7 @@ fun ProductCompareScreen() {
                 Text("Product 1", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(queryA, { queryA = it }, Modifier.fillMaxWidth(), label = { Text("Search first product") }, singleLine = true)
                 Button(onClick = { search(1) }, enabled = queryA.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 1") }
-                selectedA?.let { TextButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}") } }
+                selectedA?.let { TextButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsA.forEach { p ->
                     TextButton(onClick = { choose(p, 1) }, modifier = Modifier.fillMaxWidth()) {
                         Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())
@@ -122,7 +122,7 @@ fun ProductCompareScreen() {
                 Text("Product 2", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(queryB, { queryB = it }, Modifier.fillMaxWidth(), label = { Text("Search second product") }, singleLine = true)
                 Button(onClick = { search(2) }, enabled = queryB.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 2") }
-                selectedB?.let { TextButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}") } }
+                selectedB?.let { TextButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsB.forEach { p ->
                     TextButton(onClick = { choose(p, 2) }, modifier = Modifier.fillMaxWidth()) {
                         Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())

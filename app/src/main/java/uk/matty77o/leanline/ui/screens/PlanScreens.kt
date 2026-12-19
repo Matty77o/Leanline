@@ -136,10 +136,10 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
     SubPage("Meal plan", { nav.pop() }, "Week of $weekLabel") {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { vm.planWeekStart.value = start - 7 }, modifier = Modifier.weight(1f)) { Text("‹ Last week") }
+                OutlinedButton(onClick = { vm.planWeekStart.value = start - 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("‹ Last") }
                 OutlinedButton(onClick = { vm.planWeekStart.value = LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay() },
-                    modifier = Modifier.weight(1f)) { Text("This week") }
-                OutlinedButton(onClick = { vm.planWeekStart.value = start + 7 }, modifier = Modifier.weight(1f)) { Text("Next ›") }
+                    modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("This week") }
+                OutlinedButton(onClick = { vm.planWeekStart.value = start + 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Next ›") }
             }
         }
         item {

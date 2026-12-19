@@ -344,7 +344,7 @@ private fun SheetButton(icon: @Composable () -> Unit, label: String, modifier: M
     Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         icon()
         Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        uk.matty77o.leanline.ui.FitText(label, MaterialTheme.typography.labelLarge, MaterialTheme.colorScheme.onSurface)
     }
 }
 

@@ -162,9 +162,9 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                 Note(if (view == 0) "Front on, arms a little out from your sides, phone propped at waist height 2–3 m away. Same spot, light and clothes each time."
                     else "Side on, standing tall and relaxed (no sucking in!), arms by your sides is fine.")
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(if (busy) "Lemy's looking…" else "Take photo") }
+                    Button(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText(if (busy) "Lemy's looking…" else "Take photo") }
                     OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy,
-                        modifier = Modifier.weight(1f)) { Text("From gallery") }
+                        modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("From gallery") }
                 }
                 val ofView = photos.filter { it.view == (if (view == 1) "SIDE" else "FRONT") }
                 if (ofView.size >= 2) {

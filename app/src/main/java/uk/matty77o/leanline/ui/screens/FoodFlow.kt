@@ -120,7 +120,7 @@ private fun ActionButton(icon: ImageVector, label: String, tint: Color, modifier
             Icon(icon, null, tint = if (enabled) tint else Muted)
         }
         Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else Muted, textAlign = TextAlign.Center)
+        uk.matty77o.leanline.ui.FitText(label, MaterialTheme.typography.labelLarge, if (enabled) MaterialTheme.colorScheme.onSurface else Muted)
     }
 }
 

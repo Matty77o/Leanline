@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.ui.unit.dp
@@ -90,6 +91,28 @@ class V2ScreenshotTest {
 
     @Test fun meLight() = shot("v2-me-light") { Me() }
     @Config(qualifiers = "+night") @Test fun meDark() = shot("v2-me-dark") { Me() }
+
+    @Test fun pills() = shot("v2-pills") {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 40.dp)) {
+            AppCard {
+                CardTitle("Quick burn")
+                PillRow(listOf("5", "10", "15", "20", "30"), 4) {}
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+                PillRow(listOf("Day", "Week", "Month", "3 mo", "Custom"), 1) {}
+                androidx.compose.foundation.layout.Spacer(Modifier.padding(6.dp))
+                PillRow(listOf("Brekkie", "Lunch", "Dinner", "Snacks"), 0) {}
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { ButtonText("‹ Last") }
+                    androidx.compose.material3.OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { ButtonText("This week") }
+                    androidx.compose.material3.OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { ButtonText("Next ›") }
+                }
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.Button(onClick = {}, modifier = Modifier.weight(1f)) { ButtonText("Call 999") }
+                    androidx.compose.material3.OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { ButtonText("Emergency code") }
+                }
+            }
+        }
+    }
 
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }

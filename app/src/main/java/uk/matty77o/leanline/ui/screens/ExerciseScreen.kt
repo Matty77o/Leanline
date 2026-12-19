@@ -352,8 +352,8 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                     val after = Exercise.evaluate(body, newE.toInput())
                     after.check?.let { Row(Modifier.padding(top = 8.dp)) { Tag("With these values: ${it.verdict.label.lowercase()}", if (it.verdict == ClaimVerdict.PLAUSIBLE) OneUi.Green else OneUi.Orange) } }
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { scan = null }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { Text("Ignore") }
-                        Button(onClick = { vm.updateExercise(newE); scan = null; vm.message.value = "Updated from screenshot" }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { Text("Apply") }
+                        OutlinedButton(onClick = { scan = null }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Ignore") }
+                        Button(onClick = { vm.updateExercise(newE); scan = null; vm.message.value = "Updated from screenshot" }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Apply") }
                     }
                 }
             }

@@ -178,7 +178,7 @@ private fun Action(icon: ImageVector, tint: Color, label: String, modifier: Modi
             Icon(icon, null, tint = tint)
         }
         Spacer(Modifier.height(8.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        uk.matty77o.leanline.ui.FitText(label, MaterialTheme.typography.labelLarge, MaterialTheme.colorScheme.onSurface)
     }
 }
 

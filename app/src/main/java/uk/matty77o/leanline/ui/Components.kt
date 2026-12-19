@@ -326,9 +326,35 @@ fun Note(text: String, modifier: Modifier = Modifier) =
 fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Text(text, color = fg, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(bg).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp))
+    Box(modifier.clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick).padding(horizontal = 8.dp, vertical = 11.dp),
+        contentAlignment = Alignment.Center) { FitText(text, MaterialTheme.typography.labelLarge, fg) }
 }
+
+/**
+ * Text that never wraps mid-word: it stays on its own lines (only where the text has a line break) and shrinks
+ * slightly if it's too wide for the space, down to [minSize].
+ */
+@Composable
+fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, color: Color = Color.Unspecified, modifier: Modifier = Modifier,
+            minSize: androidx.compose.ui.unit.TextUnit = 10.sp, textAlign: TextAlign = TextAlign.Center) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val maxW = constraints.maxWidth
+        val fitted = remember(text, style, maxW) {
+            var s = style
+            if (maxW != androidx.compose.ui.unit.Constraints.Infinity) {
+                while (s.fontSize.value > minSize.value && measurer.measure(text, s, softWrap = false).size.width > maxW)
+                    s = s.copy(fontSize = (s.fontSize.value - 0.5f).sp, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
+            }
+            s
+        }
+        Text(text, style = fitted, color = color, textAlign = textAlign, softWrap = false, maxLines = text.count { it == '\n' } + 1)
+    }
+}
+
+/** A button label that stays on one line (shrinking a touch if it must). */
+@Composable
+fun ButtonText(text: String) = FitText(text, MaterialTheme.typography.labelLarge, androidx.compose.material3.LocalContentColor.current)
 
 @Composable
 fun PillRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {

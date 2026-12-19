@@ -193,9 +193,11 @@ fun LockContent(
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
-                Text("Emergency call 999")
+                uk.matty77o.leanline.ui.ButtonText("Call 999")
             }
-            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f)) { Text("Emergency code", color = Color.White) }
+            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f)) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) { uk.matty77o.leanline.ui.ButtonText("Emergency code") }
+            }
         }
         if (showCode) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
