@@ -40,6 +40,10 @@ object LemyPrefs {
             .apply { if (week != null) putFloat("week_change", week.toFloat()) else remove("week_change") }
             .putFloat("weight", m.trendKg.toFloat())
             .apply {
+                val tonight = uk.matty77o.leanline.data.TakeawayPrefs.all(ctx).firstOrNull { it.day == Dates.today() }
+                if (tonight != null) putFloat("takeaway_tonight", tonight.extraKcal.toFloat()) else remove("takeaway_tonight")
+            }
+            .apply {
                 val g = m.glucose?.latest
                 if (g != null) putFloat("glucose_mmol", g.mmol.toFloat()).putLong("glucose_ms", g.epochMs).putString("glucose_dir", g.direction ?: "")
             }
@@ -76,7 +80,8 @@ object LemyPrefs {
             carbsTarget = p.getFloat("carbs_target", 0f).toDouble(),
             carbsEaten = p.getFloat("carbs_eaten", 0f).toDouble(),
             weekChangeKg = if (p.contains("week_change")) p.getFloat("week_change", 0f).toDouble() else null,
-            isToday = p.getLong("day", 0) == Dates.today()
+            isToday = p.getLong("day", 0) == Dates.today(),
+            takeawayTonight = if (p.contains("takeaway_tonight")) p.getFloat("takeaway_tonight", 0f).toDouble() else null
         )
     }
 }

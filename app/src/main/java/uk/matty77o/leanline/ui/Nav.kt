@@ -31,6 +31,9 @@ sealed interface Route {
     data object ProductCompare : Route
     data object Lemy : Route
     data object Shopping : Route
+    data object Takeaway : Route
+    data object Report : Route
+    data object RecipeLink : Route
 }
 
 enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), PROGRESS("Progress"), ME("Me") }

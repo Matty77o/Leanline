@@ -20,7 +20,9 @@ data class DaySnapshot(
     val carbsTarget: Double,
     val carbsEaten: Double,
     val weekChangeKg: Double?,
-    val isToday: Boolean
+    val isToday: Boolean,
+    /** Extra calories planned for a takeaway tonight, if any. */
+    val takeawayTonight: Double? = null
 ) {
     val kcalLeft get() = kcalTarget - kcalEaten
     val carbsLeft get() = carbsTarget - carbsEaten
@@ -313,6 +315,9 @@ object LemyBrain {
             "Oi, I've been asleep in this cave. Pop into Leanline so I can catch up on today."), Mood.SLEEPY)
         val left = s.kcalLeft
         val carbs = if (s.carbsTarget > 0) " and about ${n(s.carbsLeft.coerceAtLeast(0.0))} g carbs" else ""
+        if (s.takeawayTonight != null && left > 0)
+            return Line("Takeaway night! You've got ${n(left)} kcal$carbs left, including the ${n(s.takeawayTonight)} you saved up for it. " +
+                "Enjoy it. Maybe just not the large.", Mood.HAPPY)
         if (s.weekChangeKg != null && s.weekChangeKg <= -0.3 && left > 200)
             return Line("Down ${String.format(Locale.UK, "%.1f", -s.weekChangeKg)} kg on the trend this week. Look at you. " +
                 "${n(left)} kcal$carbs left today, so let's not undo it in $app, yeah?", Mood.PROUD)

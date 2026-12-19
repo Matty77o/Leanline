@@ -120,7 +120,8 @@ object Calc {
         exercises28: List<ExerciseEntity>,
         today: Long,
         glucose: List<GlucoseEntity> = emptyList(),
-        strideM: Double? = null
+        strideM: Double? = null,
+        takeaway: List<uk.matty77o.leanline.engine.TakeawayPlan.Plan> = emptyList()
     ): DashboardModel {
         val weighIns = weights.map { WeighIn(it.epochDay, it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
@@ -167,7 +168,8 @@ object Calc {
         // On a planned active day the plan already expects extra activity, so measured activity only adds
         // what goes beyond the planned bonus (never both). Rest days keep their planned reduction, but
         // unplanned activity still earns its measured bonus.
-        val combinedAdjustment = if (weeklyAdjustment > 0) maxOf(bonus, weeklyAdjustment) else bonus + weeklyAdjustment
+        val takeawayToday = if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today, takeaway, baseTargets.kcal) else 0.0
+        val combinedAdjustment = (if (weeklyAdjustment > 0) maxOf(bonus, weeklyAdjustment) else bonus + weeklyAdjustment) + takeawayToday
         val activityTargets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
         else baseTargets
@@ -187,7 +189,8 @@ object Calc {
                     java.time.LocalDate.ofEpochDay(d).dayOfWeek.value, baseTargets.kcal, minimumKcal) else 0.0
                 val workouts = exercises28.filter { it.epochDay == d }.map { uk.matty77o.leanline.engine.Exercise.evaluate(bodyForEx, it.toInput()) }
                     .filter { it.counted }.sumOf { it.netKcal } / 0.9
-                val allowed = baseTargets.kcal + if (plan > 0) maxOf(plan, workouts) else plan + workouts
+                val allowed = baseTargets.kcal + (if (plan > 0) maxOf(plan, workouts) else plan + workouts) +
+                    (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0)
                 allowed - eaten
             }
         val daysRemaining = 8 - todayDate.dayOfWeek.value

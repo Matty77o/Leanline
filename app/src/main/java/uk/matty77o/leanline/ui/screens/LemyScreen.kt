@@ -156,7 +156,7 @@ fun LemyScreen(vm: AppViewModel) {
 
 /** Lemy's exercise lock settings. */
 @Composable
-private fun LockCard(serviceOn: Boolean) {
+internal fun LockCard(serviceOn: Boolean) {
     val ctx = LocalContext.current
     val L = uk.matty77o.leanline.lock.LockPrefs
     var enabled by remember { mutableStateOf(L.enabled(ctx)) }

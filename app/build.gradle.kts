@@ -153,11 +153,16 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
     implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
+    implementation("com.google.guava:guava:33.3.1-android") // CameraX hands back a Guava ListenableFuture
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
+    // Draws screens in tests so screenshots can be checked without a phone
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 // Ensure generated WAV resources exist before Android resource processing.

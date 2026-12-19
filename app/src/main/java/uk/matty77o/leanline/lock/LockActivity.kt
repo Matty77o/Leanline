@@ -99,6 +99,44 @@ private fun LockScreen(onDone: () -> Unit) {
     BackHandler { /* no escaping with the back button */ }
 
     val done = finishedSeconds != null
+    LockContent(
+        move = move, target = target, reps = reps, hint = hint,
+        doneKcal = finishedSeconds?.let { RepCounter.kcal(move, it, LemyPrefs.weightKg(ctx)) },
+        camera = {
+            if (camOk) PoseCamera { body ->
+                if (counter.feed(body)) {
+                    if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
+                    reps = counter.reps
+                    if (reps >= target) {
+                        finishedSeconds = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(target * move.repSeconds)
+                    }
+                }
+                hint = counter.hint
+            } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("I need the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+            }
+        },
+        showCode = showCode, code = code, codeError = codeError,
+        onToggleCode = { showCode = !showCode },
+        onCodeChange = { code = it.filter(Char::isDigit); codeError = null },
+        onCodeSubmit = { if (LockPrefs.checkCode(ctx, code)) onDone() else { codeError = "That's not the code."; code = "" } },
+        onEmergency = {
+            LockPrefs.allowEmergency(ctx)
+            ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:999")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        },
+        onUnlock = onDone
+    )
+}
+
+/** The lock screen's layout, separate from the camera so it can be previewed and tested. */
+@Composable
+fun LockContent(
+    move: Move, target: Int, reps: Int, hint: String?, doneKcal: Double?, camera: @Composable () -> Unit,
+    showCode: Boolean, code: String, codeError: String?,
+    onToggleCode: () -> Unit, onCodeChange: (String) -> Unit, onCodeSubmit: () -> Unit, onEmergency: () -> Unit, onUnlock: () -> Unit
+) {
+    val done = doneKcal != null
     Column(
         Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -108,28 +146,14 @@ private fun LockScreen(onDone: () -> Unit) {
             modifier = Modifier.height(110.dp))
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
             color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(if (done) "That was about ${String.format(Locale.UK, "%.1f", RepCounter.kcal(move, finishedSeconds!!, LemyPrefs.weightKg(ctx)))} kcal. " +
-            "Not a lot, but you got up and moved, which is the whole point."
+        Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal. You got up and moved, which is the whole point."
             else "Do $target ${move.label} (that's at least 10 kcal at your weight) and you can have it back. ${move.how} Prop the phone up and step back so I can see you.",
             color = Color(0xFFE8DCCB), fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
 
         if (!done) {
             Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(340.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black),
                 contentAlignment = Alignment.Center) {
-                if (camOk) PoseCamera { body ->
-                    if (counter.feed(body)) {
-                        if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
-                        reps = counter.reps
-                        if (reps >= target) {
-                            val secs = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(target * move.repSeconds)
-                            finishedSeconds = secs
-                        }
-                    }
-                    hint = counter.hint
-                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("I need the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
-                    Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
-                }
+                camera()
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${reps.coerceAtMost(target)} / $target", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
@@ -137,29 +161,24 @@ private fun LockScreen(onDone: () -> Unit) {
                 }
             }
         } else {
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp), shape = RoundedCornerShape(50)) {
+            Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp), shape = RoundedCornerShape(50)) {
                 Text("Unlock my phone", fontSize = 18.sp)
             }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {
-                LockPrefs.allowEmergency(ctx)
-                ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:999")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
+            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
                 Text("Emergency call 999")
             }
-            OutlinedButton(onClick = { showCode = !showCode }, modifier = Modifier.weight(1f)) { Text("Emergency code", color = Color.White) }
+            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f)) { Text("Emergency code", color = Color.White) }
         }
         if (showCode) {
-            OutlinedTextField(code, { code = it.filter(Char::isDigit); codeError = null }, label = { Text("Emergency code") },
+            OutlinedTextField(code, onCodeChange, label = { Text("Emergency code") },
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             codeError?.let { Text(it, color = Color(0xFFFF8A80)) }
-            TextButton(onClick = {
-                if (LockPrefs.checkCode(ctx, code)) onDone() else { codeError = "That's not the code."; code = "" }
-            }) { Text("Unlock with code", color = Color(0xFFFFC56B)) }
+            TextButton(onClick = onCodeSubmit) { Text("Unlock with code", color = Color(0xFFFFC56B)) }
         }
         Text("Calls coming in will always get through.", color = Color(0xFF9E9488), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
     }

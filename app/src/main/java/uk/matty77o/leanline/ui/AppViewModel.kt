@@ -83,13 +83,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private data class TodayBundle(val logs: List<FoodLogEntity>, val day: DayEntity?, val ex: List<ExerciseEntity>)
     private data class HistBundle(val logs: List<FoodLogEntity>, val allLogs: List<FoodLogEntity>, val ex: List<ExerciseEntity>, val glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, val stride: Double?)
 
+    // ---------- takeaway nights ----------
+    val takeawayPlans = MutableStateFlow(uk.matty77o.leanline.data.TakeawayPrefs.all(app))
+    fun planTakeaway(day: Long, kcal: Double) {
+        val list = takeawayPlans.value.filter { it.day != day } + uk.matty77o.leanline.engine.TakeawayPlan.Plan(day, kcal, Dates.today())
+        uk.matty77o.leanline.data.TakeawayPrefs.save(getApplication(), list); takeawayPlans.value = list
+    }
+    fun cancelTakeaway(day: Long) {
+        val list = takeawayPlans.value.filter { it.day != day }
+        uk.matty77o.leanline.data.TakeawayPrefs.save(getApplication(), list); takeawayPlans.value = list
+    }
+
     val dashboard: StateFlow<DashboardModel?> = combine(
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        today
-    ) { p, w, t, h, d ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, d, h.glucose, h.stride) }
+        combine(today, takeawayPlans) { d, tp -> d to tp }
+    ) { p, w, t, h, dt ->
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
@@ -163,6 +174,66 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val after = Glucose.near(cgm, ms + 2 * 3_600_000L) ?: return@mapNotNull null
             MealGlucose(key.first, key.second, items.joinToString(", ") { it.name }, items.sumOf { it.kcal }, items.sumOf { it.carbs }, before.mmol, after.mmol)
         }.sortedByDescending { it.day }
+    }
+
+    // ---------- recipe from a link ----------
+    data class LinkImport(val recipeId: Long, val name: String, val portions: Int, val matched: List<String>, val unmatched: List<String>)
+
+    /**
+     * Reads the recipe, then matches each ingredient to UK food data (CoFID, McCance & Widdowson's). Weights given as
+     * "2 onions" use typical weights and are marked as estimates. Anything it can't match is listed for you to add.
+     */
+    suspend fun importRecipe(url: String): LinkImport {
+        val web = uk.matty77o.leanline.net.RecipeImport.fetch(url.trim())
+        val ctx = getApplication<Application>()
+        val portions = uk.matty77o.leanline.engine.IngredientParse.servings(web.servings) ?: 1
+        val id = newRecipe(web.name, portions)
+        val matched = mutableListOf<String>(); val unmatched = mutableListOf<String>()
+        web.ingredients.forEach { line ->
+            val ing = uk.matty77o.leanline.engine.IngredientParse.parse(line)
+            val words = ing.searchName.split(' ').filter { it.isNotBlank() }
+            val tries = listOf(ing.searchName, words.takeLast(2).joinToString(" "), words.lastOrNull().orEmpty()).filter { it.length >= 3 }.distinct()
+            val hit = tries.firstNotNullOfOrNull { q -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(ctx, q, 10) }.getOrDefault(emptyList())
+                .sortedBy { if (it.name.contains("raw", true)) 0 else 1 }.firstOrNull() }
+            if (hit == null || ing.grams == null || ing.grams <= 0) { unmatched += line; return@forEach }
+            val f = hit.toFood()
+            val n = f.per100()
+            dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = id, name = hit.name + if (ing.estimatedWeight) " (weight estimated)" else "",
+                grams = ing.grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
+                fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+            matched += "${line.take(60)} → ${hit.name}, ${"%.0f".format(ing.grams)} g" + if (ing.estimatedWeight) " (estimated)" else ""
+        }
+        recalcRecipe(id)
+        return LinkImport(id, web.name, portions, matched, unmatched)
+    }
+
+    // ---------- report for your doctor ----------
+    suspend fun buildReport(fromDay: Long, toDay: Long): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val m = dashboard.value
+        val allW = dao.allWeights().sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        val trend = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.kg) })
+            .filter { it.epochDay in fromDay..toDay }.map { it.epochDay to it.trend }
+        val logs = dao.logsRange(fromDay, toDay).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }
+        fun avg(f: (FoodLogEntity) -> Double) = logs.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf(f) }?.average()
+        val days = dao.daysRange(fromDay, toDay)
+        val ex = dao.exercisesRange(fromDay, toDay)
+        val fromMs = java.time.LocalDate.ofEpochDay(fromDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        val toMs = java.time.LocalDate.ofEpochDay(toDay + 1).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        val cgm = dao.allGlucose().filter { it.epochMs in fromMs until toMs }
+        val meals = if (cgm.isEmpty()) emptyList() else dao.logsRange(fromDay, toDay).groupBy { it.epochDay to it.meal }.mapNotNull { (key, items) ->
+            val ms = java.time.LocalDate.ofEpochDay(key.first).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + items.minOf { it.minuteOfDay } * 60_000L
+            val b = Glucose.near(cgm, ms) ?: return@mapNotNull null
+            val a = Glucose.near(cgm, ms + 2 * 3_600_000L) ?: return@mapNotNull null
+            uk.matty77o.leanline.report.MealRow(key.first, key.second, items.joinToString(", ") { it.name }, items.sumOf { it.kcal }, items.sumOf { it.carbs }, b.mmol, a.mmol)
+        }
+        val data = uk.matty77o.leanline.report.ReportData(
+            fromDay, toDay, allW.filter { it.epochDay in fromDay..toDay }.map { it.epochDay to it.kg }, trend,
+            logs.size, avg { it.kcal }, avg { it.carbs }, avg { it.protein }, avg { it.fat }, avg { it.sugars }, avg { it.fibre },
+            m?.baseKcal ?: 0.0,
+            days.mapNotNull { it.steps?.toDouble() }.takeIf { it.isNotEmpty() }?.average(), days.count { it.steps != null },
+            ex.size, ex.sumOf { it.minutes }, days.mapNotNull { it.sleepHours }.takeIf { it.isNotEmpty() }?.average(),
+            uk.matty77o.leanline.report.DoctorReport.glucoseStats(cgm.map { it.epochMs to it.mmol }), meals)
+        uk.matty77o.leanline.report.DoctorReport.write(java.io.File(getApplication<Application>().cacheDir, "reports"), null, data)
     }
 
     /** Lemy's weekly check-in for last week (Monday to Sunday). */

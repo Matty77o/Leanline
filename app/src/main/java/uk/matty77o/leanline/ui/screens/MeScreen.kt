@@ -19,6 +19,9 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.WaterDrop
@@ -116,6 +119,9 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
                 ListRow("Lemy", "Your leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat", Icons.Rounded.Pets, OneUi.Orange, onClick = { nav.push(Route.Lemy) })
                 ListRow("Ask Lemy", "Questions about your food, activity, progress, plus a weekly check-in", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
                 ListRow("Shopping list", "From your recipes and your own items", Icons.Rounded.ShoppingCart, OneUi.Green, onClick = { nav.push(Route.Shopping) })
+                ListRow("Takeaway nights", "Plan one and save up for it over the days before", Icons.Rounded.DeliveryDining, OneUi.Orange, onClick = { nav.push(Route.Takeaway) })
+                ListRow("Recipe from a link", "Paste a recipe web page and work out its nutrition", Icons.Rounded.Link, OneUi.Purple, onClick = { nav.push(Route.RecipeLink) })
+                ListRow("Report for your doctor", "A PDF of weight, food, activity and glucose to share", Icons.Rounded.Description, OneUi.Blue, onClick = { nav.push(Route.Report) })
                 RowDivider()
                 ListRow("Craving Quest", "A playable memory game for a craving moment — with no food rules", Icons.Rounded.Flag, OneUi.Purple, onClick = { nav.push(Route.Cravings) })
                 RowDivider()
