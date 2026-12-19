@@ -18,7 +18,8 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     JUMPING_JACKS("jumping jacks", "Arms up over your head and feet apart, then back together. That's one.", 8.0, 1.2),
     HIGH_KNEES("high knees", "Bring each knee up to hip height. Every knee counts.", 8.0, 0.6, true),
     SQUATS("squats", "Bend your knees until your thighs are near level, then stand up straight.", 5.0, 2.5),
-    BURPEES("burpees", "Down to the floor, chest low, then jump back up to standing. Facing the camera is fine.", 8.0, 4.0),
+    BURPEES("burpees", "Start standing. Squat, hands to the floor, kick back, then jump back up. Facing the camera is fine.", 8.0, 4.0),
+    TUCK_JUMP_BURPEES("tuck jump burpees", "Start standing. Squat, hands to the floor, kick back, come back in, then jump and tuck your knees up high.", 8.0, 5.0),
     LUNGES("lunges", "Step forward and drop your back knee towards the floor, then stand up. Swap legs. Each one counts.", 4.0, 2.0, true),
     BUTT_KICKS("butt kicks", "Jog on the spot, kicking each heel up towards your bum. Every kick counts.", 8.0, 0.5, true),
     SKY_PUNCHES("sky punches", "Punch straight up above your head, one arm then the other. Every punch counts.", 5.0, 0.5, true),
@@ -54,7 +55,9 @@ class RepCounter(val move: Move) {
         private set
     // Burpees/squats: where your shoulders sit when you're standing, and your standing torso size.
     private var standShoulderY: Float? = null
-    private var crunchSide = 0           // which knee did the last cross crunch
+    private var crunchSide = 0
+    private var tuckDone = false
+    private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES           // which knee did the last cross crunch
     private var skateBase: Float? = null
     private var skateSide = 0
     private var standTorso = 0f
@@ -96,10 +99,10 @@ class RepCounter(val move: Move) {
         if (!shoulders || !hips) {
             // Dropping to the floor often takes you out of view: if you were on the way down, that counts as down.
             val sy = standShoulderY; val ly = lastShoulderY
-            if (move == Move.BURPEES && !phaseOpen && sy != null && ly != null && ly > sy + standTorso * 0.35f) {
+            if (burpee && !phaseOpen && sy != null && ly != null && ly > sy + standTorso * 0.35f) {
                 phaseOpen = true; next = "Now jump back up"; hint = null; return false
             }
-            if (!(move == Move.BURPEES && phaseOpen)) hint = "Step back so I can see you, head to hips at least."
+            if (!(burpee && phaseOpen)) hint = "Step back so I can see you, head to hips at least."
             return false
         }
         val sw = dist(b.lShoulder!!, b.rShoulder!!).coerceAtLeast(1f)
@@ -208,12 +211,13 @@ class RepCounter(val move: Move) {
                 else if (left && skateSide != -1) { skateSide = -1; rep(MIN_FRAMES_FAST) }
                 next = if (skateSide == 1) "Now leap the other way" else "Leap to the side"
             }
-            Move.BURPEES -> {
+            Move.BURPEES, Move.TUCK_JUMP_BURPEES -> {
                 // Works facing the camera or side-on. Down: shoulders drop well below standing height (or the body
                 // goes flat). Up: shoulders back near standing height with the body upright.
                 val dx = abs((b.lShoulder.x + b.rShoulder.x) / 2 - (b.lHip.x + b.rHip.x) / 2)
                 val upright = torso > dx * 1.5f
-                if (upright && (standTorso == 0f || torso > standTorso * 0.85f)) {
+                val kneesLow = !ok(b.lKnee) || !ok(b.rKnee) || (b.lKnee!!.y > hipY + torso * 0.5f && b.rKnee!!.y > hipY + torso * 0.5f)
+                if (upright && kneesLow && (standTorso == 0f || torso > standTorso * 0.85f)) {
                     standTorso = maxOf(standTorso * 0.98f, torso)
                     val sy = standShoulderY
                     standShoulderY = if (sy == null) shoulderY else if (shoulderY < sy + standTorso * 0.25f) sy * 0.9f + shoulderY * 0.1f else sy
@@ -223,9 +227,19 @@ class RepCounter(val move: Move) {
                 val down = shoulderY > sy + st * 0.6f || torso < dx * 0.8f
                 val up = upright && shoulderY < sy + st * 0.25f
                 val isDown = held("bp-down", down); val isUp = held("bp-up", up)
-                if (!phaseOpen && isDown) phaseOpen = true
-                else if (phaseOpen && isUp) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
-                next = if (phaseOpen) "Now jump back up" else "Down to the floor"
+                // Tuck jump: up off the ground (shoulders above standing height) with both knees pulled up towards the hips.
+                val tucked = move == Move.TUCK_JUMP_BURPEES && ok(b.lKnee) && ok(b.rKnee) && shoulderY < sy - st * 0.12f &&
+                    b.lKnee!!.y < hipY + torso * 0.35f && b.rKnee!!.y < hipY + torso * 0.35f
+                if (held("tj-tuck", tucked, 2) && phaseOpen) tuckDone = true
+                if (!phaseOpen && isDown) { phaseOpen = true; tuckDone = false }
+                else if (phaseOpen && isUp && kneesLow) {
+                    if (move == Move.BURPEES || tuckDone) { phaseOpen = false; tuckDone = false; rep(MIN_FRAMES_SLOW) }
+                    else next = "Jump and tuck those knees up!"
+                }
+                if (!(move == Move.TUCK_JUMP_BURPEES && phaseOpen && isUp && !tuckDone))
+                    next = if (!phaseOpen) "Squat down, hands to the floor"
+                    else if (move == Move.TUCK_JUMP_BURPEES) (if (tuckDone) "Land and stand tall" else "Back up and tuck jump!")
+                    else "Now jump back up"
             }
         }
         hint = null

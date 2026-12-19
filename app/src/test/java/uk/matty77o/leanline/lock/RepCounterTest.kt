@@ -236,4 +236,29 @@ class RepCounterTest {
         // About 8–9 kcal a minute at 77 kg: 20 minutes is roughly 170–180 kcal.
         assertTrue(Circuit.quickKcal(20, 77.0) in 160.0..190.0)
     }
+
+    private val tuck = Body(Pt(260f, 150f), Pt(340f, 150f), Pt(270f, 340f), Pt(330f, 340f), Pt(270f, 370f), Pt(330f, 370f),
+        Pt(270f, 470f), Pt(330f, 470f), Pt(230f, 300f), Pt(370f, 300f))
+
+    @Test fun countsTuckJumpBurpeesStartingStanding() {
+        val c = RepCounter(Move.TUCK_JUMP_BURPEES)
+        c.hold(stand, 10)
+        repeat(3) { c.hold(pose(false, false, lying = true), 8); c.hold(stand, 4); c.hold(tuck, 4); c.hold(stand, 8) }
+        assertEquals(3, c.reps)
+    }
+
+    @Test fun tuckJumpBurpeeNeedsTheTuck() {
+        val c = RepCounter(Move.TUCK_JUMP_BURPEES)
+        c.hold(stand, 10)
+        repeat(3) { c.hold(pose(false, false, lying = true), 8); c.hold(stand, 12) }
+        assertEquals(0, c.reps)
+        assertEquals("Jump and tuck those knees up!", c.next)
+    }
+
+    @Test fun plainBurpeesStillCountWithATuckJumpToo() {
+        val c = RepCounter(Move.BURPEES)
+        c.hold(stand, 10)
+        repeat(2) { c.hold(pose(false, false, lying = true), 8); c.hold(stand, 4); c.hold(tuck, 4); c.hold(stand, 8) }
+        assertEquals(2, c.reps)
+    }
 }
