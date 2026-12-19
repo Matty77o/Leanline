@@ -101,6 +101,11 @@ private fun LockScreen(onDone: () -> Unit) {
     BackHandler { /* no escaping with the back button */ }
 
     val done = finishedSeconds != null
+    // As soon as the reps are done, log them as a workout so they count towards calories burnt.
+    androidx.compose.runtime.LaunchedEffect(finishedSeconds) {
+        val secs = finishedSeconds ?: return@LaunchedEffect
+        logLockWorkout(ctx, move, target, secs)
+    }
     LockContent(
         move = move, target = target, reps = reps, hint = hint, next = next,
         doneKcal = finishedSeconds?.let { RepCounter.kcal(move, it, LemyPrefs.weightKg(ctx)) },
@@ -155,7 +160,7 @@ fun LockContent(
         }
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
-        Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal. You got up and moved, which is the whole point."
+        Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal, and it's in your diary as a workout. You got up and moved, which is the whole point."
             else "Do $target ${move.label} (at least 10 kcal) to get it back. ${move.how}",
             color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
 
@@ -233,3 +238,18 @@ private fun PoseCamera(onBody: (Body) -> Unit) {
         view
     }, modifier = Modifier.fillMaxSize())
 }
+
+/** Saves the lock's reps as a home workout, with the calories Lemy worked out (above resting, counted by the camera). */
+private suspend fun logLockWorkout(ctx: android.content.Context, move: Move, reps: Int, seconds: Double) =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching {
+            val kcal = RepCounter.kcal(move, seconds, LemyPrefs.weightKg(ctx))
+            val start = uk.matty77o.leanline.data.Dates.nowMinute() - kotlin.math.ceil(seconds / 60.0).toInt()
+            uk.matty77o.leanline.data.LeanDb.get(ctx).dao().insertExercise(uk.matty77o.leanline.data.ExerciseEntity(
+                epochDay = uk.matty77o.leanline.data.Dates.today(), minuteOfDay = start.coerceAtLeast(0),
+                type = uk.matty77o.leanline.engine.ExerciseType.HOME_WORKOUT.name,
+                intensity = (if (move == Move.SQUATS) uk.matty77o.leanline.engine.Intensity.MODERATE else uk.matty77o.leanline.engine.Intensity.VIGOROUS).name,
+                minutes = (seconds / 60.0).coerceAtLeast(0.5), claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE",
+                countedInSteps = false, notes = "Lemy's lock: $reps ${move.label}", source = "Lemy", verifiedBy = "Reps counted by camera"))
+        }
+    }
