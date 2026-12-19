@@ -102,7 +102,7 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = 56.dp, bottom = 20.dp), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.displaySmall)
+                    Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
                 }
                 action?.invoke()

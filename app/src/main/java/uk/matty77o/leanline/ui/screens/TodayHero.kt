@@ -83,7 +83,7 @@ fun DailyRings(d: HeroData, onWater: () -> Unit, onSteps: () -> Unit) = AppCard(
         MiniRing("Protein", d.protein / d.proteinT.coerceAtLeast(1.0), OneUi.Purple, f0(d.protein), "of ${f0(d.proteinT)} g", null)
         MiniRing("Water", d.waterMl.toDouble() / d.waterT.coerceAtLeast(1), OneUi.Teal,
             if (d.waterMl < 1000) "${d.waterMl}" else String.format(java.util.Locale.UK, "%.1f", d.waterMl / 1000.0),
-            (if (d.waterMl < 1000) "ml" else "L") + " · tap +250", onWater)
+            "of ${String.format(java.util.Locale.UK, "%.1f", d.waterT / 1000.0)} L · tap +250", onWater)
         MiniRing("Steps", (d.steps ?: 0).toDouble() / d.stepsGoal.coerceAtLeast(1), OneUi.Orange, d.steps?.let { f0(it.toDouble()) } ?: "-",
             "of ${f0(d.stepsGoal.toDouble())}", onSteps)
     }
@@ -94,10 +94,10 @@ private fun MiniRing(label: String, p: Double, color: Color, value: String, sub:
     Column(Modifier.clip(RoundedCornerShape(20.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Ring(p, 84.dp, 9.dp, color, track = color.copy(alpha = 0.16f)) {
-            Text(value, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(value, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         Text(sub, style = MaterialTheme.typography.labelSmall, color = Muted)
     }
 }
