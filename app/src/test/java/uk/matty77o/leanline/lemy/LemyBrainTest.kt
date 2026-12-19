@@ -109,4 +109,25 @@ class LemyBrainTest {
         assertEquals("Coca-Cola Original Taste 8x330ml", LemyBrain.productTitle(texts))
         assertEquals("Coca Cola Original Taste", LemyBrain.searchTerms("Coca-Cola Original Taste 8x330ml"))
     }
+
+    @Test fun multipackSuggestsJustOne() {
+        val page = LemyBrain.ItemPage("Sausage Roll (multipack)", 347, emptyList(), 4)
+        val line = LemyBrain.itemLine(page, null).text
+        assertTrue(line, line.contains("Just have one (347 kcal)"))
+    }
+
+    @Test fun suggestsSimilarLighterItemFromTheMenu() {
+        val seen = listOf(MenuItem("Sausage Roll", 349), MenuItem("Vegan Sausage Roll", 309), MenuItem("Festive Bake", 427),
+            MenuItem("Chocolate Doughnut", 252), MenuItem("Big Tasty Meal", 1150))
+        val page = LemyBrain.ItemPage("Sausage Roll (multipack)", 1396, emptyList(), null)
+        val line = LemyBrain.itemLine(page, null, seen).text
+        assertTrue(line, line.contains("Lighter swap: Sausage Roll (349 kcal) or Vegan Sausage Roll (309 kcal)."))
+        assertTrue(line, !line.contains("Doughnut"))
+    }
+
+    @Test fun burgerSwapStaysABurger() {
+        val seen = listOf(MenuItem("Whopper", 660), MenuItem("Hamburger", 263), MenuItem("Chocolate Fudge Sundae", 300), MenuItem("Chicken Royale", 588))
+        val swaps = LemyBrain.lighterSwaps("The Wagyu", 1139, seen).map { it.name }
+        assertEquals(listOf("Whopper", "Hamburger"), swaps)
+    }
 }

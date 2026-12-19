@@ -101,10 +101,61 @@ object LemyBrain {
         return ItemPage(title, ownKcal, options.distinctBy { it.name }, servings)
     }
 
-    fun itemLine(page: ItemPage, s: DaySnapshot?): Line {
+    // ---------------- similar, lighter swaps ----------------
+
+    private val categories = mapOf(
+        "burger" to listOf("burger", "whopper", "wagyu", "big mac", "cheeseburger", "hamburger", "stack", "quarter pounder", "big tasty", "smash"),
+        "chicken" to listOf("chicken", "nugget", "wing", "strip", "fillet", "popcorn chicken", "goujon", "tender"),
+        "side" to listOf("fries", "chips", "onion ring", "hash brown", "wedges", "mozzarella", "corn", "side"),
+        "wrap" to listOf("wrap", "burrito", "tortilla", "quesadilla", "taco"),
+        "pizza" to listOf("pizza", "calzone", "garlic bread"),
+        "kebab" to listOf("kebab", "doner", "shawarma", "gyro", "shish"),
+        "curry" to listOf("curry", "tikka", "korma", "masala", "balti", "jalfrezi", "biryani", "naan", "bhaji", "dhal"),
+        "chinese" to listOf("chow mein", "fried rice", "sweet and sour", "spring roll", "noodle", "satay", "crispy"),
+        "salad" to listOf("salad", "bowl", "poke"),
+        "bakery" to listOf("sausage roll", "bake", "pasty", "pie", "croissant", "pain au", "roll", "toastie", "sandwich", "baguette", "panini"),
+        "sweet" to listOf("sundae", "mcflurry", "cookie", "doughnut", "donut", "cake", "muffin", "brownie", "ice cream", "dessert", "pudding", "churro", "waffle", "pancake"),
+        "shake" to listOf("milkshake", "shake", "frappe", "smoothie"),
+        "coffee" to listOf("latte", "cappuccino", "flat white", "mocha", "coffee", "americano", "hot chocolate", "tea"),
+        "drink" to listOf("cola", "coke", "pepsi", "fanta", "sprite", "lemonade", "juice", "water", "drink", "tango", "irn bru", "7up", "dr pepper")
+    )
+    private val stop = setOf("the", "a", "and", "with", "new", "meal", "large", "medium", "regular", "small", "box", "of", "in",
+        "on", "x", "pc", "piece", "pieces", "classic", "original", "deluxe", "double", "triple", "single", "multipack", "pack", "&")
+
+    private fun cats(name: String): Set<String> { val l = name.lowercase(); return categories.filterValues { ws -> ws.any { l.contains(it) } }.keys }
+    private fun words(name: String) = name.lowercase().split(Regex("[^a-z]+")).filter { it.length > 2 && it !in stop }.toSet()
+
+    /** How alike two menu items are: shared meaningful words count most, then the same kind of food. */
+    fun similarity(a: String, b: String): Int {
+        val shared = (words(a) intersect words(b)).size
+        val sameKind = (cats(a) intersect cats(b)).isNotEmpty()
+        return shared * 2 + if (sameKind) 1 else 0
+    }
+
+    /** Lighter items like this one, closest match first (then the one nearest in calories, so it still feels like a swap). */
+    fun lighterSwaps(name: String, kcal: Int, seen: Collection<MenuItem>): List<MenuItem> =
+        seen.filter { !it.name.equals(name, true) && it.kcal <= kcal * 0.85 && it.kcal >= 80 && similarity(name, it.name) > 0 }
+            .sortedWith(compareByDescending<MenuItem> { similarity(name, it.name) }.thenByDescending { it.kcal })
+            .distinctBy { it.name.lowercase() }
+            .take(2)
+
+    /** Swaps that need no other data: one instead of the pack, no meal, smaller size. */
+    private fun sizeTip(title: String, kcal: Int?, servings: Int?): String? {
+        val l = title.lowercase()
+        return when {
+            servings != null && kcal != null -> "Just have one (${n(kcal)} kcal) and save the rest, or get a single instead of the pack."
+            l.contains("multipack") || l.contains("sharing") || l.contains("family") -> "Get a single one instead of the pack. Sharing packs rarely get shared."
+            l.contains("meal") -> "Skip the meal deal. Just the main, with water or a zero-sugar drink, saves the fries and the fizzy pop."
+            l.contains("large") -> "Go regular instead of large. Same taste, smaller damage."
+            else -> null
+        }
+    }
+
+    fun itemLine(page: ItemPage, s: DaySnapshot?, seen: Collection<MenuItem> = emptyList()): Line {
         val left = s?.takeIf { it.isToday }?.kcalLeft
         if (page.options.isEmpty() && page.kcal == null)
-            return Line("${page.title}: no calories shown, so I won't guess. Smallest size, sauce on the side.", Mood.WORRIED)
+            return Line("${page.title}: no calories shown, so I won't guess. " +
+                (sizeTip(page.title, null, null) ?: "Smallest size, sauce on the side."), Mood.WORRIED)
         val choices = page.options.sortedBy { it.kcal }
         val lightest = choices.firstOrNull()?.kcal ?: page.kcal!!
         // "9 Onion Rings" on the Onion Rings page reads better as "9 = 337 kcal"
@@ -132,7 +183,15 @@ object LemyBrain {
             choices.size > 1 -> Mood.CHEEKY
             else -> Mood.HAPPY
         }
-        return Line("${page.title}: $parts.$fit$cheek", mood)
+        // A similar, lighter thing from this menu beats a lecture.
+        val ref = page.kcal ?: choices.firstOrNull()?.kcal
+        val swaps = if (ref != null) lighterSwaps(page.title, ref, seen) else emptyList()
+        val swap = when {
+            swaps.isNotEmpty() -> " Lighter swap: " + swaps.joinToString(" or ") { "${it.name} (${n(it.kcal)} kcal)" } + "."
+            else -> sizeTip(page.title, page.kcal, page.servings)?.let { " $it" } ?: ""
+        }
+        val joke = if (swap.isNotEmpty() && cheek.contains("Four's a decision")) cheek else if (swap.isNotEmpty()) "" else cheek
+        return Line("${page.title}: $parts.$fit$swap$joke".replace("..", "."), if (swaps.isNotEmpty() && mood == Mood.CHEEKY) Mood.HAPPY else mood)
     }
 
     /** kcal per 100 g/ml from a product page nutrition table, if shown. */
