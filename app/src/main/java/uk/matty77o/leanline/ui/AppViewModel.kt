@@ -245,7 +245,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             m?.baseKcal ?: 0.0,
             days.mapNotNull { it.steps?.toDouble() }.takeIf { it.isNotEmpty() }?.average(), days.count { it.steps != null },
             ex.size, ex.sumOf { it.minutes }, days.mapNotNull { it.sleepHours }.takeIf { it.isNotEmpty() }?.average(),
-            uk.matty77o.leanline.report.DoctorReport.glucoseStats(cgm.map { it.epochMs to it.mmol }), meals)
+            uk.matty77o.leanline.report.DoctorReport.glucoseStats(cgm.map { it.epochMs to it.mmol }, (toDay - fromDay + 1).toInt()), meals,
+            patientName = getApplication<Application>().getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", null),
+            ageYears = m?.profile?.let { java.time.LocalDate.now().year - it.birthYear }, sex = m?.profile?.sex,
+            heightCm = m?.profile?.heightCm, goalKg = m?.profile?.targetWeightKg, usesInsulin = m?.profile?.usesInsulin == true)
         uk.matty77o.leanline.report.DoctorReport.write(java.io.File(getApplication<Application>().cacheDir, "reports"), null, data)
     }
 

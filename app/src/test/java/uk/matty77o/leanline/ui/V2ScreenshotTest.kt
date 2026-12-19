@@ -84,7 +84,7 @@ class V2ScreenshotTest {
     @Composable
     private fun Move() = WithBar(Tab.MOVE) { MoveContent(move, {}, {}, {}, {}, {}, {}, {}) }
 
-    private val me = uk.matty77o.leanline.ui.screens.MeData("Matthew Wood", 77.46, 70.0, 0.4, 3, 2050.0, "06/03/2027", "Synced 5 min ago", "Connected", true, "2.0.0 · build 412")
+    private val me = uk.matty77o.leanline.ui.screens.MeData("Sam Sample", 92.4, 80.0, 1.6, 21, 2200.0, "01/06/2027", "Synced 5 min ago", "Connected", true, "2.0.0 · build 412")
 
     @Composable
     private fun Me() = WithBar(Tab.ME) { uk.matty77o.leanline.ui.screens.MeContent(me, {}, {}, {}, {}, {}, {}, {}, {}, {}) }

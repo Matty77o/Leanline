@@ -98,6 +98,13 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     var editName by remember { mutableStateOf(false) }
     val p = m.profile
     val goalDays = m.prediction.central.daysToTarget
+    // Same check as the Lemy page (Android's accessibility setting), refreshed whenever you come back to Me.
+    var lemyOn by remember { mutableStateOf(uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(ctx)) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) lemyOn = uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(ctx) }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+    }
     val d = MeData(
         name = name, nowKg = m.trendKg, goalKg = p.targetWeightKg, lostKg = m.lostKg, daysIn = (Dates.today() - p.startEpochDay).toInt().coerceAtLeast(0),
         budget = m.baseKcal, goalDate = goalDays?.let { Dates.uk(Dates.today() + it) },
@@ -108,7 +115,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
             else -> "Synced ${Dates.ago(hc!!.lastSyncMs)}"
         },
         nightscout = if (ns != null) "Connected" else "Optional",
-        lemyOn = uk.matty77o.leanline.lemy.LemyService.running,
+        lemyOn = lemyOn,
         version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}")
     MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },

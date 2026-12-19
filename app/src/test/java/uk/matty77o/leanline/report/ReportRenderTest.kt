@@ -1,0 +1,80 @@
+package uk.matty77o.leanline.report
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.ZoneId
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Renders a report for an entirely made-up sample patient to PNGs (attached to each release) and checks the
+ * glucose maths. No real person's data is used here: this file is in a public repository.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = android.app.Application::class)
+class ReportRenderTest {
+    private val zone = ZoneId.of("UTC")
+    private val from = java.time.LocalDate.of(2030, 1, 7).toEpochDay()
+    private val to = from + 27
+
+    /** Synthetic CGM trace: a gentle daily curve with three meal bumps and noise. */
+    private fun syntheticCgm(): List<Pair<Long, Double>> {
+        val rnd = Random(4)
+        val start = java.time.LocalDate.ofEpochDay(from).atStartOfDay(zone).toInstant().toEpochMilli()
+        return (0 until 28 * 288).map { i ->
+            val hour = (i % 288) / 12.0
+            fun bump(at: Double, size: Double) = size * exp(-((hour - at - 0.9) * (hour - at - 0.9)) / 0.6)
+            val v = 6.0 + 0.5 * sin(hour / 24 * 2 * PI) + bump(8.0, 3.0) + bump(13.0, 2.4) + bump(19.0, 3.4) + (rnd.nextDouble() - 0.5) * 1.4
+            start + i * 5 * 60_000L to v.coerceIn(2.8, 18.0)
+        }
+    }
+
+    private fun sample(): ReportData {
+        val rnd = Random(9)
+        val weights = (0..27).filter { it % 2 == 0 }.map { from + it to 95.0 - it * 0.08 + (rnd.nextDouble() - 0.5) * 0.9 }
+        val trend = (0..27).map { from + it to 94.9 - it * 0.078 }
+        val meals = listOf(
+            MealRow(from + 25, "BREAKFAST", "Example cereal, example milk, example orange juice", 410.0, 72.0, 5.4, 9.6),
+            MealRow(from + 24, "DINNER", "Example pasta bake, example garlic bread", 820.0, 96.0, 6.1, 10.2),
+            MealRow(from + 26, "LUNCH", "Example sandwich, example crisps", 560.0, 58.0, 5.8, 8.4),
+            MealRow(from + 23, "SNACKS", "Example cereal bar", 190.0, 24.0, 6.4, 7.6),
+            MealRow(from + 27, "DINNER", "Example chicken salad", 430.0, 14.0, 6.0, 6.6))
+        return ReportData(from, to, weights, trend, 25, 2180.0, 230.0, 118.0, 78.0, 70.0, 24.0, 2200.0, 8120.0, 28, 9, 360.0, 7.1,
+            DoctorReport.glucoseStats(syntheticCgm(), 28, zone), meals, "Sample Patient (example data)", 45, "FEMALE", 168.0, 80.0, false, to + 1)
+    }
+
+    @Test fun glucoseMathsMatchStandards() {
+        val flat = (0 until 300).map { it * 300_000L to 7.0 }
+        val g = DoctorReport.glucoseStats(flat, 1, zone)!!
+        // GMI for a mean of 7.0 mmol/L (126 mg/dL) is 3.31 + 0.02392 × 126.1 ≈ 6.33%
+        assertEquals(6.33, g.gmiPct, 0.02)
+        assertEquals(0.0, g.cv, 1e-9)
+        assertEquals(100.0, g.inRangePct, 1e-9)
+    }
+
+    @Test fun renderSample() {
+        val dir = File("build/lemy-preview").apply { mkdirs() }
+        val scale = 2f
+        var bmp: Bitmap? = null
+        var n = 0
+        fun save() { bmp?.let { b -> File(dir, "report-page-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+        val pages = DoctorReport.render(sample()) { page ->
+            save(); n = page
+            bmp = Bitmap.createBitmap((DoctorReport.W * scale).toInt(), (DoctorReport.H * scale).toInt(), Bitmap.Config.ARGB_8888)
+            Canvas(bmp!!).apply { scale(scale, scale) }
+        }
+        save()
+        assertTrue(pages >= 2)
+    }
+}
