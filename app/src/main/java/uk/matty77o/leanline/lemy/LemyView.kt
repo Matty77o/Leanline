@@ -343,7 +343,9 @@ class LemyStage(context: Context) : LinearLayout(context) {
         bubble.maxLines = 9
         bubble.visibility = GONE
         addView(bubble, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = (6 * density).toInt() })
-        addView(lemy, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        // The top of Lemy's view is empty sky (room to hop), so tuck him up under the bubble:
+        // the bubble's tail then ends just above his head, like he's the one talking.
+        addView(lemy, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = -(44 * density).toInt() })
         bubble.setOnClickListener { removeCallbacks(hideBubble); hideBubble.run() }
     }
 

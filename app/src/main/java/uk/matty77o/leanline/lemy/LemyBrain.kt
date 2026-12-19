@@ -43,9 +43,10 @@ object LemyBrain {
 
     private val kcalRe = Regex("""(\d{1,2}[,.]\d{3}|\d{2,4})\s*(?:k\s?cal|kcal|cal\b|calories)""", RegexOption.IGNORE_CASE)
     private val priceRe = Regex("""£\s?\d""")
-    private val junkRe = Regex("""^(add|basket|checkout|view basket|menu|search|popular|offers?|reviews?|info|delivery|collection|\d+(\.\d+)?|\d+\s*(min|mins)|.*\brating\b.*|free delivery.*|required|optional|choose \d+|choose up to.*|choose your.*|show more|allergy.*|add \d+ to (basket|order).*|add to (basket|order).*)$""", RegexOption.IGNORE_CASE)
+    private val junkRe = Regex("""^(add|basket|checkout|view basket|menu|search|popular|offers?|reviews?|info|delivery|collection|\d+(\.\d+)?|\d+\s*(min|mins)|.*\brating\b.*|free delivery.*|required|optional|choose \d+|choose up to.*|choose your.*|show more|allergy.*|add \d+ to (basket|order).*|add to (basket|order).*|add|read more|contact restaurant|highly rated|#\d+.*|.*best ?seller.*|buy \d+.*|new|.*\b(rated|reviews?|ratings?|stars?)\b.*|.*\d+\s*% ?vol.*|.*\bk[jJ]\b.*|\d+\s*servings?|serves \d+)$""", RegexOption.IGNORE_CASE)
     private val moneyRe = Regex("""[+]?\s?£\s?\d+(?:[.,]\d{1,2})?""")
-    private val addButtonRe = Regex("""^add\b.*(basket|order|£)""", RegexOption.IGNORE_CASE)
+    private val addButtonRe = Regex("""^\+?\s*add\b.*(basket|order|£)""", RegexOption.IGNORE_CASE)
+    private val servingsRe = Regex("""(\d+)\s*servings?""", RegexOption.IGNORE_CASE)
 
     fun kcalIn(text: String): Int? = kcalRe.find(text)?.groupValues?.get(1)
         ?.replace(",", "")?.replace(".", "")?.toIntOrNull()?.takeIf { it in 10..5000 }
@@ -74,19 +75,30 @@ object LemyBrain {
     }
 
     /** A single takeaway item with its choices (sizes, meal or not), recognised by its "Add … to basket" button. */
-    data class ItemPage(val title: String, val kcal: Int?, val options: List<MenuItem>)
+    data class ItemPage(val title: String, val kcal: Int?, val options: List<MenuItem>, val servings: Int? = null)
 
     fun itemPage(texts: List<ScreenText>): ItemPage? {
-        if (texts.none { addButtonRe.containsMatchIn(it.text.trim()) }) return null
+        // An item page has one big add button: "Add 1 to basket • £4.39", "+ Add to order", or "Add" next to its price.
+        val hasButton = texts.indices.any { i ->
+            val t = texts[i].text.trim()
+            addButtonRe.containsMatchIn(t) ||
+                (t.equals("Add", true) && (i + 1..minOf(texts.lastIndex, i + 2)).any { moneyRe.containsMatchIn(texts[it].text) })
+        }
+        if (!hasButton) return null
         // The title is the sensible text just above the first price on the page.
         val firstPrice = texts.indexOfFirst { moneyRe.containsMatchIn(it.text) && !addButtonRe.containsMatchIn(it.text) }
-        val title = (if (firstPrice > 0) (firstPrice - 1 downTo 0) else texts.indices.reversed())
+        val rawTitle = (if (firstPrice > 0) (firstPrice - 1 downTo 0) else texts.indices.reversed())
             .map { texts[it].text.trim() }.firstOrNull { looksLikeName(it) } ?: return null
-        val titleIdx = texts.indexOfFirst { it.text.trim() == title }
-        // Calories for the item itself, if shown near the title (before the choices start).
-        val ownKcal = texts.drop(titleIdx + 1).take(3).firstNotNullOfOrNull { kcalIn(it.text) }
-        val options = menuItems(texts.drop(titleIdx + 1)).filter { it.name != title }
-        return ItemPage(title, ownKcal, options)
+        val titleIdx = texts.indexOfFirst { it.text.trim() == rawTitle }
+        val title = rawTitle.replace(Regex("^(NEW|New)!?\\s+"), "")
+        // Calories for the item itself: the first kcal shown under the title, before any choices.
+        val near = texts.drop(titleIdx + 1).take(8)
+            .takeWhile { !Regex("(?i)^(choose|required|optional|select|add)\\b").containsMatchIn(it.text.trim()) }
+        val ownIdx = near.indexOfFirst { kcalIn(it.text) != null }
+        val ownKcal = if (ownIdx >= 0) kcalIn(near[ownIdx].text) else null
+        val servings = if (ownIdx >= 0) servingsRe.find(near[ownIdx].text)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 2..24 } else null
+        val options = menuItems(texts.drop(titleIdx + 1)).filter { !it.name.equals(rawTitle, true) && !it.name.equals(title, true) }
+        return ItemPage(title, ownKcal, options.distinctBy { it.name }, servings)
     }
 
     fun itemLine(page: ItemPage, s: DaySnapshot?): Line {
@@ -99,15 +111,22 @@ object LemyBrain {
         fun short(name: String) = name.replace(page.title, "", ignoreCase = true).trim(' ', '-', ',').ifBlank { name }
         val parts = if (choices.isNotEmpty()) choices.joinToString(", ") { o ->
             val sn = short(o.name); if (sn != o.name) "$sn = ${n(o.kcal)} kcal" else "${o.name} ${n(o.kcal)} kcal"
-        } else "${n(page.kcal!!)} kcal"
+        } else if (page.servings != null) "${n(page.kcal!!)} kcal each, ${page.servings} in the pack (${n(page.kcal * page.servings)} if you have the lot)"
+        else "${n(page.kcal!!)} kcal"
         val fit = when {
             left == null -> ""
             lightest > left -> " Even the smallest is more than the ${n(left.coerceAtLeast(0.0))} kcal you've got left today."
             else -> " The ${if (choices.size > 1) "smallest" else "lot"} is ${(lightest * 100 / left.coerceAtLeast(1.0)).roundToInt()}% of what you've got left (${n(left)} kcal)."
         }
         val biggest = choices.lastOrNull()
-        val cheek = if (biggest != null && choices.size > 1 && biggest.kcal >= lightest * 2) " Go small, you'll barely notice. Your trousers will." else ""
+        val cheek = when {
+            biggest != null && choices.size > 1 && biggest.kcal >= lightest * 2 -> " Go small, you'll barely notice. Your trousers will."
+            choices.isEmpty() && page.servings != null -> " One's a treat. Four's a decision."
+            choices.isEmpty() && lightest >= 900 -> " That's not a meal, that's a lifestyle."
+            else -> ""
+        }
         val mood = when {
+            choices.isEmpty() && lightest >= 900 && (left == null || lightest <= left) -> Mood.SURPRISED
             left != null && lightest > left -> Mood.SAD
             left != null && lightest > left * 0.5 -> Mood.WORRIED
             choices.size > 1 -> Mood.CHEEKY
@@ -194,7 +213,7 @@ object LemyBrain {
     fun product(title: String, per100: Int?, alternatives: List<Pair<String, Int>>): Line {
         if (alternatives.isEmpty()) return Line(
             if (per100 != null) "$title is ${n(per100)} kcal per 100. I couldn't find a lighter match on Open Food Facts, so this'll do."
-            else "Couldn't find lighter matches for $title on Open Food Facts. Check the label for kcal per 100 g.", Mood.CHEEKY)
+            else "Couldn't find lighter matches for $title on Open Food Facts. Check the label for kcal per 100 g or ml.", Mood.CHEEKY)
         val alt = alternatives.take(3).joinToString(", ") { "${it.first} (${n(it.second)} per 100)" }
         val start = if (per100 != null) "$title is ${n(per100)} kcal per 100. " else ""
         return Line("${start}Lighter swaps on Open Food Facts: $alt.", Mood.HAPPY)

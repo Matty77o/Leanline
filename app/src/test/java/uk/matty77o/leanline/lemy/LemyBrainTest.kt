@@ -77,4 +77,36 @@ class LemyBrainTest {
     @Test fun menuListIsNotAnItemPage() {
         assertNull(LemyBrain.itemPage(t("Big Tasty Meal", "£9.49 • 1,150 kcal", "Wrap", "420 kcal")))
     }
+
+    @Test fun justEatBurgerPageIgnoresBadges() {
+        val texts = t("NEW The Wagyu", "£11.99", "Buy 1, get 1 free", "Highly rated", "#2 best seller", "1139 kcal",
+            "Deliciously juicy wagyu beef topped with rocket", "Read more", "Contact restaurant",
+            "Add", "Optional", "Select up to 3", "Add Wagyu Patty", "+ £4.00", "Add Oak-Smoked Cheese", "+ £0.85",
+            "1×", "Add", "£11.99")
+        val page = LemyBrain.itemPage(texts)!!
+        assertEquals("The Wagyu", page.title)
+        assertEquals(1139, page.kcal)
+        assertTrue(page.options.isEmpty())
+        val line = LemyBrain.itemLine(page, DaySnapshot(2000.0, 400.0, 200.0, 40.0, null, true))
+        assertTrue(line.text, line.text.startsWith("The Wagyu: 1,139 kcal."))
+        assertEquals(Mood.SURPRISED, line.mood)
+    }
+
+    @Test fun multipackShowsPerItemAndTotal() {
+        val texts = t("Search for an item", "Sausage Roll (multipack)", "£4.80", "1446 kJ/347 kcal • 4 servings",
+            "Sausage Roll (multipack)", "£4.80", "A multipack containing four of the nation's favourite Sausage Roll.",
+            "0% vol • 1446 kJ/347 kcal • 4 servings", "Add", "£4.80")
+        val page = LemyBrain.itemPage(texts)!!
+        assertEquals("Sausage Roll (multipack)", page.title)
+        assertEquals(347, page.kcal); assertEquals(4, page.servings)
+        assertTrue(page.options.isEmpty())
+        assertTrue(LemyBrain.itemLine(page, null).text.startsWith("Sausage Roll (multipack): 347 kcal each, 4 in the pack (1,388 if you have the lot)"))
+    }
+
+    @Test fun sainsburysTitleIsNotTheReviewLine() {
+        val texts = t("Coca-Cola Original T...", "Coca-Cola Original Taste 8x330ml", "Rated 4.7 out of 5, from 159 product reviews",
+            "Add to order", "£5.75", "£2.18 / litre", "(159)", "Read reviews", "Shop Similar")
+        assertEquals("Coca-Cola Original Taste 8x330ml", LemyBrain.productTitle(texts))
+        assertEquals("Coca Cola Original Taste", LemyBrain.searchTerms("Coca-Cola Original Taste 8x330ml"))
+    }
 }
