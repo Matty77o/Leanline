@@ -33,6 +33,14 @@ class LemyRenderTest {
             Mood.entries.forEach { m ->
                 val v = LemyView(ctx); v.mood = m; v.showInstantly(); render(v, "lemy-${m.name.lowercase()}")
             }
+            listOf(Mood.ANGRY, Mood.WORRIED, Mood.PROUD).forEach { m ->
+                val v = LemyView(ctx); v.cave = false; v.mood = m; v.showInstantly()
+                v.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY))
+                v.layout(0, 0, 400, 400)
+                val bmp = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+                val c = Canvas(bmp); c.drawColor(Color.rgb(74, 38, 32)); v.draw(c)
+                File(File("build/lemy-preview").apply { mkdirs() }, "lemy-nocave-${m.name.lowercase()}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
             val half = LemyView(ctx); half.emerge()
             render(half, "lemy-emerging-start")
             val stage = LemyStage(ctx)

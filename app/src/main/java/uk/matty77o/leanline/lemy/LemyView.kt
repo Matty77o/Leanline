@@ -33,6 +33,8 @@ class LemyView(context: Context) : View(context) {
     var mood: Mood = Mood.HAPPY
         set(v) { field = v; moodSince = now() }
     var talkingUntil = 0L
+    /** False = just Lemy, no cave or grass (e.g. on the lock screen). */
+    var cave = true
     var onHidden: (() -> Unit)? = null
     var phase = Phase.HIDDEN
         private set
@@ -88,6 +90,12 @@ class LemyView(context: Context) : View(context) {
     private fun now() = SystemClock.uptimeMillis()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (!cave) {
+            // Square, sized by the parent: Lemy on his own, centred.
+            val side = minOf(MeasureSpec.getSize(widthMeasureSpec).takeIf { it > 0 } ?: Int.MAX_VALUE,
+                MeasureSpec.getSize(heightMeasureSpec).takeIf { it > 0 } ?: Int.MAX_VALUE).let { if (it == Int.MAX_VALUE) (150 * density).toInt() else it }
+            setMeasuredDimension(side, side); return
+        }
         setMeasuredDimension((wUnits * 0.85f * density).toInt(), (hUnits * 0.85f * density).toInt())
     }
 
@@ -111,6 +119,13 @@ class LemyView(context: Context) : View(context) {
     @SuppressLint("DrawAllocation")
     override fun onDraw(c: Canvas) {
         val t = now()
+        if (!cave) {
+            // Just Lemy: the cub is about 90 x 95 units around (cx + 9, 88); fit that box into the view.
+            val sc = width / 110f
+            c.save(); c.scale(sc, sc); c.translate(5f, -30f)
+            drawCub(c, 42f, t, crawling = false, dir = 1)
+            c.restore(); return
+        }
         val s = width / wUnits
         c.save(); c.scale(s, s)
 
@@ -230,6 +245,11 @@ class LemyView(context: Context) : View(context) {
         stroke.color = ink; stroke.strokeWidth = 1.6f
         when {
             open > 0.8f -> { p.color = Color.rgb(140, 40, 50); c.drawOval(RectF(hx - 4f, hy + 8f, hx + 4f, hy + 9f + open), p) }
+            m == Mood.ANGRY -> { // gritted teeth
+                p.color = Color.WHITE; c.drawRoundRect(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 13f), 1.5f, 1.5f, p)
+                stroke.strokeWidth = 1f; c.drawRoundRect(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 13f), 1.5f, 1.5f, stroke)
+                c.drawLine(hx - 5f, hy + 11f, hx + 5f, hy + 11f, stroke); c.drawLine(hx, hy + 9f, hx, hy + 13f, stroke)
+            }
             m == Mood.SAD || m == Mood.WORRIED -> c.drawArc(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 15f), 200f, 140f, false, stroke)
             m == Mood.SURPRISED -> { p.color = Color.rgb(140, 40, 50); c.drawOval(RectF(hx - 3f, hy + 8f, hx + 3f, hy + 14f), p) }
             else -> {
@@ -264,6 +284,15 @@ class LemyView(context: Context) : View(context) {
                 p.color = Color.rgb(230, 80, 60); p.textSize = 14f; p.isFakeBoldText = true
                 c.drawText("!", hx + 18f, hy - 16f, p); p.isFakeBoldText = false
             }
+            Mood.ANGRY -> { // steam puffs and red cheeks
+                p.color = Color.argb(150, 235, 70, 60)
+                c.drawCircle(hx - 12f, hy + 6f, 4f, p); c.drawCircle(hx + 12f, hy + 6f, 4f, p)
+                p.color = Color.argb(170, 200, 200, 210)
+                val puff = (sec * 1.5f) % 1f
+                listOf(-16f, 16f).forEach { dx ->
+                    c.drawCircle(hx + dx * (1f + puff * 0.4f), hy - 20f - puff * 12f, 3f + puff * 3f, p)
+                }
+            }
             Mood.WORRIED -> { // sweat drop
                 p.color = Color.rgb(140, 200, 245); c.drawOval(RectF(hx + 14f, hy - 12f, hx + 18f, hy - 5f), p)
             }
@@ -288,7 +317,16 @@ class LemyView(context: Context) : View(context) {
             blink -> { c.drawLine(lx - 3.5f, ey, lx + 3.5f, ey, stroke); c.drawLine(rx - 3.5f, ey, rx + 3.5f, ey, stroke) }
             m == Mood.CHEEKY -> { openEye(lx, 3.8f); happyArc(rx) }            // wink
             m == Mood.SURPRISED -> { openEye(lx, 5f); openEye(rx, 5f) }
+            m == Mood.ANGRY -> { // narrowed eyes
+                p.color = ink; c.drawOval(RectF(lx - 3.2f, ey - 1.8f, lx + 3.2f, ey + 2.6f), p); c.drawOval(RectF(rx - 3.2f, ey - 1.8f, rx + 3.2f, ey + 2.6f), p)
+            }
             else -> { openEye(lx, 3.8f); openEye(rx, 3.8f) }
+        }
+        if (m == Mood.ANGRY) {
+            // Brows slanting down to the middle: proper cross
+            stroke.strokeWidth = 2.2f
+            c.drawLine(lx - 5f, ey - 10f, lx + 4f, ey - 6f, stroke)
+            c.drawLine(rx - 4f, ey - 6f, rx + 5f, ey - 10f, stroke)
         }
         // Brows for sad / worried
         if (m == Mood.SAD || m == Mood.WORRIED) {

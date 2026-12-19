@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -141,9 +142,13 @@ fun LockContent(
         Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        AndroidView(factory = { c -> LemyView(c).apply { showInstantly(); mood = Mood.CHEEKY } },
-            update = { v -> v.mood = if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.CHEEKY },
-            modifier = Modifier.height(110.dp))
+        // Just Lemy in a round bubble: cross while he's got your phone, worried if he can't see you, proud when you're done.
+        Box(Modifier.padding(top = 8.dp, bottom = 10.dp).size(150.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (done) Color(0xFF2E4A2E) else Color(0xFF4A2620)), contentAlignment = Alignment.Center) {
+            AndroidView(factory = { c -> LemyView(c).apply { cave = false; showInstantly(); mood = Mood.ANGRY } },
+                update = { v -> v.mood = if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.ANGRY },
+                modifier = Modifier.size(130.dp))
+        }
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
             color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal. You got up and moved, which is the whole point."

@@ -4,7 +4,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-enum class Mood { HAPPY, SAD, CHEEKY, SURPRISED, PROUD, WORRIED, SLEEPY }
+enum class Mood { HAPPY, SAD, CHEEKY, SURPRISED, PROUD, WORRIED, SLEEPY, ANGRY }
 
 data class Line(val text: String, val mood: Mood)
 
