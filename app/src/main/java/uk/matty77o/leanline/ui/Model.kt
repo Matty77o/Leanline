@@ -187,7 +187,14 @@ object Calc {
         val todayDate = java.time.LocalDate.ofEpochDay(today)
         val monday = todayDate.with(java.time.DayOfWeek.MONDAY).toEpochDay()
         val bodyForEx = m.body(latest.trend)
-        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today }
+        val christmasEve = java.time.LocalDate.of(2026, 12, 24).toEpochDay()
+        val christmasDay = java.time.LocalDate.of(2026, 12, 25).toEpochDay()
+        val christmasDays = setOf(christmasEve, christmasDay)
+        val recoveryWeekStart = java.time.LocalDate.of(2026, 12, 28).toEpochDay()
+        val recoveryWeekEnd = recoveryWeekStart + 6
+        val isChristmasExcused = today in christmasDays
+        val isChristmasRecoveryWeek = today in recoveryWeekStart..recoveryWeekEnd
+        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && it.epochDay !in christmasDays }
             .groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
             .filterValues { it >= 800.0 }
             .entries.sumOf { (d, eaten) ->
@@ -200,9 +207,18 @@ object Calc {
                     uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows)
                 allowed - eaten
             }
+        // Christmas Eve and Christmas Day are free days: they never reduce those days' targets
+        // or feed the normal rolling balance. Any logged intake above the normal baseline is
+        // instead carried into 28 Dec–3 Jan and shared over that recovery week.
+        val christmasOverage = if (isChristmasRecoveryWeek) allLogs.filter { it.epochDay in christmasDays }
+            .groupBy { it.epochDay }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }
+            .filterValues { it >= 800.0 }
+            .values.sumOf { (it - baseTargets.kcal).coerceAtLeast(0.0) } else 0.0
+        val recoveryBalance = rollingKcal - christmasOverage
         val daysRemaining = 8 - todayDate.dayOfWeek.value
-        val rollingShare = if (p.overrideKcal == null) RollingNutritionPlan.dailyAdjustment(
-            RollingNutritionPlan.Amounts(kcal = rollingKcal), daysRemaining, RollingNutritionPlan.Amounts(kcal = activityTargets.kcal)
+        val rollingShare = if (p.overrideKcal == null && !isChristmasExcused) RollingNutritionPlan.dailyAdjustment(
+            RollingNutritionPlan.Amounts(kcal = if (isChristmasRecoveryWeek) recoveryBalance else rollingKcal),
+            daysRemaining, RollingNutritionPlan.Amounts(kcal = activityTargets.kcal)
         ).kcal else 0.0
         val finalKcal = (activityTargets.kcal + rollingShare).coerceAtLeast(minimumKcal)
         val applied = finalKcal - activityTargets.kcal
