@@ -422,6 +422,7 @@ fun RemindersScreen(vm: AppViewModel) {
         pendingWeighInEnable = false
     }
     SubPage("Water and reminders", { nav.pop() }) {
+        item { HourlyStepsCard() }
         item {
             AppCard {
                 CardTitle("Daily water target")
@@ -578,5 +579,52 @@ fun RemindersScreen(vm: AppViewModel) {
                 Text("Save", style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+
+/** The hourly 100-steps alarm: loud, repeating, stops itself once you've walked 100 steps. */
+@Composable
+internal fun HourlyStepsCard() {
+    val ctx = LocalContext.current
+    val M = uk.matty77o.leanline.move.MoveReminder
+    var on by remember { mutableStateOf(M.enabled(ctx)) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    fun finishEnable() {
+        msg = when {
+            !M.hasStepSensor(ctx) -> "This phone has no step counter, so the alarm can't tell when you've walked."
+            !M.hasStepPermission(ctx) -> "Physical activity permission is needed to count your steps."
+            else -> {
+                M.setEnabled(ctx, true); on = true
+                if (!M.canExact(ctx)) "On. For the alarm to go off bang on time, allow \"Alarms and reminders\" for Leanline in Settings → Apps → Leanline."
+                else "On. Walk your first 100 steps in the morning and the hourly alarm starts from then."
+            }
+        }
+    }
+    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { finishEnable() }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Hourly 100 steps alarm", style = MaterialTheme.typography.titleMedium)
+                Text("Every hour from your first 100 steps of the morning until 10pm. If you haven't walked 100 steps in the last hour, a loud alarm plays on repeat and only stops once you've walked 100 steps. No morning steps by 10am? It goes off then anyway.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+            }
+            Switch(on, { want ->
+                if (!want) { M.setEnabled(ctx, false); on = false; msg = "Off." }
+                else {
+                    val need = buildList {
+                        if (android.os.Build.VERSION.SDK_INT >= 29) add(android.Manifest.permission.ACTIVITY_RECOGNITION)
+                        if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    if (need.isEmpty()) finishEnable() else perms.launch(need.toTypedArray())
+                }
+            })
+        }
+        Note("Plays at full alarm volume, even on silent. It won't ring during a call, gives up after 15 minutes, and \"Not now\" on the notification silences that hour.")
+        if (on) androidx.compose.material3.OutlinedButton(onClick = {
+            runCatching { uk.matty77o.leanline.move.MoveAlarmService.start(ctx) }
+            msg = "Test alarm playing: walk 100 steps or tap \"Not now\" to stop it."
+        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the alarm") }
+        msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
