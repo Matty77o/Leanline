@@ -94,12 +94,17 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val hidden by vm.hiddenCards.collectAsState()
     val syncing by vm.syncing.collectAsState()
     Box(Modifier.fillMaxSize()) {
-        TabPage("Today", "${Dates.friendly(Dates.today())}, ${Dates.uk(Dates.today())}", action = {
-            IconButton(onClick = { vm.syncAll(true) }) {
-                if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
+        TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.LONG, java.util.Locale.UK)}" },
+            compact = true, action = {
+            Row {
+                IconButton(onClick = { nav.push(Route.Assistant) }) { Icon(Icons.Rounded.QuestionMark, "Ask Lemy") }
+                IconButton(onClick = { vm.syncAll(true) }) {
+                    if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
+                }
             }
         }) {
-            if (m.profile.usesInsulin || m.alerts.isNotEmpty()) item { Banners(m) }
+            // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
+            if ("hero" in hidden && (m.profile.usesInsulin || m.alerts.isNotEmpty())) item { Banners(m) }
             order.filter { it !in hidden }.forEach { key ->
                 when (key) {
                     "hero" -> item(key = key) {
@@ -109,6 +114,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                         DailyRings(d, onWater = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml of water"
                         }, onSteps = { nav.home(Tab.MOVE) })
+                        if (m.profile.usesInsulin || m.alerts.isNotEmpty()) Banners(m)
                     }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
@@ -129,15 +135,6 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     }
                 }
             }
-        }
-        FloatingActionButton(
-            onClick = { nav.push(Route.Assistant) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shape = CircleShape
-        ) {
-            Icon(Icons.Rounded.QuestionMark, contentDescription = "Ask Leanline", modifier = Modifier.size(26.dp))
         }
     }
 }

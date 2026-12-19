@@ -25,7 +25,7 @@ import java.io.File
 /** Leanline 2.0 screens in light and dark (saved to build/lemy-preview, attached to each release). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w411dp-h838dp-xxhdpi", application = android.app.Application::class)
 class V2ScreenshotTest {
     private val hero = HeroData(1243.0, 2050.0, 412.0, 120.0, 140.0, 230.0, 41.0, 68.0, 96.0, 140.0, 1500, 2000, 6420, 10_000)
     private val move = MoveData(6420, 10_000, "Samsung Health", 4.6, 412.0,
@@ -69,7 +69,12 @@ class V2ScreenshotTest {
 
     @Composable
     private fun Today() = WithBar(Tab.TODAY) {
-        TabPage("Today", "Today, 19/12/2026") { item { CalorieHero(hero); DailyRings(hero, {}, {}) } }
+        TabPage("Today", "Saturday 19 December", compact = true, action = {
+            androidx.compose.foundation.layout.Row {
+                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.QuestionMark, null) }
+                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Sync, null) }
+            }
+        }) { item { CalorieHero(hero); DailyRings(hero, {}, {}); AppCard { androidx.compose.material3.Text("You use insulin: read this before changing carbs") } } }
     }
 
     @Composable

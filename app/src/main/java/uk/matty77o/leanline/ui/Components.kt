@@ -97,13 +97,14 @@ val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 /** Top-level tab page: One UI large title that sits low, then content. */
 @Composable
-fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
+fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, compact: Boolean = false, content: LazyListScope.() -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = 56.dp, bottom = 20.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = if (compact) 12.dp else 56.dp, bottom = if (compact) 8.dp else 20.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
-                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
+                    Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp))
                 }
                 action?.invoke()
             }
