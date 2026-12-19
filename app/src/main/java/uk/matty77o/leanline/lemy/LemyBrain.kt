@@ -111,7 +111,7 @@ object LemyBrain {
         "pizza" to listOf("pizza", "calzone", "garlic bread"),
         "kebab" to listOf("kebab", "doner", "shawarma", "gyro", "shish"),
         "curry" to listOf("curry", "tikka", "korma", "masala", "balti", "jalfrezi", "biryani", "naan", "bhaji", "dhal"),
-        "chinese" to listOf("chow mein", "fried rice", "sweet and sour", "spring roll", "noodle", "satay", "crispy"),
+        "chinese" to listOf("chow mein", "fried rice", "sweet and sour", "spring roll", "noodle", "satay", "chop suey", "kung po", "szechuan"),
         "salad" to listOf("salad", "bowl", "poke"),
         "bakery" to listOf("sausage roll", "bake", "pasty", "pie", "croissant", "pain au", "roll", "toastie", "sandwich", "baguette", "panini"),
         "sweet" to listOf("sundae", "mcflurry", "cookie", "doughnut", "donut", "cake", "muffin", "brownie", "ice cream", "dessert", "pudding", "churro", "waffle", "pancake"),
@@ -122,7 +122,9 @@ object LemyBrain {
     private val stop = setOf("the", "a", "and", "with", "new", "meal", "large", "medium", "regular", "small", "box", "of", "in",
         "on", "x", "pc", "piece", "pieces", "classic", "original", "deluxe", "double", "triple", "single", "multipack", "pack", "&")
 
-    private fun cats(name: String): Set<String> { val l = name.lowercase(); return categories.filterValues { ws -> ws.any { l.contains(it) } }.keys }
+    // Word starts only, so "tea" doesn't match "steak" and "corn" doesn't match "popcorn".
+    private val catRes = categories.mapValues { (_, ws) -> ws.map { Regex("\\b" + Regex.escape(it)) } }
+    private fun cats(name: String): Set<String> { val l = name.lowercase(); return catRes.filterValues { rs -> rs.any { it.containsMatchIn(l) } }.keys }
     private fun words(name: String) = name.lowercase().split(Regex("[^a-z]+")).filter { it.length > 2 && it !in stop }.toSet()
 
     /** How alike two menu items are: shared meaningful words count most, then the same kind of food. */
@@ -151,11 +153,51 @@ object LemyBrain {
         }
     }
 
+    /**
+     * Lemy's own food sense: what's usually the lighter version of this kind of food. Words only, no numbers;
+     * if one of the suggested things is on the menu with calories, he quotes those.
+     */
+    private data class Idea(val tip: String, val lookFor: List<String>)
+
+    private fun idea(title: String): Idea {
+        val l = title.lowercase()
+        fun has(vararg w: String) = w.any { l.contains(it) }
+        val c = cats(title)
+        return when {
+            "drink" in c && !has("zero", "diet", "max", "water", "light") ->
+                Idea("Get the zero-sugar or diet version. Same fizz, near enough zero kcal.", listOf("zero", "diet", "max", "water"))
+            "shake" in c -> Idea("Smallest size, or a diet drink and save the calories for actual food.", listOf("small", "mini", "diet", "zero"))
+            "coffee" in c -> Idea("Small, skimmed or oat milk, no syrup, no cream. Or an Americano.", listOf("americano", "small", "skinny", "skimmed"))
+            "burger" in c && has("double", "triple", "stack", "bacon", "xl", "mega", "tower", "loaded") ->
+                Idea("Single patty, no bacon or extra cheese, and lose the mayo. Still a burger, a few hundred kcal lighter.", listOf("hamburger", "cheeseburger", "grilled chicken", "single"))
+            "burger" in c -> Idea("A plain hamburger or a grilled chicken burger is usually the lighter pick. Sauce on the side.", listOf("hamburger", "grilled chicken", "cheeseburger"))
+            "pizza" in c -> Idea("Thin base not stuffed crust, chicken or veg not pepperoni and sausage, and stop at a few slices.", listOf("thin", "vegetarian", "veggie", "margherita", "chicken"))
+            "kebab" in c -> Idea("Shish (grilled) instead of doner, in a wrap or with salad instead of chips and naan.", listOf("shish", "chicken shish", "salad", "wrap"))
+            "curry" in c -> Idea("Tandoori or tikka (grilled, dry) instead of korma, masala or butter chicken. Plain rice not pilau, and share the naan.", listOf("tandoori", "tikka", "plain rice", "boiled rice"))
+            "chinese" in c -> Idea("Chicken and veg or chop suey instead of anything battered or crispy. Steamed rice, not egg fried.", listOf("chop suey", "steamed rice", "boiled rice", "chicken and"))
+            "wrap" in c -> Idea("Grilled not crispy, salsa instead of sour cream and cheese.", listOf("grilled", "salsa"))
+            "chicken" in c && has("fried", "crispy", "popcorn", "wing", "bucket", "zinger", "spicy", "strip", "nugget", "boneless") ->
+                Idea("Grilled beats fried. A grilled fillet or grilled wrap, and go easy on the dips.", listOf("grilled", "wrap", "fillet", "rice box"))
+            "chicken" in c -> Idea("Grilled is the way. Skip the creamy sauces and the dips.", listOf("grilled", "salad"))
+            "side" in c -> Idea("Smallest portion, or swap it for a side salad, corn or a fruit bag.", listOf("small", "regular", "side salad", "corn", "fruit", "salad"))
+            "bakery" in c -> Idea("Just one, or a sandwich on plain bread. Puff pastry is mostly butter wearing a disguise.", listOf("sandwich", "wrap", "single", "roll"))
+            "sweet" in c -> Idea("Share it, get the mini one, or have a fruit pot instead.", listOf("mini", "small", "fruit"))
+            "salad" in c -> Idea("Good shout. Dressing on the side and skip the crispy bits on top.", listOf("dressing"))
+            else -> Idea("Smallest size, sauce on the side, water instead of a fizzy drink.", listOf("small", "regular"))
+        }
+    }
+
+    /** Items on the menu (that Lemy has seen) matching his idea, lighter than this one. */
+    private fun ideaOnMenu(title: String, kcal: Int?, seen: Collection<MenuItem>, i: Idea): MenuItem? =
+        seen.filter { m -> !m.name.equals(title, true) && (kcal == null || m.kcal < kcal) &&
+            i.lookFor.any { m.name.lowercase().contains(it) } && (cats(m.name) intersect cats(title)).isNotEmpty() }
+            .minByOrNull { it.kcal }
+
     fun itemLine(page: ItemPage, s: DaySnapshot?, seen: Collection<MenuItem> = emptyList()): Line {
         val left = s?.takeIf { it.isToday }?.kcalLeft
         if (page.options.isEmpty() && page.kcal == null)
-            return Line("${page.title}: no calories shown, so I won't guess. " +
-                (sizeTip(page.title, null, null) ?: "Smallest size, sauce on the side."), Mood.WORRIED)
+            return Line("${page.title}: no calories shown, so I won't guess a number. " +
+                (sizeTip(page.title, null, null) ?: idea(page.title).tip), Mood.WORRIED)
         val choices = page.options.sortedBy { it.kcal }
         val lightest = choices.firstOrNull()?.kcal ?: page.kcal!!
         // "9 Onion Rings" on the Onion Rings page reads better as "9 = 337 kcal"
@@ -188,9 +230,17 @@ object LemyBrain {
         val swaps = if (ref != null) lighterSwaps(page.title, ref, seen) else emptyList()
         val swap = when {
             swaps.isNotEmpty() -> " Lighter swap: " + swaps.joinToString(" or ") { "${it.name} (${n(it.kcal)} kcal)" } + "."
-            else -> sizeTip(page.title, page.kcal, page.servings)?.let { " $it" } ?: ""
+            else -> {
+                val i = idea(page.title)
+                val onMenu = ideaOnMenu(page.title, ref, seen, i)?.let { " ${it.name} is ${n(it.kcal)} kcal on this menu." } ?: ""
+                " " + (sizeTip(page.title, page.kcal, page.servings) ?: i.tip) + onMenu
+            }
         }
-        val joke = if (swap.isNotEmpty() && cheek.contains("Four's a decision")) cheek else if (swap.isNotEmpty()) "" else cheek
+        val joke = when {
+            cheek.contains("Four's a decision") || cheek.contains("lifestyle") -> cheek
+            swaps.isNotEmpty() || swap.contains("mallest") -> ""
+            else -> cheek
+        }
         return Line("${page.title}: $parts.$fit$swap$joke".replace("..", "."), if (swaps.isNotEmpty() && mood == Mood.CHEEKY) Mood.HAPPY else mood)
     }
 

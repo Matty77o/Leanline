@@ -130,4 +130,26 @@ class LemyBrainTest {
         val swaps = LemyBrain.lighterSwaps("The Wagyu", 1139, seen).map { it.name }
         assertEquals(listOf("Whopper", "Hamburger"), swaps)
     }
+
+    @Test fun usesHisHeadWithoutAMenu() {
+        val kebab = LemyBrain.itemLine(LemyBrain.ItemPage("Large Doner Kebab", 1250, emptyList()), null).text
+        assertTrue(kebab, kebab.contains("Go regular instead of large") || kebab.contains("Shish"))
+        val doner = LemyBrain.itemLine(LemyBrain.ItemPage("Doner Kebab", 950, emptyList()), null).text
+        assertTrue(doner, doner.contains("Shish (grilled) instead of doner"))
+        val coke = LemyBrain.itemLine(LemyBrain.ItemPage("Coca-Cola (500ml)", 210, emptyList()), null).text
+        assertTrue(coke, coke.contains("zero-sugar"))
+        val curry = LemyBrain.itemLine(LemyBrain.ItemPage("Chicken Korma", 860, emptyList()), null, emptyList()).text
+        assertTrue(curry, curry.contains("Tandoori or tikka"))
+    }
+
+    @Test fun quotesTheIdeaWhenItsOnTheMenu() {
+        val seen = listOf(MenuItem("Chicken Tikka", 420), MenuItem("Plain Rice", 300))
+        val line = LemyBrain.itemLine(LemyBrain.ItemPage("Chicken Tikka Masala", 980, emptyList()), null, seen).text
+        assertTrue(line, line.contains("Chicken Tikka (420 kcal)") || line.contains("Chicken Tikka is 420 kcal on this menu"))
+    }
+
+    @Test fun noCaloriesStillGivesAnIdea() {
+        val line = LemyBrain.itemLine(LemyBrain.ItemPage("Fried Chicken Bucket", null, emptyList()), null).text
+        assertTrue(line, line.contains("Grilled beats fried"))
+    }
 }
