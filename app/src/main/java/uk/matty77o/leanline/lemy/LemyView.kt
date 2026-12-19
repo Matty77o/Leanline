@@ -325,8 +325,13 @@ class BubbleDrawable(private val density: Float) : Drawable() {
 class LemyStage(context: Context) : LinearLayout(context) {
     val lemy = LemyView(context)
     val bubble = TextView(context)
+    /** Little buttons under the speech bubble, e.g. "Log it (1,139 kcal)". */
+    val actions = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.END; visibility = GONE }
     private val density = resources.displayMetrics.density
-    private val hideBubble = Runnable { bubble.animate().alpha(0f).setDuration(250).withEndAction { bubble.visibility = GONE }.start() }
+    private val hideBubble = Runnable {
+        bubble.animate().alpha(0f).setDuration(250).withEndAction { bubble.visibility = GONE }.start()
+        actions.visibility = GONE
+    }
 
     init {
         orientation = VERTICAL
@@ -342,6 +347,9 @@ class LemyStage(context: Context) : LinearLayout(context) {
         bubble.ellipsize = TextUtils.TruncateAt.END
         bubble.maxLines = 9
         bubble.visibility = GONE
+        // Buttons sit just above the bubble so its tail still points at Lemy.
+        addView(actions, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            marginEnd = (10 * density).toInt(); bottomMargin = (4 * density).toInt() })
         addView(bubble, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = (6 * density).toInt() })
         // The top of Lemy's view is empty sky (room to hop), so tuck him up under the bubble:
         // the bubble's tail then ends just above his head, like he's the one talking.
@@ -349,15 +357,30 @@ class LemyStage(context: Context) : LinearLayout(context) {
         bubble.setOnClickListener { removeCallbacks(hideBubble); hideBubble.run() }
     }
 
-    fun say(line: Line) {
+    fun say(line: Line, buttons: List<Pair<String, () -> Unit>> = emptyList()) {
+        actions.removeAllViews()
+        buttons.take(3).forEach { (label, onClick) ->
+            actions.addView(TextView(context).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                val padH = (12 * density).toInt(); val padV = (7 * density).toInt()
+                setPadding(padH, padV, padH, padV)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 40 * density; setColor(Color.rgb(205, 120, 30))
+                }
+                setOnClickListener { onClick() }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (6 * density).toInt() })
+        }
+        actions.visibility = if (buttons.isEmpty()) GONE else VISIBLE
         lemy.mood = line.mood
         bubble.text = line.text
         bubble.alpha = 0f; bubble.visibility = VISIBLE
         bubble.animate().alpha(1f).setDuration(200).start()
-        val readMs = (line.text.length * 55L + 2500L).coerceIn(5000L, 14000L)
+        val readMs = (line.text.length * 55L + 2500L + if (buttons.isNotEmpty()) 6000L else 0L).coerceIn(5000L, 20000L)
         lemy.talkingUntil = SystemClock.uptimeMillis() + minOf(2500L, line.text.length * 35L)
         removeCallbacks(hideBubble); postDelayed(hideBubble, readMs)
     }
 
-    fun quiet() { removeCallbacks(hideBubble); bubble.visibility = GONE }
+    fun quiet() { removeCallbacks(hideBubble); bubble.visibility = GONE; actions.visibility = GONE }
 }

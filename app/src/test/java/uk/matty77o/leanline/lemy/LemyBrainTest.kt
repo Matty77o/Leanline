@@ -225,4 +225,11 @@ class LemyBrainTest {
         val texts = t("Navigate up", "Pepsi 2L", "Share", "£5.75", "Buy any 2 for £3.50 with Nectar, £0.88 / ltr", "Pepsi 2L", "Add", "£2.45", "Shop Similar")
         assertEquals("Pepsi 2L", LemyBrain.productTitle(texts))
     }
+
+    @Test fun logChoicesForSizesAndPacks() {
+        val rings = LemyBrain.ItemPage("Onion Rings", null, listOf(MenuItem("9 Onion Rings", 337), MenuItem("6 Onion Rings", 224)))
+        assertEquals(listOf("6" to 224, "9" to 337), LemyBrain.logChoices(rings).map { it.label to it.kcal })
+        val pack = LemyBrain.ItemPage("Sausage Roll (multipack)", 347, emptyList(), 4)
+        assertEquals(listOf(347, 1388), LemyBrain.logChoices(pack).map { it.kcal })
+    }
 }

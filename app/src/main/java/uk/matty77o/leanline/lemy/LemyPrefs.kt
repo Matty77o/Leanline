@@ -38,7 +38,33 @@ object LemyPrefs {
             .putFloat("carbs_target", m.targets.carbs.toFloat())
             .putFloat("carbs_eaten", m.eaten.carbs.toFloat())
             .apply { if (week != null) putFloat("week_change", week.toFloat()) else remove("week_change") }
+            .putFloat("weight", m.trendKg.toFloat())
+            .apply {
+                val g = m.glucose?.latest
+                if (g != null) putFloat("glucose_mmol", g.mmol.toFloat()).putLong("glucose_ms", g.epochMs).putString("glucose_dir", g.direction ?: "")
+            }
             .apply()
+    }
+
+    /** Lemy logged something himself: keep his numbers right until the app next refreshes them. */
+    fun addEaten(ctx: Context, kcal: Double) {
+        val p = prefs(ctx)
+        if (p.getLong("day", 0) == Dates.today()) p.edit().putFloat("kcal_eaten", p.getFloat("kcal_eaten", 0f) + kcal.toFloat()).apply()
+    }
+
+    fun weightKg(ctx: Context) = prefs(ctx).getFloat("weight", 90f).toDouble()
+
+    /**
+     * Is it OK to ask for a burst of exercise right now? Not when the latest CGM reading (from the last 30 minutes)
+     * is low-ish or dropping, because jumping about can push a falling glucose lower.
+     */
+    fun glucoseOkForExercise(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val p = prefs(ctx)
+        val ms = p.getLong("glucose_ms", 0L)
+        if (nowMs - ms > 30 * 60_000L) return true
+        val mmol = p.getFloat("glucose_mmol", 10f)
+        val dir = p.getString("glucose_dir", "") ?: ""
+        return mmol >= 5.0f && dir !in setOf("SingleDown", "DoubleDown", "FortyFiveDown", "TripleDown")
     }
 
     fun snapshot(ctx: Context): DaySnapshot? {

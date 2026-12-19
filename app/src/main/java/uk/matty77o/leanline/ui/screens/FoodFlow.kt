@@ -382,6 +382,11 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
     var scanStatus by remember { mutableStateOf<String?>(null) }
     var labelPhotoUri by remember { mutableStateOf<Uri?>(null) }
     val context = LocalContext.current
+    // The app declares the camera permission (for Lemy's exercise lock), so Android needs it granted before the
+    // system camera can take a label photo for us.
+    val labelCamPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        scanStatus = if (granted) "Camera allowed. Tap \"Photograph nutrition label\" again." else "Camera permission is needed to photograph the label."
+    }
     val labelCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val photoUri = labelPhotoUri
         if (!success || photoUri == null) {
@@ -450,6 +455,8 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 NumField("Serving size (optional)", serving, { serving = it }, suffix = unit)
                 prefill?.barcode?.let { Note("Barcode $it") }
                 Button(onClick = {
+                    if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED) { labelCamPerm.launch(android.Manifest.permission.CAMERA); return@Button }
                     val directory = File(context.cacheDir, "nutrition-labels").apply { mkdirs() }
                     val photo = File(directory, "label-" + System.currentTimeMillis() + ".jpg")
                     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)

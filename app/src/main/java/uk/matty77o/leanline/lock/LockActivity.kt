@@ -1,0 +1,203 @@
+package uk.matty77o.leanline.lock
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.pose.PoseDetection
+import com.google.mlkit.vision.pose.PoseLandmark
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import uk.matty77o.leanline.lemy.LemyPrefs
+import uk.matty77o.leanline.lemy.LemyView
+import uk.matty77o.leanline.lemy.Mood
+import uk.matty77o.leanline.ui.LeanTheme
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/**
+ * Lemy's exercise lock: the phone stays here until the reps are done (counted live by the front camera),
+ * the emergency code is entered, or you call 999. Nothing from the camera is recorded or saved.
+ */
+class LockActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!LockPrefs.locked(this)) { finish(); return }
+        setContent { LeanTheme { LockScreen(onDone = { LockPrefs.unlock(this); finish() }) } }
+    }
+}
+
+@Composable
+private fun LockScreen(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val move = remember { LockPrefs.move(ctx) }
+    val target = remember { LockPrefs.target(ctx) }
+    val counter = remember { RepCounter(move) }
+    var reps by remember { mutableIntStateOf(0) }
+    var hint by remember { mutableStateOf<String?>(null) }
+    var firstRepAt by remember { mutableStateOf(0L) }
+    var finishedSeconds by remember { mutableStateOf<Double?>(null) }
+    var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    var showCode by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
+    var codeError by remember { mutableStateOf<String?>(null) }
+    val askCam = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { camOk = it }
+    BackHandler { /* no escaping with the back button */ }
+
+    val done = finishedSeconds != null
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AndroidView(factory = { c -> LemyView(c).apply { showInstantly(); mood = Mood.CHEEKY } },
+            update = { v -> v.mood = if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.CHEEKY },
+            modifier = Modifier.height(110.dp))
+        Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
+            color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(if (done) "That was about ${String.format(Locale.UK, "%.1f", RepCounter.kcal(move, finishedSeconds!!, LemyPrefs.weightKg(ctx)))} kcal. " +
+            "Not a lot, but you got up and moved, which is the whole point."
+            else "Do $target ${move.label} (that's at least 10 kcal at your weight) and you can have it back. ${move.how} Prop the phone up and step back so I can see you.",
+            color = Color(0xFFE8DCCB), fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+
+        if (!done) {
+            Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(340.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black),
+                contentAlignment = Alignment.Center) {
+                if (camOk) PoseCamera { body ->
+                    if (counter.feed(body)) {
+                        if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
+                        reps = counter.reps
+                        if (reps >= target) {
+                            val secs = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(target * move.repSeconds)
+                            finishedSeconds = secs
+                        }
+                    }
+                    hint = counter.hint
+                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("I need the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                    Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("${reps.coerceAtMost(target)} / $target", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    hint?.let { Text(it, color = Color(0xFFFFC56B), fontSize = 14.sp, textAlign = TextAlign.Center) }
+                }
+            }
+        } else {
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp), shape = RoundedCornerShape(50)) {
+                Text("Unlock my phone", fontSize = 18.sp)
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = {
+                LockPrefs.allowEmergency(ctx)
+                ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:999")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
+                Text("Emergency call 999")
+            }
+            OutlinedButton(onClick = { showCode = !showCode }, modifier = Modifier.weight(1f)) { Text("Emergency code", color = Color.White) }
+        }
+        if (showCode) {
+            OutlinedTextField(code, { code = it.filter(Char::isDigit); codeError = null }, label = { Text("Emergency code") },
+                singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+            codeError?.let { Text(it, color = Color(0xFFFF8A80)) }
+            TextButton(onClick = {
+                if (LockPrefs.checkCode(ctx, code)) onDone() else { codeError = "That's not the code."; code = "" }
+            }) { Text("Unlock with code", color = Color(0xFFFFC56B)) }
+        }
+        Text("Calls coming in will always get through.", color = Color(0xFF9E9488), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+/** Front camera preview, with each frame's pose passed to [onBody]. Frames are analysed in memory and thrown away. */
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
+@Composable
+private fun PoseCamera(onBody: (Body) -> Unit) {
+    val ctx = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    val detector = remember { PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()) }
+    DisposableEffect(Unit) { onDispose { detector.close(); executor.shutdown() } }
+    AndroidView(factory = { c ->
+        val view = PreviewView(c).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        val future = ProcessCameraProvider.getInstance(c)
+        future.addListener({
+            val provider = future.get()
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            analysis.setAnalyzer(executor) { proxy ->
+                val media = proxy.image
+                if (media == null) { proxy.close(); return@setAnalyzer }
+                val img = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
+                detector.process(img).addOnSuccessListener { pose ->
+                    fun pt(type: Int) = pose.getPoseLandmark(type)?.let { Pt(it.position.x, it.position.y, it.inFrameLikelihood) }
+                    if (pose.allPoseLandmarks.isNotEmpty()) onBody(Body(
+                        pt(PoseLandmark.LEFT_SHOULDER), pt(PoseLandmark.RIGHT_SHOULDER), pt(PoseLandmark.LEFT_HIP), pt(PoseLandmark.RIGHT_HIP),
+                        pt(PoseLandmark.LEFT_KNEE), pt(PoseLandmark.RIGHT_KNEE), pt(PoseLandmark.LEFT_ANKLE), pt(PoseLandmark.RIGHT_ANKLE),
+                        pt(PoseLandmark.LEFT_WRIST), pt(PoseLandmark.RIGHT_WRIST)))
+                }.addOnCompleteListener { proxy.close() }
+            }
+            runCatching {
+                provider.unbindAll()
+                provider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis)
+            }
+        }, ContextCompat.getMainExecutor(c))
+        view
+    }, modifier = Modifier.fillMaxSize())
+}

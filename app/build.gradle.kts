@@ -148,6 +148,11 @@ dependencies {
 
     // Google code scanner: camera barcode scanning without the app needing camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Lemy's exercise lock: front camera + on-device body pose to count reps (nothing recorded or uploaded)
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
+    implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

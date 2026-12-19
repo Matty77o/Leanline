@@ -200,6 +200,21 @@ object LemyBrain {
             i.lookFor.any { m.name.lowercase().contains(it) } && (cats(m.name) intersect cats(title)).isNotEmpty() }
             .minByOrNull { it.kcal }
 
+    data class LogChoice(val label: String, val name: String, val kcal: Int)
+
+    /** What can be logged from an item page: each size, or the item (and the whole pack if it's a multipack). */
+    fun logChoices(page: ItemPage): List<LogChoice> {
+        fun short(n: String) = n.replace(page.title, "", ignoreCase = true).trim(' ', '-', ',').ifBlank { n }
+        return when {
+            page.options.isNotEmpty() -> page.options.sortedBy { it.kcal }.take(3).map { LogChoice(short(it.name), "${page.title}: ${it.name}", it.kcal) }
+            page.kcal != null && page.servings != null -> listOf(
+                LogChoice("1", "${page.title} (1 of ${page.servings})", page.kcal),
+                LogChoice("all ${page.servings}", "${page.title} (all ${page.servings})", page.kcal * page.servings))
+            page.kcal != null -> listOf(LogChoice("it", page.title, page.kcal))
+            else -> emptyList()
+        }
+    }
+
     fun itemLine(page: ItemPage, s: DaySnapshot?, seen: Collection<MenuItem> = emptyList()): Line {
         val left = s?.takeIf { it.isToday }?.kcalLeft
         if (page.options.isEmpty() && page.kcal == null)

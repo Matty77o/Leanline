@@ -67,6 +67,7 @@ class LemyService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
+        runCatching { lockTick(pkg, event) }
         if (pkg == packageName || pkg in ignorePackages || pkg.contains("inputmethod") || pkg.contains("honeyboard") || pkg.contains("keyboard")) return
         if (!LemyPrefs.enabled(this)) { removeStage(); return }
         when (event.eventType) {
@@ -85,6 +86,38 @@ class LemyService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.TYPE_VIEW_SCROLLED ->
                 if (pkg == currentApp) scheduleRead()
         }
+    }
+
+    // ---------------- Lemy's exercise lock ----------------
+    private var lastBounce = 0L
+    private fun isCallApp(pkg: String) = pkg.contains("dialer") || pkg.contains("incall") || pkg.contains("telecom") ||
+        pkg == "com.android.phone" || pkg.contains("emergency") || pkg.contains("sos")
+
+    private fun showLock() {
+        runCatching {
+            startActivity(android.content.Intent(this, uk.matty77o.leanline.lock.LockActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        }
+    }
+
+    /** Runs on every screen change: starts a lock when one is due, and keeps you on the lock screen until it's done. */
+    private fun lockTick(pkg: String, event: AccessibilityEvent) {
+        val L = uk.matty77o.leanline.lock.LockPrefs
+        if (!L.enabled(this)) return
+        val now = System.currentTimeMillis()
+        if (isCallApp(pkg)) { L.allowEmergency(this, 10); return }   // calls always get through
+        if (L.locked(this)) {
+            if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+            if (pkg == packageName || pkg == "com.android.systemui" || now < L.emergencyUntil(this)) return
+            if (now - lastBounce > 800) { lastBounce = now; showLock() }
+            return
+        }
+        if (now < L.nextAt(this) || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (!uk.matty77o.leanline.lock.LockPrefs.inWindow(now)) { L.scheduleNext(this, now); return }
+        if (now < L.emergencyUntil(this)) return
+        if (!LemyPrefs.glucoseOkForExercise(this, now)) { L.postpone(this, 30); return }
+        L.lockNow(this)
+        showLock()
     }
 
     /** Ignore pop-ups and dialogs from other apps; only a real app switch sends Lemy home. */
@@ -163,10 +196,33 @@ class LemyService : AccessibilityService() {
         remember(texts, pageNow?.title)
         pageNow?.let { page ->
             val h = (page.title + page.options.joinToString { it.name }).hashCode()
-            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates())) }
+            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates()), logButtons(page)) }
             return
         }
         // Menu lists and scrolling: stay quiet, just remember the calories for swaps later. Tap him to hear about the list.
+    }
+
+    /** "Log it" buttons for an item page: one per size choice, or the item (one / the whole pack). */
+    private fun logButtons(page: LemyBrain.ItemPage): List<Pair<String, () -> Unit>> {
+        val app = LemyBrain.apps[currentApp] ?: "takeaway"
+        val choices = LemyBrain.logChoices(page)
+        return choices.map { c -> "Log ${c.label} (${String.format(java.util.Locale.UK, "%,d", c.kcal)})" to { logTakeaway(c.name, c.kcal, app) } }
+    }
+
+    private fun logTakeaway(name: String, kcal: Int, app: String) {
+        val ctx = applicationContext
+        scope.launch(Dispatchers.IO) {
+            val meal = uk.matty77o.leanline.ui.mealForNow()
+            uk.matty77o.leanline.data.LeanDb.get(ctx).dao().insertLog(uk.matty77o.leanline.data.FoodLogEntity(
+                epochDay = uk.matty77o.leanline.data.Dates.today(), minuteOfDay = uk.matty77o.leanline.data.Dates.nowMinute(),
+                meal = meal.name, foodId = null, name = "$name · $app (takeaway)", grams = 1.0,
+                kcal = kcal.toDouble(), protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0))
+            LemyPrefs.addEaten(ctx, kcal.toDouble())
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                stage?.say(Line("Logged $name (${String.format(java.util.Locale.UK, "%,d", kcal)} kcal) in ${meal.name.lowercase()}. " +
+                    "Only calories are shown here, so carbs and the rest aren't counted for it.", Mood.HAPPY))
+            }
+        }
     }
 
     private fun remember(texts: List<ScreenText>, title: String? = null) {
@@ -206,7 +262,7 @@ class LemyService : AccessibilityService() {
         }
         val page = LemyBrain.itemPage(texts)
         remember(texts, page?.title)
-        page?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates())); return }
+        page?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates()), logButtons(it)); return }
         val items = LemyBrain.menuItems(texts)
         val line = when {
             items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))

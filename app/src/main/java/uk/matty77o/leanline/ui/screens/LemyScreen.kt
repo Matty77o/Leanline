@@ -132,6 +132,7 @@ fun LemyScreen(vm: AppViewModel) {
                 }
             }
         }
+        item { LockCard(serviceOn) }
         item {
             AppCard {
                 CardTitle("What Lemy does")
@@ -150,5 +151,67 @@ fun LemyScreen(vm: AppViewModel) {
                 Note("Privacy: Lemy only reads the screen in those four apps, never password fields, and nothing he reads is saved or sent anywhere. The only thing that leaves your phone is a product name when you ask him to look up a Sainsbury's swap. He never makes calories up, and he never gives insulin or medication advice.")
             }
         }
+    }
+}
+
+/** Lemy's exercise lock settings. */
+@Composable
+private fun LockCard(serviceOn: Boolean) {
+    val ctx = LocalContext.current
+    val L = uk.matty77o.leanline.lock.LockPrefs
+    var enabled by remember { mutableStateOf(L.enabled(ctx)) }
+    var perDay by remember { mutableStateOf(L.perDay(ctx)) }
+    var hasCode by remember { mutableStateOf(L.hasCode(ctx)) }
+    var c1 by remember { mutableStateOf("") }
+    var c2 by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var next by remember { mutableStateOf(L.nextAt(ctx)) }
+    AppCard {
+        CardTitle("Lemy's exercise lock")
+        Text("A few times a day, between 9am and 9pm, Lemy pinches your phone. To get it back, do enough jumping jacks, high knees, squats or burpees to burn at least 10 kcal (about a minute of hard work). He counts them with the front camera; nothing is recorded or saved.",
+            style = MaterialTheme.typography.bodyMedium)
+        if (!hasCode) {
+            Text("First, set your emergency code. It unlocks the phone straight away if you need it. It's kept scrambled on this phone only.",
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+            androidx.compose.material3.OutlinedTextField(c1, { c1 = it.filter(Char::isDigit) }, label = { Text("Emergency code (6+ digits)") }, singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            androidx.compose.material3.OutlinedTextField(c2, { c2 = it.filter(Char::isDigit) }, label = { Text("Type it again") }, singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            Button(onClick = {
+                msg = when {
+                    c1.length < 6 -> "Use at least 6 digits."
+                    c1 != c2 -> "Those don't match."
+                    else -> { L.setCode(ctx, c1); hasCode = true; c1 = ""; c2 = ""; "Emergency code saved." }
+                }
+            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Save emergency code") }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Exercise lock", style = MaterialTheme.typography.titleMedium)
+                    Text(if (!serviceOn) "Switch Lemy on above first: he's the one who does the locking."
+                        else if (enabled && next > 0) "Next one: around ${java.time.Instant.ofEpochMilli(next).atZone(java.time.ZoneId.systemDefault()).let { z -> String.format(java.util.Locale.UK, "%s %02d:%02d", if (z.toLocalDate() == java.time.LocalDate.now()) "today" else "tomorrow", z.hour, z.minute) }}"
+                        else "Off", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Switch(enabled, { on -> L.setEnabled(ctx, on); enabled = L.enabled(ctx); next = L.nextAt(ctx) }, enabled = serviceOn)
+            }
+            Text("How many times a day?", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            PillRow(listOf("1", "2", "3", "4"), perDay - 1) { i -> perDay = i + 1; L.setPerDay(ctx, perDay); next = L.nextAt(ctx) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                OutlinedButton(onClick = {
+                    L.lockNow(ctx)
+                    ctx.startActivity(Intent(ctx, uk.matty77o.leanline.lock.LockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }, modifier = Modifier.weight(1f)) { Text("Try it now") }
+                OutlinedButton(onClick = {
+                    L.setEnabled(ctx, false); enabled = false
+                    ctx.getSharedPreferences("lemy_lock", 0).edit().remove("code_hash").remove("code_salt").apply(); hasCode = false
+                }, modifier = Modifier.weight(1f)) { Text("Change code") }
+            }
+        }
+        msg?.let { Note(it) }
+        Note("Safety: the lock never starts before 9am or after 9pm, waits at least 2 hours between locks, lets calls through, has an Emergency call 999 button, and skips itself if your CGM shows you low or dropping.")
     }
 }
