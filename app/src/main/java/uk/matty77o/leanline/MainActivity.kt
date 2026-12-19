@@ -145,6 +145,12 @@ class MainActivity : ComponentActivity() {
         setContent { LeanTheme { Root(vm) } }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Update the live app icon once you've left the app, so it never flickers while you're using it.
+        LiveIcon.update(this)
+    }
+
     override fun onResume() {
         super.onResume()
         uk.matty77o.leanline.track.AutoWalkDetection.register(this)

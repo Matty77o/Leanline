@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Leanline icon with the ring showing today's calories (p75). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#3A7BEA" android:strokeWidth="7" android:pathData="M54,28 A26,26 0 1,1 54,80 A26,26 0 1,1 54,28" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M54,28 A26,26 0 1,1 28.00,54.00" />
+    <!-- descending line -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M40,46 L50,56 L56,52 L68,64" />
+    <path android:fillColor="#FFFFFF" android:pathData="M62,66 L70,66 L70,58 Z" />
+</vector>

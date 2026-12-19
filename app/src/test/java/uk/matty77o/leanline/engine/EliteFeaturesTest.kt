@@ -159,4 +159,14 @@ class EliteFeaturesTest {
         assertEquals("0.25", uk.matty77o.leanline.ui.screens.litres(250))
         assertEquals("1.5", uk.matty77o.leanline.ui.screens.litres(1500))
     }
+
+    @Test fun liveIconQuarters() {
+        val L = uk.matty77o.leanline.LiveIcon
+        assertEquals("p0", L.stateFor(100.0, 2000.0))
+        assertEquals("p25", L.stateFor(500.0, 2000.0))
+        assertEquals("p50", L.stateFor(1000.0, 2000.0))
+        assertEquals("p75", L.stateFor(1500.0, 2000.0))
+        assertEquals("p100", L.stateFor(1990.0, 2000.0))
+        assertEquals("over", L.stateFor(2200.0, 2000.0))
+    }
 }

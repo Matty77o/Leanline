@@ -212,6 +212,20 @@ fun LayoutScreen(vm: AppViewModel) {
     val hidden by vm.hiddenCards.collectAsState()
     SubPage("Today screen layout", { nav.pop() }, "Use the arrows to reorder, and the switch to show or hide") {
         item {
+            AppCard {
+                val ctx = LocalContext.current
+                var live by remember { mutableStateOf(uk.matty77o.leanline.LiveIcon.enabled(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Live app icon", style = MaterialTheme.typography.titleMedium)
+                        Text("The ring on Leanline's icon fills up as you eat (in quarters) and turns orange if you go over. It updates when you leave the app.",
+                            style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(live, { live = it; uk.matty77o.leanline.LiveIcon.setEnabled(ctx, it) })
+                }
+            }
+        }
+        item {
             GroupCard {
                 order.forEachIndexed { i, key ->
                     Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -520,7 +520,7 @@ object DoctorReport {
         /** Daily bar chart with an optional reference line. */
         fun bars(title: String, unit: String, values: List<Pair<Long, Double?>>, colour: Int, ref: Double? = null, refLabel: String? = null, h: Float = 110f) {
             need(h + 46f)
-            c.drawText(title, M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 10f
+            c.drawText("$title ($unit)", M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 12f
             val left = M + 30f; val top = y; val w = W - M - left
             val max = (values.mapNotNull { it.second } + listOfNotNull(ref)).maxOrNull()?.let { it * 1.15 } ?: 1.0
             for (i in 0..4) {
@@ -541,7 +541,6 @@ object DoctorReport {
                 refLabel?.let { p.right(c, it, left + w, yy - 3f, p.text(7f, NAVY, bold = true)) }
             }
             c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
-            c.drawText(unit, M, top - 2f, p.text(7f, MUTED))
             y = top + h + 22f
         }
 
@@ -575,14 +574,15 @@ object DoctorReport {
                 c.drawText("$label ${f0(v / tot * 100)}% of energy", cx + r + 26f, ly, p.text(8f, INK)); ly += 15f
             }
             val rows = listOfNotNull(
-                "Energy" to "${f0(d.avgKcal)} kcal (plan ${f0(d.targetKcal)})",
+                "Energy" to "${f0(d.avgKcal)} kcal",
+                "Planned typical day" to "${f0(d.targetKcal)} kcal",
                 "Carbohydrate" to "${f0(d.avgCarbs ?: 0.0)} g",
                 "of which sugars" to "${f0(d.avgSugars ?: 0.0)} g",
-                "Fibre" to "${f0(d.avgFibre ?: 0.0)} g (UK guide 30 g)",
+                "Fibre (guide 30 g)" to "${f0(d.avgFibre ?: 0.0)} g",
                 "Protein" to "${f0(d.avgProtein ?: 0.0)} g",
                 "Fat" to "${f0(d.avgFat ?: 0.0)} g",
                 d.avgSatFat?.let { "of which saturates" to "${f0(it)} g" },
-                d.avgSalt?.let { "Salt" to "${f1(it)} g (UK guide 6 g max)" })
+                d.avgSalt?.let { "Salt (max 6 g)" to "${f1(it)} g" })
             val tb = table(M + 300f, y, W - M - (M + 300f), "DAILY AVERAGE", rows)
             y = maxOf(y + 136f, tb + 10f)
             val timing = listOfNotNull(
@@ -683,8 +683,8 @@ object DoctorReport {
         } else { c.drawText("No bowel movements logged in this period.", M, y, p.text(9f, MUTED)); y += 14f }
 
         // Data completeness
+        need(140f)
         section("Data completeness")
-        need(120f)
         val comp = listOf(
             "Food logged (800 kcal+)" to d.loggedDays, "Weigh-ins" to d.weights.size, "Steps recorded" to d.stepDays,
             "Sleep recorded" to d.sleepNights, "Toilet log used" to (t?.days ?: 0), "Drinks logged" to d.fluidDays)
