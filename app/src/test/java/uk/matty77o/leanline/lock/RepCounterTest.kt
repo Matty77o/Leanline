@@ -8,6 +8,9 @@ import java.time.ZoneId
 import kotlin.random.Random
 
 class RepCounterTest {
+    /** A real camera sends many frames per position; hold each pose for [n] frames. */
+    private fun RepCounter.hold(b: Body, n: Int = 6) = repeat(n) { feed(b) }
+
     // Standing person, ~600 px tall in the frame. y grows downwards.
     private fun pose(armsUp: Boolean, feetApart: Boolean, kneeUpL: Boolean = false, kneeUpR: Boolean = false, squat: Boolean = false, lying: Boolean = false): Body {
         if (lying) return Body(Pt(100f, 500f), Pt(110f, 520f), Pt(300f, 510f), Pt(310f, 530f), Pt(420f, 520f), Pt(430f, 530f),
@@ -28,25 +31,25 @@ class RepCounterTest {
 
     @Test fun countsJumpingJacks() {
         val c = RepCounter(Move.JUMPING_JACKS)
-        repeat(5) { c.feed(pose(armsUp = false, feetApart = false)); c.feed(pose(armsUp = true, feetApart = true)); c.feed(pose(armsUp = false, feetApart = false)) }
+        repeat(5) { c.hold(pose(armsUp = false, feetApart = false)); c.hold(pose(armsUp = true, feetApart = true)); c.hold(pose(armsUp = false, feetApart = false)) }
         assertEquals(5, c.reps)
     }
 
     @Test fun halfAJumpingJackDoesNotCount() {
         val c = RepCounter(Move.JUMPING_JACKS)
-        repeat(4) { c.feed(pose(armsUp = true, feetApart = false)); c.feed(pose(armsUp = false, feetApart = false)) }
+        repeat(4) { c.hold(pose(armsUp = true, feetApart = false)); c.hold(pose(armsUp = false, feetApart = false)) }
         assertEquals(0, c.reps)
     }
 
     @Test fun countsEachHighKnee() {
         val c = RepCounter(Move.HIGH_KNEES)
-        repeat(3) { c.feed(pose(false, false, kneeUpL = true)); c.feed(pose(false, false)); c.feed(pose(false, false, kneeUpR = true)); c.feed(pose(false, false)) }
+        repeat(3) { c.hold(pose(false, false, kneeUpL = true), 3); c.hold(pose(false, false), 3); c.hold(pose(false, false, kneeUpR = true), 3); c.hold(pose(false, false), 3) }
         assertEquals(6, c.reps)
     }
 
     @Test fun countsBurpees() {
         val c = RepCounter(Move.BURPEES)
-        repeat(3) { c.feed(pose(false, false)); c.feed(pose(false, false, lying = true)); c.feed(pose(false, false)) }
+        repeat(3) { c.hold(pose(false, false)); c.hold(pose(false, false, lying = true)); c.hold(pose(false, false)) }
         assertEquals(3, c.reps)
     }
 
@@ -81,9 +84,9 @@ class RepCounterTest {
     @Test fun burpeesFacingTheCamera() {
         val c = RepCounter(Move.BURPEES)
         repeat(4) {
-            c.feed(frontOn(200f, 400f)); c.feed(frontOn(200f, 400f))   // standing
-            c.feed(frontOn(330f, 470f)); c.feed(frontOn(460f, 510f))   // going down, plank seen from the front
-            c.feed(frontOn(200f, 400f))                                 // jump back up
+            c.hold(frontOn(200f, 400f))                                 // standing
+            c.hold(frontOn(330f, 470f), 2); c.hold(frontOn(460f, 510f)) // going down, plank seen from the front
+            c.hold(frontOn(200f, 400f))                                 // jump back up
         }
         assertEquals(4, c.reps)
     }
@@ -91,16 +94,48 @@ class RepCounterTest {
     @Test fun burpeeCountsEvenIfYouDropOutOfView() {
         val c = RepCounter(Move.BURPEES)
         repeat(3) {
-            c.feed(frontOn(200f, 400f)); c.feed(frontOn(300f, 450f))    // standing, heading down
-            c.feed(gone); c.feed(gone)                                  // camera loses you on the floor
-            c.feed(frontOn(200f, 400f))                                 // back up
+            c.hold(frontOn(200f, 400f)); c.hold(frontOn(300f, 450f), 2) // standing, heading down
+            c.hold(gone, 4)                                             // camera loses you on the floor
+            c.hold(frontOn(200f, 400f), 8)                              // back up
         }
         assertEquals(3, c.reps)
     }
 
     @Test fun justBobbingIsNotABurpee() {
         val c = RepCounter(Move.BURPEES)
-        repeat(5) { c.feed(frontOn(200f, 400f)); c.feed(frontOn(240f, 420f)) }
+        repeat(5) { c.hold(frontOn(200f, 400f)); c.hold(frontOn(240f, 420f)) }
+        assertEquals(0, c.reps)
+    }
+
+    private fun squatPose(down: Boolean) = if (!down)
+        Body(Pt(260f, 200f), Pt(340f, 200f), Pt(270f, 400f), Pt(330f, 400f), Pt(270f, 520f), Pt(330f, 520f),
+            Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 380f), Pt(370f, 380f))
+    else Body(Pt(260f, 320f), Pt(340f, 320f), Pt(270f, 500f), Pt(330f, 500f), Pt(210f, 520f), Pt(390f, 520f),
+            Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 450f), Pt(370f, 450f))
+
+    @Test fun countsRealSquats() {
+        val c = RepCounter(Move.SQUATS)
+        c.hold(squatPose(false), 10)
+        repeat(4) { c.hold(squatPose(true), 8); c.hold(squatPose(false), 8) }
+        assertEquals(4, c.reps)
+    }
+
+    @Test fun standingStillWithCameraWobbleCountsNothing() {
+        val rnd = Random(42)
+        fun wobble(b: Body, px: Float): Body {
+            fun w(p: Pt?) = p?.let { Pt(it.x + (rnd.nextFloat() - 0.5f) * 2 * px, it.y + (rnd.nextFloat() - 0.5f) * 2 * px, 0.6f + rnd.nextFloat() * 0.4f) }
+            return Body(w(b.lShoulder), w(b.rShoulder), w(b.lHip), w(b.rHip), w(b.lKnee), w(b.rKnee), w(b.lAnkle), w(b.rAnkle), w(b.lWrist), w(b.rWrist))
+        }
+        Move.entries.forEach { m ->
+            val c = RepCounter(m)
+            repeat(300) { c.feed(wobble(squatPose(false), 15f)) }
+            assertEquals("$m counted reps while standing still", 0, c.reps)
+        }
+    }
+
+    @Test fun aSingleGlitchyFrameIsIgnored() {
+        val c = RepCounter(Move.SQUATS)
+        repeat(20) { c.hold(squatPose(false), 5); c.feed(squatPose(true)); }
         assertEquals(0, c.reps)
     }
 }

@@ -52,7 +52,25 @@ class RepCounter(val move: Move) {
     private var standTorso = 0f
     private var lastShoulderY: Float? = null
 
-    private fun ok(p: Pt?) = p != null && p.seen >= 0.5f
+    private fun ok(p: Pt?) = p != null && p.seen >= 0.7f
+
+    // ---- debouncing: a position only counts once it has been held for several frames in a row ----
+    private val streaks = HashMap<String, Int>()
+    private fun held(key: String, cond: Boolean, frames: Int = HOLD): Boolean {
+        val n = if (cond) (streaks[key] ?: 0) + 1 else 0
+        streaks[key] = n
+        return n >= frames
+    }
+    private var frame = 0L
+    private var lastRepFrame = -1000L
+    /** Count a rep only if it isn't impossibly soon after the last one. */
+    private fun rep(minFrames: Int): Boolean {
+        if (frame - lastRepFrame < minFrames) return false
+        lastRepFrame = frame; reps++; return true
+    }
+    // Squats: standing hip height and thigh length, learned while you stand.
+    private var standHipY: Float? = null
+    private var thigh = 0f
     private fun dist(a: Pt, b: Pt) = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 
     private fun angle(a: Pt, b: Pt, c: Pt): Double {
@@ -64,6 +82,7 @@ class RepCounter(val move: Move) {
 
     /** Feed one camera frame's pose. Returns true when a rep was just completed. */
     fun feed(b: Body): Boolean {
+        frame++
         val shoulders = ok(b.lShoulder) && ok(b.rShoulder)
         val hips = ok(b.lHip) && ok(b.rHip)
         if (!shoulders || !hips) {
@@ -86,24 +105,39 @@ class RepCounter(val move: Move) {
                 val feet = abs(b.lAnkle!!.x - b.rAnkle!!.x)
                 val armsUp = b.lWrist!!.y < shoulderY && b.rWrist!!.y < shoulderY
                 val armsDown = b.lWrist.y > shoulderY + torso * 0.3f && b.rWrist!!.y > shoulderY + torso * 0.3f
-                if (!phaseOpen && armsUp && feet > sw * 1.5f) phaseOpen = true
-                else if (phaseOpen && armsDown && feet < sw * 1.25f) { phaseOpen = false; reps++ }
+                val open = held("jj-open", armsUp && feet > sw * 1.5f)
+                val closed = held("jj-closed", armsDown && feet < sw * 1.25f)
+                if (!phaseOpen && open) phaseOpen = true
+                else if (phaseOpen && closed) { phaseOpen = false; rep(MIN_FRAMES_FAST) }
                 next = if (phaseOpen) "Now back together" else "Arms up, feet apart"
             }
             Move.HIGH_KNEES -> {
                 if (!ok(b.lKnee) || !ok(b.rKnee)) { hint = "Step back so I can see your knees."; return false }
                 val upLine = hipY + torso * 0.2f
                 val downLine = hipY + torso * 0.5f
-                if (!leftUp && b.lKnee!!.y < upLine) { leftUp = true; reps++ } else if (leftUp && b.lKnee!!.y > downLine) leftUp = false
-                if (!rightUp && b.rKnee!!.y < upLine) { rightUp = true; reps++ } else if (rightUp && b.rKnee!!.y > downLine) rightUp = false
+                val lUp = held("hk-lu", b.lKnee!!.y < upLine, 2); val lDown = held("hk-ld", b.lKnee.y > downLine, 2)
+                val rUp = held("hk-ru", b.rKnee!!.y < upLine, 2); val rDown = held("hk-rd", b.rKnee.y > downLine, 2)
+                if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
+                if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Knees up to hip height!"
             }
             Move.SQUATS -> {
                 val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)
-                if (!left && !right) { hint = "Step back so I can see your legs, feet included."; return false }
-                val a = if (left) angle(b.lHip, b.lKnee!!, b.lAnkle!!) else angle(b.rHip, b.rKnee!!, b.rAnkle!!)
-                if (!phaseOpen && a < 110) phaseOpen = true
-                else if (phaseOpen && a > 155) { phaseOpen = false; reps++ }
+                if (!left || !right) { hint = "Step back so I can see both legs, feet included."; return false }
+                // Both knees must bend, and the hips must really drop below standing height.
+                val la = angle(b.lHip, b.lKnee!!, b.lAnkle!!); val ra = angle(b.rHip, b.rKnee!!, b.rAnkle!!)
+                val kneeY = (b.lKnee.y + b.rKnee.y) / 2
+                if (la > 160 && ra > 160) {
+                    thigh = maxOf(thigh * 0.98f, abs(kneeY - hipY))
+                    val sh = standHipY
+                    standHipY = if (sh == null) hipY else sh * 0.9f + hipY * 0.1f
+                }
+                val baseHip = standHipY ?: hipY
+                val drop = hipY - baseHip
+                val down = held("sq-down", la < 115 && ra < 115 && thigh > 0f && drop > thigh * 0.35f)
+                val up = held("sq-up", la > 155 && ra > 155 && drop < thigh * 0.15f)
+                if (!phaseOpen && down) phaseOpen = true
+                else if (phaseOpen && up) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
                 next = if (phaseOpen) "Now stand up" else "Squat down"
             }
             Move.BURPEES -> {
@@ -120,8 +154,9 @@ class RepCounter(val move: Move) {
                 val st = if (standTorso > 0f) standTorso else torso
                 val down = shoulderY > sy + st * 0.6f || torso < dx * 0.8f
                 val up = upright && shoulderY < sy + st * 0.25f
-                if (!phaseOpen && down) phaseOpen = true
-                else if (phaseOpen && up) { phaseOpen = false; reps++ }
+                val isDown = held("bp-down", down); val isUp = held("bp-up", up)
+                if (!phaseOpen && isDown) phaseOpen = true
+                else if (phaseOpen && isUp) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
                 next = if (phaseOpen) "Now jump back up" else "Down to the floor"
             }
         }
@@ -131,6 +166,10 @@ class RepCounter(val move: Move) {
     }
 
     companion object {
+        /** Frames a position must be held (the camera sends about 15–30 a second). */
+        const val HOLD = 3
+        const val MIN_FRAMES_FAST = 8    // jumping jacks: no faster than ~3 a second
+        const val MIN_FRAMES_SLOW = 12   // squats and burpees
         /** Calories above resting for the time it took: (MET − 1) × kg × hours. Honest about how small it is. */
         fun kcal(move: Move, seconds: Double, kg: Double): Double = (move.met - 1.0) * kg * (seconds / 3600.0)
     }
