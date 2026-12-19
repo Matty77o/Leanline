@@ -140,6 +140,13 @@ fun LemyScreen(vm: AppViewModel) {
                     "• On a Sainsbury's product, tap him and he looks for lighter swaps on Open Food Facts.\n" +
                     "• Tap him to talk, drag him up or down, long-press to send him back in his cave until next time.",
                     style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = {
+                    val seen = uk.matty77o.leanline.lemy.LemyService.lastSeen
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("What Lemy read", seen.ifBlank { "(Lemy hasn't read anything since he was last started)" }))
+                    vm.message.value = if (seen.isBlank()) "Lemy hasn't read a screen yet" else "Copied what Lemy last read"
+                }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Copy what Lemy last read") }
+                Note("If Lemy gets a menu wrong, tap that button straight after and paste it to whoever is fixing him. It's only kept in memory, never saved.")
                 Note("Privacy: Lemy only reads the screen in those four apps, never password fields, and nothing he reads is saved or sent anywhere. The only thing that leaves your phone is a product name when you ask him to look up a Sainsbury's swap. He never makes calories up, and he never gives insulin or medication advice.")
             }
         }

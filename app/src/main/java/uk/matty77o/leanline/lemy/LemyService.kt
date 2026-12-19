@@ -36,6 +36,10 @@ class LemyService : AccessibilityService() {
     private var lastTexts: List<ScreenText> = emptyList()
     private var lastSaidMenuHash = 0
     private val analyse = Runnable { readScreen() }
+    private val confirmLeave = Runnable {
+        val front = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        if (front == null || front !in LemyBrain.apps) leaveApp()
+    }
     private val ignorePackages = setOf("com.android.systemui", "android")
 
     override fun onServiceConnected() { running = true }
@@ -56,9 +60,15 @@ class LemyService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 if (pkg in LemyBrain.apps) {
+                    main.removeCallbacks(confirmLeave)
                     if (currentApp != pkg) enterApp(pkg)
                     scheduleRead()
-                } else if (currentApp != null && event.isFullScreenWindow()) leaveApp()
+                } else if (currentApp != null && event.isFullScreenWindow()) {
+                    // Pop-ups, heads-up notifications and system panels also send this event. Only leave
+                    // if, a moment later, the food app really isn't the app on screen any more.
+                    main.removeCallbacks(confirmLeave)
+                    main.postDelayed(confirmLeave, 800)
+                }
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED, AccessibilityEvent.TYPE_VIEW_SCROLLED ->
                 if (pkg == currentApp) scheduleRead()
@@ -103,7 +113,9 @@ class LemyService : AccessibilityService() {
     /** Collect visible text in reading order (top to bottom, left to right). */
     private fun collect(): List<ScreenText> {
         val root = rootInActiveWindow ?: return emptyList()
-        if (root.packageName?.toString() != currentApp) return emptyList()
+        val pkg = root.packageName?.toString()
+        if (pkg !in LemyBrain.apps) return emptyList()
+        if (pkg != currentApp) currentApp = pkg
         val out = mutableListOf<Triple<Int, Int, String>>()
         val r = Rect()
         fun walk(n: AccessibilityNodeInfo?, depth: Int) {
@@ -128,7 +140,13 @@ class LemyService : AccessibilityService() {
         if (hash == lastScreenHash) return
         lastScreenHash = hash
         lastTexts = texts
+        lastSeen = texts.joinToString("\n") { it.text }
         if (pkg == LemyBrain.SAINSBURYS) return // products are looked up when you tap Lemy
+        LemyBrain.itemPage(texts)?.let { page ->
+            val h = (page.title + page.options.joinToString { it.name }).hashCode()
+            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this))) }
+            return
+        }
         val items = LemyBrain.menuItems(texts)
         if (items.size >= 2) {
             val menuHash = items.map { it.name }.toSet().hashCode()
@@ -140,9 +158,10 @@ class LemyService : AccessibilityService() {
 
     /** Tap: tell me about this screen. */
     private fun onTap() {
-        val pkg = currentApp ?: return
         val s = stage ?: return
-        val texts = runCatching { collect() }.getOrDefault(lastTexts)
+        val texts = runCatching { collect() }.getOrDefault(emptyList()).ifEmpty { lastTexts }
+        val pkg = currentApp ?: return
+        lastSeen = texts.joinToString("\n") { it.text }
         if (pkg == LemyBrain.SAINSBURYS) {
             val title = LemyBrain.productTitle(texts)
             if (title == null) { s.say(LemyBrain.idle()); return }
@@ -160,6 +179,7 @@ class LemyService : AccessibilityService() {
             }
             return
         }
+        LemyBrain.itemPage(texts)?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this))); return }
         val items = LemyBrain.menuItems(texts)
         val line = when {
             items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))
@@ -226,5 +246,7 @@ class LemyService : AccessibilityService() {
     companion object {
         @Volatile var running = false
             private set
+        /** What Lemy last read (memory only, never saved), so you can copy it from the Lemy page if he gets confused. */
+        @Volatile var lastSeen: String = ""
     }
 }

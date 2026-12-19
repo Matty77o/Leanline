@@ -52,4 +52,29 @@ class LemyBrainTest {
         val patchy = LemyBrain.weeklyCheckIn(null, 1900.0, 2, null, null)
         assertTrue(patchy.text.contains("log every day"))
     }
+
+    @Test fun uberEatsItemPageWithOptionRowsAsOneLine() {
+        val texts = t("Onion Rings", "£4.39", "Classic golden onion rings.", "Show more",
+            "Choose your Onion Rings", "Required", "Choose 1",
+            "6 Onion Rings, 224 kcal", "9 Onion Rings, +£0.80, 337 kcal", "20 Onion Rings, +£2.50, 749 kcal",
+            "Allergy requests", "Add 1 to basket • £4.39")
+        val page = LemyBrain.itemPage(texts)!!
+        assertEquals("Onion Rings", page.title)
+        assertEquals(listOf(224, 337, 749), page.options.map { it.kcal })
+        val line = LemyBrain.itemLine(page, DaySnapshot(2000.0, 1300.0, 200.0, 120.0, null, true))
+        assertTrue(line.text, line.text.startsWith("Onion Rings: 6 = 224 kcal, 9 = 337 kcal, 20 = 749 kcal."))
+        assertTrue(line.text, line.text.contains("32% of what you've got left (700 kcal)"))
+    }
+
+    @Test fun uberEatsItemPageWithSeparateNodes() {
+        val texts = t("Onion Rings", "£4.39", "Choose your Onion Rings", "Required", "Choose 1",
+            "6 Onion Rings", "224 kcal", "9 Onion Rings", "+£0.80", "337 kcal", "20 Onion Rings", "+£2.50", "749 kcal",
+            "Add 1 to basket • £4.39")
+        assertEquals(listOf("6 Onion Rings" to 224, "9 Onion Rings" to 337, "20 Onion Rings" to 749),
+            LemyBrain.itemPage(texts)!!.options.map { it.name to it.kcal })
+    }
+
+    @Test fun menuListIsNotAnItemPage() {
+        assertNull(LemyBrain.itemPage(t("Big Tasty Meal", "£9.49 • 1,150 kcal", "Wrap", "420 kcal")))
+    }
 }
