@@ -3,7 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from the 2.0 release notes: every feature added up to and including 2.0. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("✨", "The 2.0 look", listOf(
-        "One UI 9.5 design with Material 3 Expressive: rounder shapes, bolder type and springy, bouncy taps",
+        "One UI 9.5 design with a Material 3 Expressive feel: rounder shapes, bolder type and springy, bouncy taps",
         "Floating glass navigation pill with a new Move tab: Today, Diary, Move, Progress and Me",
         "Big calorie ring on Today, with protein, water and steps rings underneath, all on one screen",
         "Follows your phone's light or dark mode",

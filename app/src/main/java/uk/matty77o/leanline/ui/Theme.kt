@@ -74,7 +74,6 @@ private val ExpressiveShapes = androidx.compose.material3.Shapes(
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(36.dp)
 )
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LeanTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
@@ -83,8 +82,8 @@ fun LeanTheme(content: @Composable () -> Unit) {
         runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
     CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark) {
-        // Material 3 Expressive: expressive (springy) motion, rounder shapes and bolder type, on One UI 9.5 colours.
-        androidx.compose.material3.MaterialExpressiveTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Type,
-            shapes = ExpressiveShapes, motionScheme = androidx.compose.material3.MotionScheme.expressive(), content = content)
+        // Material 3 Expressive style on One UI 9.5 colours: rounder shapes and bolder type here; springy, bouncy motion
+        // comes from bouncyClick() and the spring animations on rings and the nav pill.
+        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Type, shapes = ExpressiveShapes, content = content)
     }
 }

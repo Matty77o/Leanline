@@ -4,7 +4,7 @@ Install Leanline.apk over the previous version: your data is kept.
 
 ## ✨ The 2.0 look
 
-- One UI 9.5 design with Material 3 Expressive: rounder shapes, bolder type and springy, bouncy taps
+- One UI 9.5 design with a Material 3 Expressive feel: rounder shapes, bolder type and springy, bouncy taps
 - Floating glass navigation pill with a new Move tab: Today, Diary, Move, Progress and Me
 - Big calorie ring on Today, with protein, water and steps rings underneath, all on one screen
 - Follows your phone's light or dark mode
