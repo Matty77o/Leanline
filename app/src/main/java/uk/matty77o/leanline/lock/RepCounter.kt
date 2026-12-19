@@ -44,6 +44,13 @@ class RepCounter(val move: Move) {
     /** Last feedback for the screen ("Step back, I can't see your feet"). */
     var hint: String? = null
         private set
+    /** What to do next ("Now jump up"), so you can see Lemy is following you. */
+    var next: String? = null
+        private set
+    // Burpees/squats: where your shoulders sit when you're standing, and your standing torso size.
+    private var standShoulderY: Float? = null
+    private var standTorso = 0f
+    private var lastShoulderY: Float? = null
 
     private fun ok(p: Pt?) = p != null && p.seen >= 0.5f
     private fun dist(a: Pt, b: Pt) = sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
@@ -59,7 +66,15 @@ class RepCounter(val move: Move) {
     fun feed(b: Body): Boolean {
         val shoulders = ok(b.lShoulder) && ok(b.rShoulder)
         val hips = ok(b.lHip) && ok(b.rHip)
-        if (!shoulders || !hips) { hint = "Step back so I can see you, head to hips at least."; return false }
+        if (!shoulders || !hips) {
+            // Dropping to the floor often takes you out of view: if you were on the way down, that counts as down.
+            val sy = standShoulderY; val ly = lastShoulderY
+            if (move == Move.BURPEES && !phaseOpen && sy != null && ly != null && ly > sy + standTorso * 0.35f) {
+                phaseOpen = true; next = "Now jump back up"; hint = null; return false
+            }
+            if (!(move == Move.BURPEES && phaseOpen)) hint = "Step back so I can see you, head to hips at least."
+            return false
+        }
         val sw = dist(b.lShoulder!!, b.rShoulder!!).coerceAtLeast(1f)
         val shoulderY = (b.lShoulder.y + b.rShoulder.y) / 2
         val hipY = (b.lHip!!.y + b.rHip!!.y) / 2
@@ -73,6 +88,7 @@ class RepCounter(val move: Move) {
                 val armsDown = b.lWrist.y > shoulderY + torso * 0.3f && b.rWrist!!.y > shoulderY + torso * 0.3f
                 if (!phaseOpen && armsUp && feet > sw * 1.5f) phaseOpen = true
                 else if (phaseOpen && armsDown && feet < sw * 1.25f) { phaseOpen = false; reps++ }
+                next = if (phaseOpen) "Now back together" else "Arms up, feet apart"
             }
             Move.HIGH_KNEES -> {
                 if (!ok(b.lKnee) || !ok(b.rKnee)) { hint = "Step back so I can see your knees."; return false }
@@ -80,6 +96,7 @@ class RepCounter(val move: Move) {
                 val downLine = hipY + torso * 0.5f
                 if (!leftUp && b.lKnee!!.y < upLine) { leftUp = true; reps++ } else if (leftUp && b.lKnee!!.y > downLine) leftUp = false
                 if (!rightUp && b.rKnee!!.y < upLine) { rightUp = true; reps++ } else if (rightUp && b.rKnee!!.y > downLine) rightUp = false
+                next = "Knees up to hip height!"
             }
             Move.SQUATS -> {
                 val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)
@@ -87,18 +104,29 @@ class RepCounter(val move: Move) {
                 val a = if (left) angle(b.lHip, b.lKnee!!, b.lAnkle!!) else angle(b.rHip, b.rKnee!!, b.rAnkle!!)
                 if (!phaseOpen && a < 110) phaseOpen = true
                 else if (phaseOpen && a > 155) { phaseOpen = false; reps++ }
+                next = if (phaseOpen) "Now stand up" else "Squat down"
             }
             Move.BURPEES -> {
-                // Floor: body roughly horizontal (shoulders level with hips). Up: standing tall again.
+                // Works facing the camera or side-on. Down: shoulders drop well below standing height (or the body
+                // goes flat). Up: shoulders back near standing height with the body upright.
                 val dx = abs((b.lShoulder.x + b.rShoulder.x) / 2 - (b.lHip.x + b.rHip.x) / 2)
-                val dy = abs(hipY - shoulderY)
-                val lying = dy < dx * 0.8f
-                val standing = dy > dx * 2.5f
-                if (!phaseOpen && lying) phaseOpen = true
-                else if (phaseOpen && standing) { phaseOpen = false; reps++ }
+                val upright = torso > dx * 1.5f
+                if (upright && (standTorso == 0f || torso > standTorso * 0.85f)) {
+                    standTorso = maxOf(standTorso * 0.98f, torso)
+                    val sy = standShoulderY
+                    standShoulderY = if (sy == null) shoulderY else if (shoulderY < sy + standTorso * 0.25f) sy * 0.9f + shoulderY * 0.1f else sy
+                }
+                val sy = standShoulderY ?: shoulderY
+                val st = if (standTorso > 0f) standTorso else torso
+                val down = shoulderY > sy + st * 0.6f || torso < dx * 0.8f
+                val up = upright && shoulderY < sy + st * 0.25f
+                if (!phaseOpen && down) phaseOpen = true
+                else if (phaseOpen && up) { phaseOpen = false; reps++ }
+                next = if (phaseOpen) "Now jump back up" else "Down to the floor"
             }
         }
         hint = null
+        lastShoulderY = shoulderY
         return reps > before
     }
 

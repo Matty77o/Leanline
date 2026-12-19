@@ -90,6 +90,7 @@ private fun LockScreen(onDone: () -> Unit) {
     val counter = remember { RepCounter(move) }
     var reps by remember { mutableIntStateOf(0) }
     var hint by remember { mutableStateOf<String?>(null) }
+    var next by remember { mutableStateOf<String?>(null) }
     var firstRepAt by remember { mutableStateOf(0L) }
     var finishedSeconds by remember { mutableStateOf<Double?>(null) }
     var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
@@ -101,7 +102,7 @@ private fun LockScreen(onDone: () -> Unit) {
 
     val done = finishedSeconds != null
     LockContent(
-        move = move, target = target, reps = reps, hint = hint,
+        move = move, target = target, reps = reps, hint = hint, next = next,
         doneKcal = finishedSeconds?.let { RepCounter.kcal(move, it, LemyPrefs.weightKg(ctx)) },
         camera = {
             if (camOk) PoseCamera { body ->
@@ -113,6 +114,7 @@ private fun LockScreen(onDone: () -> Unit) {
                     }
                 }
                 hint = counter.hint
+                next = counter.next
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("I need the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
                 Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
@@ -135,7 +137,8 @@ private fun LockScreen(onDone: () -> Unit) {
 fun LockContent(
     move: Move, target: Int, reps: Int, hint: String?, doneKcal: Double?, camera: @Composable () -> Unit,
     showCode: Boolean, code: String, codeError: String?,
-    onToggleCode: () -> Unit, onCodeChange: (String) -> Unit, onCodeSubmit: () -> Unit, onEmergency: () -> Unit, onUnlock: () -> Unit
+    onToggleCode: () -> Unit, onCodeChange: (String) -> Unit, onCodeSubmit: () -> Unit, onEmergency: () -> Unit, onUnlock: () -> Unit,
+    next: String? = null
 ) {
     val done = doneKcal != null
     Column(
@@ -162,7 +165,8 @@ fun LockContent(
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${reps.coerceAtMost(target)} / $target", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    hint?.let { Text(it, color = Color(0xFFFFC56B), fontSize = 14.sp, textAlign = TextAlign.Center) }
+                    if (hint != null) Text(hint, color = Color(0xFFFFC56B), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    else next?.let { Text(it, color = Color(0xFF9EE6A0), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
         } else {

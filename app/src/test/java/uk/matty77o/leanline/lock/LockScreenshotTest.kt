@@ -86,7 +86,7 @@ class LockScreenshotTest {
     private val none: () -> Unit = {}
 
     @Test fun locked() = shot("lock-1-locked") {
-        LockContent(Move.JUMPING_JACKS, 52, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none)
+        LockContent(Move.JUMPING_JACKS, 52, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together")
     }
 
     @Test fun cantSeeYou() = shot("lock-2-step-back") {

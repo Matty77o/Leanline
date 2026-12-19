@@ -73,4 +73,34 @@ class RepCounterTest {
             }
         }
     }
+
+    private fun frontOn(shoulderY: Float, hipY: Float) = Body(Pt(260f, shoulderY), Pt(340f, shoulderY), Pt(270f, hipY), Pt(330f, hipY),
+        Pt(270f, hipY + 120f), Pt(330f, hipY + 120f), Pt(260f, 640f), Pt(340f, 640f), Pt(230f, shoulderY + 150f), Pt(370f, shoulderY + 150f))
+    private val gone = Body(null, null, null, null, null, null, null, null, null, null)
+
+    @Test fun burpeesFacingTheCamera() {
+        val c = RepCounter(Move.BURPEES)
+        repeat(4) {
+            c.feed(frontOn(200f, 400f)); c.feed(frontOn(200f, 400f))   // standing
+            c.feed(frontOn(330f, 470f)); c.feed(frontOn(460f, 510f))   // going down, plank seen from the front
+            c.feed(frontOn(200f, 400f))                                 // jump back up
+        }
+        assertEquals(4, c.reps)
+    }
+
+    @Test fun burpeeCountsEvenIfYouDropOutOfView() {
+        val c = RepCounter(Move.BURPEES)
+        repeat(3) {
+            c.feed(frontOn(200f, 400f)); c.feed(frontOn(300f, 450f))    // standing, heading down
+            c.feed(gone); c.feed(gone)                                  // camera loses you on the floor
+            c.feed(frontOn(200f, 400f))                                 // back up
+        }
+        assertEquals(3, c.reps)
+    }
+
+    @Test fun justBobbingIsNotABurpee() {
+        val c = RepCounter(Move.BURPEES)
+        repeat(5) { c.feed(frontOn(200f, 400f)); c.feed(frontOn(240f, 420f)) }
+        assertEquals(0, c.reps)
+    }
 }
