@@ -74,6 +74,14 @@ object Backup {
                 .put("protein", i.protein).put("fat", i.fat).put("satFat", i.satFat).put("carbs", i.carbs).put("sugars", i.sugars)
                 .put("fibre", i.fibre).put("salt", i.salt).put("polyols", i.polyols)
         }))
+        root.put("measurements", JSONArray(d.allMeasurements().map { m ->
+            JSONObject().put("id", m.id).put("epochDay", m.epochDay).putN("waistCm", m.waistCm).putN("hipsCm", m.hipsCm).putN("chestCm", m.chestCm)
+                .putN("armCm", m.armCm).putN("thighCm", m.thighCm).putN("neckCm", m.neckCm).put("notes", m.notes)
+        }))
+        root.put("mealPlan", JSONArray(d.allPlan().map { m ->
+            JSONObject().put("id", m.id).put("epochDay", m.epochDay).put("meal", m.meal).put("name", m.name).putN("grams", m.grams).putN("kcal", m.kcal)
+                .putN("protein", m.protein).putN("carbs", m.carbs).putN("fat", m.fat).put("note", m.note).put("source", m.source)
+        }))
         return root.toString(1)
     }
 
@@ -136,7 +144,18 @@ object Backup {
         val glucose = r.optJSONArray("glucose").mapObj { o ->
             GlucoseEntity(o.getLong("id"), o.getLong("epochMs"), o.getDouble("mmol"), o.optS("direction"), o.getString("externalId"))
         }
+        val measurements = r.optJSONArray("measurements")?.mapObj { o ->
+            MeasurementEntity(o.getLong("id"), o.getLong("epochDay"), o.optD("waistCm"), o.optD("hipsCm"), o.optD("chestCm"), o.optD("armCm"),
+                o.optD("thighCm"), o.optD("neckCm"), o.optString("notes"))
+        }
+        val plan = r.optJSONArray("mealPlan")?.mapObj { o ->
+            MealPlanEntity(o.getLong("id"), o.getLong("epochDay"), o.getString("meal"), o.getString("name"), o.optD("grams"), o.optD("kcal"),
+                o.optD("protein"), o.optD("carbs"), o.optD("fat"), o.optString("note"), o.optString("source", "Manual"))
+        }
         db.withTransaction {
+            // Older backups don't have these: leave what's on the phone alone rather than wiping it.
+            measurements?.let { d.clearMeasurements(); d.putMeasurements(it) }
+            plan?.let { d.clearPlan(); d.putPlan(it) }
             d.clearLogs(); d.clearFoods(); d.clearWeights(); d.clearDays(); d.clearExercises(); d.clearProfile()
             d.clearToilet(); d.clearWater(); d.clearRecipes(); d.clearRecipeItems(); d.clearGlucose()
             d.putToilet(toilet); d.putWater(drinks); d.putRecipes(recipes); d.putRecipeItems(items); d.putGlucose(glucose)

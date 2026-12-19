@@ -267,6 +267,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val mfr = food.reliability.startsWith("Manufacturer")
 
     SubPage(AppViewModel.displayName(food), { nav.pop() }, food.packageSize) {
+        item { FoodGlucoseCard(vm, food.id.takeIf { it != 0L }, AppViewModel.displayName(food)) }
         item {
             AppCard {
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -510,5 +511,27 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 Text(if (odd && confirmOdd) "Save anyway: I've checked the label" else if (odd) "Check the values" else "Save food", style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+
+/** Your own CGM response to this food, the last few times you had it. Information only, never advice. */
+@Composable
+private fun FoodGlucoseCard(vm: AppViewModel, foodId: Long?, name: String) {
+    var s by remember(foodId, name) { mutableStateOf<uk.matty77o.leanline.engine.FoodGlucose.Summary?>(null) }
+    androidx.compose.runtime.LaunchedEffect(foodId, name) { s = runCatching { vm.foodGlucose(foodId, name) }.getOrNull() }
+    val sum = s ?: return
+    AppCard {
+        CardTitle("Your glucose with this", "${sum.count}×")
+        val rise = sum.avgRise
+        uk.matty77o.leanline.ui.KeyValue("On average", "${String.format(java.util.Locale.UK, "%.1f", sum.avgBefore)} → ${String.format(java.util.Locale.UK, "%.1f", sum.avgPeak)} mmol/L",
+            "Highest reading in the 2 hours after, the last ${sum.count} time${if (sum.count == 1) "" else "s"} you had it",
+            if (rise >= 3) OneUi.Red else if (rise >= 1.5) OneUi.Orange else OneUi.Green)
+        sum.times.forEach { t ->
+            val d = java.time.Instant.ofEpochMilli(t.atMs).atZone(Dates.zone)
+            Text("${Dates.uk(d.toLocalDate().toEpochDay())} ${Dates.time(d.hour * 60 + d.minute)}: ${String.format(java.util.Locale.UK, "%.1f", t.before)} → ${String.format(java.util.Locale.UK, "%.1f", t.peak)}" +
+                if (t.withOther) " (with other food)" else "", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        Note("From your CGM, for your information only. Other food, activity and insulin all play a part. Not treatment or insulin advice; talk to your diabetes team about patterns.")
     }
 }

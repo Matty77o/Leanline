@@ -153,6 +153,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-view:1.4.1")
     implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
+    // Progress photos: read on the phone only (body outline + pose), never uploaded.
+    implementation("com.google.mlkit:pose-detection-accurate:18.0.0-beta5")
+    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("com.google.guava:guava:33.3.1-android") // CameraX hands back a Guava ListenableFuture
 
     testImplementation("junit:junit:4.13.2")

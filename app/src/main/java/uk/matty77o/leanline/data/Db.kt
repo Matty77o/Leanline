@@ -107,6 +107,28 @@ interface LeanDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putWater(l: List<WaterLogEntity>)
     @Query("DELETE FROM water_log") suspend fun clearWater()
 
+    // ---- body measurements and progress photos ----
+    @Query("SELECT * FROM measurement ORDER BY epochDay") fun measurements(): Flow<List<MeasurementEntity>>
+    @Upsert suspend fun saveMeasurement(m: MeasurementEntity)
+    @Delete suspend fun deleteMeasurement(m: MeasurementEntity)
+    @Query("SELECT * FROM progress_photo ORDER BY epochDay, minuteOfDay") fun photos(): Flow<List<ProgressPhotoEntity>>
+    @Query("SELECT * FROM progress_photo ORDER BY epochDay, minuteOfDay") suspend fun photosNow(): List<ProgressPhotoEntity>
+    @Insert suspend fun insertPhoto(p: ProgressPhotoEntity): Long
+    @Delete suspend fun deletePhoto(p: ProgressPhotoEntity)
+
+    @Query("SELECT * FROM measurement") suspend fun allMeasurements(): List<MeasurementEntity>
+    @Query("DELETE FROM measurement") suspend fun clearMeasurements()
+    @Insert suspend fun putMeasurements(l: List<MeasurementEntity>)
+    @Query("SELECT * FROM meal_plan") suspend fun allPlan(): List<MealPlanEntity>
+    @Query("DELETE FROM meal_plan") suspend fun clearPlan()
+    @Insert suspend fun putPlan(l: List<MealPlanEntity>)
+
+    // ---- meal plan ----
+    @Query("SELECT * FROM meal_plan WHERE epochDay BETWEEN :from AND :to ORDER BY epochDay, id") fun planRange(from: Long, to: Long): Flow<List<MealPlanEntity>>
+    @Query("SELECT * FROM meal_plan WHERE epochDay BETWEEN :from AND :to") suspend fun planRangeNow(from: Long, to: Long): List<MealPlanEntity>
+    @Upsert suspend fun savePlan(p: MealPlanEntity)
+    @Delete suspend fun deletePlan(p: MealPlanEntity)
+
     // ---- shopping list ----
     @Query("SELECT * FROM shopping ORDER BY done, addedMs") fun shopping(): Flow<List<ShoppingItemEntity>>
     @Upsert suspend fun saveShopping(i: ShoppingItemEntity)
@@ -212,6 +234,18 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+/** v8 → v9: body measurements, progress photos and the meal plan. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `measurement` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `waistCm` REAL, `hipsCm` REAL, `chestCm` REAL, `armCm` REAL, `thighCm` REAL, `neckCm` REAL, `notes` TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_measurement_epochDay` ON `measurement` (`epochDay`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `progress_photo` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `minuteOfDay` INTEGER NOT NULL, `file` TEXT NOT NULL, `view` TEXT NOT NULL, `waistToShoulder` REAL, `shoulderFrac` REAL, `brightness` REAL, `tiltDeg` REAL, `fullBody` INTEGER NOT NULL, `feedback` TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_progress_photo_epochDay` ON `progress_photo` (`epochDay`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `meal_plan` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `meal` TEXT NOT NULL, `name` TEXT NOT NULL, `grams` REAL, `kcal` REAL, `protein` REAL, `carbs` REAL, `fat` REAL, `note` TEXT NOT NULL, `source` TEXT NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_meal_plan_epochDay` ON `meal_plan` (`epochDay`)")
+    }
+}
+
 data class RecipeName(val id: Long, val name: String)
 
 /**
@@ -219,8 +253,9 @@ data class RecipeName(val id: Long, val name: String)
  * so updates installed over the top keep every record. Migrations are tested in MigrationTest.
  */
 @Database(
-    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class],
-    version = 8,
+    entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
+        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class],
+    version = 9,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -229,7 +264,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build().also { inst = it }
         }
     }
 }

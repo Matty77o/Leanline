@@ -517,6 +517,187 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         title to uk.matty77o.leanline.engine.ScaleChange.explain(b.kg - a.kg, inputs)
     }
 
+    // ---------- body: measurements and progress photos ----------
+    val measurements = dao.measurements().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val photos = dao.photos().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun saveMeasurement(m: uk.matty77o.leanline.data.MeasurementEntity) = viewModelScope.launch { dao.saveMeasurement(m) }
+    fun deleteMeasurement(m: uk.matty77o.leanline.data.MeasurementEntity) = viewModelScope.launch { dao.deleteMeasurement(m) }
+    fun deletePhoto(p: uk.matty77o.leanline.data.ProgressPhotoEntity) = viewModelScope.launch {
+        runCatching { java.io.File(getApplication<Application>().filesDir, "progress/${p.file}").delete() }
+        dao.deletePhoto(p)
+    }
+    fun progressDir() = java.io.File(getApplication<Application>().filesDir, "progress").apply { mkdirs() }
+
+    /** Your last 7 days in numbers, for Lemy's "what to do next". */
+    suspend fun weekHabits(): uk.matty77o.leanline.engine.PhotoFeedback.Habits {
+        val m = dashboard.value
+        val t = Dates.today()
+        val days = dao.logsRange(t - 7, t - 1).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }
+        val steps = dao.daysRange(t - 7, t - 1).mapNotNull { it.steps?.toDouble() }
+        return uk.matty77o.leanline.engine.PhotoFeedback.Habits(
+            days.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf { it.kcal } }?.average(), m?.baseKcal ?: 2000.0,
+            steps.takeIf { it.isNotEmpty() }?.average(),
+            days.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf { it.protein } }?.average(), m?.targets?.protein ?: 100.0,
+            days.size, m?.lostKg ?: 0.0)
+    }
+
+    /** Saves a progress photo (already in the private folder), reads it on the phone and gets Lemy's feedback. */
+    suspend fun addPhoto(file: java.io.File, side: Boolean): uk.matty77o.leanline.data.ProgressPhotoEntity = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val today = Dates.today()
+        val view = if (side) "SIDE" else "FRONT"
+        val metrics = runCatching { uk.matty77o.leanline.body.PhotoAnalyser.analyse(getApplication(), file, side, today) }.getOrNull()
+            ?: uk.matty77o.leanline.engine.PhotoFeedback.Metrics(null, null, null, null, false, false, today)
+        fun toMetrics(p: uk.matty77o.leanline.data.ProgressPhotoEntity) = uk.matty77o.leanline.engine.PhotoFeedback.Metrics(
+            p.waistToShoulder, p.shoulderFrac, p.brightness, p.tiltDeg, p.fullBody, p.waistToShoulder != null, p.epochDay)
+        val same = dao.photosNow().filter { it.view == view }
+        val first = same.firstOrNull { it.waistToShoulder != null } ?: same.firstOrNull()
+        val fb = uk.matty77o.leanline.engine.PhotoFeedback.feedback(metrics, first?.let(::toMetrics), same.lastOrNull()?.let(::toMetrics), weekHabits())
+        val text = (listOfNotNull(fb.progress) + fb.photo + fb.next.map { "Next: $it" }).joinToString("\n")
+        val e = uk.matty77o.leanline.data.ProgressPhotoEntity(epochDay = today, minuteOfDay = Dates.nowMinute(), file = file.name, view = view,
+            waistToShoulder = metrics.waistRatio, shoulderFrac = metrics.shoulderFrac, brightness = metrics.brightness, tiltDeg = metrics.tiltDeg,
+            fullBody = metrics.fullBody, feedback = text)
+        e.copy(id = dao.insertPhoto(e))
+    }
+
+    // ---------- your glucose after a particular food ----------
+    /** What your CGM did the last few times you ate this food (last 90 days). Display only. */
+    suspend fun foodGlucose(foodId: Long?, name: String): uk.matty77o.leanline.engine.FoodGlucose.Summary? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val cgm = dao.allGlucose()
+        if (cgm.isEmpty()) return@withContext null
+        val logs = dao.logsRange(t - 90, t)
+        val key = name.trim().lowercase()
+        val mine = logs.filter { (foodId != null && it.foodId == foodId) || it.name.trim().lowercase() == key }
+        fun ms(l: FoodLogEntity) = java.time.LocalDate.ofEpochDay(l.epochDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + l.minuteOfDay * 60_000L
+        val times = mine.map { l ->
+            val others = logs.any { o -> o.id != l.id && o.epochDay == l.epochDay && kotlin.math.abs(o.minuteOfDay - l.minuteOfDay) <= 30 && o.kcal > 20 }
+            uk.matty77o.leanline.engine.FoodGlucose.Time(ms(l), others)
+        }
+        uk.matty77o.leanline.engine.FoodGlucose.summarise(times, cgm.map { uk.matty77o.leanline.engine.FoodGlucose.Reading(it.epochMs, it.mmol) })
+    }
+
+    // ---------- achievements ----------
+    suspend fun achievements(): Pair<List<uk.matty77o.leanline.engine.Achievements.Badge>, Map<String, uk.matty77o.leanline.engine.Achievements.Streak>> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val ctx = getApplication<Application>()
+            val t = Dates.today()
+            val logged = dao.allLogs().groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }.keys
+            val weighs = dao.allWeights().map { it.epochDay }.toSet()
+            val target = water.value.targetMl
+            val days = dao.allDays()
+            val hcWater = days.associate { it.epochDay to it.hcWaterMl }
+            val waterDays = dao.allWater().groupBy { it.epochDay }.filter { (d, l) -> l.sumOf { it.ml } + (hcWater[d] ?: 0) >= target }.keys
+            val ex = dao.allExercises()
+            val p = dashboard.value?.profile
+            val stats = uk.matty77o.leanline.engine.Achievements.Stats(t, logged, weighs, waterDays,
+                ex.count { it.notes.startsWith("Lemy's lock") }, ex.count { it.notes.startsWith("I need more calories") },
+                ex.map { it.epochDay }.toSet(), dashboard.value?.lostKg ?: 0.0, uk.matty77o.leanline.motivate.PepTalkPrefs.streak(ctx),
+                dao.allMeasurements().size, dao.photosNow().size, days.filter { (it.steps ?: 0) >= 10_000 }.map { it.epochDay }.toSet(),
+                p?.let { it.startWeightKg - it.targetWeightKg } ?: 0.0)
+            val badges = uk.matty77o.leanline.engine.Achievements.badges(stats)
+            // Celebrate anything new since last time (the first look just records what's already earned).
+            val prefs = ctx.getSharedPreferences("achievements", Context.MODE_PRIVATE)
+            val seen = prefs.getStringSet("seen", null)
+            val earned = badges.filter { it.earned }.map { it.id }.toSet()
+            if (seen != null) (earned - seen).mapNotNull { id -> badges.firstOrNull { it.id == id } }.firstOrNull()?.let { b ->
+                message.value = "${b.emoji} New badge: ${b.title}!"
+            }
+            prefs.edit().putStringSet("seen", earned).apply()
+            badges to mapOf(
+                "Logging" to uk.matty77o.leanline.engine.Achievements.streak(logged, t),
+                "Weigh-ins" to uk.matty77o.leanline.engine.Achievements.streak(weighs, t),
+                "Water target" to uk.matty77o.leanline.engine.Achievements.streak(waterDays, t),
+                "Active days" to uk.matty77o.leanline.engine.Achievements.streak(ex.map { it.epochDay }.toSet(), t))
+        }
+
+    // ---------- meal plan ----------
+    val planWeekStart = MutableStateFlow(java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay())
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val planWeek = planWeekStart.flatMapLatest { s -> dao.planRange(s, s + 6) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun savePlan(p: uk.matty77o.leanline.data.MealPlanEntity) = viewModelScope.launch { dao.savePlan(p) }
+    fun deletePlan(p: uk.matty77o.leanline.data.MealPlanEntity) = viewModelScope.launch { dao.deletePlan(p) }
+
+    data class Estimate(val grams: Double, val n: Nutrients, val note: String)
+
+    /**
+     * Estimates a planned dish: first from how much of it you've logged before (your real portion), then your saved
+     * foods, then UK food data (CoFID) at a typical portion. Null if nothing sensible matches: never made up.
+     */
+    suspend fun estimateDish(text: String, slot: uk.matty77o.leanline.engine.PlanParse.MealSlot): Estimate? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val key = text.trim().lowercase()
+        val past = dao.logsRange(Dates.today() - 180, Dates.today()).filter { it.name.trim().lowercase() == key || it.name.lowercase().startsWith("$key ") }
+        if (past.isNotEmpty()) {
+            val g = past.map { it.grams }.average()
+            return@withContext Estimate(g, Nutrients(past.map { it.kcal }.average(), past.map { it.protein }.average(), past.map { it.fat }.average(),
+                past.map { it.satFat }.average(), past.map { it.carbs }.average(), past.map { it.sugars }.average(), past.map { it.fibre }.average(),
+                past.map { it.salt }.average()), "your usual portion (logged ${past.size}×)")
+        }
+        val ing = uk.matty77o.leanline.engine.IngredientParse.parse(text)
+        val words = uk.matty77o.leanline.engine.PlanParse.searchWords(ing.searchName.ifBlank { text })
+        if (words.length < 3) return@withContext null
+        val local = dao.searchLocal(words).firstOrNull()
+        val grams = ing.grams ?: local?.servingG ?: uk.matty77o.leanline.engine.PlanParse.typicalPortionG(slot)
+        val assumed = if (ing.grams == null && local?.servingG == null) ", assumed ${grams.toInt()} g portion" else ""
+        if (local != null) return@withContext Estimate(grams, Nutrition.forQuantity(local.per100(), grams), "from your saved food \"${displayName(local)}\"$assumed")
+        val w = words.split(' ')
+        val tries = listOf(words, w.takeLast(2).joinToString(" "), w.take(2).joinToString(" "), w.lastOrNull().orEmpty()).filter { it.length >= 3 }.distinct()
+        val hit = tries.firstNotNullOfOrNull { q -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), q, 10) }.getOrDefault(emptyList()).firstOrNull() }
+            ?: return@withContext null
+        Estimate(grams, Nutrition.forQuantity(hit.toFood().per100(), grams), "estimate from UK food data: ${hit.name}$assumed")
+    }
+
+    data class PlanImportResult(val dishes: Int, val estimated: Int, val shopping: Int, val basketKcal: Double, val basketMatched: Int, val unread: List<String>)
+
+    /**
+     * Imports a meal plan and/or shopping list into the week starting [weekStart]: planned dishes go on their days with
+     * an estimate, shopping items go on your shopping list (merged with what's there), and the basket's calories are
+     * estimated where the pack size is known.
+     */
+    suspend fun importPlan(uri: android.net.Uri, weekStart: Long): PlanImportResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val text = uk.matty77o.leanline.plan.PlanImport.text(getApplication(), uri)
+        val parsed = uk.matty77o.leanline.engine.PlanParse.parse(text)
+        var estimated = 0
+        parsed.dishes.forEach { d ->
+            val day = weekStart + (d.day.value - 1)
+            val est = estimateDish(d.text, d.slot)
+            if (est != null) estimated++
+            dao.savePlan(uk.matty77o.leanline.data.MealPlanEntity(epochDay = day, meal = d.slot.name, name = d.text, grams = est?.grams,
+                kcal = est?.n?.kcal, protein = est?.n?.protein, carbs = est?.n?.carbs, fat = est?.n?.fat, note = est?.note ?: "No estimate yet: tap to add", source = "Imported"))
+        }
+        val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
+        var basket = 0.0; var matched = 0
+        parsed.shopping.forEach { s ->
+            val amount = (if (s.qty > 1) "${s.qty} ×" else "").trim()
+            if (s.name.lowercase() !in existing) dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = s.name, amount = amount, fromRecipe = "Imported plan"))
+            val pack = s.packGrams ?: return@forEach
+            val words = uk.matty77o.leanline.engine.PlanParse.searchWords(s.name)
+            val w = words.split(' ')
+            val hit = listOf(words, w.takeLast(2).joinToString(" "), w.lastOrNull().orEmpty()).filter { it.length >= 3 }.distinct()
+                .firstNotNullOfOrNull { q -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), q, 10) }.getOrDefault(emptyList())
+                    .sortedBy { if (it.name.contains("raw", true)) 0 else 1 }.firstOrNull() }
+            if (hit != null) { basket += hit.kcal * pack / 100.0 * s.qty; matched++ }
+        }
+        val prefs = getApplication<Application>().getSharedPreferences("meal_plan", Context.MODE_PRIVATE)
+        prefs.edit().putLong("basket_week", weekStart).putFloat("basket_kcal", basket.toFloat()).putInt("basket_matched", matched)
+            .putInt("basket_items", parsed.shopping.size).apply()
+        PlanImportResult(parsed.dishes.size, estimated, parsed.shopping.size, basket, matched, parsed.ignored.take(10))
+    }
+
+    fun basketFor(weekStart: Long): Triple<Double, Int, Int>? {
+        val p = getApplication<Application>().getSharedPreferences("meal_plan", Context.MODE_PRIVATE)
+        if (p.getLong("basket_week", -1) != weekStart) return null
+        return Triple(p.getFloat("basket_kcal", 0f).toDouble(), p.getInt("basket_matched", 0), p.getInt("basket_items", 0))
+    }
+
+    /** Logs a planned dish as eaten, using its estimate (you can edit the entry afterwards). */
+    fun logPlanned(p: uk.matty77o.leanline.data.MealPlanEntity) = viewModelScope.launch {
+        val k = p.kcal ?: return@launch
+        dao.insertLog(FoodLogEntity(epochDay = p.epochDay, minuteOfDay = if (p.epochDay == Dates.today()) Dates.nowMinute() else when (p.meal) {
+            "BREAKFAST" -> 480; "LUNCH" -> 750; "SNACKS" -> 900; else -> 1110 }, meal = p.meal, foodId = null, name = p.name, grams = p.grams ?: 0.0,
+            kcal = k, protein = p.protein ?: 0.0, fat = p.fat ?: 0.0, satFat = 0.0, carbs = p.carbs ?: 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0))
+        message.value = "Logged ${p.name}"
+    }
+
     // ---------- connections ----------
     val hcStatus = MutableStateFlow<HcStatus?>(null)
     val nsConfig = MutableStateFlow(Nightscout.config(app))

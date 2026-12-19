@@ -119,6 +119,9 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
                 ListRow("Lemy", "Your leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat", Icons.Rounded.Pets, OneUi.Orange, onClick = { nav.push(Route.Lemy) })
                 ListRow("Ask Lemy", "Questions about your food, activity, progress, plus a weekly check-in", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
                 ListRow("Shopping list", "From your recipes and your own items", Icons.Rounded.ShoppingCart, OneUi.Green, onClick = { nav.push(Route.Shopping) })
+                ListRow("Meal plan", "Plan the week, import your plan and shopping list", Icons.Rounded.TableChart, OneUi.Green, onClick = { nav.push(Route.MealPlan) })
+                ListRow("Waist and progress photos", "Measurements, private photos and Lemy's feedback", Icons.AutoMirrored.Rounded.ShowChart, OneUi.Purple, onClick = { nav.push(Route.Body) })
+                ListRow("Achievements", "Badges and streaks", Icons.Rounded.Flag, OneUi.Amber, onClick = { nav.push(Route.Achievements) })
                 ListRow("I need more calories", "Earn them with a workout or move some from tomorrow", Icons.Rounded.Bloodtype, OneUi.Red, onClick = { nav.push(Route.NeedMore) })
                 ListRow("Takeaway nights", "Plan one and save up for it over the days before", Icons.Rounded.DeliveryDining, OneUi.Orange, onClick = { nav.push(Route.Takeaway) })
                 ListRow("Recipe from a link", "Paste a recipe web page and work out its nutrition", Icons.Rounded.Link, OneUi.Purple, onClick = { nav.push(Route.RecipeLink) })
@@ -425,6 +428,7 @@ fun RemindersScreen(vm: AppViewModel) {
     SubPage("Water and reminders", { nav.pop() }) {
         item { HourlyStepsCard() }
         item { PepTalkCard() }
+        item { SnackAlertsCard() }
         item {
             AppCard {
                 CardTitle("Daily water target")
@@ -671,5 +675,35 @@ internal fun PepTalkCard() {
             ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.motivate.PepTalkActivity::class.java))
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Try today's pep talk now") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
+    }
+}
+
+
+/** Lemy's heads-up before the times you usually snack. */
+@Composable
+internal fun SnackAlertsCard() {
+    val ctx = LocalContext.current
+    val S = uk.matty77o.leanline.remind.SnackAlerts
+    var on by remember { mutableStateOf(S.enabled(ctx)) }
+    var found by remember { mutableStateOf<uk.matty77o.leanline.remind.SnackAlerts.Found?>(null) }
+    LaunchedEffect(Unit) { found = runCatching { S.find(ctx) }.getOrNull() }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Snack heads-up", style = MaterialTheme.typography.titleMedium)
+                Text("Lemy spots when you usually have a snack and nudges you 10 minutes before, with a lighter idea you've had before. He keeps quiet if you've just eaten.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+            }
+            Switch(on, { want -> on = want; S.setEnabled(ctx, want) })
+        }
+        val f = found
+        when {
+            f == null -> {}
+            f.habits.isEmpty() -> Note("No regular snack times yet. A time counts once you've snacked around then on at least half your logged days over the last 4 weeks.")
+            else -> f.habits.forEach { h ->
+                uk.matty77o.leanline.ui.KeyValue((if (h.weekend) "Weekends" else "Weekdays") + " about " + S.time(h.minuteOfDay),
+                    "${h.days} of ${h.outOf} days", h.usual.joinToString(", "))
+            }
+        }
     }
 }

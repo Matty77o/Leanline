@@ -60,6 +60,7 @@ import uk.matty77o.leanline.ui.toDoubleUk
 
 @Composable
 fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
     val weights by vm.weights.collectAsState()
     var range by remember { mutableIntStateOf(1) }
     var logOpen by remember { mutableStateOf(false) }
@@ -145,6 +146,18 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             }
         } }
         item { WeightAverages(weights.map { it.epochDay to it.kg }, today) }
+        item { AchievementsCard(vm) }
+        item {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Body) }) {
+                val ms by vm.measurements.collectAsState()
+                val ph by vm.photos.collectAsState()
+                CardTitle("Waist and progress photos", "›")
+                val w = ms.lastOrNull { it.waistCm != null }
+                Text(if (w != null) "Waist ${String.format(java.util.Locale.UK, "%.1f", w.waistCm)} cm on ${Dates.uk(w.epochDay)} · ${ph.size} photo${if (ph.size == 1) "" else "s"}"
+                    else "Track your waist and take private progress photos. Lemy gives you feedback on each one.",
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         item { GlucoseAfterMeals(vm) }
         item {
             val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)

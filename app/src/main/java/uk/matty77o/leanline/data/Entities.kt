@@ -209,3 +209,49 @@ data class ShoppingItemEntity(
     val fromRecipe: String? = null,
     val addedMs: Long = System.currentTimeMillis()
 )
+
+/** Tape-measure readings in cm. Any can be left blank. */
+@Entity(tableName = "measurement", indices = [Index("epochDay")])
+data class MeasurementEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val waistCm: Double? = null,
+    val hipsCm: Double? = null,
+    val chestCm: Double? = null,
+    val armCm: Double? = null,
+    val thighCm: Double? = null,
+    val neckCm: Double? = null,
+    val notes: String = ""
+)
+
+/** A progress photo, kept in the app's private storage only. The numbers are Lemy's on-phone reading of it. */
+@Entity(tableName = "progress_photo", indices = [Index("epochDay")])
+data class ProgressPhotoEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val minuteOfDay: Int,
+    val file: String,
+    val view: String,                     // FRONT or SIDE
+    val waistToShoulder: Double? = null,  // body outline width at the waist ÷ shoulder width
+    val shoulderFrac: Double? = null,     // shoulder width ÷ photo width (how far away you stood)
+    val brightness: Double? = null,       // 0–1
+    val tiltDeg: Double? = null,
+    val fullBody: Boolean = false,
+    val feedback: String = ""
+)
+
+/** A planned dish for a day. Nutrition is an estimate (or blank) until you log it. */
+@Entity(tableName = "meal_plan", indices = [Index("epochDay")])
+data class MealPlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val meal: String,
+    val name: String,
+    val grams: Double? = null,
+    val kcal: Double? = null,
+    val protein: Double? = null,
+    val carbs: Double? = null,
+    val fat: Double? = null,
+    val note: String = "",
+    val source: String = "Manual"
+)
