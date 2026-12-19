@@ -44,6 +44,8 @@ object LemyBrain {
     private val kcalRe = Regex("""(\d{1,2}[,.]\d{3}|\d{2,4})\s*(?:k\s?cal|kcal|cal\b|calories)""", RegexOption.IGNORE_CASE)
     private val priceRe = Regex("""£\s?\d""")
     private val junkRe = Regex("""^(add|basket|checkout|view basket|menu|search|popular|offers?|reviews?|info|delivery|collection|\d+(\.\d+)?|\d+\s*(min|mins)|.*\brating\b.*|free delivery.*|required|optional|choose \d+|choose up to.*|choose your.*|show more|allergy.*|add \d+ to (basket|order).*|add to (basket|order).*|add|read more|contact restaurant|highly rated|#\d+.*|.*best ?seller.*|buy \d+.*|new|.*\b(rated|reviews?|ratings?|stars?)\b.*|.*\d+\s*% ?vol.*|.*\bk[jJ]\b.*|\d+\s*servings?|serves \d+)$""", RegexOption.IGNORE_CASE)
+    /** Labels on buttons and icons (read by screen readers), never food. */
+    private val uiRe = Regex("""(?i)^(navigate up|back|go back|share|more options|options|close|open menu|menu|home|shop|favourites?|add to favourites|remove from favourites|nectar|trolley.*|basket.*|cart|search.*|zoom.*|image \d+ of \d+|\d+ of \d+|.*\bbutton\b.*|filter.*|sort.*|account|profile|notifications?|scan.*|play|pause|next|previous|collapse|expand|dismiss|ok|cancel|done)$""")
     private val moneyRe = Regex("""[+]?\s?£\s?\d+(?:[.,]\d{1,2})?""")
     private val addButtonRe = Regex("""^\+?\s*add\b.*(basket|order|£)""", RegexOption.IGNORE_CASE)
     private val servingsRe = Regex("""(\d+)\s*servings?""", RegexOption.IGNORE_CASE)
@@ -54,7 +56,7 @@ object LemyBrain {
     private fun looksLikeName(t: String): Boolean {
         val s = t.trim()
         if (s.length !in 3..70) return false
-        if (kcalRe.containsMatchIn(s) || priceRe.containsMatchIn(s) || junkRe.matches(s)) return false
+        if (kcalRe.containsMatchIn(s) || priceRe.containsMatchIn(s) || junkRe.matches(s) || uiRe.matches(s)) return false
         if (s.count { it.isLetter() } < 3) return false
         return true
     }
@@ -267,7 +269,12 @@ object LemyBrain {
      */
     fun productTitle(texts: List<ScreenText>): String? {
         val top = texts.takeWhile { !belowProductRe.containsMatchIn(it.text.trim()) }.map { it.text.trim() }
-        val first = top.firstOrNull { looksLikeName(it) } ?: return null
+        val names = top.filter { looksLikeName(it) }
+        // The product name is usually shown twice: in the title bar and under the picture.
+        names.groupingBy { it.lowercase() }.eachCount().entries.firstOrNull { it.value >= 2 }?.let { e ->
+            return names.first { it.lowercase() == e.key }
+        }
+        val first = names.firstOrNull() ?: return null
         val cut = first.endsWith("…") || first.endsWith("...")
         if (!cut) return first
         val prefix = first.trimEnd('…', '.', ' ')

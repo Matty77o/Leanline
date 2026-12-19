@@ -220,4 +220,9 @@ class LemyBrainTest {
         val ref = LemyBrain.Grocery("Pepsi Max", "Pepsi", 0.4, emptyList(), perMl = true)
         assertEquals(Mood.PROUD, LemyBrain.groceryLine("Pepsi Max 2L", ref, emptyList()).mood)
     }
+
+    @Test fun backArrowLabelIsNotTheProduct() {
+        val texts = t("Navigate up", "Pepsi 2L", "Share", "£5.75", "Buy any 2 for £3.50 with Nectar, £0.88 / ltr", "Pepsi 2L", "Add", "£2.45", "Shop Similar")
+        assertEquals("Pepsi 2L", LemyBrain.productTitle(texts))
+    }
 }

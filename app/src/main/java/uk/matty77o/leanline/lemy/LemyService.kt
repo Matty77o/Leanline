@@ -136,7 +136,10 @@ class LemyService : AccessibilityService() {
             if (n == null || depth > 40 || out.size > 400) return
             if (n.isPassword) return
             if (n.isVisibleToUser) {
-                val t = (n.text ?: n.contentDescription)?.toString()?.trim()
+                // Visible text only. Hidden labels on icons and buttons ("Navigate up", "Share") aren't food.
+                val cls = n.className?.toString().orEmpty()
+                val iconLike = cls.contains("Image") || (n.text == null && n.isClickable)
+                val t = (n.text ?: if (iconLike) null else n.contentDescription)?.toString()?.trim()
                 if (!t.isNullOrEmpty() && t.length < 300) { n.getBoundsInScreen(r); out += Triple(r.top, r.left, t) }
             }
             for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
