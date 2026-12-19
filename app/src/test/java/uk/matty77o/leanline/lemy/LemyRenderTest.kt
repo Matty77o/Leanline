@@ -16,7 +16,7 @@ import java.io.File
 /** Draws Lemy in every mood to PNGs (build/lemy-preview) so his look can be checked without a phone. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "xxhdpi")
+@Config(sdk = [34], qualifiers = "xxhdpi", application = android.app.Application::class)
 class LemyRenderTest {
     private fun render(v: View, name: String) {
         v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.AT_MOST))
