@@ -423,6 +423,7 @@ fun RemindersScreen(vm: AppViewModel) {
     }
     SubPage("Water and reminders", { nav.pop() }) {
         item { HourlyStepsCard() }
+        item { PepTalkCard() }
         item {
             AppCard {
                 CardTitle("Daily water target")
@@ -625,6 +626,49 @@ internal fun HourlyStepsCard() {
             runCatching { uk.matty77o.leanline.move.MoveAlarmService.start(ctx) }
             msg = "Test alarm playing: walk 100 steps or tap \"Not now\" to stop it."
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the alarm") }
+        msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
+    }
+}
+
+
+/** Lemy's daily read-it-out-loud pep talk. */
+@Composable
+internal fun PepTalkCard() {
+    val ctx = LocalContext.current
+    val P = uk.matty77o.leanline.motivate.PepTalkPrefs
+    var on by remember { mutableStateOf(P.enabled(ctx)) }
+    var online by remember { mutableStateOf(P.allowOnline(ctx)) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        P.setEnabled(ctx, true); on = true
+        msg = if (!P.canFullScreen(ctx)) "On. To pop up full screen, allow \"Full screen notifications\" for Leanline (button below)." else "On. See you tomorrow at about 10am."
+    }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Daily pep talk", style = MaterialTheme.typography.titleMedium)
+                Text("Every day at a random time between 10 and 11am, Lemy pops up full screen with a line to read out loud. He listens and checks you actually said it.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+            }
+            Switch(on, { want ->
+                if (!want) { P.setEnabled(ctx, false); on = false; msg = "Off." }
+                else perms.launch(buildList {
+                    add(android.Manifest.permission.RECORD_AUDIO)
+                    if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+                }.toTypedArray())
+            })
+        }
+        Note(if (P.onDeviceSpeech(ctx)) "Your voice is checked on the phone itself. Nothing is recorded, saved or sent anywhere."
+            else "This phone doesn't offer on-device speech recognition, so you'll type the line instead unless you allow online recognition below (your phone's speech service, usually Google, hears the clip).")
+        if (!P.onDeviceSpeech(ctx)) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Allow online speech recognition", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Switch(online, { online = it; P.setAllowOnline(ctx, it) })
+        }
+        if (on && !P.canFullScreen(ctx)) androidx.compose.material3.OutlinedButton(onClick = { runCatching { ctx.startActivity(P.fullScreenSettings(ctx)) } },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Allow full screen notifications") }
+        if (on) androidx.compose.material3.OutlinedButton(onClick = {
+            ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.motivate.PepTalkActivity::class.java))
+        }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Try today's pep talk now") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
