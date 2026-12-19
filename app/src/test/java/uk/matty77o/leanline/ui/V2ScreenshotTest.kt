@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,15 +71,23 @@ class V2ScreenshotTest {
     @Composable
     private fun Today() = WithBar(Tab.TODAY) {
         TabPage("Today", "Saturday 19 December", compact = true, action = {
-            androidx.compose.foundation.layout.Row {
-                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.QuestionMark, null) }
-                androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Sync, null) }
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                HeaderButton(androidx.compose.material.icons.Icons.Rounded.QuestionMark, "") {}
+                HeaderButton(androidx.compose.material.icons.Icons.Rounded.Sync, "") {}
             }
         }) { item { CalorieHero(hero); DailyRings(hero, {}, {}); AppCard { androidx.compose.material3.Text("You use insulin: read this before changing carbs") } } }
     }
 
     @Composable
     private fun Move() = WithBar(Tab.MOVE) { MoveContent(move, {}, {}, {}, {}, {}, {}, {}) }
+
+    private val me = uk.matty77o.leanline.ui.screens.MeData("Matthew Wood", 77.46, 70.0, 0.4, 3, 2050.0, "06/03/2027", "Synced 5 min ago", "Connected", true, "2.0.0 · build 412")
+
+    @Composable
+    private fun Me() = WithBar(Tab.ME) { uk.matty77o.leanline.ui.screens.MeContent(me, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+
+    @Test fun meLight() = shot("v2-me-light") { Me() }
+    @Config(qualifiers = "+night") @Test fun meDark() = shot("v2-me-dark") { Me() }
 
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }

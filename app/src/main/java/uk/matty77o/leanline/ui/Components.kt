@@ -14,6 +14,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,7 +100,8 @@ val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 /** Top-level tab page: One UI large title that sits low, then content. */
 @Composable
 fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, compact: Boolean = false, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    // Extra space at the bottom so the floating nav bar never covers the last card.
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = if (compact) 12.dp else 56.dp, bottom = if (compact) 8.dp else 20.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -119,7 +122,7 @@ fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(start = 16.dp, top = 4.dp), onBack)
                 Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp))
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp))
                 Spacer(Modifier.height(16.dp))
@@ -143,8 +146,22 @@ fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, paddin
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(CardShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        color = MaterialTheme.colorScheme.surface, shape = CardShape
+        color = MaterialTheme.colorScheme.surface, shape = CardShape,
+        border = androidx.compose.foundation.BorderStroke(1.dp, glassEdge())
     ) { Column(Modifier.padding(padding), content = content) }
+}
+
+/** One UI 9.5's fine, slightly shiny edge on cards, tiles and floating bars. */
+@Composable
+fun glassEdge(): Color = if (LocalDark.current) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+
+/** One UI 9.5 round header button: raised, with a fine edge and a soft shadow. */
+@Composable
+fun HeaderButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(44.dp).shadow(6.dp, CircleShape, clip = false).clip(CircleShape).background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, glassEdge(), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+    }
 }
 
 /** Backwards-compatible name. */

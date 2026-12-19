@@ -160,6 +160,12 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
         }
         item { GlucoseAfterMeals(vm) }
         item {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) }) {
+                CardTitle("Report for your doctor", "›")
+                Text("A PDF of your weight, food, activity and glucose to share with your GP or diabetes team.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        item {
             val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)
             AppCard {
                 CardTitle("Milestones")

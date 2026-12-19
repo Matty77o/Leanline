@@ -96,11 +96,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.LONG, java.util.Locale.UK)}" },
             compact = true, action = {
-            Row {
-                IconButton(onClick = { nav.push(Route.Assistant) }) { Icon(Icons.Rounded.QuestionMark, "Ask Lemy") }
-                IconButton(onClick = { vm.syncAll(true) }) {
-                    if (syncing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Sync, "Sync now")
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(end = 6.dp)) {
+                uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.QuestionMark, "Ask Lemy") { nav.push(Route.Assistant) }
+                if (syncing) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
+                else uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.Sync, "Sync now") { vm.syncAll(true) }
             }
         }) {
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
@@ -212,24 +211,8 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     TileRow {
         Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f1(m.trendKg)} kg",
             "${signedKg(-m.lostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
-        Tile(Icons.Rounded.Flag, OneUi.Green, "${f0(m.profile.targetWeightKg)} kg goal",
-            goalDays?.let { Dates.uk(Dates.today() + it) } ?: "-", goalDays?.let { "~${f0(it / 7.0)} weeks · ${f2(m.prediction.weeklyLossKg)} kg/wk" } ?: "not on current trend",
-            Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
-    }
-    TileRow {
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { String.format(java.util.Locale.UK, "%.1f h", it) } ?: "-",
             m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
-        val g = m.glucose
-        when {
-            g != null -> Tile(Icons.Rounded.Bloodtype, OneUi.Red, "Glucose", "${f1(g.latest.mmol)} ${Glucose.arrow(g.latest.direction)}",
-                "mmol/L · ${g.minutesAgo} min ago", Modifier.weight(1f))
-            !connected -> Tile(Icons.Rounded.HealthAndSafety, OneUi.Blue, "Health Connect", "Connect", "steps, sleep, workouts, weight", Modifier.weight(1f)) {
-                nav.push(Route.Connections)
-            }
-            else -> Tile(Icons.Rounded.HealthAndSafety, OneUi.Green, "Health Connect", "Connected",
-                hc?.lastSyncMs?.takeIf { it > 0 }?.let { "synced ${Dates.ago(it)}" } ?: "waiting for first sync",
-                Modifier.weight(1f)) { nav.push(Route.Connections) }
-        }
     }
 }
 

@@ -3,6 +3,11 @@ package uk.matty77o.leanline.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
@@ -83,70 +88,108 @@ import uk.matty77o.leanline.update.Updater
 @Composable
 fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     val nav = LocalNav.current
+    val ctx = LocalContext.current
     val hc by vm.hcStatus.collectAsState()
     val ns by vm.nsConfig.collectAsState()
     LaunchedEffect(Unit) { vm.refreshHcStatus() }
+    val prefs = remember { ctx.getSharedPreferences("me", android.content.Context.MODE_PRIVATE) }
+    var name by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
+    var editName by remember { mutableStateOf(false) }
     val p = m.profile
-    TabPage("Me") {
+    val goalDays = m.prediction.central.daysToTarget
+    val d = MeData(
+        name = name, nowKg = m.trendKg, goalKg = p.targetWeightKg, lostKg = m.lostKg, daysIn = (Dates.today() - p.startEpochDay).toInt().coerceAtLeast(0),
+        budget = m.baseKcal, goalDate = goalDays?.let { Dates.uk(Dates.today() + it) },
+        healthConnect = when {
+            hc == null -> "Checking…"
+            hc?.available != true -> if (hc?.needsUpdate == true) "Needs an update" else "Not available"
+            hc?.granted.isNullOrEmpty() -> "Not connected"
+            else -> "Synced ${Dates.ago(hc!!.lastSyncMs)}"
+        },
+        nightscout = if (ns != null) "Connected" else "Optional",
+        lemyOn = uk.matty77o.leanline.lemy.LemyService.running,
+        version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}")
+    MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
+        onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
+        onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) })
+    if (editName) {
+        var t by remember { mutableStateOf(name) }
+        AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
+            text = { OutlinedTextField(t, { t = it.take(30) }, singleLine = true, label = { Text("Shown on your profile, kept on this phone") }) },
+            confirmButton = { TextButton(onClick = { name = t.trim(); prefs.edit().putString("name", name).apply(); editName = false }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } })
+    }
+}
+
+/** What the profile page shows, so it can be drawn (and screenshot-tested) without the database. */
+data class MeData(
+    val name: String, val nowKg: Double, val goalKg: Double, val lostKg: Double, val daysIn: Int, val budget: Double, val goalDate: String?,
+    val healthConnect: String, val nightscout: String, val lemyOn: Boolean, val version: String
+)
+
+@Composable
+fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
+              onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit) {
+    TabPage("Me", compact = true) {
         item {
-            AppCard(onClick = { nav.push(Route.Goals) }) {
-                CardTitle("Your plan", "Edit", Icons.Rounded.Flag, OneUi.Green)
-                Row {
-                    Stat("goal", "${f1(p.targetWeightKg)} kg", Modifier.weight(1f))
-                    Stat("pace", "${p.goalKgPerWeek} kg/wk", Modifier.weight(1f))
-                    Stat("budget", "${f0(m.baseKcal)} kcal", Modifier.weight(1f))
+            // Profile header: avatar, name and where you're at.
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val initials = d.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
+                androidx.compose.foundation.layout.Box(Modifier.size(96.dp).clip(androidx.compose.foundation.shape.CircleShape).background(uk.matty77o.leanline.ui.heroBrush())
+                    .clickable(onClick = onName), contentAlignment = Alignment.Center) {
+                    if (initials.isNotEmpty()) Text(initials, style = MaterialTheme.typography.headlineMedium, color = androidx.compose.ui.graphics.Color.White)
+                    else Icon(Icons.Rounded.Pets, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(44.dp))
                 }
-                Note("${p.heightCm.toInt()} cm · ${p.activityEnum().label.lowercase()} · ${f0(p.typicalSteps.toDouble())} typical steps")
+                Text(d.name.ifBlank { "Add your name" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 12.dp).clickable(onClick = onName))
+                Text("${f1(d.nowKg)} kg now · goal ${f1(d.goalKg)} kg", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted)
             }
         }
-        item { SectionLabel("Connections") }
         item {
-            GroupCard {
-                ListRow("Health Connect", when {
-                    hc == null -> "Checking…"
-                    hc?.available != true -> if (hc?.needsUpdate == true) "Needs an update" else "Not available"
-                    hc?.granted.isNullOrEmpty() -> "Not connected: tap to connect Samsung Health"
-                    else -> "Connected · synced ${Dates.ago(hc!!.lastSyncMs)}"
-                }, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = { nav.push(Route.Connections) })
-                RowDivider()
-                ListRow("Nightscout", ns?.let { "Connected · ${it.url.removePrefix("https://")}" } ?: "Optional: show CGM glucose next to meals",
-                    Icons.Rounded.Bloodtype, OneUi.Red, onClick = { nav.push(Route.Connections) })
+            AppCard(onClick = onGoals, padding = 18.dp) {
+                Row {
+                    Stat(if (d.lostKg >= 0) "kg lost" else "kg gained", f1(kotlin.math.abs(d.lostKg)), Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(d.lostKg))
+                    Stat("days in", "${d.daysIn}", Modifier.weight(1f))
+                    Stat("kcal a day", f0(d.budget), Modifier.weight(1f))
+                }
+                Text("Goal date: ${d.goalDate ?: "not on current trend"} · tap to edit your plan", style = MaterialTheme.typography.bodySmall,
+                    color = uk.matty77o.leanline.ui.Muted, modifier = Modifier.padding(top = 10.dp))
             }
         }
-        item { SectionLabel("App") }
         item {
-            GroupCard {
-                ListRow("Lemy", "Your leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat", Icons.Rounded.Pets, OneUi.Orange, onClick = { nav.push(Route.Lemy) })
-                ListRow("Ask Lemy", "Questions about your food, activity, progress, plus a weekly check-in", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.Assistant) })
-                ListRow("Shopping list", "From your recipes and your own items", Icons.Rounded.ShoppingCart, OneUi.Green, onClick = { nav.push(Route.Shopping) })
-                ListRow("Meal plan", "Plan the week, import your plan and shopping list", Icons.Rounded.TableChart, OneUi.Green, onClick = { nav.push(Route.MealPlan) })
-                ListRow("Waist and progress photos", "Measurements, private photos and Lemy's feedback", Icons.AutoMirrored.Rounded.ShowChart, OneUi.Purple, onClick = { nav.push(Route.Body) })
-                ListRow("Achievements", "Badges and streaks", Icons.Rounded.Flag, OneUi.Amber, onClick = { nav.push(Route.Achievements) })
-                ListRow("I need more calories", "Earn them with a workout or move some from tomorrow", Icons.Rounded.Bloodtype, OneUi.Red, onClick = { nav.push(Route.NeedMore) })
-                ListRow("Takeaway nights", "Plan one and save up for it over the days before", Icons.Rounded.DeliveryDining, OneUi.Orange, onClick = { nav.push(Route.Takeaway) })
-                ListRow("Recipe from a link", "Paste a recipe web page and work out its nutrition", Icons.Rounded.Link, OneUi.Purple, onClick = { nav.push(Route.RecipeLink) })
-                ListRow("Report for your doctor", "A PDF of weight, food, activity and glucose to share", Icons.Rounded.Description, OneUi.Blue, onClick = { nav.push(Route.Report) })
-                RowDivider()
-                ListRow("Craving Quest", "A playable memory game for a craving moment — with no food rules", Icons.Rounded.Flag, OneUi.Purple, onClick = { nav.push(Route.Cravings) })
-                RowDivider()
-                ListRow("UK food composition (CoFID)", "Search generic UK foods offline", Icons.Rounded.Search, OneUi.Green, onClick = { nav.push(Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())) })
-                RowDivider()
-                ListRow("Compare UK products", "Compare nutrition from exact UK product records", Icons.Rounded.CompareArrows, OneUi.Blue, onClick = { nav.push(Route.ProductCompare) })
-                RowDivider()
-                ListRow("Water and reminders", "Daily target and reminder notifications", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = { nav.push(Route.Reminders) })
-                RowDivider()
-                ListRow("GPS walks and stride", "Track a walk to measure your real stride", Icons.Rounded.MyLocation, OneUi.Orange, onClick = { nav.push(Route.Track) })
-                RowDivider()
-                ListRow("Today screen layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Purple, onClick = { nav.push(Route.Layout) })
-                RowDivider()
-                ListRow("Backup and data", "Back up, restore, export or delete", Icons.Rounded.Backup, OneUi.Teal, onClick = { nav.push(Route.Data) })
-                RowDivider()
-                ListRow("Check for updates", "Installed build ${Updater.installedBuild}", Icons.Rounded.SystemUpdate, OneUi.Orange, onClick = { vm.checkUpdate(true) })
-                RowDivider()
-                ListRow("How the numbers work", "The science and what's estimated", Icons.Rounded.Info, OneUi.Blue, onClick = { nav.push(Route.About) })
+            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                TilePair({ MeTile(Icons.Rounded.Pets, OneUi.Orange, "Lemy", if (d.lemyOn) "On" else "Off", it, onLemy) },
+                    { MeTile(Icons.Rounded.WaterDrop, OneUi.Teal, "Reminders", "Water, alarms, pep talk", it, onReminders) })
+                TilePair({ MeTile(Icons.Rounded.Flag, OneUi.Green, "Goals and plan", "${f0(d.budget)} kcal a day", it, onGoals) },
+                    { MeTile(Icons.Rounded.HealthAndSafety, OneUi.Blue, "Health Connect", d.healthConnect, it, onConnections) })
+                TilePair({ MeTile(Icons.Rounded.Bloodtype, OneUi.Red, "Nightscout", d.nightscout, it, onConnections) },
+                    { MeTile(Icons.Rounded.Backup, OneUi.Purple, "Backup and data", "Back up, restore, export", it, onData) })
+                TilePair({ MeTile(Icons.Rounded.SpaceDashboard, OneUi.Amber, "Today layout", "Reorder or hide cards", it, onLayout) },
+                    { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
+                TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) }, null)
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
+    }
+}
+
+@Composable
+private fun TilePair(a: @Composable (Modifier) -> Unit, b: (@Composable (Modifier) -> Unit)?) =
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        a(Modifier.weight(1f)); if (b != null) b(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+    }
+
+@Composable
+private fun MeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.height(124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+        .clickable(onClick = onClick).padding(16.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.size(42.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }
+        Spacer(Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(sub, style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

@@ -14,6 +14,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -190,6 +192,7 @@ private fun Root(vm: AppViewModel) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snack) },
+                    // One UI 9 floating pill: pages scroll underneath it.
                     bottomBar = { if (nav.stack.isEmpty()) BottomBar(nav) { quickAdd = true } }
                 ) { pad ->
                     AnimatedContent(
@@ -201,7 +204,7 @@ private fun Root(vm: AppViewModel) {
                                 else -> fadeIn() togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
                             }
                         },
-                        modifier = Modifier.padding(bottom = pad.calculateBottomPadding())
+                        modifier = Modifier.padding(bottom = if (nav.stack.isEmpty()) 0.dp else pad.calculateBottomPadding())
                     ) { key ->
                         when (val route = key.route) {
                             null -> when (key.tab) {
@@ -255,12 +258,15 @@ private fun Root(vm: AppViewModel) {
 @Composable
 internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
     val haptic = LocalHapticFeedback.current
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(76.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val pill = RoundedCornerShape(50)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp)) {
+        Row(Modifier.fillMaxWidth().height(70.dp).shadow(18.dp, pill, clip = false).clip(pill)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill)
+            .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
             NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(58.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
                 }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(30.dp)) }
             }
@@ -274,11 +280,11 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
 @Composable
 private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val color = if (selected) MaterialTheme.colorScheme.primary else Muted
-    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .padding(horizontal = 14.dp, vertical = 4.dp)) { Icon(icon, label, tint = color) }
-        Spacer(Modifier.height(3.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = color)
+            .padding(horizontal = 12.dp, vertical = 3.dp)) { Icon(icon, label, tint = color, modifier = Modifier.size(22.dp)) }
+        Spacer(Modifier.height(2.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
     }
 }
 
@@ -287,6 +293,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifie
 private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onWeight: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val today = Dates.today()
+    var toilet by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text("Add food", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
@@ -295,7 +302,7 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                     SheetButton({ EmojiBadge(meal.emoji, meal.tint, 54.dp) }, meal.label, Modifier.weight(1f)) { onDismiss(); nav.push(Route.AddFood(meal, today)) }
                 }
             }
-            Text("Quick add", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 12.dp))
+            Text("Log", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton({ IconBadge(Icons.Rounded.QrCodeScanner, OneUi.Blue, 54.dp) }, "Scan\nbarcode", Modifier.weight(1f)) {
                     onDismiss(); nav.push(Route.AddFood(mealForNow(), today, scan = true))
@@ -304,33 +311,9 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
                 SheetButton({ IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 54.dp) }, "250 ml\nwater", Modifier.weight(1f)) {
                     vm.addWater(250, today); vm.message.value = "Added 250 ml water"; onDismiss()
                 }
-                SheetButton({ IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 54.dp) }, "Exercise", Modifier.weight(1f)) {
-                    onDismiss(); nav.push(Route.AddExercise(today))
-                }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 54.dp) }, "Toilet", Modifier.weight(1f)) { toilet = true }
             }
-            Spacer(Modifier.height(12.dp))
-            androidx.compose.material3.Button(onClick = { onDismiss(); nav.push(Route.NeedMore) }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OneUi.Red),
-                modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("I need more calories", style = MaterialTheme.typography.titleMedium) }
-            Spacer(Modifier.height(18.dp))
-            Text("Tools and games", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton({ IconBadge(Icons.Rounded.CompareArrows, OneUi.Blue, 54.dp) }, "Compare\nproducts", Modifier.weight(1f)) {
-                    onDismiss(); nav.push(Route.ProductCompare)
-                }
-                SheetButton({ IconBadge(Icons.Rounded.Search, OneUi.Green, 54.dp) }, "UK food\ndatabase", Modifier.weight(1f)) {
-                    onDismiss(); nav.push(Route.CofidFoods(mealForNow(), today))
-                }
-                SheetButton({ IconBadge(Icons.Rounded.Flag, OneUi.Purple, 54.dp) }, "Craving\ngame", Modifier.weight(1f)) {
-                    onDismiss(); nav.push(Route.Cravings)
-                }
-                SheetButton({ IconBadge(Icons.Rounded.Info, OneUi.Teal, 54.dp) }, "Assistant", Modifier.weight(1f)) {
-                    onDismiss(); nav.push(Route.Assistant)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton({ IconBadge(Icons.Rounded.MyLocation, OneUi.Green, 54.dp) }, "GPS\nwalk", Modifier.weight(1f)) { onDismiss(); nav.push(Route.Track) }
+            if (toilet) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 54.dp) }, "Wee", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = false)) }
                 SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Amber, 54.dp) }, "Poo", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = false, bowel = true)) }
                 SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Purple, 54.dp) }, "Both", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = true)) }

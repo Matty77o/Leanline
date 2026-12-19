@@ -1,6 +1,9 @@
 package uk.matty77o.leanline.ui.screens
 
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -91,6 +94,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
 
     TabPage("Diary", "${f0(total.kcal)} kcal eaten" + if (isToday) " · ${f0(m.targets.kcal - total.kcal)} left" else "") {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
+        item { FoodTools() }
         item { DiaryNutritionSummary(total, m) }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -438,5 +442,27 @@ private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long, target:
             }
         }
         Note("Each glass is 250 ml. Tap the last full glass to undo.")
+    }
+}
+
+
+/** Everything for planning and shopping, in one place: a row of One UI pill shortcuts. */
+@Composable
+private fun FoodTools() {
+    val nav = LocalNav.current
+    val tools = listOf(
+        Triple("📅", "Meal plan", Route.MealPlan), Triple("🛒", "Shopping list", Route.Shopping), Triple("🥡", "Takeaway night", Route.Takeaway),
+        Triple("🔗", "Recipe from a link", Route.RecipeLink), Triple("⚖️", "Compare products", Route.ProductCompare),
+        Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())))
+    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tools.forEach { (emoji, label, route) ->
+            Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), RoundedCornerShape(50)).clickable { nav.push(route) }
+                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(emoji, fontSize = 16.sp); Spacer(Modifier.width(6.dp))
+                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }
