@@ -18,7 +18,7 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     JUMPING_JACKS("jumping jacks", "Arms up over your head and feet apart, then back together. That's one.", 8.0, 1.2),
     HIGH_KNEES("high knees", "Bring each knee up to hip height. Every knee counts.", 8.0, 0.6),
     SQUATS("squats", "Bend your knees until your thighs are near level, then stand up straight.", 5.0, 2.5),
-    BURPEES("burpees", "Down to the floor, chest low, then jump back up to standing. Side-on to the camera works best.", 8.0, 4.0);
+    BURPEES("burpees", "Down to the floor, chest low, then jump back up to standing. Facing the camera is fine.", 8.0, 4.0);
 
     /** Calories above resting for one rep at this weight. */
     fun kcalPerRep(kg: Double) = (met - 1.0) * kg * (repSeconds / 3600.0)
