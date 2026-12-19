@@ -325,10 +325,16 @@ object LemyBrain {
         "No calories on this menu. Rule of thumb: one main, no starter, sauces on the side. I'll stop judging now."),
         Mood.WORRIED)
 
-    fun product(title: String, per100: Int?, alternatives: List<Pair<String, Int>>): Line {
-        if (alternatives.isEmpty()) return Line(
-            if (per100 != null) "$title is ${n(per100)} kcal per 100. I couldn't find a lighter match on Open Food Facts, so this'll do."
-            else "Couldn't find lighter matches for $title on Open Food Facts. Check the label for kcal per 100 g or ml.", Mood.CHEEKY)
+    fun product(title: String, per100: Int?, alternatives: List<Pair<String, Int>>, offline: Boolean = false): Line {
+        if (alternatives.isEmpty()) {
+            val first = when {
+                offline -> "Couldn't reach Open Food Facts just now."
+                per100 != null -> "$title is about ${n(per100)} kcal per 100. Nothing clearly lighter on Open Food Facts."
+                else -> "No clearly lighter match on Open Food Facts."
+            }
+            // Fall back on his own food sense ("get the zero-sugar version").
+            return Line("$first ${idea(title).tip}", Mood.CHEEKY)
+        }
         val alt = alternatives.take(3).joinToString(", ") { "${it.first} (${n(it.second)} per 100)" }
         val start = if (per100 != null) "$title is ${n(per100)} kcal per 100. " else ""
         return Line("${start}Lighter swaps on Open Food Facts: $alt.", Mood.HAPPY)

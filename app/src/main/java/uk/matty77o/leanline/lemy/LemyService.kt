@@ -163,13 +163,7 @@ class LemyService : AccessibilityService() {
             if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates())) }
             return
         }
-        val items = LemyBrain.menuItems(texts)
-        if (items.size >= 2) {
-            val menuHash = items.map { it.name }.toSet().hashCode()
-            if (abs(menuHash - lastSaidMenuHash) == 0) return
-            lastSaidMenuHash = menuHash
-            LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))?.let { s.say(it) }
-        }
+        // Menu lists and scrolling: stay quiet, just remember the calories for swaps later. Tap him to hear about the list.
     }
 
     private fun remember(texts: List<ScreenText>, title: String? = null) {
@@ -192,14 +186,18 @@ class LemyService : AccessibilityService() {
             val per100 = LemyBrain.per100(texts)
             s.say(Line("Hang on, having a sniff around Open Food Facts for lighter ${LemyBrain.searchTerms(title).lowercase()}…", Mood.CHEEKY))
             scope.launch {
-                val alts = runCatching {
-                    uk.matty77o.leanline.net.OpenFoodFacts.searchUk(LemyBrain.searchTerms(title))
-                }.getOrDefault(emptyList())
-                    .filter { it.kcal != null && (per100 == null || it.kcal < per100 * 0.85) }
+                // Search by brand and type ("Coca Cola", "Greek Yogurt"), not the exact variant, so lighter versions show up.
+                val broad = LemyBrain.searchTerms(title).split(' ').take(2).joinToString(" ")
+                val found = runCatching { uk.matty77o.leanline.net.OpenFoodFacts.searchUk(broad) }
+                val results = found.getOrDefault(emptyList()).filter { it.kcal != null }
+                // Without a label on screen, compare with the closest match to this product in the results.
+                val terms = LemyBrain.searchTerms(title).lowercase().split(' ')
+                val ref = per100?.toDouble() ?: results.firstOrNull { r -> terms.all { t -> r.name.lowercase().contains(t) || r.brand.lowercase().contains(t) } }?.kcal
+                val alts = results.filter { ref != null && it.kcal!! < ref * 0.85 }
                     .sortedBy { it.kcal }
-                    .map { (listOf(it.brand, it.name).filter { b -> b.isNotBlank() }.joinToString(" ")) to it.kcal!!.toInt() }
-                    .distinctBy { it.first }
-                stage?.say(LemyBrain.product(title, per100, alts))
+                    .map { (listOf(it.brand, it.name).filter { b -> b.isNotBlank() }.distinct().joinToString(" ")) to it.kcal!!.toInt() }
+                    .distinctBy { it.first.lowercase() }
+                stage?.say(LemyBrain.product(title, per100 ?: ref?.toInt(), alts, offline = found.isFailure))
             }
             return
         }

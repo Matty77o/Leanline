@@ -179,4 +179,10 @@ class LemyBrainTest {
         val swaps = LemyBrain.lighterSwaps("Big Mac", 509, mcd.items).map { it.name to it.kcal }
         assertTrue(swaps.toString(), swaps.contains("Cheeseburger" to 303))
     }
+
+    @Test fun cokeWithNoMatchesStillGetsTheZeroSugarTip() {
+        val line = LemyBrain.product("Coca-Cola Original Taste 8x330ml", null, emptyList()).text
+        assertTrue(line, line.contains("zero-sugar"))
+        assertTrue(LemyBrain.product("Coca-Cola Original Taste 8x330ml", null, emptyList(), offline = true).text.startsWith("Couldn't reach Open Food Facts"))
+    }
 }
