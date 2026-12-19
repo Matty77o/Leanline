@@ -37,6 +37,16 @@ class LemyService : AccessibilityService() {
     private var lastSaidMenuHash = 0
     /** Menu items seen in this app visit, so an item page can suggest something similar but lighter. Memory only. */
     private val seenMenu = LinkedHashMap<String, MenuItem>()
+    private val chains by lazy { LemyChains.all(this) }
+    private val learned by lazy { LemyLearned(java.io.File(filesDir, "lemy_learned.json")) }
+    private var currentChain: Chain? = null
+
+    /** Everything Lemy knows for this place: what's on screen this visit, the chain's official list, and what he learned before. */
+    private fun candidates(): List<MenuItem> {
+        val c = currentChain
+        val all = seenMenu.values.toList() + (c?.items.orEmpty()) + (c?.let { learned.items(it.name) }.orEmpty())
+        return all.distinctBy { LemyChains.norm(it.name) }
+    }
     private val analyse = Runnable { readScreen() }
     private val confirmLeave = Runnable {
         val front = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
@@ -87,6 +97,7 @@ class LemyService : AccessibilityService() {
         currentApp = pkg
         lastScreenHash = 0; lastSaidMenuHash = 0
         seenMenu.clear()
+        currentChain = null
         if (dismissedFor == pkg) return
         dismissedFor = null
         val s = showStage()
@@ -145,10 +156,11 @@ class LemyService : AccessibilityService() {
         lastTexts = texts
         lastSeen = texts.joinToString("\n") { it.text }
         if (pkg == LemyBrain.SAINSBURYS) return // products are looked up when you tap Lemy
-        remember(texts)
-        LemyBrain.itemPage(texts)?.let { page ->
+        val pageNow = LemyBrain.itemPage(texts)
+        remember(texts, pageNow?.title)
+        pageNow?.let { page ->
             val h = (page.title + page.options.joinToString { it.name }).hashCode()
-            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), seenMenu.values)) }
+            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates())) }
             return
         }
         val items = LemyBrain.menuItems(texts)
@@ -160,8 +172,11 @@ class LemyService : AccessibilityService() {
         }
     }
 
-    private fun remember(texts: List<ScreenText>) {
-        LemyBrain.menuItems(texts).forEach { seenMenu[it.name.lowercase()] = it }
+    private fun remember(texts: List<ScreenText>, title: String? = null) {
+        LemyChains.detect(texts, chains, title)?.let { currentChain = it }
+        val items = LemyBrain.menuItems(texts)
+        items.forEach { seenMenu[it.name.lowercase()] = it }
+        currentChain?.let { learned.learn(it.name, items) }
         while (seenMenu.size > 300) seenMenu.remove(seenMenu.keys.first())
     }
 
@@ -188,8 +203,9 @@ class LemyService : AccessibilityService() {
             }
             return
         }
-        remember(texts)
-        LemyBrain.itemPage(texts)?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), seenMenu.values)); return }
+        val page = LemyBrain.itemPage(texts)
+        remember(texts, page?.title)
+        page?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates())); return }
         val items = LemyBrain.menuItems(texts)
         val line = when {
             items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))

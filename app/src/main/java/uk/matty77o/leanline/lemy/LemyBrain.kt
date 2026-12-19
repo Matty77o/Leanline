@@ -127,17 +127,22 @@ object LemyBrain {
     private fun cats(name: String): Set<String> { val l = name.lowercase(); return catRes.filterValues { rs -> rs.any { it.containsMatchIn(l) } }.keys }
     private fun words(name: String) = name.lowercase().split(Regex("[^a-z]+")).filter { it.length > 2 && it !in stop }.toSet()
 
-    /** How alike two menu items are: shared meaningful words count most, then the same kind of food. */
+    /** How alike two menu items are: shared words count most, extra words count against, same kind of food helps. */
     fun similarity(a: String, b: String): Int {
-        val shared = (words(a) intersect words(b)).size
+        val wa = words(a); val wb = words(b)
+        val shared = (wa intersect wb).size
         val sameKind = (cats(a) intersect cats(b)).isNotEmpty()
-        return shared * 2 + if (sameKind) 1 else 0
+        if (shared == 0 && !sameKind) return Int.MIN_VALUE
+        return shared * 3 - (wb - wa).size + if (sameKind) 2 else 0
     }
 
-    /** Lighter items like this one, closest match first (then the one nearest in calories, so it still feels like a swap). */
+    /** Lighter items like this one: closest match first, and between equally close ones, the lighter one. */
+    private val packRe = Regex("(?i)\\b(\\d+\\s?pk|pack|multipack|sharebox|share box|bucket|sharing|for two|for 2|family|party|platter|banquet|deal)\\b")
+
     fun lighterSwaps(name: String, kcal: Int, seen: Collection<MenuItem>): List<MenuItem> =
-        seen.filter { !it.name.equals(name, true) && it.kcal <= kcal * 0.85 && it.kcal >= 80 && similarity(name, it.name) > 0 }
-            .sortedWith(compareByDescending<MenuItem> { similarity(name, it.name) }.thenByDescending { it.kcal })
+        seen.filter { !it.name.equals(name, true) && it.kcal <= kcal * 0.85 && it.kcal >= 80 && similarity(name, it.name) != Int.MIN_VALUE &&
+            !packRe.containsMatchIn(it.name) }
+            .sortedWith(compareByDescending<MenuItem> { similarity(name, it.name) }.thenBy { it.kcal })
             .distinctBy { it.name.lowercase() }
             .take(2)
 
@@ -226,7 +231,8 @@ object LemyBrain {
             else -> Mood.HAPPY
         }
         // A similar, lighter thing from this menu beats a lecture.
-        val ref = page.kcal ?: choices.firstOrNull()?.kcal
+        // For a pack, compare against the whole pack ("4 rolls = 1,388 kcal"), so a single one counts as a swap.
+        val ref = page.kcal?.let { k -> if (page.servings != null) k * page.servings else k } ?: choices.firstOrNull()?.kcal
         val swaps = if (ref != null) lighterSwaps(page.title, ref, seen) else emptyList()
         val swap = when {
             swaps.isNotEmpty() -> " Lighter swap: " + swaps.joinToString(" or ") { "${it.name} (${n(it.kcal)} kcal)" } + "."

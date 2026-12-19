@@ -1,0 +1,578 @@
+{
+ "checked": "2026-12-19",
+ "note": "Official per-item energy as published by each chain (its own website, or the chain-supplied kcal on its Deliveroo listing). Single items only; meals vary with the side and drink chosen. Menus change, so on-screen figures always win. Chains with no items are recognised so Lemy can remember the official calories the apps show for them.",
+ "chains": [
+  {
+   "name": "McDonald's",
+   "match": [
+    "mcdonald"
+   ],
+   "source": "Chain-supplied kcal on McDonald's UK Deliveroo listings",
+   "items": [
+    [
+     "Big Mac",
+     509
+    ],
+    [
+     "Cheeseburger",
+     303
+    ],
+    [
+     "McChicken Sandwich",
+     371
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     511
+    ],
+    [
+     "Chicken Big Mac",
+     531
+    ],
+    [
+     "6 Chicken McNuggets",
+     261
+    ],
+    [
+     "9 Chicken McNuggets",
+     391
+    ],
+    [
+     "20 Chicken McNuggets Sharebox",
+     869
+    ],
+    [
+     "McShaker Fries",
+     345
+    ],
+    [
+     "Apple Pie",
+     243
+    ],
+    [
+     "Hash Brown",
+     127
+    ],
+    [
+     "Mini Hash Browns Sharebox",
+     316
+    ],
+    [
+     "Crunchy Cheese Bites Sharebox",
+     482
+    ],
+    [
+     "Mac & Cheese Triangles Sharebox",
+     679
+    ],
+    [
+     "Pineapple Stick",
+     40
+    ],
+    [
+     "Sausage and Egg McMuffin",
+     424
+    ],
+    [
+     "Double Sausage and Egg McMuffin",
+     552
+    ],
+    [
+     "Bacon and Egg McMuffin",
+     336
+    ],
+    [
+     "Double Bacon and Egg McMuffin",
+     377
+    ],
+    [
+     "Egg and Cheese McMuffin",
+     296
+    ],
+    [
+     "Toasted Muffin with Jam",
+     214
+    ],
+    [
+     "Breakfast Wrap with Ketchup",
+     662
+    ],
+    [
+     "Sausage Sandwich with Ketchup",
+     327
+    ],
+    [
+     "Cheesy Bacon Flatbread",
+     280
+    ],
+    [
+     "Pancakes & Syrup",
+     464
+    ],
+    [
+     "Pancakes & Sausage with Syrup",
+     592
+    ],
+    [
+     "Sugar Donut",
+     197
+    ],
+    [
+     "Chocolate Brownie",
+     278
+    ],
+    [
+     "Mixed Berry Muffin",
+     298
+    ],
+    [
+     "Oreo McFlurry",
+     260
+    ],
+    [
+     "Smarties McFlurry",
+     273
+    ],
+    [
+     "Medium Coca-Cola Classic",
+     170
+    ],
+    [
+     "Large Coca-Cola Classic",
+     212
+    ],
+    [
+     "Medium Coca-Cola Zero Sugar",
+     1
+    ],
+    [
+     "Medium Diet Coke",
+     1
+    ],
+    [
+     "Medium Fanta No Added Sugar",
+     12
+    ],
+    [
+     "Medium Chocolate Milkshake",
+     364
+    ],
+    [
+     "Medium Strawberry Milkshake",
+     356
+    ],
+    [
+     "Medium Vanilla Milkshake",
+     365
+    ],
+    [
+     "Regular Latte",
+     145
+    ],
+    [
+     "Flat White",
+     86
+    ],
+    [
+     "Regular Cappuccino",
+     89
+    ],
+    [
+     "Regular Americano",
+     6
+    ],
+    [
+     "Regular White Coffee",
+     54
+    ],
+    [
+     "Regular Hot Chocolate",
+     173
+    ],
+    [
+     "Tropicana Orange Juice",
+     100
+    ],
+    [
+     "Organic Semi Skimmed Milk",
+     125
+    ]
+   ]
+  },
+  {
+   "name": "Burger King",
+   "match": [
+    "burger king"
+   ],
+   "source": "Chain-supplied kcal on Burger King UK Deliveroo listings",
+   "items": [
+    [
+     "Chicken Royale",
+     539
+    ],
+    [
+     "Double Whopper",
+     821
+    ]
+   ]
+  },
+  {
+   "name": "KFC",
+   "match": [
+    "kfc"
+   ],
+   "source": "Chain-supplied kcal on KFC UK Deliveroo listings",
+   "items": [
+    [
+     "Zinger Burger",
+     450
+    ],
+    [
+     "Fillet Burger",
+     475
+    ],
+    [
+     "Fillet Tower Burger",
+     620
+    ],
+    [
+     "Zinger Supercharger Tower Burger",
+     652
+    ],
+    [
+     "Zinger Stacker",
+     813
+    ],
+    [
+     "Large Popcorn Chicken",
+     478
+    ],
+    [
+     "Hot Wings 12 pc",
+     1094
+    ],
+    [
+     "Party Bucket",
+     2400
+    ]
+   ]
+  },
+  {
+   "name": "Nando's",
+   "match": [
+    "nando"
+   ],
+   "source": "Chain-supplied kcal on Nando's UK Deliveroo listings",
+   "items": [
+    [
+     "1/4 Chicken",
+     289
+    ],
+    [
+     "1/2 Chicken",
+     579
+    ],
+    [
+     "Chicken Butterfly",
+     332
+    ],
+    [
+     "4 Boneless Chicken Thighs",
+     706
+    ],
+    [
+     "3 Chicken Wings",
+     235
+    ],
+    [
+     "5 Chicken Wings",
+     393
+    ],
+    [
+     "Nandino Burger",
+     285
+    ],
+    [
+     "Sunset Burger",
+     723
+    ],
+    [
+     "Butterfly Burger",
+     651
+    ],
+    [
+     "Fino Pitta",
+     838
+    ],
+    [
+     "Double Chicken Pitta",
+     691
+    ],
+    [
+     "Double Chicken Wrap",
+     742
+    ],
+    [
+     "Grilled Chicken Wrap",
+     556
+    ],
+    [
+     "The Great Imitator Wrap",
+     486
+    ],
+    [
+     "Chicken Livers & Rustic Portuguese Roll",
+     653
+    ],
+    [
+     "Hearty Bowl",
+     432
+    ],
+    [
+     "PERi-Salted Chips (Regular)",
+     498
+    ],
+    [
+     "Chips (Regular)",
+     496
+    ],
+    [
+     "Sweet Potato Wedges",
+     398
+    ],
+    [
+     "Fully Loaded Chips",
+     1174
+    ],
+    [
+     "Mac & Cheese",
+     435
+    ],
+    [
+     "Loaded PERi-Mac",
+     621
+    ],
+    [
+     "Houmous with PERi-PERi Drizzle",
+     792
+    ]
+   ]
+  },
+  {
+   "name": "Greggs",
+   "match": [
+    "greggs"
+   ],
+   "source": "Greggs official product pages (greggs.co.uk / greggs.com)",
+   "items": [
+    [
+     "Sausage Roll",
+     329
+    ],
+    [
+     "Vegan Sausage Roll",
+     302
+    ],
+    [
+     "Mini Sausage Rolls (6pk)",
+     469
+    ],
+    [
+     "Sausage Breakfast Roll",
+     383
+    ],
+    [
+     "Vegan Sausage Breakfast Roll",
+     408
+    ],
+    [
+     "Bacon and Sausage Breakfast Roll",
+     405
+    ],
+    [
+     "Sausage and Omelette Breakfast Roll",
+     395
+    ],
+    [
+     "Corn Top Roll Breakfast Lorne",
+     369
+    ],
+    [
+     "Corn Top Roll Breakfast Bacon & Lorne",
+     461
+    ]
+   ]
+  },
+  {
+   "name": "Subway",
+   "match": [
+    "subway"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Domino's",
+   "match": [
+    "domino"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Pizza Hut",
+   "match": [
+    "pizza hut"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Papa John's",
+   "match": [
+    "papa john"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Five Guys",
+   "match": [
+    "five guys"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Wagamama",
+   "match": [
+    "wagamama"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Costa",
+   "match": [
+    "costa coffee",
+    "costa"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Starbucks",
+   "match": [
+    "starbucks"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Pret",
+   "match": [
+    "pret a manger",
+    "pret"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Taco Bell",
+   "match": [
+    "taco bell"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Popeyes",
+   "match": [
+    "popeyes"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Wendy's",
+   "match": [
+    "wendy"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "German Doner Kebab",
+   "match": [
+    "german doner"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Wingstop",
+   "match": [
+    "wingstop"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Itsu",
+   "match": [
+    "itsu"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Chopstix",
+   "match": [
+    "chopstix"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Tim Hortons",
+   "match": [
+    "tim hortons"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Caffe Nero",
+   "match": [
+    "caffe nero",
+    "caffè nero"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Krispy Kreme",
+   "match": [
+    "krispy kreme"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Morley's",
+   "match": [
+    "morley"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  },
+  {
+   "name": "Chicken Cottage",
+   "match": [
+    "chicken cottage"
+   ],
+   "source": "Learned on your phone from the calories the apps show",
+   "items": []
+  }
+ ]
+}

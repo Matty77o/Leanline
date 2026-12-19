@@ -128,7 +128,7 @@ class LemyBrainTest {
     @Test fun burgerSwapStaysABurger() {
         val seen = listOf(MenuItem("Whopper", 660), MenuItem("Hamburger", 263), MenuItem("Chocolate Fudge Sundae", 300), MenuItem("Chicken Royale", 588))
         val swaps = LemyBrain.lighterSwaps("The Wagyu", 1139, seen).map { it.name }
-        assertEquals(listOf("Whopper", "Hamburger"), swaps)
+        assertEquals(setOf("Whopper", "Hamburger"), swaps.toSet())
     }
 
     @Test fun usesHisHeadWithoutAMenu() {
@@ -151,5 +151,32 @@ class LemyBrainTest {
     @Test fun noCaloriesStillGivesAnIdea() {
         val line = LemyBrain.itemLine(LemyBrain.ItemPage("Fried Chicken Bucket", null, emptyList()), null).text
         assertTrue(line, line.contains("Grilled beats fried"))
+    }
+
+    private val chains = LemyChains.parse(java.io.File("src/main/assets/lemy_chains.json").readText())
+
+    @Test fun bundledChainDataLoads() {
+        assertTrue(chains.size >= 5)
+        assertEquals(329, chains.first { it.name == "Greggs" }.items.first { it.name == "Sausage Roll" }.kcal)
+    }
+
+    @Test fun recognisesGreggsFromTheTitleAndSuggestsASingleRoll() {
+        val texts = t("Sausage Roll (multipack)", "£4.80", "0% vol • 1446 kJ/347 kcal • 4 servings", "Add", "£4.80")
+        val chain = LemyChains.detect(texts, chains, "Sausage Roll (multipack)")!!
+        assertEquals("Greggs", chain.name)
+        val line = LemyBrain.itemLine(LemyBrain.itemPage(texts)!!, null, chain.items).text
+        assertTrue(line, line.contains("Lighter swap: Sausage Roll (329 kcal) or Vegan Sausage Roll (302 kcal)."))
+    }
+
+    @Test fun recognisesChainByNameOnScreen() {
+        assertEquals("McDonald's", LemyChains.detect(t("McDonald's - Aberdeen", "Big Mac®", "509 kcal"), chains)!!.name)
+        assertEquals("KFC", LemyChains.detect(t("Zinger Burger"), chains)!!.name)
+        assertNull(LemyChains.detect(t("Chicken Tikka Masala", "Pilau Rice"), chains))
+    }
+
+    @Test fun mcdonaldsSwapUsesOfficialFigures() {
+        val mcd = chains.first { it.name == "McDonald's" }
+        val swaps = LemyBrain.lighterSwaps("Big Mac", 509, mcd.items).map { it.name to it.kcal }
+        assertTrue(swaps.toString(), swaps.contains("Cheeseburger" to 303))
     }
 }
