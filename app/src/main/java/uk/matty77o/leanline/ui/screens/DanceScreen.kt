@@ -155,6 +155,13 @@ fun DanceScreen(vm: AppViewModel) {
                         DanceTracker.Level.LIGHT -> Color(0xFFFFC56B); else -> Color(0xFFB9A98F) }, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("right now", color = Color(0xFFB9A98F)) }
             }
+            // Where the time went, so you can see it isn't all being called vigorous.
+            fun mmss(x: Long) = String.format(java.util.Locale.UK, "%d:%02d", x / 60, x % 60)
+            Text("Light ${mmss(tracker.secondsAt(DanceTracker.Level.LIGHT))} · Moderate ${mmss(tracker.secondsAt(DanceTracker.Level.MODERATE))} · Vigorous ${mmss(tracker.secondsAt(DanceTracker.Level.VIGOROUS))}",
+                color = Color(0xFFE8DCCB), fontSize = 14.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Text(if (mode == "camera") "Vigorous only counts when your whole body is working: jumping or big bouncing steps. Arm moves alone count as light."
+                else "Intensity comes from how hard the phone is moving (standard activity cut-points), judged over 5 seconds.",
+                color = Color(0xFFB9A98F), fontSize = 12.sp, textAlign = TextAlign.Center)
             if (tracker.current == DanceTracker.Level.STILL) Text(if (mode == "camera") "Paused: keep moving (and stay in view) and the timer carries on." else "Paused: the timer carries on when you move.",
                 color = Color(0xFFB9A98F), fontSize = 13.sp, textAlign = TextAlign.Center)
             Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
