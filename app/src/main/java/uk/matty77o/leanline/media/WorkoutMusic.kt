@@ -19,6 +19,8 @@ object WorkoutMusic {
     const val SPOTIFY = "com.spotify.music"
     private const val P = "workout_music"
     private var startedByUs = false
+    /** Screens using it right now (a routine with the camera on asks twice): only the first starts, only the last stops. */
+    private var users = 0
 
     fun enabled(ctx: Context) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getBoolean("on", true)
     fun setEnabled(ctx: Context, on: Boolean) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putBoolean("on", on).apply()
@@ -39,6 +41,8 @@ object WorkoutMusic {
     }
 
     fun start(ctx: Context) {
+        users++
+        if (users > 1) return
         startedByUs = false
         if (!enabled(ctx) || !installed(ctx)) return
         val c = spotify(ctx)
@@ -52,7 +56,8 @@ object WorkoutMusic {
     }
 
     fun stop(ctx: Context) {
-        if (!startedByUs) return
+        users = (users - 1).coerceAtLeast(0)
+        if (users > 0 || !startedByUs) return
         startedByUs = false
         val c = spotify(ctx)
         if (c != null) runCatching { c.transportControls.pause() }.onFailure { key(ctx, KeyEvent.KEYCODE_MEDIA_PAUSE) }

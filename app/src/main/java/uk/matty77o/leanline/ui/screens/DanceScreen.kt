@@ -10,6 +10,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +80,32 @@ fun DanceScreen(vm: AppViewModel) {
     var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val askCam = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { camOk = it; if (it) mode = "camera" }
     var startSteps by remember { mutableStateOf<Long?>(null) }
+    var routine by remember { mutableStateOf<uk.matty77o.leanline.lock.DanceRoutines.Routine?>(null) }
+    val gentleOnly = remember { uk.matty77o.leanline.lock.CSection.on(ctx) }
+
+    routine?.let { rt ->
+        RoutinePlayer(rt, kg, camOk) { secs, tracked ->
+            routine = null
+            if (secs < 30) { vm.message.value = "Under 30 seconds, so nothing was saved"; return@RoutinePlayer }
+            scope.launch {
+                // Camera tracking used when it saw you dancing for at least half the time; otherwise the routine's own estimate.
+                val useTracked = tracked != null && tracked.danceSeconds >= secs / 2
+                val kcal = if (useTracked) tracked!!.kcal(kg) else rt.kcalUpTo(kg, secs)
+                val lvl = rt.levelUpTo(secs)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    LeanDb.get(ctx).dao().insertExercise(ExerciseEntity(epochDay = Dates.today(),
+                        minuteOfDay = (Dates.nowMinute() - kotlin.math.ceil(secs / 60.0).toInt()).coerceAtLeast(0),
+                        type = ExerciseType.DANCING.name,
+                        intensity = when (lvl) { DanceTracker.Level.VIGOROUS -> Intensity.VIGOROUS; DanceTracker.Level.MODERATE -> Intensity.MODERATE; else -> Intensity.LOW }.name,
+                        minutes = secs / 60.0, claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE", countedInSteps = false,
+                        notes = "Dance: ${rt.name} (${secs / 60} min ${secs % 60} s)", source = "Lemy",
+                        verifiedBy = if (useTracked) "Movement tracked by camera" else "Routine estimate"))
+                }
+                vm.message.value = "Saved: ${rt.name}, ${f0(kcal)} kcal"
+            }
+        }
+        return
+    }
 
     // Refresh the numbers once a second.
     LaunchedEffect(mode) { while (mode != null && !saved) { kotlinx.coroutines.delay(1000); tick++ } }
@@ -124,7 +155,21 @@ fun DanceScreen(vm: AppViewModel) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFF1C140C)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("💃 Dance", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
-        if (mode == null) {
+        if (mode == null) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Follow a routine", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp))
+            uk.matty77o.leanline.lock.DanceRoutines.ALL.filter { !gentleOnly || it.parts.all { p -> p.step.noJump } }.forEach { rt ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2016))
+                    .clickable { routine = rt }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    uk.matty77o.leanline.lock.PoseFigure(rt.parts.first().step.frames(), rt.parts.first().step.beatMs, modifier = Modifier.size(56.dp), stillIn = true)
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(rt.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text("${rt.seconds / 60} min · ${rt.level.label} · ≈${f0(rt.kcal(kg))} kcal", color = Color(0xFFFFC56B), fontSize = 13.sp)
+                        Text(rt.about, color = Color(0xFFB9A98F), fontSize = 13.sp)
+                    }
+                }
+            }
+            if (gentleOnly) Text("Showing gentle routines only, as your C-section setting is on.", color = Color(0xFFB9A98F), fontSize = 12.sp)
+            Text("Or dance your own way", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
             Text("Put some music on and dance. Lemy times only the time you're actually moving, and works out calories from how hard you go.",
                 color = Color(0xFFE8DCCB), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
             Button(onClick = { if (camOk) mode = "camera" else askCam.launch(Manifest.permission.CAMERA) }, shape = RoundedCornerShape(50),
@@ -170,6 +215,55 @@ fun DanceScreen(vm: AppViewModel) {
             }
             Button(onClick = { save() }, enabled = !saved, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text(if (saved) "Saved" else "Stop and save") }
+        }
+    }
+}
+
+
+/** Follow-along: the figure shows each step, with a countdown, what's next and the time left. */
+@Composable
+private fun RoutinePlayer(rt: uk.matty77o.leanline.lock.DanceRoutines.Routine, kg: Double, camOk: Boolean, onDone: (Int, DanceTracker?) -> Unit) {
+    val ctx = LocalContext.current
+    var elapsed by remember { mutableIntStateOf(0) }
+    var paused by remember { mutableStateOf(false) }
+    var useCam by remember { mutableStateOf(camOk) }
+    val tracker = remember { DanceTracker() }
+    var done by remember { mutableStateOf(false) }
+    fun finish() { if (!done) { done = true; onDone(elapsed, if (useCam) tracker else null) } }
+    DisposableEffect(Unit) { WorkoutMusic.start(ctx); onDispose { WorkoutMusic.stop(ctx) } }
+    LaunchedEffect(paused) { while (!paused && !done) { kotlinx.coroutines.delay(1000); elapsed++; if (elapsed >= rt.seconds) finish() } }
+    BackHandler { finish() }
+
+    // Which part are we on?
+    var acc = 0; var ix = 0
+    while (ix < rt.parts.size - 1 && elapsed >= acc + rt.parts[ix].seconds) { acc += rt.parts[ix].seconds; ix++ }
+    val part = rt.parts[ix]
+    val partLeft = (acc + part.seconds - elapsed).coerceAtLeast(0)
+    fun mmss(x: Int) = String.format(java.util.Locale.UK, "%d:%02d", x / 60, x % 60)
+
+    Column(Modifier.fillMaxSize().background(Color(0xFF1C140C)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(rt.name, color = Color(0xFFFFC56B), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 20.dp))
+        Text(part.step.label, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text("${part.step.level.label} · ${mmss(partLeft)}", color = Color(0xFFE8DCCB), fontSize = 18.sp)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            uk.matty77o.leanline.lock.PoseFigure(part.step.frames(), part.step.beatMs, modifier = Modifier.fillMaxSize(), stillIn = paused, key = part.step to paused)
+            if (useCam) Box(Modifier.align(Alignment.BottomEnd).size(110.dp, 150.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+                PoseCamera { body -> if (!paused) tracker.feed(body, android.os.SystemClock.elapsedRealtime()) }
+            }
+        }
+        Text(part.step.how, color = Color(0xFFE8DCCB), textAlign = TextAlign.Center, fontSize = 15.sp)
+        rt.parts.getOrNull(ix + 1)?.let { Text("Next: ${it.step.label}", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
+        LinearProgressIndicator(progress = { elapsed.toFloat() / rt.seconds }, color = Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(8.dp).clip(RoundedCornerShape(50)))
+        Text("${mmss(elapsed)} of ${mmss(rt.seconds)} · ≈${f0(rt.kcalUpTo(kg, elapsed))} kcal", color = Color.White, fontSize = 14.sp)
+        if (camOk) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Track me with the camera", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Switch(useCam, { useCam = it })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            OutlinedButton(onClick = { paused = !paused }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(52.dp)) {
+                Text(if (paused) "Resume" else "Pause", color = Color.White) }
+            Button(onClick = { finish() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(52.dp)) { Text("Finish and save") }
         }
     }
 }

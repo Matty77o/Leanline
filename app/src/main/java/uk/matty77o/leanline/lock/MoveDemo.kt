@@ -26,7 +26,7 @@ object MoveDemos {
     class Pose(vararg v: Float) { val p = v.toList().chunked(2).map { Offset(it[0], it[1]) } }
 
     private val STAND = Pose(50f, 13f, 50f, 24f, 50f, 52f, 39f, 38f, 37f, 52f, 61f, 38f, 63f, 52f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f)
-    private fun mirror(a: Pose): Pose { val q = a.p.map { Offset(100 - it.x, it.y) }
+    fun mirror(a: Pose): Pose { val q = a.p.map { Offset(100 - it.x, it.y) }
         val o = listOf(q[0], q[1], q[2], q[5], q[6], q[3], q[4], q[9], q[10], q[7], q[8]); return Pose(*o.flatMap { listOf(it.x, it.y) }.toFloatArray()) }
     private fun lift(a: Pose, dy: Float) = Pose(*a.p.flatMap { listOf(it.x, it.y - dy) }.toFloatArray())
 
@@ -115,11 +115,18 @@ object MoveDemos {
 /** The moving figure. [still] draws one key position (for reduced motion and screenshots). */
 @Composable
 fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B), stillIn: Boolean = false) {
-    val still = stillIn || uk.matty77o.leanline.ui.LocalReducedMotion.current
     val frames = remember(move) { MoveDemos.frames(move) }
-    var t by remember(move) { mutableFloatStateOf(if (still) 1f else 0f) }
-    val seg = (move.repSeconds * 1000 / frames.size).toFloat().coerceIn(350f, 900f)
-    if (!still) LaunchedEffect(move) { val start = withFrameNanos { it }; while (true) withFrameNanos { t = (it - start) / 1_000_000f / seg } }
+    PoseFigure(frames, (move.repSeconds * 1000 / frames.size).toFloat().coerceIn(350f, 900f), MoveDemos.sideView(move), modifier, colour, stillIn, key = move)
+}
+
+/** Draws a figure moving through [frames], [segMs] per frame (also used for the dance steps). */
+@Composable
+fun PoseFigure(frames: List<MoveDemos.Pose>, segMs: Float, side: Boolean = false, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B),
+               stillIn: Boolean = false, key: Any? = frames) {
+    val still = stillIn || uk.matty77o.leanline.ui.LocalReducedMotion.current
+    var t by remember(key) { mutableFloatStateOf(if (still) 1f else 0f) }
+    val seg = segMs
+    if (!still) LaunchedEffect(key) { val start = withFrameNanos { it }; while (true) withFrameNanos { t = (it - start) / 1_000_000f / seg } }
     val i = t.toInt() % frames.size
     val f = t - t.toInt()
     val e = (f * f * (3 - 2 * f)).let { if (f < 0.25f) 0f else ((f - 0.25f) / 0.75f).let { x -> x * x * (3 - 2 * x) } }   // hold, then ease
@@ -132,7 +139,6 @@ fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(
         val w = 5.5f * s
         val head = pts[0]; val neck = pts[1]; val pelvis = pts[2]
         val shoulderL = Offset(neck.x - 10, neck.y + 2); val shoulderR = Offset(neck.x + 10, neck.y + 2)
-        val side = MoveDemos.sideView(move)
         val sL = if (side) neck else shoulderL; val sR = if (side) neck else shoulderR
         val hipL = if (side) pelvis else Offset(pelvis.x - 6, pelvis.y); val hipR = if (side) pelvis else Offset(pelvis.x + 6, pelvis.y)
         val back = colour.copy(alpha = 0.55f)

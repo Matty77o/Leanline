@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Dance routines to follow: Warm-up groove, Gentle sway (no jumping, shown on its own when the C-section setting is on), Disco night, Latin party, Cardio dance blast and Five-minute boost. Lemy's figure shows each step with a countdown and what's next; the camera can track you too, or pick Dance your own way",
         "Dancing intensity is stricter: judged over 5 seconds, vigorous only when your whole body is working (jumping or big bouncing steps), arm moves alone count as light, and pocket mode uses standard activity cut-points. The screen shows how long you spent at each level",
         "Burn it off: with sugar, carbs or fat in the big ring, Earn calories becomes Burn it off. Type the grams (e.g. 75 g sugar or 10 g fat) and Lemy works out the exercise that uses about that much as fuel, then counts it down in grams as you go",
         "Dance workout (Move tab): Lemy times only the time you're actually dancing, using the camera or the phone in your pocket, and works out calories from how hard you move (light, moderate or vigorous). It's saved to your diary as Dancing",
