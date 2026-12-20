@@ -183,12 +183,16 @@ fun LockContent(
             Box(Modifier.padding(top = 12.dp).fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black),
                 contentAlignment = Alignment.Center) {
                 camera()
+                // How the move is done: a small looping demo in the corner; tap it for the full how-to.
+                var howTo by remember(move) { mutableStateOf(false) }
+                Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { MoveDemoThumb(move, { howTo = true }) }
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${reps.coerceAtMost(target)} / $target", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                     if (hint != null) Text(hint, color = Color(0xFFFFC56B), fontSize = 14.sp, textAlign = TextAlign.Center)
                     else next?.let { Text(it, color = Color(0xFF9EE6A0), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 }
+                if (howTo) MoveHowTo(move, { howTo = false })
             }
         } else {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {

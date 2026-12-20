@@ -230,6 +230,10 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                     Text("Lemy needs the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
                     Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
                 }
+                // How the move is done: small looping demo in the corner, tap for the full how-to.
+                var howTo by remember(move) { mutableStateOf(false) }
+                Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { uk.matty77o.leanline.lock.MoveDemoThumb(move, { howTo = true }) }
+                if (howTo) uk.matty77o.leanline.lock.MoveHowTo(move, { howTo = false })
             }
             hint?.let { Text(it, color = Color(0xFFFF9F2E), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
             TextButton(onClick = {

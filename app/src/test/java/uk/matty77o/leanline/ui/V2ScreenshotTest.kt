@@ -170,6 +170,10 @@ class V2ScreenshotTest {
         androidx.compose.foundation.layout.Column { CalorieHero(h); DailyRings(h, {}, {}) }
     }
 
+    @Test fun moveHowTo() = shot("v2-move-howto") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) { uk.matty77o.leanline.lock.MoveHowTo(uk.matty77o.leanline.lock.Move.BURPEES, {}, still = true) }
+    }
+
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }
     @Test fun moveLight() = shot("v2-move-light") { Move() }

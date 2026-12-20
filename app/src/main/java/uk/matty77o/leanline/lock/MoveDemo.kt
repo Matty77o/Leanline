@@ -1,0 +1,158 @@
+package uk.matty77o.leanline.lock
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * How each move is done: a figure drawn by the app, moving through the key positions on a loop (no videos, works
+ * offline), plus short steps and a tip. Front view for most moves; side view where that shows it better.
+ */
+object MoveDemos {
+    /** Joints in a 100×100 box (y down, floor at 95): head, neck, pelvis, L elbow, L hand, R elbow, R hand, L knee, L foot, R knee, R foot. */
+    class Pose(vararg v: Float) { val p = v.toList().chunked(2).map { Offset(it[0], it[1]) } }
+
+    private val STAND = Pose(50f, 13f, 50f, 24f, 50f, 52f, 39f, 38f, 37f, 52f, 61f, 38f, 63f, 52f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f)
+    private fun mirror(a: Pose): Pose { val q = a.p.map { Offset(100 - it.x, it.y) }
+        val o = listOf(q[0], q[1], q[2], q[5], q[6], q[3], q[4], q[9], q[10], q[7], q[8]); return Pose(*o.flatMap { listOf(it.x, it.y) }.toFloatArray()) }
+    private fun lift(a: Pose, dy: Float) = Pose(*a.p.flatMap { listOf(it.x, it.y - dy) }.toFloatArray())
+
+    // Side view (facing right): both arms and both legs drawn, so they overlap when together.
+    private val SIDE = Pose(50f, 13f, 50f, 24f, 50f, 52f, 50f, 38f, 52f, 52f, 51f, 38f, 53f, 52f, 51f, 72f, 50f, 94f, 52f, 72f, 51f, 94f)
+    private val SQUAT_SIDE = Pose(60f, 40f, 56f, 50f, 44f, 72f, 62f, 70f, 66f, 92f, 63f, 70f, 67f, 92f, 60f, 70f, 52f, 94f, 61f, 70f, 54f, 94f)
+    private val PLANK = Pose(82f, 66f, 74f, 70f, 46f, 78f, 74f, 82f, 74f, 94f, 75f, 82f, 75f, 94f, 32f, 86f, 18f, 94f, 33f, 86f, 19f, 94f)
+    private val JUMP_UP = lift(Pose(50f, 13f, 50f, 24f, 50f, 52f, 52f, 14f, 53f, 4f, 53f, 14f, 54f, 4f, 51f, 72f, 50f, 94f, 52f, 72f, 51f, 94f), 3f)
+    private val TUCK = lift(Pose(50f, 13f, 50f, 24f, 50f, 50f, 56f, 36f, 62f, 44f, 57f, 36f, 63f, 44f, 62f, 46f, 52f, 62f, 63f, 46f, 53f, 62f), -8f)
+
+    fun frames(m: Move): List<Pose> = when (m) {
+        Move.JUMPING_JACKS -> listOf(STAND, lift(Pose(50f, 13f, 50f, 24f, 50f, 52f, 32f, 16f, 28f, 4f, 68f, 16f, 72f, 4f, 38f, 72f, 30f, 94f, 62f, 72f, 70f, 94f), 3f))
+        Move.HIGH_KNEES -> {
+            val a = Pose(50f, 13f, 50f, 24f, 50f, 52f, 39f, 38f, 37f, 52f, 61f, 38f, 58f, 28f, 44f, 54f, 44f, 72f, 54f, 72f, 55f, 94f)
+            listOf(a, mirror(a))
+        }
+        Move.SQUATS -> listOf(Pose(50f, 13f, 50f, 24f, 50f, 52f, 40f, 34f, 44f, 32f, 60f, 34f, 56f, 32f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f),
+            Pose(50f, 33f, 50f, 44f, 50f, 70f, 40f, 52f, 44f, 50f, 60f, 52f, 56f, 50f, 38f, 76f, 42f, 94f, 62f, 76f, 58f, 94f))
+        Move.BURPEES -> listOf(SIDE, SQUAT_SIDE, PLANK, SQUAT_SIDE, JUMP_UP)
+        Move.TUCK_JUMP_BURPEES -> listOf(SIDE, SQUAT_SIDE, PLANK, SQUAT_SIDE, TUCK)
+        Move.LUNGES -> {
+            val down = Pose(50f, 30f, 50f, 40f, 50f, 66f, 50f, 54f, 52f, 66f, 51f, 54f, 53f, 66f, 64f, 70f, 66f, 94f, 40f, 90f, 28f, 94f)
+            val down2 = Pose(50f, 30f, 50f, 40f, 50f, 66f, 50f, 54f, 52f, 66f, 51f, 54f, 53f, 66f, 40f, 90f, 28f, 94f, 64f, 70f, 66f, 94f)
+            listOf(SIDE, down, SIDE, down2)
+        }
+        Move.BUTT_KICKS -> {
+            val a = Pose(50f, 13f, 50f, 24f, 50f, 52f, 56f, 38f, 60f, 30f, 44f, 38f, 42f, 48f, 50f, 74f, 36f, 62f, 52f, 72f, 51f, 94f)
+            val b = Pose(50f, 13f, 50f, 24f, 50f, 52f, 44f, 38f, 42f, 48f, 56f, 38f, 60f, 30f, 51f, 72f, 50f, 94f, 50f, 74f, 36f, 62f)
+            listOf(a, b)
+        }
+        Move.SKY_PUNCHES -> {
+            val a = Pose(50f, 13f, 50f, 24f, 50f, 52f, 42f, 13f, 42f, 1f, 61f, 36f, 55f, 28f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f)
+            listOf(a, mirror(a))
+        }
+        Move.CROSS_CRUNCHES -> {
+            val ready = Pose(50f, 13f, 50f, 24f, 50f, 52f, 36f, 18f, 44f, 12f, 64f, 18f, 56f, 12f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f)
+            val a = Pose(47f, 19f, 48f, 30f, 50f, 54f, 44f, 46f, 44f, 22f, 64f, 22f, 56f, 16f, 46f, 74f, 45f, 94f, 46f, 52f, 54f, 70f)
+            listOf(ready, a, ready, mirror(a))
+        }
+        Move.SKATERS -> {
+            val a = Pose(34f, 20f, 36f, 30f, 40f, 56f, 46f, 44f, 54f, 52f, 28f, 44f, 24f, 56f, 38f, 74f, 36f, 94f, 46f, 78f, 58f, 92f)
+            listOf(a, mirror(a))
+        }
+    }
+
+    fun steps(m: Move): List<String> = when (m) {
+        Move.JUMPING_JACKS -> listOf("Stand tall, feet together, arms by your sides.", "Jump your feet apart and swing your arms up over your head.", "Jump back to the start. That's one.")
+        Move.HIGH_KNEES -> listOf("Stand tall and jog on the spot.", "Drive each knee up to hip height.", "Pump your arms. Every knee counts.")
+        Move.SQUATS -> listOf("Feet shoulder-width apart, arms out in front.", "Push your hips back and bend your knees until your thighs are near level.", "Stand back up straight. That's one.")
+        Move.BURPEES -> listOf("Stand tall.", "Squat and put your hands on the floor.", "Step or kick your feet back into a plank.", "Bring your feet back in to your hands.", "Stand or jump up with your arms overhead.")
+        Move.TUCK_JUMP_BURPEES -> listOf("Stand tall.", "Squat and put your hands on the floor.", "Kick your feet back into a plank.", "Bring your feet back in.", "Jump and tuck your knees up high.")
+        Move.LUNGES -> listOf("Stand tall, hands on hips if you like.", "Take a big step forward and lower your back knee towards the floor.", "Push back up to standing, then swap legs. Each one counts.")
+        Move.BUTT_KICKS -> listOf("Jog on the spot.", "Kick each heel up towards your bum.", "Keep your knees pointing down. Every kick counts.")
+        Move.SKY_PUNCHES -> listOf("Stand with feet apart, fists by your chin.", "Punch one arm straight up above your head.", "Pull it back and punch with the other. Every punch counts.")
+        Move.CROSS_CRUNCHES -> listOf("Stand tall with your hands lightly by your head.", "Lift one knee and bring the opposite elbow down to meet it.", "Back to standing, then the other side. Each one counts.")
+        Move.SKATERS -> listOf("Stand on one foot, slightly bent.", "Leap sideways onto the other foot, swinging the back leg behind.", "Swing your arms across like a speed skater. Every leap counts.")
+    }
+
+    fun tip(m: Move): String = when (m) {
+        Move.JUMPING_JACKS, Move.HIGH_KNEES, Move.BUTT_KICKS, Move.SKATERS -> "Land softly on the balls of your feet. Step instead of jumping if you need to."
+        Move.SQUATS -> "Keep your heels down and your knees pointing the same way as your toes."
+        Move.BURPEES, Move.TUCK_JUMP_BURPEES -> "Step back and in instead of jumping to make it easier. Keep your back straight in the plank."
+        Move.LUNGES -> "Keep your front knee over your ankle, not past your toes. Hold onto something for balance if needed."
+        Move.SKY_PUNCHES -> "Don't lock your elbows. Brace your tummy."
+        Move.CROSS_CRUNCHES -> "Twist from your middle and don't pull on your neck."
+    }
+    fun sideView(m: Move) = m in setOf(Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.LUNGES, Move.BUTT_KICKS)
+}
+
+/** The moving figure. [still] draws one key position (for reduced motion and screenshots). */
+@Composable
+fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B), still: Boolean = false) {
+    val frames = remember(move) { MoveDemos.frames(move) }
+    var t by remember(move) { mutableFloatStateOf(if (still) 1f else 0f) }
+    val seg = (move.repSeconds * 1000 / frames.size).toFloat().coerceIn(350f, 900f)
+    if (!still) LaunchedEffect(move) { val start = withFrameNanos { it }; while (true) withFrameNanos { t = (it - start) / 1_000_000f / seg } }
+    val i = t.toInt() % frames.size
+    val f = t - t.toInt()
+    val e = (f * f * (3 - 2 * f)).let { if (f < 0.25f) 0f else ((f - 0.25f) / 0.75f).let { x -> x * x * (3 - 2 * x) } }   // hold, then ease
+    val a = frames[i].p; val b = frames[(i + 1) % frames.size].p
+    val pts = a.indices.map { Offset(a[it].x + (b[it].x - a[it].x) * e, a[it].y + (b[it].y - a[it].y) * e) }
+    Canvas(modifier) {
+        val s = minOf(size.width, size.height) / 100f
+        val ox = (size.width - 100 * s) / 2; val oy = (size.height - 100 * s) / 2
+        fun P(o: Offset) = Offset(ox + o.x * s, oy + o.y * s)
+        val w = 5.5f * s
+        val head = pts[0]; val neck = pts[1]; val pelvis = pts[2]
+        val shoulderL = Offset(neck.x - 10, neck.y + 2); val shoulderR = Offset(neck.x + 10, neck.y + 2)
+        val side = MoveDemos.sideView(move)
+        val sL = if (side) neck else shoulderL; val sR = if (side) neck else shoulderR
+        val hipL = if (side) pelvis else Offset(pelvis.x - 6, pelvis.y); val hipR = if (side) pelvis else Offset(pelvis.x + 6, pelvis.y)
+        val back = colour.copy(alpha = 0.55f)
+        fun limb(c: Color, vararg o: Offset) { for (k in 0 until o.size - 1) drawLine(c, P(o[k]), P(o[k + 1]), w, StrokeCap.Round) }
+        drawLine(Color(0x33FFFFFF), Offset(ox, oy + 95 * s), Offset(ox + 100 * s, oy + 95 * s), 2f)
+        // far-side limbs first, a little paler
+        limb(back, sR, pts[5], pts[6]); limb(back, hipR, pts[9], pts[10])
+        limb(colour, neck, pelvis)
+        if (!side) { limb(colour, shoulderL, shoulderR); limb(colour, hipL, hipR) }
+        limb(colour, hipL, pts[7], pts[8]); limb(colour, sL, pts[3], pts[4])
+        drawCircle(colour, 7.5f * s, P(head))
+    }
+}
+
+/** Small looping demo with a "How to" label; tap for the full how-to. */
+@Composable
+fun MoveDemoThumb(move: Move, onOpen: () -> Unit, still: Boolean = false) {
+    Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xCC15110E)).clickable(onClick = onOpen).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        MoveFigure(move, Modifier.size(72.dp), still = still)
+        Text("How to ▸", color = Color(0xFFFFC56B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Full how-to over the camera: bigger figure, steps and a tip. Tap anywhere to go back. */
+@Composable
+fun MoveHowTo(move: Move, onClose: () -> Unit, still: Boolean = false) {
+    Column(Modifier.fillMaxSize().background(Color(0xF015110E)).clickable(onClick = onClose).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("How to do ${move.label}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        MoveFigure(move, Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp), still = still)
+        MoveDemos.steps(move).forEachIndexed { i, s ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text("${i + 1}.", color = Color(0xFFFFC56B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(22.dp))
+                Text(s, color = Color.White, fontSize = 15.sp)
+            }
+        }
+        Text("Tip: ${MoveDemos.tip(move)}", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("Tap to go back to the camera", color = Color(0xFF9EE6A0), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}

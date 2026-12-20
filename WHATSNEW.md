@@ -60,6 +60,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## ✨ Tidier Today
 
+- Every exercise on the lock screen and in workouts shows how it's done: a small animated demo in the corner, tap it for a bigger one with steps and a safety tip
 - Choose your rings: put sugar, carbs, fat, saturates, salt, protein, fibre, water, steps or calories in the big ring, the two bars and the three small rings (Me → Today screen layout, or hold a ring on Today)
 - A cleaner glucose card: status only when something's wrong, one decimal place, and Lemy only speaks up when there's something to say
 - Mood check-ins now arrive exactly on time, with a test notification button and a warning if anything is blocking them
