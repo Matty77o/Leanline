@@ -13,7 +13,7 @@ object Circuit {
      * Splits [kcal] into steps of roughly [stepKcal] each, never the same move twice in a row and not repeating a
      * move until the others have had a turn. Always burns at least [kcal].
      */
-    fun plan(rnd: Random, kg: Double, kcal: Double, stepKcal: ClosedFloatingPointRange<Double>, moves: List<Move> = Move.entries): List<Step> {
+    fun plan(rnd: Random, kg: Double, kcal: Double, stepKcal: ClosedFloatingPointRange<Double>, moves: List<Move> = NORMAL): List<Step> {
         val w = kg.coerceIn(40.0, 250.0)
         val out = mutableListOf<Step>()
         var bag = mutableListOf<Move>()
@@ -34,15 +34,21 @@ object Circuit {
         return out
     }
 
-    /** The lock: at least 10 kcal (up to 12), as two or three different moves. */
-    fun forLock(rnd: Random, kg: Double) = plan(rnd, kg, 10.0 + rnd.nextDouble() * 2.0, 3.5..6.0)
+    /** The usual moves, and the gentle low-impact set used during C-section recovery. */
+    val NORMAL = Move.entries.filter { !it.gentle }
+    val GENTLE = Move.entries.filter { it.gentle }
+
+    /** The lock: at least 10 kcal (up to 12), as two or three different moves. Gentle: a smaller target, gentle moves only. */
+    fun forLock(rnd: Random, kg: Double, gentle: Boolean = false) =
+        if (gentle) plan(rnd, kg, 5.0 + rnd.nextDouble(), 1.6..2.6, GENTLE) else plan(rnd, kg, 10.0 + rnd.nextDouble() * 2.0, 3.5..6.0)
 
     /** "I need more calories": bigger chunks of about 1½–3 minutes each. */
-    fun forEarning(rnd: Random, kg: Double, kcal: Double, quick: Boolean = false) =
-        plan(rnd, kg, kcal, 12.0..22.0, if (quick) QUICK else Move.entries)
+    fun forEarning(rnd: Random, kg: Double, kcal: Double, quick: Boolean = false, gentle: Boolean = false) =
+        plan(rnd, kg, kcal, 12.0..22.0, movesFor(quick, gentle))
+    fun movesFor(quick: Boolean, gentle: Boolean) = if (gentle) GENTLE else if (quick) QUICK else NORMAL
 
     /** The hardest-working moves only, for burning the most in the least time. */
-    val QUICK = Move.entries.filter { it.met >= 7.0 }
+    val QUICK = Move.entries.filter { it.met >= 7.0 && !it.gentle }
 
     /** Roughly what you can burn in [minutes] of quick-burn moves (net of sitting still). */
     fun quickKcal(minutes: Int, kg: Double) = minutes * QUICK.map { (it.met - 1.0) * kg / 60.0 }.average()

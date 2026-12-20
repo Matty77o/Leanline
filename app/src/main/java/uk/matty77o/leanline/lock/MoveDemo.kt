@@ -66,6 +66,17 @@ object MoveDemos {
             val a = Pose(47f, 19f, 48f, 30f, 50f, 54f, 44f, 46f, 44f, 22f, 64f, 22f, 56f, 16f, 46f, 74f, 45f, 94f, 46f, 52f, 54f, 70f)
             listOf(ready, a, ready, mirror(a))
         }
+        Move.MARCHING -> {
+            val a = Pose(50f, 13f, 50f, 24f, 50f, 52f, 39f, 38f, 38f, 50f, 61f, 38f, 60f, 46f, 45f, 64f, 45f, 84f, 54f, 72f, 55f, 94f)
+            listOf(a, STAND, mirror(a), STAND)
+        }
+        Move.MINI_SQUATS -> listOf(Pose(50f, 13f, 50f, 24f, 50f, 52f, 40f, 34f, 44f, 32f, 60f, 34f, 56f, 32f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f),
+            Pose(50f, 20f, 50f, 31f, 50f, 59f, 40f, 41f, 44f, 39f, 60f, 41f, 56f, 39f, 43f, 76f, 45f, 94f, 57f, 76f, 55f, 94f))
+        Move.SIDE_STEPS -> {
+            val out = Pose(42f, 13f, 42f, 24f, 42f, 52f, 31f, 38f, 29f, 52f, 53f, 38f, 55f, 52f, 36f, 73f, 30f, 94f, 47f, 72f, 47f, 94f)
+            listOf(STAND, out, STAND, mirror(out))
+        }
+        Move.ARM_RAISES -> listOf(SIDE, Pose(50f, 13f, 50f, 24f, 50f, 52f, 61f, 26f, 72f, 27f, 62f, 26f, 73f, 27f, 51f, 72f, 50f, 94f, 52f, 72f, 51f, 94f))
         Move.SKATERS -> {
             val a = Pose(34f, 20f, 36f, 30f, 40f, 56f, 46f, 44f, 54f, 52f, 28f, 44f, 24f, 56f, 38f, 74f, 36f, 94f, 46f, 78f, 58f, 92f)
             listOf(a, mirror(a))
@@ -82,6 +93,10 @@ object MoveDemos {
         Move.BUTT_KICKS -> listOf("Jog on the spot.", "Kick each heel up towards your bum.", "Keep your knees pointing down. Every kick counts.")
         Move.SKY_PUNCHES -> listOf("Stand with feet apart, fists by your chin.", "Punch one arm straight up above your head.", "Pull it back and punch with the other. Every punch counts.")
         Move.CROSS_CRUNCHES -> listOf("Stand tall with your hands lightly by your head.", "Lift one knee and bring the opposite elbow down to meet it.", "Back to standing, then the other side. Each one counts.")
+        Move.MARCHING -> listOf("Stand tall, holding a chair or worktop if you like.", "Lift one knee a little, then put it down.", "Swap legs and keep a gentle rhythm. No jumping.")
+        Move.MINI_SQUATS -> listOf("Feet hip-width apart, holding a chair if you like.", "Bend your knees a little, as if starting to sit down.", "Stand back up tall. Keep it small and comfortable.")
+        Move.SIDE_STEPS -> listOf("Stand tall with your feet together.", "Step out to one side and bring the other foot to meet it.", "Step back the other way. Keep it gentle.")
+        Move.ARM_RAISES -> listOf("Stand tall with your arms by your sides.", "Lift both arms out in front to shoulder height.", "Lower them slowly. Don't go above your head.")
         Move.SKATERS -> listOf("Stand on one foot, slightly bent.", "Leap sideways onto the other foot, swinging the back leg behind.", "Swing your arms across like a speed skater. Every leap counts.")
     }
 
@@ -92,8 +107,9 @@ object MoveDemos {
         Move.LUNGES -> "Keep your front knee over your ankle, not past your toes. Hold onto something for balance if needed."
         Move.SKY_PUNCHES -> "Don't lock your elbows. Brace your tummy."
         Move.CROSS_CRUNCHES -> "Twist from your middle and don't pull on your neck."
+        Move.MARCHING, Move.MINI_SQUATS, Move.SIDE_STEPS, Move.ARM_RAISES -> "Breathe out as you move and stop if anything pulls or hurts around your scar."
     }
-    fun sideView(m: Move) = m in setOf(Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.LUNGES, Move.BUTT_KICKS)
+    fun sideView(m: Move) = m in setOf(Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.LUNGES, Move.BUTT_KICKS, Move.ARM_RAISES)
 }
 
 /** The moving figure. [still] draws one key position (for reduced motion and screenshots). */

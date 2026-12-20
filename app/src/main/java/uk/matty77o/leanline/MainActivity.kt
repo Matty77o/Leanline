@@ -229,6 +229,7 @@ private fun Root(vm: AppViewModel) {
                     uk.matty77o.leanline.mood.MoodCheck.schedule(appCtx)
                     uk.matty77o.leanline.insights.LemyInsights.schedule(appCtx)
                     uk.matty77o.leanline.glucose.GlucoseLemy.scheduleNs(appCtx)
+                    uk.matty77o.leanline.lock.CSection.schedule(appCtx); uk.matty77o.leanline.lock.CSection.remind(appCtx)
                     if (uk.matty77o.leanline.setup.AppSetup.source(appCtx) == uk.matty77o.leanline.setup.AppSetup.GlucoseSource.CAMAPS) uk.matty77o.leanline.glucose.CamApsListener.recheck(appCtx)
                     // Lemy's daily insights play once at the start and end of the day (can be turned off in Lemy's insights).
                     if (nav.stack.isEmpty()) uk.matty77o.leanline.insights.LemyInsights.dueNow(appCtx)?.let {

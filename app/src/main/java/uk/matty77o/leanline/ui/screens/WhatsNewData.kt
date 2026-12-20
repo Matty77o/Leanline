@@ -52,6 +52,7 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Lemy's mood follows your day, and the widget follows light and dark mode",
         "No glucose on the home screen, for privacy")),
     Triple("✨", "Tidier Today", listOf(
+        "C-section recovery (Goals and health): the exercise lock and workouts switch to gentle moves only, marching, mini squats, side steps and arm raises to shoulder height, with no jumping, twisting, crunches or reaching overhead. It lasts 6 months, then Lemy asks whether to keep it for another 6 or turn it off",
         "Every exercise on the lock screen and in workouts shows how it's done: a small animated demo in the corner, tap it for a bigger one with steps and a safety tip",
         "Whatever you put in the big ring becomes the app's main focus: the widget, the app icon, the Diary heading, the food pop-up, Lemy's tips and his stories all lead with it",
         "Choose your rings: put sugar, carbs, fat, saturates, salt, protein, fibre, water, steps or calories in the big ring, the two bars and the three small rings (Me → Today screen layout, or hold a ring on Today)",

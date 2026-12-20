@@ -98,7 +98,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     Text("A mixed workout of different moves in a random order, with Lemy counting your reps on the camera until you've burnt $kcal kcal. It goes in your diary and today's target goes up to match.",
                         style = MaterialTheme.typography.bodyMedium)
                     val kg = m.trendKg
-                    val sample = remember(kcal) { uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random(kcal), kg, kcal.toDouble()) }
+                    val sample = remember(kcal) { uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random(kcal), kg, kcal.toDouble(), gentle = uk.matty77o.leanline.lock.CSection.on(androidx.compose.ui.platform.LocalContext.current)) }
                     val mins = sample.sumOf { it.reps * it.move.repSeconds } / 60.0
                     KeyValue("Roughly", "${f0(ceil(mins))} min of moving", "${sample.size} sets, mixed up each time")
                     if (mins > 30)
@@ -162,7 +162,8 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     val m by vm.dashboard.collectAsState()
     val kg = m?.trendKg ?: uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
     val goal = r.kcal.toDouble()
-    val steps = remember { androidx.compose.runtime.mutableStateListOf(*uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random.Default, kg, goal, r.quick).toTypedArray()) }
+    val gentleMode = remember { uk.matty77o.leanline.lock.CSection.on(ctx) }
+    val steps = remember { androidx.compose.runtime.mutableStateListOf(*uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random.Default, kg, goal, r.quick, gentleMode).toTypedArray()) }
     var stepIx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val move = steps.getOrNull(stepIx)?.move ?: steps.last().move
     val stepTarget = steps.getOrNull(stepIx)?.reps ?: 0
@@ -221,7 +222,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                             // On to the next set. If the plan runs out before the target, add another set.
                             if (stepIx >= steps.size - 1 && earned < goal)
                                 steps += uk.matty77o.leanline.lock.Circuit.plan(kotlin.random.Random.Default, kg, goal - earned, 12.0..22.0,
-                                    (if (r.quick) uk.matty77o.leanline.lock.Circuit.QUICK else Move.entries).filter { it != mv })
+                                    uk.matty77o.leanline.lock.Circuit.movesFor(r.quick, gentleMode).filter { it != mv })
                             if (stepIx < steps.size - 1) { stepIx++; stepReps = 0; counter = RepCounter(steps[stepIx].move); readyUntil = android.os.SystemClock.elapsedRealtime() + 5_000 }
                         }
                     }
@@ -240,7 +241,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 // Can't do this one (knees, no room)? Swap it for a different move worth the same.
                 val cur = steps[stepIx]
                 val left = cur.kcal(kg) * (1 - stepReps.toDouble() / cur.reps)
-                val mv = (if (r.quick) uk.matty77o.leanline.lock.Circuit.QUICK else Move.entries).filter { it != cur.move && it != steps.getOrNull(stepIx + 1)?.move && it != steps.getOrNull(stepIx - 1)?.move }.random()
+                val mv = uk.matty77o.leanline.lock.Circuit.movesFor(r.quick, gentleMode).filter { it != cur.move && it != steps.getOrNull(stepIx + 1)?.move && it != steps.getOrNull(stepIx - 1)?.move }.random()
                 var n = maxOf(4, ceil(left / mv.kcalPerRep(kg)).toInt()); if (mv.paired && n % 2 == 1) n++
                 steps[stepIx] = uk.matty77o.leanline.lock.Circuit.Step(mv, n); stepReps = 0; counter = RepCounter(mv)
             }) { Text("Swap this move", color = Color(0xFFFFC56B)) }

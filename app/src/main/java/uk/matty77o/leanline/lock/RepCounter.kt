@@ -14,7 +14,7 @@ data class Body(
     val lWrist: Pt?, val rWrist: Pt?
 )
 
-enum class Move(val label: String, val how: String, val met: Double, val repSeconds: Double, val paired: Boolean = false) {
+enum class Move(val label: String, val how: String, val met: Double, val repSeconds: Double, val paired: Boolean = false, val gentle: Boolean = false) {
     JUMPING_JACKS("jumping jacks", "Arms up over your head and feet apart, then back together. That's one.", 8.0, 1.2),
     HIGH_KNEES("high knees", "Bring each knee up to hip height. Every knee counts.", 8.0, 0.6, true),
     SQUATS("squats", "Bend your knees until your thighs are near level, then stand up straight.", 5.0, 2.5),
@@ -24,7 +24,12 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     BUTT_KICKS("butt kicks", "Jog on the spot, kicking each heel up towards your bum. Every kick counts.", 8.0, 0.5, true),
     SKY_PUNCHES("sky punches", "Punch straight up above your head, one arm then the other. Every punch counts.", 5.0, 0.5, true),
     CROSS_CRUNCHES("cross crunches", "Standing: bring one knee up and the opposite elbow down to meet it. Swap sides. Each one counts.", 4.0, 1.2, true),
-    SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true);
+    SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true),
+    // Gentle, low-impact moves (C-section recovery): no jumping, no twisting, nothing overhead or stretching the tummy.
+    MARCHING("marching on the spot", "March on the spot, lifting each knee a little. No jumping. Every step counts.", 3.5, 0.6, true, gentle = true),
+    MINI_SQUATS("mini squats", "Feet hip-width apart, bend your knees a little as if starting to sit in a chair, then stand. Hold a chair if you like.", 3.5, 3.0, gentle = true),
+    SIDE_STEPS("side steps", "Step to one side, bring the other foot to meet it, then step back the other way. Every step counts.", 3.5, 1.2, true, gentle = true),
+    ARM_RAISES("front arm raises", "Lift both arms out in front of you to shoulder height, then lower them slowly. Not above your head.", 2.8, 2.0, gentle = true);
 
     /** Calories above resting for one rep at this weight. */
     fun kcalPerRep(kg: Double) = (met - 1.0) * kg * (repSeconds / 3600.0)
@@ -210,6 +215,50 @@ class RepCounter(val move: Move) {
                 if (right && skateSide != 1) { skateSide = 1; rep(MIN_FRAMES_FAST) }
                 else if (left && skateSide != -1) { skateSide = -1; rep(MIN_FRAMES_FAST) }
                 next = if (skateSide == 1) "Now leap the other way" else "Leap to the side"
+            }
+            Move.MARCHING -> {
+                if (!ok(b.lKnee) || !ok(b.rKnee)) { hint = "Step back so I can see your knees."; return false }
+                // A small knee lift: one knee clearly higher than the other, then level again.
+                val lUp = held("mc-lu", b.lKnee!!.y < b.rKnee!!.y - torso * 0.18f, 2); val rUp = held("mc-ru", b.rKnee.y < b.lKnee.y - torso * 0.18f, 2)
+                val level = held("mc-lv", abs(b.lKnee.y - b.rKnee.y) < torso * 0.05f, 2)
+                if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && (level || rUp)) leftUp = false
+                if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && (level || lUp)) rightUp = false
+                next = "Lift one knee, then the other"
+            }
+            Move.MINI_SQUATS -> {
+                val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)
+                if (!left || !right) { hint = "Step back so I can see both legs, feet included."; return false }
+                val la = angle(b.lHip, b.lKnee!!, b.lAnkle!!); val ra = angle(b.rHip, b.rKnee!!, b.rAnkle!!)
+                val kneeY = (b.lKnee.y + b.rKnee.y) / 2
+                if (la > 160 && ra > 160) {
+                    thigh = maxOf(thigh * 0.98f, abs(kneeY - hipY))
+                    val sh = standHipY
+                    standHipY = if (sh == null) hipY else sh * 0.9f + hipY * 0.1f
+                }
+                val drop = hipY - (standHipY ?: hipY)
+                // Only a small bend is needed.
+                val down = held("ms-down", la < 150 && ra < 150 && thigh > 0f && drop > thigh * 0.15f)
+                val up = held("ms-up", la > 160 && ra > 160 && drop < thigh * 0.06f)
+                if (!phaseOpen && down) phaseOpen = true
+                else if (phaseOpen && up) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
+                next = if (phaseOpen) "Now stand tall" else "Bend your knees a little"
+            }
+            Move.SIDE_STEPS -> {
+                if (!ok(b.lAnkle) || !ok(b.rAnkle)) { hint = "Step back so I can see your feet."; return false }
+                val feet = abs(b.lAnkle!!.x - b.rAnkle!!.x)
+                val apart = held("ss-apart", feet > sw * 1.5f, 2); val together = held("ss-tog", feet < sw * 1.0f, 2)
+                if (!phaseOpen && apart) phaseOpen = true
+                else if (phaseOpen && together) { phaseOpen = false; rep(MIN_FRAMES_FAST) }
+                next = if (phaseOpen) "Bring your feet together" else "Step out to the side"
+            }
+            Move.ARM_RAISES -> {
+                if (!ok(b.lWrist) || !ok(b.rWrist)) { hint = "Step back so I can see your hands."; return false }
+                // Up to about shoulder height (not overhead), then back down by your sides.
+                val up = held("ar-up", b.lWrist!!.y < shoulderY + torso * 0.2f && b.rWrist!!.y < shoulderY + torso * 0.2f)
+                val down = held("ar-down", b.lWrist.y > shoulderY + torso * 0.7f && b.rWrist!!.y > shoulderY + torso * 0.7f)
+                if (!phaseOpen && up) phaseOpen = true
+                else if (phaseOpen && down) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
+                next = if (phaseOpen) "Lower them slowly" else "Arms up to shoulder height"
             }
             Move.BURPEES, Move.TUCK_JUMP_BURPEES -> {
                 // Works facing the camera or side-on. Down: shoulders drop well below standing height (or the body

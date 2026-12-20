@@ -261,4 +261,22 @@ class RepCounterTest {
         repeat(2) { c.hold(pose(false, false, lying = true), 8); c.hold(stand, 4); c.hold(tuck, 4); c.hold(stand, 8) }
         assertEquals(2, c.reps)
     }
+
+    @Test fun gentleMovesOnlyForCSectionRecovery() {
+        val gentle = Circuit.forLock(Random(5), 70.0, gentle = true)
+        assertTrue(gentle.isNotEmpty() && gentle.all { it.move.gentle })
+        assertTrue(Circuit.forLock(Random(5), 70.0).none { it.move.gentle })
+        assertTrue(Circuit.GENTLE.none { it in setOf(Move.JUMPING_JACKS, Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.CROSS_CRUNCHES, Move.SKATERS, Move.SKY_PUNCHES) })
+    }
+
+    @Test fun countsMarchingAndMiniSquats() {
+        val st = squatPose(false)
+        val march = RepCounter(Move.MARCHING)
+        repeat(3) { march.hold(st.copy(lKnee = Pt(270f, 460f))); march.hold(st); march.hold(st.copy(rKnee = Pt(330f, 460f))); march.hold(st) }
+        assertEquals(6, march.reps)
+        val ms = RepCounter(Move.MINI_SQUATS); ms.hold(st, 10)
+        val half = Body(Pt(260f, 235f), Pt(340f, 235f), Pt(270f, 435f), Pt(330f, 435f), Pt(232f, 520f), Pt(368f, 520f), Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 415f), Pt(370f, 415f))
+        repeat(3) { ms.hold(half, 8); ms.hold(st, 8) }
+        assertEquals(3, ms.reps)
+    }
 }

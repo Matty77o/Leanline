@@ -33,7 +33,7 @@ object LockPrefs {
     fun nextAt(ctx: Context) = p(ctx).getLong("next_at", 0L)
     /** The mixed workout for the current lock. Falls back to a fresh one if the saved one can't be read. */
     fun circuit(ctx: Context): List<Circuit.Step> = Circuit.decode(p(ctx).getString("circuit", null)).ifEmpty {
-        Circuit.forLock(Random.Default, uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx))
+        Circuit.forLock(Random.Default, uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx), CSection.on(ctx))
     }
 
     /** While a 999 call or an incoming call is going on, the lock steps aside. */
@@ -43,7 +43,7 @@ object LockPrefs {
 
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
         val kg = uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
-        p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg)))
+        p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg, CSection.on(ctx))))
             .putLong("locked_at", System.currentTimeMillis()).apply()
     }
 
