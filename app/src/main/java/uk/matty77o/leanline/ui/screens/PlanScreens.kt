@@ -145,11 +145,12 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
         item {
             AppCard {
                 CardTitle("Import your plan")
-                Text("Upload your meal plan and/or shopping list as a PDF, web page (HTML) or CSV. Planned meals go on their days with a calorie estimate, and shopping items go on your shopping list.",
+                Text("Upload your meal plan and/or shopping list as a PDF, web page (HTML) or CSV. Planned meals go on their days with a calorie estimate, and shopping items go on your shopping list. Recipe-style plans (a day heading, then Ingredients and Method) add just the meal name, estimated from its ingredients.",
                     style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = { picker.launch(arrayOf("application/pdf", "text/html", "text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel")) },
                     enabled = busy == null, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(busy ?: "Choose a file") }
                 Note("Read on the phone: PDFs are read with on-device text recognition. Estimates use your own past portions first, then your saved foods, then UK food data (CoFID). Nothing is made up: anything it can't estimate is left for you to fill in.")
+                if (plan.any { it.source == "Imported" }) TextButton(onClick = { vm.clearImported(start) }) { uk.matty77o.leanline.ui.ButtonText("Remove imported meals from this week") }
                 result?.let { r ->
                     Text("Found ${r.dishes} planned dishes (${r.estimated} estimated) and ${r.shopping} shopping items.", style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 8.dp))

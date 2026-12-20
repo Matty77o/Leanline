@@ -722,6 +722,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         Estimate(grams, Nutrition.forQuantity(hit.toFood().per100(), grams), "estimate from UK food data: ${hit.name}$assumed")
     }
 
+    /** Best UK food data match for one ingredient (raw foods first), or null. */
+    private suspend fun cofidFor(searchName: String): uk.matty77o.leanline.data.CoFidFood? {
+        val words = searchName.split(' ').filter { it.isNotBlank() }
+        val tries = listOf(searchName, words.takeLast(2).joinToString(" "), words.lastOrNull().orEmpty()).filter { it.length >= 3 }.distinct()
+        return tries.firstNotNullOfOrNull { q -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), q, 10) }.getOrDefault(emptyList())
+            .sortedBy { if (it.name.contains("raw", true)) 0 else 1 }.firstOrNull() }
+    }
+
+    /**
+     * Estimates a recipe-book plan's meal from its ingredients: your share of what everyone eats, plus anything marked
+     * as yours only. Water, salt and pepper are skipped; anything without an amount is listed, never guessed.
+     */
+    suspend fun estimateRecipe(r: uk.matty77o.leanline.engine.RecipePlan.Recipe, h: uk.matty77o.leanline.engine.RecipePlan.Household, me: String?): Estimate? {
+        val share = uk.matty77o.leanline.engine.RecipePlan.share(h, r.notes)
+        var total = Nutrients.ZERO; var grams = 0.0; var matched = 0
+        val notCounted = mutableListOf<String>(); val others = mutableListOf<String>()
+        r.ingredients.forEach { line ->
+            val c = uk.matty77o.leanline.engine.RecipePlan.classify(line, me, h.children)
+            val portion = when (c.use) {
+                uk.matty77o.leanline.engine.RecipePlan.Use.SHARED -> share
+                uk.matty77o.leanline.engine.RecipePlan.Use.MINE -> 1.0
+                uk.matty77o.leanline.engine.RecipePlan.Use.NOT_MINE -> { others += c.text.substringBefore('(').trim(); return@forEach }
+                else -> return@forEach
+            }
+            val ing = uk.matty77o.leanline.engine.IngredientParse.parse(c.text)
+            val g = c.gramsOverride ?: ing.grams ?: uk.matty77o.leanline.engine.PlanParse.packGrams(c.text)
+            val hit = if (g != null && g > 0) cofidFor(ing.searchName) else null
+            if (g == null || g <= 0 || hit == null) { notCounted += ing.name.substringBefore('(').trim().lowercase(); return@forEach }
+            total += Nutrition.forQuantity(hit.toFood().per100(), g * portion); grams += g * portion; matched++
+        }
+        if (matched == 0) return null
+        val note = buildString {
+            append("From the recipe: your share")
+            if (h.children.isNotEmpty() || h.adults != 1) append(" (${h.adults} adults" + (if (h.children.isNotEmpty()) " + ${h.children.joinToString(" and ")}" else "") + ")")
+            append(", $matched ingredients matched to UK food data.")
+            if (notCounted.isNotEmpty()) append(" Not counted (no amount or no match): ${notCounted.distinct().joinToString(", ")}.")
+            if (others.isNotEmpty()) append(" Not yours: ${others.joinToString(", ")}.")
+            r.planCarbs?.let { append(" Plan says ~$it g carbs.") }
+        }
+        return Estimate(grams, total, note)
+    }
+
+    /** Removes everything imported into the week starting [weekStart] (your own added meals stay). */
+    fun clearImported(weekStart: Long) = viewModelScope.launch {
+        dao.planRangeNow(weekStart, weekStart + 6).filter { it.source == "Imported" }.forEach { dao.deletePlan(it) }
+        message.value = "Removed the imported meals from this week"
+    }
+
     data class PlanImportResult(val dishes: Int, val estimated: Int, val shopping: Int, val basketKcal: Double, val basketMatched: Int, val unread: List<String>)
 
     /**
@@ -731,6 +779,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     suspend fun importPlan(uri: android.net.Uri, weekStart: Long): PlanImportResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val text = uk.matty77o.leanline.plan.PlanImport.text(getApplication(), uri)
+        // Recipe-book plans ("Sun 3 Mar: Example chicken rice", Ingredients, Method): one meal per day, estimated from its recipe.
+        if (uk.matty77o.leanline.engine.RecipePlan.looksLikeRecipes(text)) {
+            val rp = uk.matty77o.leanline.engine.RecipePlan.parse(text, java.time.LocalDate.ofEpochDay(Dates.today()))
+            val me = getApplication<Application>().getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", null)
+            var est = 0
+            rp.recipes.forEach { r ->
+                val day = r.date?.toEpochDay() ?: (weekStart + (r.day.value - 1))
+                // Re-importing replaces the same meal rather than adding it twice.
+                dao.planRangeNow(day, day).filter { it.source == "Imported" && it.name.equals(r.name, true) }.forEach { dao.deletePlan(it) }
+                val e = estimateRecipe(r, rp.household, me)
+                if (e != null) est++
+                dao.savePlan(uk.matty77o.leanline.data.MealPlanEntity(epochDay = day, meal = "DINNER", name = r.name, grams = e?.grams,
+                    kcal = e?.n?.kcal, protein = e?.n?.protein, carbs = e?.n?.carbs, fat = e?.n?.fat,
+                    note = e?.note ?: ("No estimate yet: tap to add" + (r.planCarbs?.let { ". Plan says ~$it g carbs." } ?: "")), source = "Imported"))
+            }
+            rp.recipes.firstOrNull()?.date?.let { planWeekStart.value = it.with(java.time.DayOfWeek.MONDAY).toEpochDay() }
+            return@withContext PlanImportResult(rp.recipes.size, est, 0, 0.0, 0, emptyList())
+        }
         val parsed = uk.matty77o.leanline.engine.PlanParse.parse(text)
         var estimated = 0
         parsed.dishes.forEach { d ->

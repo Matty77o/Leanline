@@ -19,6 +19,7 @@ object IngredientParse {
 
     /** Typical weight of one whole item, used when a recipe says "2 onions". Shown as an estimate so it can be checked. */
     private val each = linkedMapOf(
+        "baking potato" to 280.0, "jacket potato" to 280.0, "head broccoli" to 300.0, "broccoli" to 300.0, "cauliflower" to 600.0,
         "garlic" to 5.0, "egg" to 50.0, "onion" to 150.0, "shallot" to 30.0, "carrot" to 80.0, "potato" to 170.0, "sweet potato" to 200.0,
         "tomato" to 100.0, "pepper" to 160.0, "courgette" to 200.0, "aubergine" to 250.0, "leek" to 150.0, "celery" to 40.0,
         "chicken breast" to 150.0, "chicken thigh" to 100.0, "sausage" to 60.0, "lemon" to 100.0, "lime" to 60.0, "apple" to 150.0,
