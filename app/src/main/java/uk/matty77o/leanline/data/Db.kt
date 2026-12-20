@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Update
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -131,6 +132,15 @@ interface LeanDao {
     @Delete suspend fun deletePantry(i: PantryItemEntity)
     @Query("DELETE FROM pantry") suspend fun clearPantry()
     @Insert suspend fun putPantry(l: List<PantryItemEntity>)
+
+    // ---- mood ----
+    @Insert suspend fun insertMood(m: MoodEntity): Long
+    @Update suspend fun updateMood(m: MoodEntity)
+    @Query("SELECT * FROM mood WHERE id = :id") suspend fun mood(id: Long): MoodEntity?
+    @Query("SELECT * FROM mood WHERE epochMs >= :from ORDER BY epochMs") suspend fun moodsSince(from: Long): List<MoodEntity>
+    @Query("SELECT * FROM mood") suspend fun allMoods(): List<MoodEntity>
+    @Query("DELETE FROM mood") suspend fun clearMoods()
+    @Insert suspend fun putMoods(l: List<MoodEntity>)
 
     // ---- meal plan ----
     @Query("SELECT * FROM meal_plan WHERE epochDay BETWEEN :from AND :to ORDER BY epochDay, id") fun planRange(from: Long, to: Long): Flow<List<MealPlanEntity>>
@@ -263,6 +273,14 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/** v10 → v11: mood check-ins. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `mood` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochMs` INTEGER NOT NULL, `slot` TEXT NOT NULL, `mood` TEXT NOT NULL, `suggestion` TEXT NOT NULL, `promised` INTEGER NOT NULL, `done` INTEGER, `checkedMs` INTEGER)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_mood_epochMs` ON `mood` (`epochMs`)")
+    }
+}
+
 data class RecipeName(val id: Long, val name: String)
 
 /**
@@ -271,8 +289,8 @@ data class RecipeName(val id: Long, val name: String)
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
-        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class],
-    version = 10,
+        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class],
+    version = 11,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -281,7 +299,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).build().also { inst = it }
         }
     }
 }

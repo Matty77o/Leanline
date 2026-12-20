@@ -210,6 +210,7 @@ private fun Root(vm: AppViewModel) {
                     uk.matty77o.leanline.lemy.AskLemy.post(appCtx)
                     uk.matty77o.leanline.sleep.SleepCoachPrefs.schedule(appCtx)
                     uk.matty77o.leanline.remind.LemyTipsReminder.schedule(appCtx)
+                    uk.matty77o.leanline.mood.MoodCheck.schedule(appCtx)
                 }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,

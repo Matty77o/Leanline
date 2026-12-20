@@ -503,6 +503,7 @@ fun RemindersScreen(vm: AppViewModel) {
         item { HourlyStepsCard() }
         item { PepTalkCard() }
         item { LemyTipsSettingsCard() }
+        item { MoodSettingsCard() }
         item { SnackAlertsCard() }
         item {
             AppCard {

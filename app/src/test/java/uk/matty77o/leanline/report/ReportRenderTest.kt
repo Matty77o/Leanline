@@ -68,7 +68,20 @@ class ReportRenderTest {
             daily = (0..27).map { dd -> DailyRow(from + dd, if (dd % 9 == 4) null else 1900.0 + (dd * 53 % 7) * 90, 5200 + (dd * 37 % 9) * 700,
                 6.4 + (dd % 4) * 0.4, 1200 + (dd % 5) * 120, null, 6.6 + (dd % 5) * 0.3, 78.0 - (dd % 6) * 3) },
             avgSalt = 7.2, avgSatFat = 29.0, firstMealMin = 455, lastMealMin = 1270, lateEnergyPct = 22.0,
-            exerciseTypes = listOf(Triple("Walking", 6, 210.0), Triple("Home workout / HIIT", 3, 45.0)))
+            exerciseTypes = listOf(Triple("Walking", 6, 210.0), Triple("Home workout / HIIT", 3, 45.0)),
+            moods = sampleMoods())
+    }
+
+    /** Made-up mood check-ins: three a day, mostly fine, some low afternoons. */
+    private fun sampleMoods(): List<MoodRow> {
+        val moods = listOf("GOOD", "OKAY", "LOW", "GREAT", "TIRED", "STRESSED", "GOOD", "BORED")
+        val slots = listOf("MORNING" to 10, "AFTERNOON" to 15, "EVENING" to 22)
+        return (0 until 28).flatMap { day -> slots.mapIndexed { i, (slot, h) ->
+            val k = (day * 3 + i) % moods.size
+            val promised = k % 3 != 2
+            MoodRow(java.time.LocalDate.ofEpochDay(from + day).atTime(h, 2).atZone(zone).toInstant().toEpochMilli(), slot, moods[k],
+                if (slot == "EVENING") "5 minutes walking round the house or marching on the spot" else "a brief stroll outside", promised, if (promised) k % 4 != 1 else false)
+        } }
     }
 
     @Test fun glucoseMathsMatchStandards() {
@@ -86,6 +99,13 @@ class ReportRenderTest {
         assertTrue(obs.any { it.startsWith("Logged fluid intake") })
         assertTrue(obs.any { it.startsWith("Waist-to-height ratio") })
         assertTrue(obs.none { it.contains("diagnos", true) || it.contains("you should", true) })
+    }
+
+    @Test fun moodStatsCount() {
+        val ms = DoctorReport.moodStats(sampleMoods(), zone)!!
+        assertEquals(84, ms.total); assertEquals(28, ms.days)
+        assertEquals(ms.total, ms.agreed + ms.declined)
+        assertTrue(ms.done <= ms.agreed)
     }
 
     @Test fun lemySummaryIsLifestyleOnly() {

@@ -42,8 +42,24 @@ data class ReportData(
     val daily: List<DailyRow> = emptyList(),
     val avgSalt: Double? = null, val avgSatFat: Double? = null,
     val firstMealMin: Int? = null, val lastMealMin: Int? = null, val lateEnergyPct: Double? = null,
-    val exerciseTypes: List<Triple<String, Int, Double>> = emptyList()   // type, sessions, minutes
+    val exerciseTypes: List<Triple<String, Int, Double>> = emptyList(),   // type, sessions, minutes
+    val moods: List<MoodRow> = emptyList()
 )
+
+/** A mood check-in: how the person said they felt, what Lemy suggested, whether they agreed and whether it was done. */
+data class MoodRow(val epochMs: Long, val slot: String, val mood: String, val suggestion: String, val promised: Boolean, val done: Boolean?)
+
+/** Mood check-ins summarised for the report. */
+data class MoodStats(val total: Int, val days: Int, val counts: Map<String, Int>, val bySlot: Map<String, Map<String, Int>>,
+                     val agreed: Int, val done: Int, val declined: Int) {
+    val lowCount get() = LOW_MOODS.sumOf { counts[it] ?: 0 }
+    val lowPct get() = if (total == 0) 0.0 else lowCount * 100.0 / total
+    companion object {
+        val ORDER = listOf("GREAT", "GOOD", "OKAY", "BORED", "TIRED", "LOW", "STRESSED", "ANXIOUS", "ANGRY")
+        val LOW_MOODS = setOf("LOW", "STRESSED", "ANXIOUS")
+        fun label(m: String) = when (m) { "ANGRY" -> "Annoyed"; else -> m.lowercase().replaceFirstChar { it.uppercase() } }
+    }
+}
 
 /** One day for the day-by-day charts and table. Null = not recorded. */
 data class DailyRow(val day: Long, val kcal: Double?, val steps: Int?, val sleepH: Double?, val fluidMl: Int?, val weightKg: Double?,
@@ -100,6 +116,13 @@ object DoctorReport {
             stools.mapNotNull { it.size }.groupingBy { it }.eachCount())
     }
 
+    fun moodStats(rows: List<MoodRow>, zone: java.time.ZoneId = Dates.zone): MoodStats? {
+        if (rows.isEmpty()) return null
+        return MoodStats(rows.size, rows.map { java.time.Instant.ofEpochMilli(it.epochMs).atZone(zone).toLocalDate() }.toSet().size,
+            rows.groupingBy { it.mood }.eachCount(), rows.groupBy { it.slot }.mapValues { (_, l) -> l.groupingBy { it.mood }.eachCount() },
+            rows.count { it.promised }, rows.count { it.promised && it.done == true }, rows.count { !it.promised })
+    }
+
     /** NHS adult BMI categories. */
     fun bmiCategory(bmi: Double) = when {
         bmi < 18.5 -> "underweight"; bmi < 25 -> "healthy weight"; bmi < 30 -> "overweight"; bmi < 40 -> "obese"; else -> "severely obese"
@@ -136,6 +159,9 @@ object DoctorReport {
             t.bristolPct(1..2)?.let { if (t.bristolRecorded >= 3 && it >= 25) out += "Bristol stool types 1–2 (hard) in ${f0(it)}% of recorded stools." }
             t.bristolPct(6..7)?.let { if (t.bristolRecorded >= 3 && it >= 25) out += "Bristol stool types 6–7 (loose or liquid) in ${f0(it)}% of recorded stools." }
             t.strainingPct?.let { if (t.strainingRecorded >= 3 && it >= 25) out += "Straining recorded on ${f0(it)}% of bowel movements." }
+        }
+        moodStats(d.moods)?.let { ms ->
+            if (ms.total >= 5 && ms.lowPct >= 30) out += "Low, stressed or anxious mood reported at ${f0(ms.lowPct)}% of mood check-ins (${ms.lowCount} of ${ms.total})."
         }
         d.avgFluidMl?.let { if (d.fluidDays >= 3 && it < 1500) out += "Logged fluid intake averaged ${f1(it / 1000)} L a day (NHS guide about 1.5–2 L)." }
         d.avgSleep?.let { if (it < 7) out += "Sleep averaged ${f1(it)} hours a night (NHS guide for adults 7–9 hours)." }
@@ -232,6 +258,18 @@ object DoctorReport {
             if (t.urinePerDay > 8) ask += "I'm weeing about ${f1(t.urinePerDay)} times a day. Is that something to check?"
             t.bristolPct(1..2)?.let { if (t.bristolRecorded >= 3 && it >= 25) { tips += "More fibre and fluids can help with harder stools."; ask += "My stools are often hard (Bristol 1–2). What would help?" } }
             t.bristolPct(6..7)?.let { if (t.bristolRecorded >= 3 && it >= 25) ask += "My stools are often loose (Bristol 6–7). Should this be looked into?" }
+        }
+        moodStats(d.moods)?.let { ms ->
+            keys.add(minOf(keys.size, 4), "Mood check-ins" to "${ms.total}")
+            if (ms.agreed > 0) {
+                val pct = ms.done * 100.0 / ms.agreed
+                if (pct >= 60) good += "Did ${ms.done} of ${ms.agreed} activities agreed at mood check-ins." else work += "Did ${ms.done} of ${ms.agreed} activities agreed at mood check-ins."
+            }
+            if (ms.declined >= 3 && ms.declined > ms.agreed) tips += "When a check-in suggests a walk, try saying yes to the smallest version: even 5 minutes counts."
+            if (ms.total >= 5 && ms.lowPct >= 30) {
+                work += "Felt low, stressed or anxious at ${ms.lowCount} of ${ms.total} check-ins."
+                ask += "I've felt low, stressed or anxious at ${ms.lowCount} of ${ms.total} mood check-ins. Can we talk about how I've been feeling?"
+            } else if (ms.total >= 5) good += "Mostly positive moods (${f0(100 - ms.lowPct)}% of check-ins not low, stressed or anxious)."
         }
         if (d.waistCm != null && d.heightCm != null && d.waistCm / d.heightCm >= 0.5) ask += "My waist is half my height or more. What does that mean for my health risk?"
         if (d.usesInsulin) ask += "Do my food and activity changes mean my insulin needs reviewing?"
@@ -856,6 +894,44 @@ object DoctorReport {
                 y = maxOf(tb, top + h + 28f) + 12f
             } else y = tb + 12f
         } else { c.drawText("No bowel movements logged in this period.", M, y, p.text(9f, MUTED)); y += 14f }
+
+        // Mood and wellbeing
+        moodStats(d.moods)?.let { ms ->
+            need(190f)
+            section("Mood check-ins (${ms.total} over ${ms.days} days, asked at 10:00, 15:00 and 22:00)")
+            val maxC = ms.counts.values.maxOrNull()?.coerceAtLeast(1) ?: 1
+            val barLeft = M + 62f; val barW = (W - 2 * M) / 2 - 80f
+            MoodStats.ORDER.filter { (ms.counts[it] ?: 0) > 0 }.forEachIndexed { i, mood ->
+                val yy = y + i * 14f; val n = ms.counts[mood] ?: 0
+                c.drawText(MoodStats.label(mood), M, yy + 8f, p.text(8f, INK))
+                c.drawRoundRect(RectF(barLeft, yy, barLeft + barW * n / maxC, yy + 9f), 3f, 3f, p.fill(if (mood in MoodStats.LOW_MOODS) ORANGE else if (mood == "GREAT" || mood == "GOOD") GREEN else BLUE))
+                c.drawText("$n", barLeft + barW * n / maxC + 4f, yy + 8f, p.text(7.6f, NAVY, bold = true))
+            }
+            val rowsShown = MoodStats.ORDER.count { (ms.counts[it] ?: 0) > 0 }
+            val slotRows = listOf("MORNING" to "Morning", "AFTERNOON" to "Afternoon", "EVENING" to "Evening").mapNotNull { (k, label) ->
+                ms.bySlot[k]?.let { mc -> val tot = mc.values.sum(); label to "${tot} · ${f0(MoodStats.LOW_MOODS.sumOf { mc[it] ?: 0 } * 100.0 / tot)}% low/stressed" } } +
+                listOf("Activity agreed" to "${ms.agreed} of ${ms.total}", "Agreed and done" to "${ms.done} of ${ms.agreed}", "Declined" to "${ms.declined}")
+            val tEnd = table(M + (W - 2 * M) / 2 + 6f, y, (W - 2 * M) / 2 - 6f, "BY TIME OF DAY AND FOLLOW-THROUGH", slotRows)
+            y = maxOf(y + rowsShown * 14f, tEnd) + 10f
+            // Most recent check-ins
+            val recent = d.moods.sortedByDescending { it.epochMs }.take(8)
+            need(30f + recent.size * 13f)
+            c.drawRect(M, y, W - M, y + 15f, p.fill(NAVY))
+            listOf("When" to M + 6f, "Mood" to M + 110f, "Lemy suggested" to M + 190f, "Outcome" to W - M - 90f).forEach { (h, x) -> c.drawText(h, x, y + 10.5f, p.text(7.6f, Color.WHITE, bold = true)) }
+            y += 15f
+            recent.forEachIndexed { i, r ->
+                if (i % 2 == 0) c.drawRect(M, y, W - M, y + 13f, p.fill(PANEL))
+                val t = java.time.Instant.ofEpochMilli(r.epochMs).atZone(Dates.zone)
+                c.drawText("${Dates.uk(t.toLocalDate().toEpochDay()).substring(0, 5)} ${"%02d:%02d".format(t.hour, t.minute)}", M + 6f, y + 9.5f, p.text(7.6f, INK))
+                c.drawText(MoodStats.label(r.mood), M + 110f, y + 9.5f, p.text(7.6f, if (r.mood in MoodStats.LOW_MOODS) ORANGE else INK, bold = true))
+                c.drawText(p.fit(r.suggestion, W - M - 100f - (M + 190f), p.text(7.6f, INK)), M + 190f, y + 9.5f, p.text(7.6f, INK))
+                val out = when { !r.promised -> "Declined"; r.done == true -> "Done"; r.done == false -> "Not done"; else -> "Not checked" }
+                c.drawText(out, W - M - 90f, y + 9.5f, p.text(7.6f, when (out) { "Done" -> GREEN; "Declined", "Not done" -> ORANGE; else -> MUTED }, bold = true))
+                y += 13f
+            }
+            y += 4f
+            c.drawText("Self-reported at Lemy's check-ins. Walks outside are confirmed by GPS and steps; indoor moves by steps.", M, y + 6f, p.text(7f, MUTED)); y += 12f
+        }
 
         // Data completeness
         need(140f)

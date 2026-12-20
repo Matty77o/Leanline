@@ -104,3 +104,20 @@ fun LemyTipsSettingsCard() {
         if (times.isNotEmpty()) Text("At " + times.joinToString(", ") { Dates.time(it) }, color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
+
+/** Reminders: Lemy's mood check-ins at 10:00, 15:00 and 22:00. */
+@Composable
+fun MoodSettingsCard() {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(uk.matty77o.leanline.mood.MoodCheck.enabled(ctx)) }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CardTitle("😊 Mood check-ins")
+                Text("Lemy asks how you feel at 10am, 3pm and 10pm and suggests a bit of movement. Say you'll do it and he checks: steps for indoor moves, GPS for anything outside.", color = Muted)
+            }
+            androidx.compose.material3.Switch(on, { on = it; uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, it) })
+        }
+        TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
+    }
+}

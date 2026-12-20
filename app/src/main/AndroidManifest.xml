@@ -180,6 +180,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <activity android:name=".mood.MoodActivity" android:exported="false"
+            android:theme="@style/Theme.Leanline.Popup" android:taskAffinity="uk.matty77o.leanline.mood"
+            android:excludeFromRecents="true" android:launchMode="singleTask" />
+        <receiver android:name=".mood.MoodReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <service android:name=".glucose.CamApsListener" android:exported="true"
             android:label="Leanline glucose (CamAPS FX)"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

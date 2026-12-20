@@ -277,7 +277,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             lateEnergyPct = logs.values.flatten().let { all -> all.sumOf { it.kcal }.takeIf { it > 0 }?.let { tot -> all.filter { it.minuteOfDay >= 20 * 60 }.sumOf { it.kcal } * 100 / tot } },
             exerciseTypes = ex.groupBy { it.type }.map { (type, l) ->
                 Triple(runCatching { uk.matty77o.leanline.engine.ExerciseType.valueOf(type).label }.getOrDefault(type), l.size, l.sumOf { it.minutes }) }
-                .sortedByDescending { it.third })
+                .sortedByDescending { it.third },
+            moods = dao.moodsSince(java.time.LocalDate.ofEpochDay(fromDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli())
+                .filter { java.time.Instant.ofEpochMilli(it.epochMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay }
+                .map { uk.matty77o.leanline.report.MoodRow(it.epochMs, it.slot, it.mood, it.suggestion, it.promised, it.done) })
         uk.matty77o.leanline.report.DoctorReport.write(java.io.File(getApplication<Application>().cacheDir, "reports"), null, data)
     }
 

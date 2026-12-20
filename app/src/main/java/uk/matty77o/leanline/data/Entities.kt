@@ -274,3 +274,16 @@ data class PantryItemEntity(
     /** Nutrition for one portion (or 100 g if no portion size is known). */
     fun portion(): Double = portionG ?: 100.0
 }
+
+/** A mood check-in and the movement Lemy suggested. done: null = not checked yet. */
+@Entity(tableName = "mood", indices = [Index("epochMs")])
+data class MoodEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochMs: Long,
+    val slot: String,
+    val mood: String,
+    val suggestion: String,
+    val promised: Boolean,
+    val done: Boolean? = null,
+    val checkedMs: Long? = null
+)

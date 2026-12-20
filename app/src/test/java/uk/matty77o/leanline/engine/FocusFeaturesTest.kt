@@ -66,4 +66,20 @@ class FocusFeaturesTest {
         repeat(12) { seen += LemyTips.pick(LemyTips.Slot.MORNING, LemyTips.focusTopics(true, false, false), false, seen, it * 3L)!!.id }
         assertEquals(12, seen.toSet().size)
     }
+
+    @Test fun moodCheckSuggestsMovementAndChecksOutside() {
+        val (text, move) = MoodCoach.assess(MoodCoach.Mood.STRESSED, MoodCoach.Slot.AFTERNOON)
+        assertTrue(text.isNotBlank())
+        assertTrue(move.outside)
+        // Steps alone don't count for an outside stroll: GPS has to show real distance.
+        assertEquals(false, MoodCoach.done(move, 2000, null))
+        assertEquals(false, MoodCoach.done(move, 2000, 50.0))
+        assertEquals(true, MoodCoach.done(move, 900, 600.0))
+        // Late evening stays indoors.
+        MoodCoach.Mood.entries.forEach { assertTrue(!MoodCoach.assess(it, MoodCoach.Slot.EVENING).second.outside) }
+        val indoor = MoodCoach.HOUSE
+        assertEquals(true, MoodCoach.done(indoor, 500, null)); assertEquals(false, MoodCoach.done(indoor, 100, null)); assertNull(MoodCoach.done(indoor, null, null))
+        assertEquals(MoodCoach.Slot.EVENING, MoodCoach.slotFor(22 * 60))
+        assertTrue(MoodCoach.GIVE_UP.contains("avoid the snacks") && MoodCoach.GIVE_UP.contains("out loud"))
+    }
 }

@@ -87,6 +87,10 @@ object Backup {
                 .putN("packG", i.packG).put("count", i.count).put("kcal", i.kcal).put("protein", i.protein).put("fat", i.fat).put("carbs", i.carbs)
                 .put("sugars", i.sugars).put("fibre", i.fibre).put("salt", i.salt).put("isSnack", i.isSnack).put("addedMs", i.addedMs)
         }))
+        root.put("mood", JSONArray(d.allMoods().map { m ->
+            JSONObject().put("id", m.id).put("epochMs", m.epochMs).put("slot", m.slot).put("mood", m.mood).put("suggestion", m.suggestion)
+                .put("promised", m.promised).putN("done", m.done).putN("checkedMs", m.checkedMs)
+        }))
         return root.toString(1)
     }
 
@@ -162,7 +166,12 @@ object Backup {
                 o.optD("packG"), o.optInt("count", 1), o.getDouble("kcal"), o.optDouble("protein", 0.0), o.optDouble("fat", 0.0), o.optDouble("carbs", 0.0),
                 o.optDouble("sugars", 0.0), o.optDouble("fibre", 0.0), o.optDouble("salt", 0.0), o.optBoolean("isSnack"), o.optLong("addedMs", 0L))
         }
+        val moods = r.optJSONArray("mood")?.mapObj { o ->
+            MoodEntity(o.getLong("id"), o.getLong("epochMs"), o.getString("slot"), o.getString("mood"), o.getString("suggestion"), o.optBoolean("promised"),
+                if (o.isNull("done") || !o.has("done")) null else o.getBoolean("done"), if (o.isNull("checkedMs") || !o.has("checkedMs")) null else o.getLong("checkedMs"))
+        }
         db.withTransaction {
+            moods?.let { d.clearMoods(); d.putMoods(it) }
             pantry?.let { d.clearPantry(); d.putPantry(it) }
             // Older backups don't have these: leave what's on the phone alone rather than wiping it.
             measurements?.let { d.clearMeasurements(); d.putMeasurements(it) }
