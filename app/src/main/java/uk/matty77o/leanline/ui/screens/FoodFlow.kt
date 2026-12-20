@@ -406,9 +406,18 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                     val lines = result.textBlocks.flatMap { it.lines }.mapNotNull { l ->
                         l.boundingBox?.let { b -> uk.matty77o.leanline.engine.OcrLine(l.text, b.left, b.top, b.right, b.bottom) }
                     }
-                    val values = NutritionLabelOcr.read(lines, result.text)
+                    val reading = NutritionLabelOcr.readLabel(lines, result.text)
+                    val values = reading.values
+                    val unit = if (liquid) "ml" else "g"
+                    val labels = listOf("energy" to "kcal", "fat" to "fat", "saturates" to "saturates", "carbohydrate" to "carbs",
+                        "sugars" to "sugars", "fibre" to "fibre", "protein" to "protein", "salt" to "salt")
+                    val seen = labels.filter { it.first in values }.joinToString(", ") { (k, n) ->
+                        if (k == "energy") "${f1(values[k]!!)} kcal" else "$n ${f2(values[k]!!)} g" }
                     if (values.isEmpty()) {
-                        scanStatus = "Couldn't identify the nutrition rows. Try a clear, straight-on photo of the table."
+                        scanStatus = reading.note
+                    } else if (!reading.safe) {
+                        // Not sure these are per 100: show what was read, but don't put it in the boxes.
+                        scanStatus = reading.note + "\nRead: " + seen
                     } else {
                         values["energy"]?.let { kcal = f1(it) }
                         values["protein"]?.let { protein = f2(it) }
@@ -419,11 +428,9 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                         values["fibre"]?.let { fibre = f2(it) }
                         values["salt"]?.let { salt = f2(it) }
                         confirmOdd = false
-                        val missing = listOf("energy", "fat", "saturates", "carbohydrate", "sugars", "fibre", "protein", "salt").filter { it !in values }
-                        val warn = NutritionLabelOcr.impossible(values) ?: NutritionLabelOcr.check(values)
-                        scanStatus = "Read ${values.size} of 8 values per 100 ${if (liquid) "ml" else "g"}" +
-                            (if (missing.isNotEmpty()) " (not found: ${missing.joinToString()})" else "") + ". " +
-                            (warn ?: "Check every value against the pack before saving.")
+                        val missing = labels.filter { it.first !in values }.map { it.second }
+                        scanStatus = "Filled ${values.size} of 8 per 100 $unit" +
+                            (if (missing.isNotEmpty()) ", left blank: ${missing.joinToString()}" else "") + ". " + reading.note
                     }
                     recognizer.close()
                 }

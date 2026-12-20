@@ -87,6 +87,72 @@ object NutritionLabelOcr {
         return result
     }
 
+    // Column headings. Per 100: "Per 100g", "Typical values per 100 g", "100ml", "100 g". Others: "Per serving", "Per 30g", "%RI".
+    private val col100 = Regex("""(?i)(?<![\d.])100\s*(g|ml)\b""")
+    private val colPortion = Regex("""(?i)per\s*(?:serving|portion|bar|slice|biscuit|pack|bottle|can|pot|\d+(?:[.,]\d+)?\s*(?:g|ml)\b)|(?<![\d.])(\d+(?:[.,]\d+)?)\s*(?:g|ml)\s*(?:serving|portion)|%\s*ri|reference intake""")
+    private val portionGrams = Regex("""(?i)per\s*(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b|(?<![\d.])(\d+(?:[.,]\d+)?)\s*(?:g|ml)\s*(?:serving|portion)|\((\d+(?:[.,]\d+)?)\s*(?:g|ml)\)""")
+
+    enum class Basis { PER_100, SCALED, UNKNOWN }
+    /** What was read, which column it came from, and whether it's safe to fill in without asking. */
+    data class Reading(val values: Map<String, Double>, val basis: Basis, val note: String, val safe: Boolean)
+
+    /**
+     * Reads the per-100 column only. If the label has no per-100 column but a portion column with its weight
+     * ("per 30 g"), that column is scaled to 100 g. If it can't tell which column is per 100 g, or the numbers
+     * don't add up, it says so and doesn't count as safe: the app then shows the numbers but doesn't fill them in.
+     */
+    fun readLabel(lines: List<OcrLine>, fullText: String): Reading {
+        val isRow = { l: OcrLine -> rows.any { r -> r.second.containsMatchIn(l.text.trim()) } }
+        val headers = lines.filter { !isRow(it) && it.text.length <= 40 }
+        val h100 = headers.filter { col100.containsMatchIn(it.text) && !Regex("""(?i)^\s*\d+\s*(g|ml)\s*$""").matches(it.text) || Regex("""(?i)^\s*(per\s*)?100\s*(g|ml)\s*$""").matches(it.text) }
+            .minByOrNull { it.top }
+        val others = headers.filter { it != h100 && colPortion.containsMatchIn(it.text) && !col100.containsMatchIn(it.text) }
+        val portionHeader = others.firstOrNull { portionGrams.containsMatchIn(it.text) }
+        val (column, basis, factor) = when {
+            h100 != null -> Triple(h100, Basis.PER_100, 1.0)
+            portionHeader != null -> {
+                val g = portionGrams.find(portionHeader.text)!!.groupValues.drop(1).firstOrNull { it.isNotBlank() }!!.replace(',', '.').toDouble()
+                Triple(portionHeader, Basis.SCALED, if (g > 0) 100.0 / g else 1.0)
+            }
+            else -> Triple(null, Basis.UNKNOWN, 1.0)
+        }
+        val raw = columnValues(lines, column, others.filter { it != column })
+        val values = raw.mapValues { (_, v) -> v * factor }
+        val problem = impossible(values) ?: check(values)
+        val note = when {
+            values.isEmpty() -> "Couldn't find the nutrition rows. Try a straight-on photo of the table, filling the frame."
+            basis == Basis.UNKNOWN -> "Couldn't tell which column is per 100 g, so nothing's been filled in. Check the numbers below match the per 100 g column, or type them in."
+            problem != null -> "$problem Nothing's been filled in."
+            basis == Basis.SCALED -> "No per 100 g column on this label, so the ${portionHeader!!.text.trim()} column was scaled up to 100 g. Check against the pack."
+            else -> "Read from the per 100 g column. Check every value against the pack before saving."
+        }
+        return Reading(values, basis, note, values.isNotEmpty() && basis != Basis.UNKNOWN && problem == null)
+    }
+
+    /** Numbers on each nutrient's row, from the chosen column (nearest to its heading, and nearer it than any other heading). */
+    private fun columnValues(lines: List<OcrLine>, column: OcrLine?, otherCols: List<OcrLine>): Map<String, Double> {
+        val numberLines = lines.filter { valueRe.containsMatchIn(it.text.trim()) && !it.text.contains('%') && !rows.any { r -> r.second.containsMatchIn(it.text) } && it != column && it !in otherCols }
+        val result = linkedMapOf<String, Double>()
+        lines.forEach { l ->
+            val row = rows.firstOrNull { it.second.containsMatchIn(l.text.trim()) } ?: return@forEach
+            if (row.first in result) return@forEach
+            val isEnergy = row.first == "energy"
+            val below = if (isEnergy) l.h * 2.2 else l.h * 0.55
+            var same = numberLines.filter { it.left > l.left + l.h && it.cy >= l.top - l.h * 0.55 && it.cy <= l.bottom + below }
+            if (column != null) {
+                // Only numbers that sit under this column: nearer its heading than any other column's heading.
+                same = same.filter { n -> val d = kotlin.math.abs(n.cx - column.cx); otherCols.all { o -> d <= kotlin.math.abs(n.cx - o.cx) } }
+                    .sortedBy { kotlin.math.abs(it.cx - column.cx) }
+            } else same = same.sortedBy { it.left }
+            val value = if (isEnergy) {
+                same.firstNotNullOfOrNull { valueOf(it.text, wantKcal = true) }
+                    ?: same.firstOrNull { it.text.contains("kj", true) }?.let { valueOf(it.text.lowercase().replace("kj", ""), false)?.div(4.184) }
+            } else same.firstNotNullOfOrNull { valueOf(it.text, wantKcal = false) }
+            if (value != null && value >= 0) result[row.first] = value
+        }
+        return result
+    }
+
     /** Best of both: positions first, then plain text for anything positions missed. Energy from kJ if no kcal. */
     fun read(lines: List<OcrLine>, fullText: String): Map<String, Double> {
         val layout = parseLayout(lines)

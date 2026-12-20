@@ -2,6 +2,11 @@ package uk.matty77o.leanline.ui.screens
 
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
+    Triple("🏷️", "Nutrition label photos", listOf(
+        "The label photo now finds the \"per 100 g\" column, so it won't take numbers from the per-serving or %RI columns",
+        "If a label only has a per-serving column with its weight (e.g. \"per 30 g\"), it's scaled to 100 g and says so",
+        "If it can't tell which column is per 100 g, or the numbers don't add up, it shows what it read but fills nothing in",
+        "Values it couldn't read are left blank and listed, never guessed")),
     Triple("🩸", "Lemy and your glucose", listOf(
         "Lemy now reacts to your glucose from CamAPS FX or Nightscout: the reading, the trend arrow and what you ate recently",
         "Lows and fast drops: Lemy shows the hypo plan you typed in from your diabetes team",
