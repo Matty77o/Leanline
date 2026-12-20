@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +58,7 @@ import uk.matty77o.leanline.engine.Exercise
 import uk.matty77o.leanline.engine.ExerciseType
 import uk.matty77o.leanline.engine.Meal
 import uk.matty77o.leanline.engine.Nutrients
+import uk.matty77o.leanline.engine.Targets
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.AppViewModel
 import uk.matty77o.leanline.ui.DashboardModel
@@ -104,7 +107,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         if (timeline) item { TimelineView(vm, m, day) }
         else {
             Meal.entries.forEach { meal ->
-                item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday) m.meals.first { it.meal == meal }.adjusted.kcal else null) }
+                item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday) m.meals.first { it.meal == meal }.adjusted.kcal else null, m.targets) }
             }
             item { ExerciseCard(vm, m, day, ex) }
             item { StepsSleepCard(vm, de, day) }
@@ -191,7 +194,7 @@ private fun WeekStrip(selected: Long, onSelect: (Long) -> Unit) {
 }
 
 @Composable
-private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLogEntity>, glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, suggested: Double?) {
+private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLogEntity>, glucose: List<uk.matty77o.leanline.data.GlucoseEntity>, suggested: Double?, targets: Targets) {
     val nav = LocalNav.current
     AppCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +212,7 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            items.forEach { LogRow(vm, it) { vm.deleteLog(it) } }
+            items.forEach { LogRow(vm, it, targets) { vm.deleteLog(it) } }
             if (glucose.isNotEmpty() && meal == Meal.SNACKS) {
                 val dayStart = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
                 // Each distinct snack time is its own event; never use the first snack as the
@@ -277,11 +280,11 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
 }
 
 @Composable
-private fun LogRow(vm: AppViewModel, l: FoodLogEntity, onDelete: () -> Unit) {
+private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelete: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
-    var edit by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf(false) }
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { edit = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -290,7 +293,73 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, onDelete: () -> Unit) {
         if (confirm) TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
     }
-    if (edit) EditLogDialog(vm, l) { edit = false }
+    if (details) FoodNutritionDialog(vm, l, targets, { details = false }, onDelete)
+}
+
+@Composable
+private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    var edit by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    FoodNutrientRing("Calories", f0(l.kcal), "kcal", l.kcal, targets.kcal, OneUi.Orange)
+                    FoodNutrientRing("Carbohydrates", f1(l.carbs), "g", l.carbs, targets.carbs, OneUi.Blue)
+                    FoodNutrientRing("Protein", f1(l.protein), "g", l.protein, targets.protein, OneUi.Green)
+                    FoodNutrientRing("Fat", f1(l.fat), "g", l.fat, targets.fat, OneUi.Purple)
+                    FoodNutrientRing("Fibre", f1(l.fibre), "g", l.fibre, targets.fibre, OneUi.Teal)
+                    FoodNutrientRing("Sugars", f1(l.sugars), "g", l.sugars, targets.sugars, OneUi.Red)
+                    FoodNutrientRing("Sat. fat", f1(l.satFat), "g", l.satFat, targets.satFat, OneUi.Orange)
+                    FoodNutrientRing("Salt", f1(l.salt), "g", l.salt, 6.0, Muted)
+                }
+                Text("Rings show this food's share of your daily targets.", style = MaterialTheme.typography.labelSmall, color = Muted)
+                if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
+            }
+        },
+        confirmButton = { TextButton(onClick = { edit = true }) { Text("Edit entry") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        }
+    )
+}
+
+@Composable
+private fun FoodNutrientRing(label: String, amount: String, unit: String, value: Double, target: Double, colour: Color) {
+    val fraction = if (target > 0.0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    Column(
+        modifier = Modifier.width(104.dp).padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().size(76.dp)) {
+                drawArc(
+                    color = colour.copy(alpha = 0.16f), startAngle = -90f, sweepAngle = 360f,
+                    useCenter = false, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                )
+                drawArc(
+                    color = colour, startAngle = -90f, sweepAngle = 360f * fraction,
+                    useCenter = false, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(amount, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(unit, style = MaterialTheme.typography.labelSmall, color = Muted)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 2)
+        Text("${(fraction * 100).toInt()}% of target", style = MaterialTheme.typography.labelSmall, color = Muted)
+    }
 }
 
 @Composable
@@ -314,7 +383,6 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: List<ExerciseEntity>) {
     val nav = LocalNav.current
