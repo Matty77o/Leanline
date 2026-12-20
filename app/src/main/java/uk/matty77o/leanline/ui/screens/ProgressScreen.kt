@@ -81,11 +81,11 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 Row {
                     Column(Modifier.weight(1f)) {
-                        Text("${f1(m.trendKg)} kg", style = MaterialTheme.typography.displaySmall)
-                        Text("trend weight", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        Text("${f2(m.nowKg)} kg", style = MaterialTheme.typography.displaySmall)
+                        Text("your weight", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(signedKg(-m.lostKg), style = MaterialTheme.typography.headlineSmall, color = if (m.lostKg >= 0) OneUi.Green else OneUi.Orange)
+                        Text(signedKg(-m.actualLostKg), style = MaterialTheme.typography.headlineSmall, color = if (m.actualLostKg >= 0) OneUi.Green else OneUi.Orange)
                         Text("since ${Dates.uk(m.profile.startEpochDay)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                 }
@@ -182,10 +182,10 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 CardTitle("What the scales mean")
                 m.meaning?.let { w ->
                     KeyValue("Scale reading", "${f2(w.actualKg)} kg", "Measured")
-                    KeyValue("Trend weight", "${f2(w.trendKg)} kg", "Daily noise smoothed out")
+                    KeyValue("Smoothed average", "${f2(w.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
                     KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "The leaner you get, the smaller the fat share", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
                     KeyValue("Lean tissue and its water ${uk.matty77o.leanline.ui.lostWord(w.estLeanLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estLeanLostKg))} kg")
-                    KeyValue("Today vs trend", signedKg(w.shortTermKg), "Water, glycogen and gut contents. Temporary")
+                    KeyValue("Today vs smoothed average", signedKg(w.shortTermKg), "Water, glycogen and gut contents. Temporary")
                     w.notes.forEach { Note(it) }
                 }
                 Expandable("Why the scales jump around") {

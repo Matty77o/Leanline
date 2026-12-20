@@ -224,8 +224,8 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, min, c ->
         vm.addWeight(kg, bf, Dates.today(), min, c); logWeight = false }
     TileRow {
-        Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f1(m.trendKg)} kg",
-            "${signedKg(-m.lostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
+        Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f2(m.nowKg)} kg",
+            "${signedKg(-m.actualLostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { String.format(java.util.Locale.UK, "%.1f h", it) } ?: "-",
             m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
     }
@@ -319,7 +319,7 @@ private fun Journey(m: DashboardModel) = AppCard {
     Spacer(Modifier.height(10.dp))
     Expandable("What your weight is made of") {
         KeyValue("Scale reading", "${f2(m.latestKg)} kg", "Measured")
-        KeyValue("Trend weight", "${f2(m.trendKg)} kg", "Daily noise smoothed out")
+        KeyValue("Smoothed average", "${f2(m.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
         m.meaning?.let { w ->
             KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "Body-composition model, not a measurement", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
             KeyValue("Water / food today", signedKg(w.shortTermKg), "Temporary, not fat")
@@ -386,6 +386,6 @@ private fun Prediction(m: DashboardModel) = AppCard {
 /** The smoothed trend as a small side note under the real number. */
 @Composable
 internal fun TrendLine(m: DashboardModel) {
-    Text("Since ${f1(m.profile.startWeightKg)} kg at the start, on your scales. Trend (evens out water from day to day): ${f2(kotlin.math.abs(m.lostKg))} kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)}.",
+    Text("From ${f2(m.profile.startWeightKg)} kg at the start to ${f2(m.nowKg)} kg now, on your scales.",
         style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
 }

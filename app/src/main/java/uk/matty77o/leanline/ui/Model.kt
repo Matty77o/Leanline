@@ -79,7 +79,10 @@ data class DashboardModel(
     val scaleChange: Triple<Double, Long, Long>? = null,
     /** Real loss on the scales: starting weight minus your latest normal weigh-in (not one flagged as after eating). */
     val actualLostKg: Double = 0.0
-)
+) {
+    /** Your weight as the scales say it (latest clean, else latest normal weigh-in). This is what's shown as "your weight". */
+    val nowKg get() = profile.startWeightKg - actualLostKg
+}
 
 data class GlucoseSummary(val latest: GlucoseEntity, val minutesAgo: Long, val avgToday: Double?, val tirPct: Double?, val today: List<GlucoseEntity>)
 
