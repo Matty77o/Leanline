@@ -162,6 +162,14 @@ class V2ScreenshotTest {
     @Test fun storyWins() = story(2)
     @Test fun storyEnd() = story(3)
 
+    @Test fun sugarRings() = shot("v2-rings-sugar") {
+        val h = hero.copy(sugars = 18.0, sugarsT = 30.0, fibre = 14.0, fibreT = 30.0,
+            layout = uk.matty77o.leanline.engine.TodayRings.Layout(uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS,
+                listOf(uk.matty77o.leanline.engine.TodayRings.Metric.CARBS, uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES),
+                listOf(uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN, uk.matty77o.leanline.engine.TodayRings.Metric.FIBRE, uk.matty77o.leanline.engine.TodayRings.Metric.WATER)))
+        androidx.compose.foundation.layout.Column { CalorieHero(h); DailyRings(h, {}, {}) }
+    }
+
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }
     @Test fun moveLight() = shot("v2-move-light") { Move() }

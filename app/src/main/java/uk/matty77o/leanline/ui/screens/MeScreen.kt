@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -225,7 +226,8 @@ fun LayoutScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
-    SubPage("Today screen layout", { nav.pop() }, "Use the arrows to reorder, and the switch to show or hide") {
+    SubPage("Today screen layout", { nav.pop() }, "Choose your rings, then reorder or hide the cards below") {
+        item { RingsPicker() }
         item {
             AppCard {
                 val ctx = LocalContext.current
@@ -788,5 +790,43 @@ internal fun SnackAlertsCard() {
                     "${h.days} of ${h.outOf} days", h.usual.joinToString(", "))
             }
         }
+    }
+}
+
+/** Pick what the big ring, the two bars and the three small rings show. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun RingsPicker() {
+    val ctx = LocalContext.current
+    val l by uk.matty77o.leanline.ui.RingPrefs.load(ctx).collectAsState()
+    val all = uk.matty77o.leanline.engine.TodayRings.Metric.entries
+    var editing by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    AppCard {
+        Text("Your rings", style = MaterialTheme.typography.titleMedium)
+        Text("Track what matters to you: sugar, carbs, fat or anything else can take the big ring. Tap one to change it. You can also hold the rings on Today.",
+            style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+        @Composable fun Slot(title: String, value: uk.matty77o.leanline.engine.TodayRings.Metric, key: Pair<String, Int>) {
+            Row(Modifier.fillMaxWidth().clickable { editing = if (editing == key) null else key }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(value.label + "  ›", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            if (editing == key) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 8.dp)) {
+                all.forEach { m ->
+                    androidx.compose.material3.FilterChip(selected = m == value, onClick = {
+                        val n = when (key.first) {
+                            "hero" -> l.copy(hero = m)
+                            "bars" -> l.copy(bars = l.bars.toMutableList().also { it[key.second] = m })
+                            else -> l.copy(rings = l.rings.toMutableList().also { it[key.second] = m })
+                        }
+                        uk.matty77o.leanline.ui.RingPrefs.save(ctx, n); editing = null
+                    }, label = { Text(m.label) })
+                }
+            }
+        }
+        Slot("Big ring", l.hero, "hero" to 0)
+        l.bars.forEachIndexed { i, m -> Slot("Bar ${i + 1}", m, "bars" to i) }
+        l.rings.forEachIndexed { i, m -> Slot("Small ring ${i + 1}", m, "rings" to i) }
+        TextButton(onClick = { uk.matty77o.leanline.ui.RingPrefs.save(ctx, uk.matty77o.leanline.engine.TodayRings.DEFAULT) }) { Text("Back to calories, carbs, fat, protein, water, steps") }
     }
 }

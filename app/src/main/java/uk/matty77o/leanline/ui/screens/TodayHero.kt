@@ -2,6 +2,8 @@ package uk.matty77o.leanline.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,7 @@ import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.Ring
 import uk.matty77o.leanline.ui.f0
 import uk.matty77o.leanline.ui.heroBrush
+import uk.matty77o.leanline.engine.TodayRings
 
 /** Everything the 2.0 Today header shows, so it can be drawn (and screenshot-tested) without the database. */
 data class HeroData(
@@ -38,53 +41,81 @@ data class HeroData(
     val carbs: Double, val carbsT: Double, val fat: Double, val fatT: Double,
     val protein: Double, val proteinT: Double,
     val waterMl: Int, val waterT: Int,
-    val steps: Int?, val stepsGoal: Int
-)
+    val steps: Int?, val stepsGoal: Int,
+    val sugars: Double = 0.0, val sugarsT: Double = 0.0, val satFat: Double = 0.0, val satFatT: Double = 0.0,
+    val fibre: Double = 0.0, val fibreT: Double = 0.0, val salt: Double = 0.0, val saltT: Double = 0.0,
+    val layout: TodayRings.Layout = TodayRings.DEFAULT
+) {
+    fun amount(m: TodayRings.Metric) = when (m) {
+        TodayRings.Metric.CALORIES -> TodayRings.Amount(eaten, target); TodayRings.Metric.CARBS -> TodayRings.Amount(carbs, carbsT)
+        TodayRings.Metric.SUGARS -> TodayRings.Amount(sugars, sugarsT); TodayRings.Metric.FAT -> TodayRings.Amount(fat, fatT)
+        TodayRings.Metric.SAT_FAT -> TodayRings.Amount(satFat, satFatT); TodayRings.Metric.SALT -> TodayRings.Amount(salt, saltT)
+        TodayRings.Metric.PROTEIN -> TodayRings.Amount(protein, proteinT); TodayRings.Metric.FIBRE -> TodayRings.Amount(fibre, fibreT)
+        TodayRings.Metric.WATER -> TodayRings.Amount(waterMl.toDouble(), waterT.toDouble()); TodayRings.Metric.STEPS -> TodayRings.Amount((steps ?: 0).toDouble(), stepsGoal.toDouble())
+    }
+}
 
-/** The big calorie ring: calories left in the middle, eaten and active either side, carbs and fat underneath. */
+/** The big ring (calories by default, or whatever you've chosen), with two bars underneath. Hold it to change what's shown. */
 @Composable
-fun CalorieHero(d: HeroData) {
-    val left = d.target - d.eaten
+fun CalorieHero(d: HeroData, onCustomise: () -> Unit = {}) {
     val white = Color.White
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(RoundedCornerShape(32.dp)).background(heroBrush())) {
+    val hm = d.layout.hero
+    val ha = d.amount(hm)
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(RoundedCornerShape(32.dp)).background(heroBrush())
+        .pointerInput(Unit) { detectTapGestures(onLongPress = { onCustomise() }) }) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // Eaten and active either side of the ring keeps the whole card short enough to see everything on opening.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                HeroStat("Eaten", d.eaten, Modifier.weight(1f))
-                Ring(d.eaten / d.target.coerceAtLeast(1.0), 176.dp, 15.dp, if (left >= 0) white else Color(0xFFFFC2A8), track = white.copy(alpha = 0.2f)) {
+                if (hm == TodayRings.Metric.CALORIES) HeroStat("Eaten", f0(d.eaten), Modifier.weight(1f))
+                else HeroStat(if (hm.kind == TodayRings.Kind.LIMIT) "${hm.label} eaten" else "${hm.label} so far", TodayRings.fmt(hm, ha.value) + if (hm.unit == "g") " g" else "", Modifier.weight(1f))
+                Ring(TodayRings.progress(ha), 176.dp, 15.dp, if (TodayRings.over(hm, ha)) Color(0xFFFFC2A8) else white, track = white.copy(alpha = 0.2f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AnimatedNumber(kotlin.math.abs(left), { f0(it) }, MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold), white)
-                        Text(if (left >= 0) "kcal left" else "kcal over", style = MaterialTheme.typography.labelLarge, color = white.copy(alpha = 0.9f))
-                        Text("of ${f0(d.target)}", style = MaterialTheme.typography.labelSmall, color = white.copy(alpha = 0.7f))
+                        Text(TodayRings.centre(hm, ha), style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold), color = white)
+                        Text(TodayRings.caption(hm, ha).let { if (hm.kind == TodayRings.Kind.LIMIT) it else hm.label }, style = MaterialTheme.typography.labelLarge, color = white.copy(alpha = 0.9f))
+                        Text(if (hm.kind == TodayRings.Kind.LIMIT) "of ${TodayRings.fmt(hm, ha.target)}" + (if (hm.unit == "g") " g" else "") else TodayRings.caption(hm, ha),
+                            style = MaterialTheme.typography.labelSmall, color = white.copy(alpha = 0.7f))
                     }
                 }
-                HeroStat("Active", d.active, Modifier.weight(1f))
+                if (hm == TodayRings.Metric.CALORIES) HeroStat("Active", f0(d.active), Modifier.weight(1f))
+                else HeroStat(if (d.eaten > d.target) "kcal over" else "kcal left", f0(kotlin.math.abs(d.target - d.eaten)), Modifier.weight(1f))
             }
             if (d.bonus > 0.5) Text("+${f0(d.bonus)} kcal added for today's extra activity", style = MaterialTheme.typography.labelMedium, color = white,
                 modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(50)).background(white.copy(alpha = 0.18f)).padding(horizontal = 14.dp, vertical = 5.dp))
             Row(Modifier.fillMaxWidth().padding(top = 14.dp, start = 4.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                MacroMini("Carbs", d.carbs, d.carbsT, white, white, Modifier.weight(1f))
-                MacroMini("Fat", d.fat, d.fatT, white, white, Modifier.weight(1f))
+                d.layout.bars.forEach { m -> val a = d.amount(m)
+                    Column(Modifier.weight(1f)) {
+                        Text(m.label, style = MaterialTheme.typography.labelMedium, color = white.copy(alpha = 0.85f))
+                        Spacer(Modifier.height(6.dp))
+                        uk.matty77o.leanline.ui.Bar(TodayRings.progress(a), if (TodayRings.over(m, a)) Color(0xFFFFC2A8) else white, track = white.copy(alpha = 0.25f), height = 6.dp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(if (m == TodayRings.Metric.WATER) "${TodayRings.centre(m, a)} / ${TodayRings.caption(m, a).removePrefix("of ")}"
+                            else "${TodayRings.fmt(m, a.value)} / ${TodayRings.fmt(m, a.target)} ${m.unit}".trim(), style = MaterialTheme.typography.labelMedium, color = white)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HeroStat(label: String, v: Double, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    AnimatedNumber(v, { f0(it) }, MaterialTheme.typography.headlineSmall, Color.White)
+private fun HeroStat(label: String, v: String, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(v, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
     Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
 }
 
-/** Three small rings under the hero: protein, water and steps, Samsung Health style. */
+/** Three small rings under the hero (protein, water and steps by default). Hold one to change them. */
 @Composable
-fun DailyRings(d: HeroData, onWater: () -> Unit, onSteps: () -> Unit) = AppCard(padding = 12.dp) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        MiniRing("Protein", d.protein / d.proteinT.coerceAtLeast(1.0), OneUi.Purple, f0(d.protein), "of ${f0(d.proteinT)} g", null)
-        MiniRing("Water", d.waterMl.toDouble() / d.waterT.coerceAtLeast(1), OneUi.Teal, litres(d.waterMl),
-            "of ${litres(d.waterT)} L · tap +250", onWater)
-        MiniRing("Steps", (d.steps ?: 0).toDouble() / d.stepsGoal.coerceAtLeast(1), OneUi.Orange, d.steps?.let { f0(it.toDouble()) } ?: "-",
-            "of ${f0(d.stepsGoal.toDouble())}", onSteps)
+fun DailyRings(d: HeroData, onWater: () -> Unit, onSteps: () -> Unit, onCustomise: () -> Unit = {}) = AppCard(padding = 12.dp) {
+    val colours = mapOf(TodayRings.Metric.PROTEIN to OneUi.Purple, TodayRings.Metric.WATER to OneUi.Teal, TodayRings.Metric.STEPS to OneUi.Orange,
+        TodayRings.Metric.CALORIES to OneUi.Blue, TodayRings.Metric.CARBS to OneUi.Amber, TodayRings.Metric.SUGARS to OneUi.Red,
+        TodayRings.Metric.FAT to OneUi.Amber, TodayRings.Metric.SAT_FAT to OneUi.Orange, TodayRings.Metric.FIBRE to OneUi.Green, TodayRings.Metric.SALT to OneUi.Teal)
+    Row(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures(onLongPress = { onCustomise() }) }, horizontalArrangement = Arrangement.SpaceEvenly) {
+        d.layout.rings.forEach { m -> val a = d.amount(m)
+            val sub = when (m) { TodayRings.Metric.WATER -> TodayRings.caption(m, a) + " · tap +250"
+                else -> if (m.kind == TodayRings.Kind.LIMIT) "${if (TodayRings.over(m, a)) "over" else "left"} of ${TodayRings.fmt(m, a.target)} ${m.unit}".trim() else TodayRings.caption(m, a) }
+            MiniRing(m.label, TodayRings.progress(a), if (TodayRings.over(m, a)) OneUi.Red else colours[m] ?: OneUi.Blue, TodayRings.centre(m, a), sub,
+                when (m) { TodayRings.Metric.WATER -> onWater; TodayRings.Metric.STEPS -> onSteps; else -> null })
+        }
     }
 }
 

@@ -128,10 +128,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "hero" -> item(key = key) {
                         val haptic = LocalHapticFeedback.current
                         val d = heroData(m, vm)
-                        CalorieHero(d)
+                        CalorieHero(d) { nav.push(Route.Layout) }
                         DailyRings(d, onWater = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml of water"
-                        }, onSteps = { nav.home(Tab.MOVE) })
+                        }, onSteps = { nav.home(Tab.MOVE) }, onCustomise = { nav.push(Route.Layout) })
                         if (m.alerts.isNotEmpty()) Banners(m)
                     }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
@@ -184,8 +184,10 @@ private fun Banners(m: DashboardModel) = AppCard(padding = 18.dp) {
 @Composable
 private fun heroData(m: DashboardModel, vm: AppViewModel): HeroData {
     val water by vm.water.collectAsState()
+    val layout by uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState()
     return HeroData(m.eaten.kcal, m.targets.kcal, m.activeKcal, m.activityBonusKcal, m.eaten.carbs, m.targets.carbs, m.eaten.fat, m.targets.fat,
-        m.eaten.protein, m.targets.protein, m.day?.totalWaterMl ?: 0, water.targetMl, m.day?.steps, 10_000)
+        m.eaten.protein, m.targets.protein, m.day?.totalWaterMl ?: 0, water.targetMl, m.day?.steps, 10_000,
+        m.eaten.sugars, m.targets.sugars, m.eaten.satFat, m.targets.satFat, m.eaten.fibre, m.targets.fibre, m.eaten.salt, m.targets.salt, layout)
 }
 
 @Composable
