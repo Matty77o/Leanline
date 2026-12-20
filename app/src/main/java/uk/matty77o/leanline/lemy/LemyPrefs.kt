@@ -66,14 +66,19 @@ object LemyPrefs {
      * Is it OK to ask for a burst of exercise right now? Not when the latest CGM reading (from the last 30 minutes)
      * is low-ish or dropping, because jumping about can push a falling glucose lower.
      */
-    fun glucoseOkForExercise(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+    /** The latest reading (CamAPS FX or Nightscout), saved as each one arrives. */
+    fun saveGlucose(ctx: Context, mmol: Double, ms: Long, dir: String?) =
+        prefs(ctx).edit().putFloat("glucose_mmol", mmol.toFloat()).putLong("glucose_ms", ms).putString("glucose_dir", dir ?: "").apply()
+
+    fun glucoseGate(ctx: Context, nowMs: Long = System.currentTimeMillis()): uk.matty77o.leanline.engine.GlucoseGate.Gate {
         val p = prefs(ctx)
-        val ms = p.getLong("glucose_ms", 0L)
-        if (nowMs - ms > 30 * 60_000L) return true
-        val mmol = p.getFloat("glucose_mmol", 10f)
-        val dir = p.getString("glucose_dir", "") ?: ""
-        return mmol >= 5.0f && dir !in setOf("SingleDown", "DoubleDown", "FortyFiveDown", "TripleDown")
+        if (!p.contains("glucose_ms")) return uk.matty77o.leanline.engine.GlucoseGate.Gate.NORMAL
+        return uk.matty77o.leanline.engine.GlucoseGate.decide(p.getFloat("glucose_mmol", 7f).toDouble(), p.getString("glucose_dir", null),
+            (nowMs - p.getLong("glucose_ms", 0L)) / 60_000L)
     }
+
+    fun glucoseOkForExercise(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean =
+        glucoseGate(ctx, nowMs) != uk.matty77o.leanline.engine.GlucoseGate.Gate.BLOCK
 
     fun snapshot(ctx: Context): DaySnapshot? {
         val p = prefs(ctx)

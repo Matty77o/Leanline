@@ -143,11 +143,16 @@ class LemyService : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (isCallApp(pkg)) { L.allowEmergency(this, 10); return }   // calls always get through
         if (L.locked(this)) {
+            // Low (or under 5 and falling) while locked: let them out straight away, no exercise needed.
+            if (!LemyPrefs.glucoseOkForExercise(this, now)) { L.unlock(this); L.postpone(this, 60); return }
             if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
             if (pkg == packageName || pkg == "com.android.systemui" || now < L.emergencyUntil(this)) return
             if (now - lastBounce > 800) { lastBounce = now; showLock() }
             return
         }
+        // High (over 10.1): bring the next lock forward, but never more than once an hour.
+        if (LemyPrefs.glucoseGate(this, now) == uk.matty77o.leanline.engine.GlucoseGate.Gate.BOOST &&
+            now - L.lastAt(this) >= 60 * 60_000L && L.nextAt(this) > now && L.inWindow(now)) L.dueNow(this, now)
         if (now < L.nextAt(this)) return
         // Only when you're actually using the phone: not when a notification lights it up on the table.
         if (!inUse(now)) return

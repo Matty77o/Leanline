@@ -13,6 +13,8 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 - A Nightscout-style chart: coloured dots, your target band, meal markers with carbs, and 3, 6, 12 or 24 hours
 - A banner shows whether CamAPS FX readings are coming through, and how to fix it if not (no access, notification dismissed, no number, reader stopped)
 - Nightscout is checked every 5 minutes in the background, so Lemy can react while the app is closed
+- The 100-steps alarm and exercise lock never go off when you're under 3.9 (or under 5 and falling), and a lock already on screen lets you straight out
+- Over 10.1, Lemy checks your steps every 30 minutes instead of hourly, and the exercise lock can come round sooner (at most once an hour)
 - Leanline never suggests insulin doses, corrections or other treatment
 
 ## 🎁 Lemy Wrapped

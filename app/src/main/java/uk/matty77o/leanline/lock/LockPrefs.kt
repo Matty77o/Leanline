@@ -52,6 +52,9 @@ object LockPrefs {
         if (p(ctx).getBoolean("enabled", false)) scheduleNext(ctx, System.currentTimeMillis())
     }
 
+    fun lastAt(ctx: Context) = p(ctx).getLong("last_at", 0L)
+    fun dueNow(ctx: Context, nowMs: Long) = p(ctx).edit().putLong("next_at", nowMs).apply()
+
     fun postpone(ctx: Context, minutes: Int) =
         p(ctx).edit().putLong("next_at", System.currentTimeMillis() + minutes * 60_000L).apply()
 

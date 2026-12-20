@@ -136,8 +136,16 @@ class MoveCheckReceiver : BroadcastReceiver() {
                 val total = MoveReminder.readSteps(ctx)
                 val d = MovePlan.check(MoveReminder.state(ctx), Dates.today(), Dates.nowMinute(), total)
                 MoveReminder.save(ctx, d.state)
-                if (d.action == MovePlan.Action.ALARM) runCatching { MoveAlarmService.start(ctx) }.onFailure { MoveReminder.fallback(ctx, d.reason) }
-                MoveReminder.schedule(ctx, d.nextCheckInMinutes ?: 60)
+                // Glucose first: never ring for a low (or under 5 and falling); check twice as often when high.
+                val gate = uk.matty77o.leanline.lemy.LemyPrefs.glucoseGate(ctx)
+                if (d.action == MovePlan.Action.ALARM && gate != uk.matty77o.leanline.engine.GlucoseGate.Gate.BLOCK)
+                    runCatching { MoveAlarmService.start(ctx) }.onFailure { MoveReminder.fallback(ctx, d.reason) }
+                val nextMin = d.nextCheckInMinutes ?: 60
+                MoveReminder.schedule(ctx, when {
+                    gate == uk.matty77o.leanline.engine.GlucoseGate.Gate.BOOST && d.state.started && nextMin >= 60 -> 30
+                    gate == uk.matty77o.leanline.engine.GlucoseGate.Gate.BLOCK && d.state.started -> minOf(nextMin, 20)
+                    else -> nextMin
+                })
             } finally { result.finish() }
         }
     }

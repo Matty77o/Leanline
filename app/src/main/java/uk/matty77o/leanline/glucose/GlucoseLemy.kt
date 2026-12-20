@@ -71,6 +71,9 @@ object GlucoseLemy {
     /** After each new reading: tell the person if there's something worth saying (with cooldowns so it never nags). */
     suspend fun react(ctx: Context) {
         val now = System.currentTimeMillis()
+        // Keep the latest reading handy for the exercise lock and 100-steps alarm (they check it before going off).
+        LeanDb.get(ctx).dao().glucoseSince(now - 60 * 60_000L).maxByOrNull { it.epochMs }?.let {
+            uk.matty77o.leanline.lemy.LemyPrefs.saveGlucose(ctx, it.mmol, it.epochMs, it.direction) }
         val a = advice(ctx, now) ?: return
         if (!a.kind.notify) return
         if (a.kind.urgent && !AppSetup.fallingAlerts(ctx)) return
