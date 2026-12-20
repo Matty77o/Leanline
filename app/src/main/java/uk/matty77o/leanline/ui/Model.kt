@@ -268,9 +268,9 @@ object Calc {
         val prot7 = logs28.filter { it.epochDay >= today - 7 && it.epochDay < today }.groupBy { it.epochDay }
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.protein } }.average() < targets.protein * 0.75)
             alerts += "Protein has averaged under 75 % of target this week."
-        val medGain = p.healthProfile().let { hp -> uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.engine.MedWeight.offline(
+        val medGainNames = p.healthProfile().let { hp -> uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.engine.MedWeight.offline(
             uk.matty77o.leanline.engine.MedWeight.allNames(hp, p.usesInsulin)).filter { it.effect == uk.matty77o.leanline.engine.MedWeight.Effect.GAIN }) }
-        uk.matty77o.leanline.engine.Plateau.check(Trend.rate(weighIns), targets.plannedKgPerWeek, medGain)?.let { alerts += it }
+        uk.matty77o.leanline.engine.Plateau.check(Trend.rate(weighIns), targets.plannedKgPerWeek, medGainNames.takeIf { medGain == null })?.let { alerts += it }
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.sugars } }.average() > targets.sugars * 1.2)
             alerts += "Sugars have been consistently above target this week."
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.satFat } }.average() > targets.satFat * 1.2)
