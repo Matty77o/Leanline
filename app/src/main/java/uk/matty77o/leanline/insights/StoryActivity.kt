@@ -11,7 +11,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -88,7 +87,7 @@ private fun StoryScreen(kind: LemyStory.Kind, onClose: () -> Unit) {
 }
 
 @Composable
-fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, startPage: Int = 0, autoplay: Boolean = true) {
+fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, startPage: Int = 0, autoplay: Boolean = true, still: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var index by remember { mutableIntStateOf(startPage) }
@@ -130,11 +129,13 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
                 (fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 10 }) togetherWith fadeOut(tween(200))
             }, label = "page") { i ->
                 val p = s.pages[i]
-                val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
+                val reduced = still || uk.matty77o.leanline.ui.LocalReducedMotion.current
                 Column(Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.Center) {
                     // Lemy himself, bobbing along, with a mood to match the page. He climbs out of his cave on the first page.
-                    val bob = androidx.compose.animation.core.rememberInfiniteTransition(label = "bob")
-                    val dy by bob.animateFloat(0f, if (reduced) 0f else -8f, androidx.compose.animation.core.infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "dy")
+                    // Gentle bob. Never started when motion is reduced (or for screenshots), so the screen can settle.
+                    val bobAnim = remember { Animatable(0f) }
+                    if (!reduced) LaunchedEffect(Unit) { while (true) { bobAnim.animateTo(-8f, tween(900)); bobAnim.animateTo(0f, tween(900)) } }
+                    val dy = bobAnim.value
                     val mood = lemyMood(p, s.kind)
                     androidx.compose.ui.viewinterop.AndroidView(
                         factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; this.mood = mood; showInstantly() } },

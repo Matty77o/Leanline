@@ -143,7 +143,7 @@ class V2ScreenshotTest {
             uk.matty77o.leanline.engine.LemyStory.Page(uk.matty77o.leanline.engine.LemyStory.Tone.FOOD, "🍽️", "Today", "Within your target", "1,690 of 1,780 kcal. Protein was 96 g of 124 g.", "1,690", "of 1,780 kcal"),
             uk.matty77o.leanline.engine.LemyStory.Page(uk.matty77o.leanline.engine.LemyStory.Tone.WIN, "🏆", "What went well", "Today's wins", "", bullets = listOf("Stayed within your calories", "8,240 steps, a good active day", "Drinks target reached")),
             uk.matty77o.leanline.engine.LemyStory.Page(uk.matty77o.leanline.engine.LemyStory.Tone.OUTRO, "🐆", "That's your day", "Night, Sam", "See you in the morning.")))
-        uk.matty77o.leanline.insights.StoryPlayer(st, {}, startPage = page, autoplay = false)
+        uk.matty77o.leanline.insights.StoryPlayer(st, {}, startPage = page, autoplay = false, still = true)
     }
     @Test fun storyFood() = story(1)
     @Test fun storyWins() = story(2)
