@@ -48,4 +48,10 @@ class GlucoseCoachTest {
     }
 
     @Test fun staleSaysNothing() = assertNull(GlucoseCoach.assess(listOf(now - 40 * 60_000L to 6.0), "Flat", emptyList(), null, now))
+
+    @Test fun readsCamApsLayoutText() {
+        // What CamAPS FX's own notification layout contains (title and text fields are empty).
+        val r = GlucoseWatch.parse("", "", listOf("CamAPS FX", "Auto mode", "On", "4.3", "mmol/L").joinToString(" "))
+        assertEquals(4.3, r!!.mmol, 0.001)
+    }
 }

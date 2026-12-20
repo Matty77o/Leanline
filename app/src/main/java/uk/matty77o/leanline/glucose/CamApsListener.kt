@@ -56,8 +56,11 @@ class CamApsListener : NotificationListenerService() {
         val ex = sbn.notification.extras
         val parts = arrayOf(ex.getCharSequence("android.title")?.toString(), ex.getCharSequence("android.text")?.toString(),
             ex.getCharSequence("android.subText")?.toString(), ex.getCharSequence("android.bigText")?.toString(), sbn.notification.tickerText?.toString())
-        val reading = GlucoseWatch.parse(*parts)
-        if (reading == null) { CamApsStatus.unreadable(this, parts.filterNotNull().joinToString(" · ").take(120)); return }
+        // CamAPS FX draws its own layout (big number, "mmol/L", arrow picture), so the standard fields are often empty.
+        // Read the text inside its layout too, the way xDrip+ does.
+        val inside = if (GlucoseWatch.parse(*parts) == null) layoutTexts(sbn.notification) else emptyList()
+        val reading = GlucoseWatch.parse(*parts) ?: GlucoseWatch.parse(inside.joinToString(" "))
+        if (reading == null) { CamApsStatus.unreadable(this, (parts.filterNotNull().filter { it.isNotBlank() } + inside).joinToString(" · ").take(160)); return }
         CamApsStatus.parsed(this)
         val minute = System.currentTimeMillis() / 60_000L
         scope.launch {
@@ -67,6 +70,22 @@ class CamApsListener : NotificationListenerService() {
             GlucoseLemy.react(this@CamApsListener)
             uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this@CamApsListener)
         }
+    }
+
+    /** Every bit of text (and image description) in the notification's own layouts. */
+    @Suppress("DEPRECATION")
+    private fun layoutTexts(n: android.app.Notification): List<String> {
+        val out = LinkedHashSet<String>()
+        fun walk(v: android.view.View) {
+            if (v is android.widget.TextView) v.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out += it }
+            v.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out += it }
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        val views = mutableListOf(n.contentView, n.bigContentView, n.headsUpContentView)
+        if (views.all { it == null }) runCatching { android.app.Notification.Builder.recoverBuilder(this, n).let { b -> views += b.createContentView(); views += b.createBigContentView() } }
+        val parent = android.widget.FrameLayout(this)
+        views.filterNotNull().forEach { rv -> runCatching { walk(rv.apply(this, parent)) } }
+        return out.toList()
     }
 
     /** CamAPS FX shows its arrow as a picture, so when there's no arrow in the text, work it out from the last 15 minutes. */
