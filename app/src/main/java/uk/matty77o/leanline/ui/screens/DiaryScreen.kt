@@ -375,11 +375,10 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
 /** Which nutrients lead, by goal and health. */
 internal fun nutrientOrder(h: uk.matty77o.leanline.engine.HealthProfile?): List<String> {
     if (h == null) return listOf("carbs", "protein", "fat", "fibre", "salt")
-    val G = uk.matty77o.leanline.engine.HealthProfile.Goal
     return when {
         h.glucoseRelevant -> listOf("carbs", "fibre", "protein", "fat", "salt")
-        G.BUILD_MUSCLE in h.goals || G.BUILD_STRENGTH in h.goals || G.RECOMPOSITION in h.goals -> listOf("protein", "carbs", "fat", "fibre", "salt")
-        G.LOSE_WEIGHT in h.goals -> listOf("protein", "fibre", "carbs", "fat", "salt")
+        uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE in h.goals || uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_STRENGTH in h.goals || uk.matty77o.leanline.engine.HealthProfile.Goal.RECOMPOSITION in h.goals -> listOf("protein", "carbs", "fat", "fibre", "salt")
+        uk.matty77o.leanline.engine.HealthProfile.Goal.LOSE_WEIGHT in h.goals -> listOf("protein", "fibre", "carbs", "fat", "salt")
         else -> listOf("carbs", "protein", "fat", "fibre", "salt")
     }
 }

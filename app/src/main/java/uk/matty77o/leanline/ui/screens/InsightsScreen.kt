@@ -93,7 +93,8 @@ fun StrengthScreen(vm: AppViewModel) {
     val p = profile ?: return
     val h = p.healthProfile()
     val plan = remember(p.health, p.typicalSteps) { ExercisePlanner.plan(h, p.usesInsulin, p.typicalSteps) }
-    val log by vm.strengthLog().collectAsState(emptyList())
+    val logFlow = remember { vm.strengthLog() }
+    val log by logFlow.collectAsState(emptyList())
     var adding by remember { mutableStateOf<ExercisePlanner.Item?>(null) }
     val weekFrom = Dates.today() - 6
     val sets = ExercisePlanner.weeklySets(log.filter { it.epochDay >= weekFrom }.map { it.muscleGroup to it.sets })

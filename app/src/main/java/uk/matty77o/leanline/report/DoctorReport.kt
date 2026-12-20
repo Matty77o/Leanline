@@ -207,11 +207,10 @@ object DoctorReport {
      */
     fun lemySummary(d0: ReportData): LemySummary {
         val d = personalise(d0)
-        val G = uk.matty77o.leanline.engine.HealthProfile.Goal
         val goals = d.health?.goals.orEmpty()
-        val maintaining = G.MAINTAIN in goals || G.MAINTAIN_AFTER_LOSS in goals
-        val gaining = (G.BUILD_MUSCLE in goals || G.BUILD_STRENGTH in goals) && d.health?.muscleMode == uk.matty77o.leanline.engine.HealthProfile.MuscleMode.LEAN_SURPLUS
-        val muscle = G.BUILD_MUSCLE in goals || G.BUILD_STRENGTH in goals || G.RECOMPOSITION in goals
+        val maintaining = uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN in goals || uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN_AFTER_LOSS in goals
+        val gaining = (uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE in goals || uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_STRENGTH in goals) && d.health?.muscleMode == uk.matty77o.leanline.engine.HealthProfile.MuscleMode.LEAN_SURPLUS
+        val muscle = uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE in goals || uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_STRENGTH in goals || uk.matty77o.leanline.engine.HealthProfile.Goal.RECOMPOSITION in goals
         fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
         fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
         val good = mutableListOf<String>(); val work = mutableListOf<String>(); val tips = mutableListOf<String>(); val ask = mutableListOf<String>()
@@ -309,7 +308,7 @@ object DoctorReport {
             d.strengthProgress.firstOrNull { it.third != null && it.second > it.third!! }?.let { (ex, now, before) -> good += "Getting stronger: $ex up from ${f1(before!!)} to ${f1(now)} kg (estimated 1RM)." }
         }
         if (d.usesInsulin) ask += "Do my food and activity changes mean my insulin needs reviewing?"
-        else if (d.health?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 && d.health.type2.dietAndExerciseOnly != true)
+        else if (d.health?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 && d.health?.type2?.dietAndExerciseOnly != true)
             ask += "Do my food, weight and activity changes mean my diabetes medicines need reviewing?"
         if (d.health?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.PREDIABETES) ask += "When should my HbA1c next be checked?"
         if (ask.isEmpty()) ask += "Is there anything in these numbers you'd like me to keep an eye on?"

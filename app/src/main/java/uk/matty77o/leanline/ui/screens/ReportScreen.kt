@@ -32,10 +32,9 @@ import uk.matty77o.leanline.ui.SubPage
 
 /** What this person's report will contain, in plain words. */
 fun reportContents(glucose: Boolean, hp: uk.matty77o.leanline.engine.HealthProfile?): String {
-    val G = uk.matty77o.leanline.engine.HealthProfile.Goal
     val parts = mutableListOf("your goals and targets", "weight with a chart", "calories, protein, fibre and other nutrients", "activity, sleep and mood", "a comparison with the period before", "Lemy's one-page summary")
-    if (hp != null && (G.BUILD_MUSCLE in hp.goals || G.BUILD_STRENGTH in hp.goals || G.RECOMPOSITION in hp.goals)) parts += "strength sessions, sets per muscle group and strength progress"
-    if (hp != null && (G.MAINTAIN in hp.goals || G.MAINTAIN_AFTER_LOSS in hp.goals)) parts += "how steady your weight has been"
+    if (hp != null && (uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE in hp.goals || uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_STRENGTH in hp.goals || uk.matty77o.leanline.engine.HealthProfile.Goal.RECOMPOSITION in hp.goals)) parts += "strength sessions, sets per muscle group and strength progress"
+    if (hp != null && (uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN in hp.goals || uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN_AFTER_LOSS in hp.goals)) parts += "how steady your weight has been"
     if (glucose) parts += "glucose: time in range, lows and highs, and glucose around meals"
     if (hp?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1) parts += "your Type 1 details as you entered them"
     if (hp?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2) parts += "your Type 2 treatment as you entered it"

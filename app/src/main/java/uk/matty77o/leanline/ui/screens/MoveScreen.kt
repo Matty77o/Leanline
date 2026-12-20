@@ -64,7 +64,9 @@ data class MoveData(
     val activeKcal: Double,
     val today: List<MoveWorkout>,
     val weekDays: Int, val weekMinutes: Double, val weekKcal: Double,
-    val hourlyOn: Boolean, val lockOn: Boolean, val lockNext: String?
+    val hourlyOn: Boolean, val lockOn: Boolean, val lockNext: String?,
+    /** Today's part of the personal exercise plan. */
+    val planHeadline: String? = null, val planToday: String? = null
 )
 
 @Composable
@@ -83,6 +85,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         val z = java.time.Instant.ofEpochMilli(it).atZone(Dates.zone)
         (if (z.toLocalDate().toEpochDay() == Dates.today()) "today " else "tomorrow ") + Dates.time(z.hour * 60 + z.minute)
     }
+    val plan = androidx.compose.runtime.remember(m.profile.health, m.profile.typicalSteps) {
+        uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
     val d = MoveData(
         m.day?.steps, 10_000, m.day?.stepsSource, m.day?.distanceKm, m.activeKcal,
         todayEx.map { e ->
@@ -92,7 +96,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
         week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
-        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext)
+        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext), planHeadline = plan.headline,
+        planToday = plan.days.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
     MoveContent(d,
         onSteps = { editSteps = true },
         onAdd = { nav.push(Route.AddExercise(Dates.today())) },
@@ -100,21 +105,18 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         onEarn = { nav.push(Route.NeedMore) },
         onWorkout = { nav.push(Route.ExerciseDetail(it)) },
         onHourly = { nav.push(Route.Reminders) },
-        onLock = { nav.push(Route.Lemy) })
+        onLock = { nav.push(Route.Lemy) },
+        onPlan = { nav.push(Route.Strength) })
 }
 
 @Composable
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
-                onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit) {
+                onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}) {
     TabPage("Move", "Steps, workouts and Lemy's challenges") {
-        item(key = "plan") {
-            val nav = uk.matty77o.leanline.ui.LocalNav.current
-            val plan = androidx.compose.runtime.remember(m.profile.health) { uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
-            val dow = java.time.LocalDate.ofEpochDay(uk.matty77o.leanline.data.Dates.today()).dayOfWeek.value - 1
-            val todayPlan = plan.days.getOrNull(dow)
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Strength) }) {
-                Text("🏋️ ${plan.headline}", style = MaterialTheme.typography.titleMedium)
-                todayPlan?.let { d -> Text("Today: ${d.title} · " + d.items.joinToString(", ") { it.name.substringBefore(" (") }, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2) }
+        if (d.planHeadline != null) item(key = "plan") {
+            AppCard(onClick = onPlan) {
+                Text("🏋️ ${d.planHeadline}", style = MaterialTheme.typography.titleMedium)
+                d.planToday?.let { Text("Today: $it", style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2) }
                 Text("Tap for your week, logging sets and safety tips", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue, modifier = Modifier.padding(top = 4.dp))
             }
         }
