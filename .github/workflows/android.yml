@@ -84,7 +84,10 @@ jobs:
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           TAG="v${VERSION}-build${{ github.run_number }}"
           cp app/build/outputs/apk/release/app-release.apk Leanline.apk
-          PREVIEWS=$(ls app/build/lemy-preview/*.png 2>/dev/null || true)
+          # The full-app tour goes in one zip; the other previews are attached as pictures.
+          (cd app/build/lemy-preview 2>/dev/null && ls tour-* >/dev/null 2>&1 && zip -q -r ../../../ui-tour.zip tour-*) || true
+          PREVIEWS=$(ls app/build/lemy-preview/*.png 2>/dev/null | grep -v '/tour-' || true)
+          [ -f ui-tour.zip ] && PREVIEWS="$PREVIEWS ui-tour.zip"
           { echo "Platforms offered/installed:"; cat sdk-platforms.txt 2>/dev/null; } > build-info.txt
           gh release create "$TAG" Leanline.apk $PREVIEWS build-info.txt \
             --repo "${{ github.repository }}" \
