@@ -1,6 +1,11 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +49,41 @@ fun LemyTipCard() {
         Text(tip.text, style = MaterialTheme.typography.bodyLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { LemyTipsReminder.remember(ctx, tip.id); bump++ }) { ButtonText("Another tip") }
+        }
+    }
+}
+
+/** Today: the tip as a slim banner at the top. Tap for another; × hides it until the next part of the day. */
+@Composable
+fun LemyTipBanner() {
+    val ctx = LocalContext.current
+    var insulin by remember { mutableStateOf(false) }
+    var bump by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { insulin = runCatching { LeanDb.get(ctx).dao().profileNow()?.usesInsulin }.getOrNull() ?: false }
+    val slot = LemyTips.slotAt(Dates.nowMinute(), LemyTipsReminder.bedNight(ctx))
+    val slotKey = "${Dates.today()}-${slot.name}"
+    val prefs = remember { ctx.getSharedPreferences("lemy_tips", android.content.Context.MODE_PRIVATE) }
+    var hidden by remember(slotKey) { mutableStateOf(prefs.getString("banner_hidden", null) == slotKey) }
+    if (hidden) return
+    val tip = remember(slot, insulin, bump) {
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, LemyTipsReminder.recent(ctx).takeLast(20), Dates.today() * 7 + slot.ordinal * 13 + bump)
+    } ?: return
+    val orange = androidx.compose.ui.graphics.Color(0xFFCD781E)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+            .background(orange.copy(alpha = 0.14f))
+            .clickable { LemyTipsReminder.remember(ctx, tip.id); bump++ }
+            .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("🐆", style = MaterialTheme.typography.titleLarge)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text("LEMY TIP", style = MaterialTheme.typography.labelSmall, color = orange, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(tip.text, style = MaterialTheme.typography.bodyMedium)
+        }
+        androidx.compose.material3.IconButton(onClick = { prefs.edit().putString("banner_hidden", slotKey).apply(); hidden = true }) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Hide tip", tint = Muted)
         }
     }
 }

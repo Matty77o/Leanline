@@ -103,11 +103,18 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 else uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.Sync, "Sync now") { vm.syncAll(true) }
             }
         }) {
+            // Lemy's tip for this time of day, as a slim banner above everything.
+            item(key = "lemy_tip") { LemyTipBanner() }
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
             if ("hero" in hidden && (m.profile.usesInsulin || m.alerts.isNotEmpty())) item { Banners(m) }
             // Sugar-and-sleep focus: glucose straight under the rings, then the sleep coach. Weight focus keeps your own order.
+            // Sleep coach: only from 9pm (until 4am), just under the weight and sleep tiles.
+            val nowMin = Dates.nowMinute()
+            val sleepTime = nowMin >= 21 * 60 || nowMin < 4 * 60
+            val sleepCoach = uk.matty77o.leanline.setup.AppSetup.sleepFirst(ctxSetup) || uk.matty77o.leanline.sleep.SleepCoachPrefs.plan(ctxSetup) != null
             val shown = order.filter { it !in hidden }.let { o ->
-                val withSleep = if (uk.matty77o.leanline.setup.AppSetup.sleepFirst(ctxSetup) && "sleep" !in hidden) o.toMutableList().apply { add(indexOf("hero") + 1, "sleep") } else o
+                val withSleep = if (sleepCoach && sleepTime) o.toMutableList().apply {
+                    val at = indexOf("tiles").takeIf { it >= 0 } ?: indexOf("hero"); add(at + 1, "sleep") } else o
                 if (uk.matty77o.leanline.setup.AppSetup.glucoseFirst(ctxSetup) && "glucose" in withSleep)
                     withSleep.toMutableList().apply { remove("glucose"); add(indexOf("hero") + 1, "glucose") } else withSleep
             }
@@ -131,7 +138,6 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
-            item(key = "lemy_tip") { LemyTipCard() }
             item {
                 AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
