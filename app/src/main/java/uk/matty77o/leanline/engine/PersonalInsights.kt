@@ -23,8 +23,12 @@ data class DayData(
     val lowMoods: Int = 0, val moodCheckins: Int = 0,
     val glucoseMean: Double? = null, val tirPct: Double? = null,
     val targetKcal: Double? = null,
-    val dayOfWeek: Int = 1          // 1 = Monday
-) { val logged get() = kcal != null }
+    val dayOfWeek: Int = 1,         // 1 = Monday
+    val fat: Double = 0.0
+) {
+    /** Today's amount of a focus nutrient by its TodayRings name (CARBS, SUGARS, FAT, SAT_FAT, SALT, PROTEIN, FIBRE). */
+    fun amount(metric: String): Double? = when (metric) { "CARBS" -> carbs; "SUGARS" -> sugars; "FAT" -> fat; "SAT_FAT" -> satFat; "SALT" -> salt
+        "PROTEIN" -> protein; "FIBRE" -> fibre; else -> null } val logged get() = kcal != null }
 
 /**
  * Patterns in the person's own data: comparisons between kinds of days (after short sleep vs normal, active vs quiet,
@@ -138,9 +142,31 @@ object DataTips {
 
     private fun f0(v: Double) = String.format(java.util.Locale.UK, "%,.0f", v)
 
-    fun make(days: List<DayData>, proteinTarget: Double?, patterns: List<Patterns.Pattern>, today: DayData?): List<Tip> {
+    /**
+     * [limits] are daily targets by TodayRings name ("SUGARS" to 30.0 …). [focus] is what's in the big ring on Today:
+     * tips about it are made for any time of day and come first.
+     */
+    fun make(days: List<DayData>, proteinTarget: Double?, patterns: List<Patterns.Pattern>, today: DayData?,
+             limits: Map<String, Double> = emptyMap(), focus: String? = null): List<Tip> {
         val out = mutableListOf<Tip>()
         val logged = days.filter { it.logged }
+        if (logged.size >= 3) {
+            fun avg(k: String) = logged.mapNotNull { it.amount(k) }.average()
+            limits["SUGARS"]?.let { t -> val a = avg("SUGARS"); if (a > t || focus == "SUGARS") out += Tip("d_sugar",
+                "Sugar's averaged ${f0(a)} g a day against your ${f0(t)} g. " + if (a > t) "Swapping one sugary drink or snack for fruit, nuts or yoghurt is the quickest win." else "Nicely under. Keep it up.",
+                if (focus == "SUGARS") S.ANY else S.AFTERNOON) }
+            limits["FAT"]?.let { t -> val a = avg("FAT"); if (a > t || focus == "FAT") out += Tip("d_fat",
+                "Fat's averaged ${f0(a)} g a day against your ${f0(t)} g. " + if (a > t) "Grilling or air-frying instead of frying, and leaner mince, make a big difference." else "Well within. Nice.",
+                if (focus == "FAT") S.ANY else S.BEFORE_MEAL) }
+            limits["SAT_FAT"]?.let { t -> val a = avg("SAT_FAT"); if (a > t || focus == "SAT_FAT") out += Tip("d_satfat",
+                "Saturates have averaged ${f0(a)} g a day against ${f0(t)} g. " + if (a > t) "Butter, cheese, fatty meat and pastry are the usual sources: try a little less of one." else "Under your limit. Good.",
+                if (focus == "SAT_FAT") S.ANY else S.BEFORE_MEAL) }
+            limits["SALT"]?.let { t -> val a = avg("SALT"); if (a > t || focus == "SALT") out += Tip("d_salt",
+                "Salt's averaged ${String.format(java.util.Locale.UK, "%.1f", a)} g a day against ${String.format(java.util.Locale.UK, "%.1f", t)} g. " + if (a > t) "Stock, gravy, sauces and ready meals hide a lot: taste before adding more." else "Under your limit. Good.",
+                if (focus == "SALT") S.ANY else S.BEFORE_MEAL) }
+            limits["CARBS"]?.let { t -> if (focus == "CARBS") { val a = avg("CARBS"); out += Tip("d_carbs",
+                "Carbs have averaged ${f0(a)} g a day against your ${f0(t)} g target. Pairing carbs with protein or fibre helps you stay full for longer.", S.ANY) } }
+        }
         if (logged.size >= 3) {
             val prot = logged.map { it.protein }.average()
             if (proteinTarget != null && prot < proteinTarget * 0.85) {
@@ -174,12 +200,16 @@ object DataTips {
                 "late_weight", "late_glucose", "weekend" -> S.EVENING; "exercise_eat" -> S.BEFORE_MEAL; else -> S.ANY }
             out += Tip("p_${p.id}", "${p.detail} ${p.tip}", slot)
         }
-        return out
+        // Tips about the main focus first.
+        val key = mapOf("SUGARS" to "sugar", "FAT" to "_fat", "SAT_FAT" to "satfat", "SALT" to "salt", "CARBS" to "carbs", "PROTEIN" to "prot", "FIBRE" to "fibre", "STEPS" to "steps", "WATER" to "water")[focus]
+        return if (key == null) out else out.sortedBy { if (it.id.contains(key)) 0 else 1 }
     }
 
     /** The tip for now: a data tip for this time of day if there is one (rotating), otherwise null (use the library). */
     fun pick(tips: List<Tip>, slot: LemyTips.Slot, recent: Collection<String>, seed: Long): Tip? {
-        val c = tips.filter { it.slot == slot || it.slot == LemyTips.Slot.ANY }
+        val c = tips.filter { it.slot == slot || it.slot == LemyTips.Slot.ANY }.let { l ->
+            // Focus tips (made for any time of day) get picked half the time, so the main focus comes up often.
+            val any = l.filter { it.slot == LemyTips.Slot.ANY && it.id.startsWith("d_") }; if (any.isNotEmpty() && seed % 2 == 0L) any else l }
         val fresh = c.filter { it.id !in recent }.ifEmpty { c }
         if (fresh.isEmpty()) return null
         return fresh[((seed % fresh.size) + fresh.size).toInt() % fresh.size]

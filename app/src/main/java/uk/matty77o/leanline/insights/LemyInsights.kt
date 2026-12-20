@@ -49,10 +49,15 @@ object LemyInsights {
         val stepGoal = lemy.getInt("step_goal", 10_000)
         // Patterns: last 28 days, not counting today (still in progress)
         val patterns = Patterns.find(days.filter { it.day in today - 28 until today }, glucose)
-        val tips = DataTips.make(days.filter { it.day in today - 14 until today }, protein, patterns, days.lastOrNull())
+        val focus = lemy.getString("focus", "CALORIES")
+        val limits = buildMap {
+            listOf("CARBS" to "carbs_target", "SUGARS" to "sugars_target", "FAT" to "fat_target", "SAT_FAT" to "satfat_target", "SALT" to "salt_target")
+                .forEach { (k, pref) -> lemy.getFloat(pref, 0f).takeIf { it > 0 }?.let { put(k, it.toDouble()) } } }
+        val tips = DataTips.make(days.filter { it.day in today - 14 until today }, protein, patterns, days.lastOrNull(), limits, focus)
         val name = ctx.getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", null)
         val bed = uk.matty77o.leanline.sleep.SleepCoachPrefs.plan(ctx)?.bed
-        val s = Snapshot(days, patterns, tips, LemyStory.Context(name, protein, water, stepGoal, glucose, patterns, tips, bed))
+        val focusTarget = when (focus) { "PROTEIN" -> protein; "FIBRE" -> lemy.getFloat("fibre_target", 0f).toDouble().takeIf { it > 0 }; else -> limits[focus] }
+        val s = Snapshot(days, patterns, tips, LemyStory.Context(name, protein, water, stepGoal, glucose, patterns, tips, bed, focus, focusTarget))
         cache = now to s
         return s
     }

@@ -98,7 +98,8 @@ object MoveDemos {
 
 /** The moving figure. [still] draws one key position (for reduced motion and screenshots). */
 @Composable
-fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B), still: Boolean = false) {
+fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B), stillIn: Boolean = false) {
+    val still = stillIn || uk.matty77o.leanline.ui.LocalReducedMotion.current
     val frames = remember(move) { MoveDemos.frames(move) }
     var t by remember(move) { mutableFloatStateOf(if (still) 1f else 0f) }
     val seg = (move.repSeconds * 1000 / frames.size).toFloat().coerceIn(350f, 900f)
@@ -135,7 +136,7 @@ fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(
 fun MoveDemoThumb(move: Move, onOpen: () -> Unit, still: Boolean = false) {
     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xCC15110E)).clickable(onClick = onOpen).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        MoveFigure(move, Modifier.size(72.dp), still = still)
+        MoveFigure(move, Modifier.size(72.dp), stillIn = still)
         Text("How to ▸", color = Color(0xFFFFC56B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
@@ -145,7 +146,7 @@ fun MoveDemoThumb(move: Move, onOpen: () -> Unit, still: Boolean = false) {
 fun MoveHowTo(move: Move, onClose: () -> Unit, still: Boolean = false) {
     Column(Modifier.fillMaxSize().background(Color(0xF015110E)).clickable(onClick = onClose).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("How to do ${move.label}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        MoveFigure(move, Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp), still = still)
+        MoveFigure(move, Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp), stillIn = still)
         MoveDemos.steps(move).forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text("${i + 1}.", color = Color(0xFFFFC56B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(22.dp))

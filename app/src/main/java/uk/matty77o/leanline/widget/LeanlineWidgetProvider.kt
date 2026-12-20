@@ -56,7 +56,20 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                     eaten = logs.sumOf { it.kcal }, target = lemy.getFloat("kcal_target", 0f).toDouble(),
                     protein = logs.sumOf { it.protein }, proteinTarget = lemy.getFloat("protein_target", 0f).toDouble(),
                     waterMl = day?.totalWaterMl ?: 0, waterTarget = lemy.getInt("water_target", 2000),
-                    steps = day?.steps, minute = Dates.nowMinute())
+                    steps = day?.steps, minute = Dates.nowMinute()).let { st ->
+                        // Whatever's in the big ring on Today is what the widget's ring shows too.
+                        val focus = runCatching { uk.matty77o.leanline.engine.TodayRings.Metric.valueOf(lemy.getString("focus", "CALORIES")!!) }.getOrDefault(uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES)
+                        val (fv, ft) = when (focus) {
+                            uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> logs.sumOf { it.carbs } to lemy.getFloat("carbs_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> logs.sumOf { it.sugars } to lemy.getFloat("sugars_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> logs.sumOf { it.fat } to lemy.getFloat("fat_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> logs.sumOf { it.satFat } to lemy.getFloat("satfat_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> logs.sumOf { it.salt } to lemy.getFloat("salt_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> logs.sumOf { it.protein } to lemy.getFloat("protein_target", 0f)
+                            uk.matty77o.leanline.engine.TodayRings.Metric.FIBRE -> logs.sumOf { it.fibre } to lemy.getFloat("fibre_target", 0f)
+                            else -> null to 0f }
+                        if (fv == null) st else st.copy(focusLabel = focus.label, focusValue = fv, focusTarget = ft.toDouble(), focusIsLimit = focus.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT)
+                    }
                 val night = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
                 val ring = ringBitmap(s, night)
                 val face = withContext(Dispatchers.Main) { runCatching { lemyBitmap(app, WidgetMetrics.mood(s)) }.getOrNull() }
@@ -77,8 +90,9 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
             val v = RemoteViews(app.packageName, layout)
             v.setImageViewBitmap(R.id.widget_ring, ring)
             if (face != null) { v.setImageViewBitmap(R.id.widget_lemy_img, face); v.setViewVisibility(R.id.widget_lemy_img, View.VISIBLE); v.setViewVisibility(R.id.widget_lemy, View.GONE) }
-            v.setTextViewText(R.id.widget_left, if (s.target <= 0) "–" else String.format(Locale.UK, "%,.0f", kotlin.math.abs(s.target - s.eaten)))
-            v.setTextViewText(R.id.widget_left_label, if (s.target > 0 && s.eaten > s.target) "kcal over" else "kcal left")
+            val (big, label) = WidgetMetrics.ringText(s)
+            v.setTextViewText(R.id.widget_left, big)
+            v.setTextViewText(R.id.widget_left_label, label)
             val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.widget_root, open)
             if (layout == R.layout.leanline_widget) {
@@ -104,7 +118,8 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
             val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; color = if (night) 0xFF333333.toInt() else 0xFFE6E6E6.toInt() }
             c.drawArc(r, 0f, 360f, false, track)
             val f = WidgetMetrics.fraction(s)
-            val col = when { s.target > 0 && s.eaten > s.target -> 0xFFE24B4A; f > 0.85f -> 0xFFEF9F27; else -> 0xFF2C7CF6 }.toInt()
+            val over = WidgetMetrics.ringValue(s).let { (v, t) -> s.focusIsLimit && t > 0 && v > t }
+            val col = when { over -> 0xFFE24B4A; s.focusIsLimit && f > 0.85f -> 0xFFEF9F27; else -> 0xFF2C7CF6 }.toInt()
             c.drawArc(r, -90f, 360f * f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = col })
             return b
         }

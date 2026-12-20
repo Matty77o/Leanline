@@ -97,7 +97,21 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     val isToday = day == Dates.today()
     var timeline by remember { mutableStateOf(false) }
 
-    TabPage("Diary", "${f0(total.kcal)} kcal eaten" + if (isToday) " · ${f0(m.targets.kcal - total.kcal)} left" else "") {
+    val focus = uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
+    val headline = if (focus == uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES || focus == uk.matty77o.leanline.engine.TodayRings.Metric.WATER || focus == uk.matty77o.leanline.engine.TodayRings.Metric.STEPS)
+        "${f0(total.kcal)} kcal eaten" + if (isToday) " · ${f0(m.targets.kcal - total.kcal)} left" else ""
+    else {
+        val (v, t) = when (focus) {
+            uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> total.carbs to m.targets.carbs; uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> total.sugars to m.targets.sugars
+            uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> total.fat to m.targets.fat; uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> total.satFat to m.targets.satFat
+            uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> total.salt to m.targets.salt; uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> total.protein to m.targets.protein
+            else -> total.fibre to m.targets.fibre }
+        val word = focus.label.lowercase()
+        "${uk.matty77o.leanline.engine.TodayRings.fmt(focus, v)} g $word" + (if (isToday) " · " + (if (focus.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT)
+            (if (v <= t) "${uk.matty77o.leanline.engine.TodayRings.fmt(focus, t - v)} g left" else "${uk.matty77o.leanline.engine.TodayRings.fmt(focus, v - t)} g over")
+            else "of ${uk.matty77o.leanline.engine.TodayRings.fmt(focus, t)} g") else "") + " · ${f0(total.kcal)} kcal"
+    }
+    TabPage("Diary", headline) {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
         item { FoodTools() }
         item { DiaryNutritionSummary(total, m) }
@@ -363,7 +377,7 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
                 // UK front-of-pack traffic lights (per 100 g) for fat, saturates, sugars and salt.
                 val per100 = if (!portion && l.grams > 0) 100.0 / l.grams else null
                 // Most relevant first for this person; everything is always shown.
-                val order = nutrientOrder(health)
+                val order = nutrientOrder(health, uk.matty77o.leanline.ui.RingPrefs.focus(androidx.compose.ui.platform.LocalContext.current))
                 order.forEach { key -> when (key) {
                     "carbs" -> { NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
                         NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) }) }
@@ -382,7 +396,18 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
 }
 
 /** Which nutrients lead, by goal and health. */
-internal fun nutrientOrder(h: uk.matty77o.leanline.engine.HealthProfile?): List<String> {
+internal fun nutrientOrder(h: uk.matty77o.leanline.engine.HealthProfile?, focus: uk.matty77o.leanline.engine.TodayRings.Metric? = null): List<String> {
+    val base = baseNutrientOrder(h)
+    // Whatever's in the big ring on Today comes first (sugar sits under carbs, saturates under fat).
+    val key = when (focus) {
+        uk.matty77o.leanline.engine.TodayRings.Metric.CARBS, uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> "carbs"
+        uk.matty77o.leanline.engine.TodayRings.Metric.FAT, uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> "fat"
+        uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> "protein"; uk.matty77o.leanline.engine.TodayRings.Metric.FIBRE -> "fibre"
+        uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> "salt"; else -> null }
+    return if (key != null && key in base) listOf(key) + (base - key) else base
+}
+
+private fun baseNutrientOrder(h: uk.matty77o.leanline.engine.HealthProfile?): List<String> {
     if (h == null) return listOf("carbs", "protein", "fat", "fibre", "salt")
     return when {
         h.glucoseRelevant -> listOf("carbs", "fibre", "protein", "fat", "salt")

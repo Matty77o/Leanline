@@ -33,7 +33,8 @@ object LemyStory {
 
     data class Context(
         val name: String?, val proteinTarget: Double?, val waterTarget: Int?, val stepGoal: Int = 10_000,
-        val glucose: Boolean, val patterns: List<Patterns.Pattern>, val tips: List<DataTips.Tip>, val bedPlan: Int? = null
+        val glucose: Boolean, val patterns: List<Patterns.Pattern>, val tips: List<DataTips.Tip>, val bedPlan: Int? = null,
+        val focus: String? = null, val focusTarget: Double? = null      // what's in the big ring on Today (e.g. "SUGARS")
     )
 
     // ---------- Morning ----------
@@ -163,6 +164,17 @@ object LemyStory {
     private fun foodPage(d: DayData?, c: Context, label: String, past: Boolean): Page {
         if (d == null || d.kcal == null) return Page(Tone.FOOD, "🍽️", label, if (past) "Not fully logged" else "Not much logged yet",
             if (past) "No problem. The more days you log, the better I can spot what helps you." else "Log what you've eaten today and I'll fill in the picture.")
+        // Main focus isn't calories: lead with that instead.
+        val fv = c.focus?.let { d.amount(it) }; val ft = c.focusTarget
+        if (fv != null && ft != null && ft > 0) {
+            val name = when (c.focus) { "SUGARS" -> "Sugar"; "SAT_FAT" -> "Saturates"; else -> c.focus.lowercase().replaceFirstChar { it.uppercase() } }
+            val goal = c.focus in setOf("PROTEIN", "FIBRE")
+            val head = when { goal && fv >= ft * 0.9 -> "$name target hit"; goal -> "$name: ${f0(fv)} of ${f0(ft)} g"
+                fv <= ft -> "$name within your limit"; else -> "${f0(fv - ft)} g ${name.lowercase()} over" }
+            return Page(Tone.FOOD, "🍽️", label, head, "${f0(d.kcal)} kcal" + (d.targetKcal?.let { " of ${f0(it)}" } ?: "") + " in all." +
+                (if (d.lateKcal >= 300) " About ${f0(d.lateKcal)} kcal came after 8pm." else ""),
+                stat = "${f0(fv)} g", statLabel = "${name.lowercase()} of ${f0(ft)} g")
+        }
         val tgt = d.targetKcal
         val head = when {
             tgt == null -> "${f0(d.kcal)} kcal"

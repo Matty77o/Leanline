@@ -86,18 +86,18 @@ class LockScreenshotTest {
     private val none: () -> Unit = {}
 
     @Test fun locked() = shot("lock-1-locked") {
-        LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges")
+        LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges", stillDemo = true)
     }
 
     @Test fun cantSeeYou() = shot("lock-2-step-back") {
-        LockContent(Move.SKY_PUNCHES, 40, 7, "Step back so I can see your legs, feet included.", null, { FakeCamera() }, false, "", null, none, {}, none, none, none)
+        LockContent(Move.SKY_PUNCHES, 40, 7, "Step back so I can see your legs, feet included.", null, { FakeCamera() }, false, "", null, none, {}, none, none, none, stillDemo = true)
     }
 
     @Test fun emergencyCode() = shot("lock-3-emergency-code") {
-        LockContent(Move.BURPEES, 16, 3, null, null, { FakeCamera() }, true, "2718", null, none, {}, none, none, none)
+        LockContent(Move.BURPEES, 16, 3, null, null, { FakeCamera() }, true, "2718", null, none, {}, none, none, none, stillDemo = true)
     }
 
     @Test fun done() = shot("lock-4-phone-back") {
-        LockContent(Move.HIGH_KNEES, 100, 100, null, 11.0, { FakeCamera() }, false, "", null, none, {}, none, none, none)
+        LockContent(Move.HIGH_KNEES, 100, 100, null, 11.0, { FakeCamera() }, false, "", null, none, {}, none, none, none, stillDemo = true)
     }
 }

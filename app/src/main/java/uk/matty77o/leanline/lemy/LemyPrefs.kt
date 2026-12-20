@@ -35,6 +35,17 @@ object LemyPrefs {
             .putLong("day", Dates.today())
             .putFloat("kcal_target", m.targets.kcal.toFloat())
             .putFloat("protein_target", m.targets.protein.toFloat())
+            .putFloat("sugars_target", m.targets.sugars.toFloat()).putFloat("fat_target", m.targets.fat.toFloat())
+            .putFloat("satfat_target", m.targets.satFat.toFloat()).putFloat("salt_target", m.targets.salt.toFloat()).putFloat("fibre_target", m.targets.fibre.toFloat())
+            .putString("focus", uk.matty77o.leanline.ui.RingPrefs.focus(ctx).name)
+            .apply {
+                val (fe, ft) = when (uk.matty77o.leanline.ui.RingPrefs.focus(ctx)) {
+                    uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> m.eaten.carbs to m.targets.carbs; uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> m.eaten.sugars to m.targets.sugars
+                    uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> m.eaten.fat to m.targets.fat; uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> m.eaten.satFat to m.targets.satFat
+                    uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> m.eaten.salt to m.targets.salt; uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> m.eaten.protein to m.targets.protein
+                    uk.matty77o.leanline.engine.TodayRings.Metric.FIBRE -> m.eaten.fibre to m.targets.fibre; else -> -1.0 to 0.0 }
+                putFloat("focus_eaten", fe.toFloat()).putFloat("focus_target", ft.toFloat())
+            }
             .putFloat("protein_eaten", m.eaten.protein.toFloat())
             .putInt("water_target", uk.matty77o.leanline.remind.WaterPrefs.get(ctx).targetMl)
             .putInt("step_goal", 10_000)

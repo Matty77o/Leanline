@@ -65,4 +65,15 @@ class PersonalInsightsTest {
         val s = LemyStory.evening(empty, start + 6, c)
         assertTrue(s.pages.any { it.headline == "You showed up" })
     }
+
+    @Test fun bigRingFocusLeadsTipsAndStories() {
+        val days = sample().map { it.copy(sugars = 45.0) }
+        val tips = DataTips.make(days.takeLast(14), 128.0, emptyList(), days.last(), mapOf("SUGARS" to 30.0), "SUGARS")
+        assertEquals("d_sugar", tips.first().id)
+        assertEquals(LemyTips.Slot.ANY, tips.first().slot)
+        val c = LemyStory.Context("Sam Sample", 128.0, 2000, 10_000, false, emptyList(), tips, focus = "SUGARS", focusTarget = 30.0)
+        val food = LemyStory.evening(days, start + 27, c).pages.first { it.tone == LemyStory.Tone.FOOD }
+        assertEquals("15 g sugar over", food.headline)
+        assertEquals("45 g", food.stat)
+    }
 }

@@ -14,14 +14,25 @@ object WidgetMetrics {
     }
 
     data class State(val eaten: Double, val target: Double, val protein: Double, val proteinTarget: Double,
-                     val waterMl: Int, val waterTarget: Int, val steps: Int?, val minute: Int)
+                     val waterMl: Int, val waterTarget: Int, val steps: Int?, val minute: Int,
+                     val focusLabel: String = "kcal", val focusValue: Double? = null, val focusTarget: Double? = null, val focusIsLimit: Boolean = true)
 
-    fun fraction(s: State): Float = if (s.target <= 0) 0f else (s.eaten / s.target).toFloat().coerceIn(0f, 1f)
+    /** The ring's number and label: calories left by default, or whatever's in the big ring on Today. */
+    fun ringValue(s: State): Pair<Double, Double> = if (s.focusValue != null && (s.focusTarget ?: 0.0) > 0) s.focusValue to s.focusTarget!! else s.eaten to s.target
+    fun ringText(s: State): Pair<String, String> {
+        val (v, t) = ringValue(s)
+        if (t <= 0) return "–" to "kcal left"
+        val unit = if (s.focusValue != null) "g ${s.focusLabel.lowercase()}" else "kcal"
+        return if (!s.focusIsLimit && s.focusValue != null) String.format(Locale.UK, "%,.0f", v) to "of ${String.format(Locale.UK, "%,.0f", t)} $unit"
+        else String.format(Locale.UK, "%,.0f", kotlin.math.abs(t - v)) to (if (v > t) "$unit over" else "$unit left")
+    }
+
+    fun fraction(s: State): Float = ringValue(s).let { (v, t) -> if (t <= 0) 0f else (v / t).toFloat().coerceIn(0f, 1f) }
 
     /** Sleepy late at night, worried when over, proud when on track in the evening, otherwise happy. */
     fun mood(s: State): Mood = when {
         s.minute >= 22 * 60 || s.minute < 5 * 60 -> Mood.SLEEPY
-        s.target > 0 && s.eaten > s.target * 1.05 -> Mood.WORRIED
+        ringValue(s).let { (v, t) -> s.focusIsLimit && t > 0 && v > t * 1.05 } -> Mood.WORRIED
         s.minute >= 17 * 60 && s.target > 0 && s.eaten in s.target * 0.6..s.target * 1.05 -> Mood.PROUD
         else -> Mood.HAPPY
     }

@@ -46,7 +46,7 @@ object PersonalData {
                 lowMoods = moods[d].orEmpty().count { it.mood in setOf("LOW", "STRESSED", "ANXIOUS") }, moodCheckins = moods[d].orEmpty().size,
                 glucoseMean = g?.map { it.mmol }?.average(), tirPct = g?.let { x -> x.count { it.mmol in 3.9..10.0 } * 100.0 / x.size },
                 targetKcal = target,
-                dayOfWeek = LocalDate.ofEpochDay(d).dayOfWeek.value)
+                dayOfWeek = LocalDate.ofEpochDay(d).dayOfWeek.value, fat = l.sumOf { it.fat })
         }
     }
 

@@ -38,7 +38,9 @@ object LiveIcon {
         val snap = ctx.getSharedPreferences("lemy", Context.MODE_PRIVATE)
         val today = uk.matty77o.leanline.data.Dates.today()
         val want = if (!enabled(ctx)) "p0" else if (snap.getLong("day", -1) != today) "p0"
-            else stateFor(snap.getFloat("kcal_eaten", 0f).toDouble(), snap.getFloat("kcal_target", 0f).toDouble())
+            else snap.getFloat("focus_eaten", -1f).takeIf { it >= 0 && snap.getFloat("focus_target", 0f) > 0 }
+                ?.let { stateFor(it.toDouble(), snap.getFloat("focus_target", 0f).toDouble()) }
+                ?: stateFor(snap.getFloat("kcal_eaten", 0f).toDouble(), snap.getFloat("kcal_target", 0f).toDouble())
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString("current", "p0") == want && prefs.getBoolean("applied", false)) return
         val pm = ctx.packageManager
