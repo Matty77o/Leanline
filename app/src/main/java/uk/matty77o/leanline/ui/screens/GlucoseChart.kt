@@ -27,7 +27,6 @@ import uk.matty77o.leanline.glucose.CamApsStatus
 import uk.matty77o.leanline.glucose.GlucoseLemy
 import uk.matty77o.leanline.setup.AppSetup
 import uk.matty77o.leanline.ui.ButtonText
-import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.PillRow
 import java.time.Instant
 
@@ -162,4 +161,3 @@ fun LemyGlucoseLine(text: String, title: String) {
     }
 }
 
-@Suppress("unused") private val keepMuted = Muted
