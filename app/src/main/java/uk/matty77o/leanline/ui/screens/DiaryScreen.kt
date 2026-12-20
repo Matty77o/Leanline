@@ -137,40 +137,51 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
 @Composable
 private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
     val caloriesLeft = m.targets.kcal - total.kcal
+    val R = uk.matty77o.leanline.engine.TodayRings
+    // The first figure is whatever's in the big ring on Today; calories sit beside it if they're not the focus.
+    val focus = uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
+    fun amount(mt: uk.matty77o.leanline.engine.TodayRings.Metric) = when (mt) {
+        R.Metric.CARBS -> total.carbs to m.targets.carbs; R.Metric.SUGARS -> total.sugars to m.targets.sugars; R.Metric.FAT -> total.fat to m.targets.fat
+        R.Metric.SAT_FAT -> total.satFat to m.targets.satFat; R.Metric.SALT -> total.salt to m.targets.salt; R.Metric.PROTEIN -> total.protein to m.targets.protein
+        R.Metric.FIBRE -> total.fibre to m.targets.fibre; else -> total.kcal to m.targets.kcal }
+    val first = if (focus == R.Metric.WATER || focus == R.Metric.STEPS) R.Metric.CALORIES else focus
+    val second = if (first == R.Metric.CALORIES) R.Metric.CARBS else R.Metric.CALORIES
     AppCard(padding = 18.dp) {
         Text("TODAY'S NUTRITION", style = MaterialTheme.typography.labelMedium, color = Muted, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text("Calories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${f0(total.kcal)} kcal", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${if (caloriesLeft >= 0) f0(caloriesLeft) + " kcal left" else f0(-caloriesLeft) + " kcal over"}",
-                    style = MaterialTheme.typography.bodySmall, color = if (caloriesLeft >= 0) OneUi.Green else OneUi.Orange)
-            }
-            Column(Modifier.weight(1f)) {
-                Text("Carbohydrates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${f1(total.carbs)} g", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = OneUi.Blue)
-                Text("of ${f1(m.targets.carbs)} g target", style = MaterialTheme.typography.bodySmall, color = Muted)
+            listOf(first, second).forEachIndexed { i, mt ->
+                val (v, t) = amount(mt)
+                val unit = if (mt == R.Metric.CALORIES) "kcal" else "g"
+                Column(Modifier.weight(1f)) {
+                    Text(if (mt == R.Metric.CARBS) "Carbohydrates" else mt.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("${R.fmt(mt, v)} $unit", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (i == 0) MaterialTheme.colorScheme.onSurface else OneUi.Blue)
+                    if (mt.kind == R.Kind.LIMIT) { val left = t - v
+                        Text(if (left >= 0) "${R.fmt(mt, left)} $unit left" else "${R.fmt(mt, -left)} $unit over", style = MaterialTheme.typography.bodySmall,
+                            color = if (left >= 0) OneUi.Green else OneUi.Orange) }
+                    else Text("of ${R.fmt(mt, t)} $unit target", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
             }
         }
+        @Suppress("UNUSED_VARIABLE") val unused = caloriesLeft
         Spacer(Modifier.height(14.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("Protein", style = MaterialTheme.typography.labelLarge, color = Muted)
-                Text("${f1(total.protein)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Target ${f1(m.targets.protein)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text("${f0(total.protein)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f0(m.targets.protein)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
             Column(Modifier.weight(1f)) {
                 Text("Fat", style = MaterialTheme.typography.labelLarge, color = Muted)
-                Text("${f1(total.fat)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Target ${f1(m.targets.fat)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text("${f0(total.fat)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f0(m.targets.fat)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
             Column(Modifier.weight(1f)) {
                 Text("Fibre", style = MaterialTheme.typography.labelLarge, color = Muted)
-                Text("${f1(total.fibre)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("Target ${f1(m.targets.fibre)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
+                Text("${f0(total.fibre)} g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Target ${f0(m.targets.fibre)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
         Text("Today's calorie target includes any allowance left over (or overspent) earlier this week, spread over the days left. It resets every Monday.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
