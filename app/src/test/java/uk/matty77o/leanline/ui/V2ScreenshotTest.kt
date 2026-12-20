@@ -115,7 +115,8 @@ class V2ScreenshotTest {
     }
 
     private fun setup(step: Int) = shot("v2-setup-$step") {
-        androidx.compose.runtime.CompositionLocalProvider(uk.matty77o.leanline.ui.LocalNav provides uk.matty77o.leanline.ui.Nav()) {
+        androidx.compose.runtime.CompositionLocalProvider(uk.matty77o.leanline.ui.LocalNav provides uk.matty77o.leanline.ui.Nav(),
+            uk.matty77o.leanline.ui.LocalReducedMotion provides true) {
             uk.matty77o.leanline.ui.screens.SetupScreen(null, null, step) {} }
     }
     @Test fun setupWelcome() = setup(0)

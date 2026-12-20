@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.CompositionLocalProvider
@@ -402,10 +403,15 @@ private fun PicksCard(focus: AppSetup.Focus?, name: String) {
 private fun LemySays(mood: Mood, line: String, big: Boolean) {
     val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 6.dp), verticalAlignment = Alignment.Bottom) {
-        androidx.compose.ui.viewinterop.AndroidView(
-            factory = { c -> LemyView(c).apply { this.mood = mood; if (reduced) showInstantly() else emerge() } },
+        // First and last pages: he climbs out of his cave. In between: just Lemy, bouncing along with you.
+        if (big) androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c -> LemyView(c).apply { cave = true; this.mood = mood; if (reduced) showInstantly() else emerge() } },
             update = { it.mood = mood },
-            modifier = Modifier.size(if (big) 140.dp else 96.dp))
+            modifier = Modifier.wrapContentSize())
+        else androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c -> LemyView(c).apply { cave = false; this.mood = mood; showInstantly() } },
+            update = { it.mood = mood },
+            modifier = Modifier.size(92.dp))
         val bubble = remember { Animatable(0f) }
         LaunchedEffect(line) { bubble.snapTo(0f); bubble.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f)) }
         Box(Modifier.weight(1f).padding(bottom = if (big) 40.dp else 24.dp)
