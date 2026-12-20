@@ -124,6 +124,17 @@ class V2ScreenshotTest {
     @Test fun setupBody() = setup(2)
     @Test fun setupReminders() = setup(8)
 
+    /** The food pop-up, with made-up example values. */
+    @Test fun foodPopup() = shot("v2-food-popup") {
+        val food = uk.matty77o.leanline.data.FoodLogEntity(epochDay = 0, minuteOfDay = 15 * 60 + 5, meal = "SNACKS", foodId = null, name = "Example fruit sweets",
+            grams = 20.0, kcal = 70.0, protein = 0.2, fat = 0.0, satFat = 0.0, carbs = 17.0, sugars = 11.0, fibre = 0.0, salt = 0.02)
+        val t = uk.matty77o.leanline.engine.Targets(1800.0, 120.0, 60.0, 20.0, 180.0, 90.0, 30.0, 6.0, 2300.0, 500.0, 0.5, emptyList())
+        androidx.compose.material3.Surface(Modifier.padding(24.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Box(Modifier.padding(24.dp)) { uk.matty77o.leanline.ui.screens.FoodNutritionContent(food, t) }
+        }
+    }
+
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }
     @Test fun moveLight() = shot("v2-move-light") { Move() }

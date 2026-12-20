@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -296,37 +297,21 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
     if (details) FoodNutritionDialog(vm, l, targets, { details = false }, onDelete)
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDismiss: () -> Unit, onDelete: () -> Unit) {
     var edit by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = null,
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
-                androidx.compose.foundation.layout.FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    FoodNutrientRing("Calories", f0(l.kcal), "kcal", l.kcal, targets.kcal, OneUi.Orange)
-                    FoodNutrientRing("Carbohydrates", f1(l.carbs), "g", l.carbs, targets.carbs, OneUi.Blue)
-                    FoodNutrientRing("Protein", f1(l.protein), "g", l.protein, targets.protein, OneUi.Green)
-                    FoodNutrientRing("Fat", f1(l.fat), "g", l.fat, targets.fat, OneUi.Purple)
-                    FoodNutrientRing("Fibre", f1(l.fibre), "g", l.fibre, targets.fibre, OneUi.Teal)
-                    FoodNutrientRing("Sugars", f1(l.sugars), "g", l.sugars, targets.sugars, OneUi.Red)
-                    FoodNutrientRing("Sat. fat", f1(l.satFat), "g", l.satFat, targets.satFat, OneUi.Orange)
-                    FoodNutrientRing("Salt", f1(l.salt), "g", l.salt, 6.0, Muted)
-                }
-                Text("Rings show this food's share of your daily targets.", style = MaterialTheme.typography.labelSmall, color = Muted)
-                if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
-            }
+            FoodNutritionContent(l, targets)
+            if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
         },
-        confirmButton = { TextButton(onClick = { edit = true }) { Text("Edit entry") } },
+        confirmButton = {
+            androidx.compose.material3.FilledTonalButton(onClick = { edit = true }, shape = RoundedCornerShape(50)) { Text("Edit") }
+        },
         dismissButton = {
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
@@ -334,32 +319,108 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
     )
 }
 
+/** The body of the food pop-up (also used for screenshots). */
 @Composable
-private fun FoodNutrientRing(label: String, amount: String, unit: String, value: Double, target: Double, colour: Color) {
-    val fraction = if (target > 0.0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
-    Column(
-        modifier = Modifier.width(104.dp).padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().size(76.dp)) {
-                drawArc(
-                    color = colour.copy(alpha = 0.16f), startAngle = -90f, sweepAngle = 360f,
-                    useCenter = false, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = colour, startAngle = -90f, sweepAngle = 360f * fraction,
-                    useCenter = false, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(amount, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(unit, style = MaterialTheme.typography.labelSmall, color = Muted)
+internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
+    val portion = l.name.endsWith("(takeaway)")
+            Column {
+                Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text((if (portion) "1 portion" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Spacer(Modifier.height(14.dp))
+                // Calories ring + where they come from
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val frac = if (targets.kcal > 0) (l.kcal / targets.kcal).coerceIn(0.0, 1.0).toFloat() else 0f
+                    Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.size(84.dp)) {
+                            drawArc(OneUi.Orange.copy(alpha = 0.16f), -90f, 360f, false, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+                            drawArc(OneUi.Orange, -90f, 360f * frac.coerceAtLeast(0.02f), false, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(f0(l.kcal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text("kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
+                        }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${pct(l.kcal, targets.kcal)} of today's ${f0(targets.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                        MacroSplit(l)
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                Spacer(Modifier.height(6.dp))
+                // UK front-of-pack traffic lights (per 100 g) for fat, saturates, sugars and salt.
+                val per100 = if (!portion && l.grams > 0) 100.0 / l.grams else null
+                NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
+                NutrientLine("of which sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) })
+                NutrientLine("Protein", l.protein, targets.protein, OneUi.Green)
+                NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, 3.0, 17.5) })
+                NutrientLine("of which saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) })
+                NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
+                NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
+                if (per100 != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text("Bars: share of your daily targets. Dots: UK traffic lights per 100 g.", style = MaterialTheme.typography.labelSmall, color = Muted)
+                }
+    }
+}
+
+private fun pct(v: Double, t: Double) = if (t > 0) "${kotlin.math.round(v / t * 100).toInt()}%" else "–"
+
+/** 1 decimal under 10 g, whole numbers above; never "0.00". */
+private fun grams(v: Double) = when {
+    v <= 0.0 -> "0 g"
+    v < 0.1 -> "<0.1 g"
+    v < 10 -> "${"%.1f".format(v).removeSuffix(".0")} g"
+    else -> "${kotlin.math.round(v).toInt()} g"
+}
+
+/** UK front-of-pack colour: green = low, amber = medium, red = high. */
+private fun light(per100: Double, low: Double, high: Double) = when {
+    per100 <= low -> Color(0xFF34A853)
+    per100 > high -> Color(0xFFE5484D)
+    else -> Color(0xFFF2A100)
+}
+
+/** Where this food's calories come from: carbs, protein and fat as one bar. */
+@Composable
+private fun MacroSplit(l: FoodLogEntity) {
+    val c = l.carbs * 4; val p = l.protein * 4; val f = l.fat * 9
+    val total = c + p + f
+    if (total <= 0) { Text("No macro breakdown for this entry", style = MaterialTheme.typography.bodySmall, color = Muted); return }
+    Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
+        listOf(c to OneUi.Blue, p to OneUi.Green, f to OneUi.Purple).filter { it.first > 0 }.forEach { (v, col) ->
+            Box(Modifier.weight((v / total).toFloat()).fillMaxHeight().background(col))
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(Triple("Carbs", c, OneUi.Blue), Triple("Protein", p, OneUi.Green), Triple("Fat", f, OneUi.Purple)).forEach { (n, v, col) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(col))
+                Spacer(Modifier.width(4.dp))
+                Text("$n ${kotlin.math.round(v / total * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = Muted, maxLines = 1)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 2)
-        Text("${(fraction * 100).toInt()}% of target", style = MaterialTheme.typography.labelSmall, color = Muted)
+    }
+}
+
+@Composable
+private fun NutrientLine(label: String, value: Double, target: Double, colour: Color, indent: Boolean = false, light: Color? = null) {
+    val frac = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
+    Row(Modifier.fillMaxWidth().padding(start = if (indent) 14.dp else 0.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(light ?: Color.Transparent))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = if (indent) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+            color = if (indent) Muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1)
+        Box(Modifier.width(56.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(colour.copy(alpha = 0.16f))) {
+            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(colour))
+        }
+        Text(grams(value), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(60.dp), maxLines = 1)
+        Text(pct(value, target), style = MaterialTheme.typography.labelSmall, color = Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(36.dp), maxLines = 1)
     }
 }
 
