@@ -104,9 +104,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
         }) {
             // Lemy's tip for this time of day, as a slim banner above everything.
+            item(key = "stories") { uk.matty77o.leanline.insights.StoryCircles() }
             item(key = "lemy_tip") { LemyTipBanner() }
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
-            if ("hero" in hidden && (m.profile.insulin() || m.alerts.isNotEmpty())) item { Banners(m) }
+            if ("hero" in hidden && m.alerts.isNotEmpty()) item { Banners(m) }
             // Sugar-and-sleep focus: glucose straight under the rings, then the sleep coach. Weight focus keeps your own order.
             // Sleep coach: only from 9pm (until 4am), just under the weight and sleep tiles.
             val nowMin = Dates.nowMinute()
@@ -127,7 +128,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                         DailyRings(d, onWater = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml of water"
                         }, onSteps = { nav.home(Tab.MOVE) })
-                        if (m.profile.insulin() || m.alerts.isNotEmpty()) Banners(m)
+                        if (m.alerts.isNotEmpty()) Banners(m)
                     }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
@@ -138,7 +139,6 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
-            item(key = "insights") { InsightsPreview(vm) }
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
                 item(key = "window") {
                     val end = (hp.eatingWindowStart + hrs * 60) % 1440
@@ -168,10 +168,6 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
 
 @Composable
 private fun Banners(m: DashboardModel) = AppCard(padding = 18.dp) {
-    if (m.profile.insulin()) Expandable("You use insulin: read this before changing carbs") {
-        Text("Leanline never gives dosing advice. Less carbohydrate or more activity can change how much insulin you need and raise the risk of hypos, " +
-            "so talk to your diabetes team before changing your calorie or carb targets.", style = MaterialTheme.typography.bodyMedium)
-    }
     m.alerts.forEach {
         Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Rounded.Info, null, tint = OneUi.Orange, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))

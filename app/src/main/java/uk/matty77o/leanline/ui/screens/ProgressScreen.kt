@@ -148,6 +148,19 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             }
         } }
         item { WeightAverages(weights.map { it.epochDay to it.kg }, today) }
+        item {
+            val c = androidx.compose.ui.platform.LocalContext.current
+            AppCard(onClick = { c.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(c, uk.matty77o.leanline.engine.LemyStory.Kind.WEEK)) }) {
+                CardTitle("📅 Lemy's week", "›")
+                Text("A detailed story of your last 7 days: food, movement, weight, sleep, mood and patterns. Save it as a PDF from the last page.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        item {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Insights) }) {
+                CardTitle("🔍 Patterns in your data", "›")
+                Text("What tends to go with your bigger and smaller days.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         item { AchievementsCard(vm) }
         item {
             AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Body) }) {

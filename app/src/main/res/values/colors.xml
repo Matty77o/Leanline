@@ -3,4 +3,8 @@
     <color name="bg">#F6F6F6</color>
     <color name="brand">#2C7CF6</color>
     <color name="icon_bg">#0F4FB8</color>
+    <color name="lw_bg">#FFFFFF</color>
+    <color name="lw_text">#1A1A1A</color>
+    <color name="lw_muted">#5E5E5E</color>
+    <color name="lw_chip">#EFEFEF</color>
 </resources>

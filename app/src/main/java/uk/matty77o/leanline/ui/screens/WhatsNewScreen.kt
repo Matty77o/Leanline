@@ -22,7 +22,7 @@ import uk.matty77o.leanline.ui.SubPage
 @Composable
 fun WhatsNewScreen() {
     val nav = LocalNav.current
-    SubPage("What's new in 2.5", { nav.pop() }, "Everything added to Leanline, all in one place") {
+    SubPage("What's new in ${uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.')}", { nav.pop() }, "Everything added to Leanline, all in one place") {
         WHATS_NEW.forEach { (emoji, title, items) ->
             item {
                 AppCard {

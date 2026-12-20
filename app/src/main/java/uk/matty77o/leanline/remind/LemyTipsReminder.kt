@@ -65,16 +65,22 @@ object LemyTipsReminder {
         val insulin = prof?.insulin() ?: false
         val glucose = prof?.glucoseRelevant() ?: false
         val slot = LemyTips.slotAt(Dates.nowMinute(), bedNight(ctx))
-        val tip = LemyTips.pick(slot, focus(ctx), insulin, recent(ctx), System.currentTimeMillis() / 60_000L, glucose) ?: return
-        remember(ctx, tip.id)
-        p(ctx).edit().putInt("last_id", tip.id).apply()
+        // Lemy's own read of your data comes first; the general tips fill in when there's nothing personal to say.
+        val seed = System.currentTimeMillis() / 60_000L
+        val data = uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, seed)
+        val text: String
+        if (data != null) { uk.matty77o.leanline.insights.LemyInsights.rememberTip(ctx, data.id); text = data.text }
+        else {
+            val tip = LemyTips.pick(slot, focus(ctx), insulin, recent(ctx), seed, glucose) ?: return
+            remember(ctx, tip.id); p(ctx).edit().putInt("last_id", tip.id).apply(); text = tip.text
+        }
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Lemy Tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Healthy-habit tips at sensible times of day" })
         val open = PendingIntent.getActivity(ctx, 7702, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(7703, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
-            .setContentTitle("Lemy tip · ${slot.label.lowercase().replaceFirstChar { it.uppercase() }}").setContentText(tip.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(tip.text)).setColor(0xFFCD781E.toInt())
+            .setContentTitle("Lemy tip · ${slot.label.lowercase().replaceFirstChar { it.uppercase() }}").setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setColor(0xFFCD781E.toInt())
             .setContentIntent(open).setAutoCancel(true).build())
     }
 }

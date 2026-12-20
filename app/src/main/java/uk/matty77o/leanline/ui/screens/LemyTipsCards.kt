@@ -67,21 +67,26 @@ fun LemyTipBanner() {
     val prefs = remember { ctx.getSharedPreferences("lemy_tips", android.content.Context.MODE_PRIVATE) }
     var hidden by remember(slotKey) { mutableStateOf(prefs.getString("banner_hidden", null) == slotKey) }
     if (hidden) return
-    val tip = remember(slot, insulin, bump) {
+    // From your own data where Lemy has something to say; otherwise a general tip. Tapping alternates.
+    var dataTip by remember { mutableStateOf<uk.matty77o.leanline.engine.DataTips.Tip?>(null) }
+    LaunchedEffect(slot, bump) { dataTip = uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, Dates.today() * 7 + slot.ordinal * 13 + bump / 2) }
+    val libTip = remember(slot, insulin, bump) {
         LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose)
-    } ?: return
+    }
+    val fromData = dataTip != null && bump % 2 == 0
+    val tip = (if (fromData) dataTip?.let { TipShown(-1, it.text, it.id) } else null) ?: libTip?.let { TipShown(it.id, it.text, null) } ?: return
     val orange = androidx.compose.ui.graphics.Color(0xFFCD781E)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
             .background(orange.copy(alpha = 0.14f))
-            .clickable { LemyTipsReminder.remember(ctx, tip.id); bump++ }
+            .clickable { if (tip.dataId != null) uk.matty77o.leanline.insights.LemyInsights.rememberTip(ctx, tip.dataId) else LemyTipsReminder.remember(ctx, tip.id); bump++ }
             .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text("🐆", style = MaterialTheme.typography.titleLarge)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text("LEMY TIP", style = MaterialTheme.typography.labelSmall, color = orange, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(if (tip.dataId != null) "LEMY TIP · FROM YOUR DATA" else "LEMY TIP", style = MaterialTheme.typography.labelSmall, color = orange, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(tip.text, style = MaterialTheme.typography.bodyMedium)
         }
         androidx.compose.material3.IconButton(onClick = { prefs.edit().putString("banner_hidden", slotKey).apply(); hidden = true }) {
@@ -123,3 +128,5 @@ fun MoodSettingsCard() {
         TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
     }
 }
+
+private data class TipShown(val id: Int, val text: String, val dataId: String?)

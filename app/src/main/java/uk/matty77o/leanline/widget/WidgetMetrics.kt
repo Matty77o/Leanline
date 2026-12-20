@@ -1,5 +1,8 @@
 package uk.matty77o.leanline.widget
 
+import uk.matty77o.leanline.lemy.Mood
+import java.util.Locale
+
 /** Pure presentation maths for the launcher widget. */
 object WidgetMetrics {
     /** Percentage of the journey from a higher starting weight down to a lower target. */
@@ -8,5 +11,39 @@ object WidgetMetrics {
             !targetKg.isFinite() || !currentKg.isFinite() || startKg <= targetKg) return 0
         return (((startKg - currentKg) / (startKg - targetKg)) * 100.0)
             .toInt().coerceIn(0, 100)
+    }
+
+    data class State(val eaten: Double, val target: Double, val protein: Double, val proteinTarget: Double,
+                     val waterMl: Int, val waterTarget: Int, val steps: Int?, val minute: Int)
+
+    fun fraction(s: State): Float = if (s.target <= 0) 0f else (s.eaten / s.target).toFloat().coerceIn(0f, 1f)
+
+    /** Sleepy late at night, worried when over, proud when on track in the evening, otherwise happy. */
+    fun mood(s: State): Mood = when {
+        s.minute >= 22 * 60 || s.minute < 5 * 60 -> Mood.SLEEPY
+        s.target > 0 && s.eaten > s.target * 1.05 -> Mood.WORRIED
+        s.minute >= 17 * 60 && s.target > 0 && s.eaten in s.target * 0.6..s.target * 1.05 -> Mood.PROUD
+        else -> Mood.HAPPY
+    }
+
+    fun line(s: State): String {
+        val left = s.target - s.eaten
+        return when {
+            s.target <= 0 -> "Open Leanline to set up your day."
+            s.eaten < 1 && s.minute < 11 * 60 -> "Morning! Breakfast with some protein is a great start."
+            left < -50 -> "A bit over today. A walk helps, and tomorrow's a fresh start."
+            s.minute >= 22 * 60 -> "Kitchen's closed. Time to wind down."
+            s.proteinTarget > 0 && s.protein < s.proteinTarget * 0.5 && s.minute >= 15 * 60 -> "Protein's low so far. Something with protein for tea?"
+            s.waterTarget > 0 && s.waterMl < s.waterTarget * 0.4 && s.minute >= 13 * 60 -> "Have a drink. You're behind on water."
+            left in 0.0..250.0 -> "Nearly there. A light snack at most."
+            else -> String.format(Locale.UK, "%,.0f kcal to play with. You've got this.", left)
+        }
+    }
+
+    fun stats(s: State): String {
+        val p = if (s.proteinTarget > 0) String.format(Locale.UK, "Protein %.0f/%.0f g", s.protein, s.proteinTarget) else String.format(Locale.UK, "Protein %.0f g", s.protein)
+        val w = String.format(Locale.UK, "Drinks %.1f/%.1f L", s.waterMl / 1000.0, s.waterTarget / 1000.0)
+        val st = s.steps?.let { String.format(Locale.UK, "%,d steps", it) } ?: "Steps –"
+        return "$p · $w · $st"
     }
 }

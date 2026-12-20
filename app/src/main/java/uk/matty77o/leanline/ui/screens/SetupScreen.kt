@@ -269,6 +269,12 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                     }
                     SetupStep.HEALTH -> {
                         card { DiabetesCard(health) { setHealth(it) } }
+                        if (health.usesInsulin(false)) card { AppCard {
+                            Text("💉 Before you change carbs or activity", style = MaterialTheme.typography.titleMedium)
+                            Text("Leanline never gives insulin dosing or treatment advice. Eating fewer carbs, eating less overall or moving more can change how much insulin you need and raise the risk of hypos. " +
+                                "Please talk to your diabetes team before changing your calorie or carb targets, and keep treating hypos as your team has told you.",
+                                style = MaterialTheme.typography.bodyMedium)
+                        } }
                         card { AppCard {
                             ToggleCardRow("Pregnant", health.pregnant) { setHealth(health.copy(pregnant = it)) }
                             ToggleCardRow("Breastfeeding", health.breastfeeding) { setHealth(health.copy(breastfeeding = it)) }
@@ -480,7 +486,7 @@ private fun GuideLink(title: String, sub: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ToggleCardRow(title: String, on: Boolean, set: (Boolean) -> Unit) {
+internal fun ToggleCardRow(title: String, on: Boolean, set: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(on, set)
     }

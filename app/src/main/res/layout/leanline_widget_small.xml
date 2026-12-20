@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small (2x2): just the calories ring with Lemy. Tap opens the app. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:padding="10dp" android:background="@drawable/leanline_widget_bg">
+    <ImageView android:id="@+id/widget_ring" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:contentDescription="Calories left today" android:scaleType="fitCenter" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/widget_lemy_img" android:layout_width="40dp" android:layout_height="40dp" android:visibility="gone" android:contentDescription="Lemy" />
+            <TextView android:id="@+id/widget_lemy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🐆" android:textSize="20sp" />
+        <TextView android:id="@+id/widget_left" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/lw_text" android:textSize="22sp" android:textStyle="bold" android:text="-" />
+        <TextView android:id="@+id/widget_left_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/lw_muted" android:textSize="11sp" android:text="kcal left" />
+    </LinearLayout>
+</FrameLayout>

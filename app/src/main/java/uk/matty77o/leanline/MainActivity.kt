@@ -133,6 +133,9 @@ class LeanApp : Application() {
     }
 }
 
+/** Things the widget asks the app to open. */
+object OpenRequest { val quickAdd = kotlinx.coroutines.flow.MutableStateFlow(false) }
+
 /** An update APK waiting for the "install unknown apps" permission. */
 object PendingInstall { var file: File? = null }
 
@@ -142,7 +145,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleOpen(intent)
         setContent { LeanTheme { Root(vm) } }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent); handleOpen(intent)
+    }
+
+    /** From the home-screen widget: open straight to adding food. */
+    private fun handleOpen(i: android.content.Intent?) {
+        if (i?.getStringExtra("open") == "quick_add") OpenRequest.quickAdd.value = true
     }
 
     override fun onStop() {
@@ -184,6 +197,8 @@ private fun Root(vm: AppViewModel) {
     var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
+    val wantQuickAdd by OpenRequest.quickAdd.collectAsState()
+    LaunchedEffect(wantQuickAdd) { if (wantQuickAdd) { quickAdd = true; OpenRequest.quickAdd.value = false } }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
 
     CompositionLocalProvider(LocalNav provides nav) {
@@ -212,6 +227,11 @@ private fun Root(vm: AppViewModel) {
                     uk.matty77o.leanline.sleep.SleepCoachPrefs.schedule(appCtx)
                     uk.matty77o.leanline.remind.LemyTipsReminder.schedule(appCtx)
                     uk.matty77o.leanline.mood.MoodCheck.schedule(appCtx)
+                    uk.matty77o.leanline.insights.LemyInsights.schedule(appCtx)
+                    // Lemy's daily insights play once at the start and end of the day (can be turned off in Lemy's insights).
+                    if (nav.stack.isEmpty()) uk.matty77o.leanline.insights.LemyInsights.dueNow(appCtx)?.let {
+                        appCtx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(appCtx, it))
+                    }
                 }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,

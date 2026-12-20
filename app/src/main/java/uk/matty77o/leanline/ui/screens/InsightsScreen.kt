@@ -43,19 +43,48 @@ import uk.matty77o.leanline.ui.TextFieldRow
 import uk.matty77o.leanline.ui.toDoubleUk
 
 /** All of Lemy's personal recommendations, each with the reason behind it. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun InsightsScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     var recs by remember { mutableStateOf<List<Recommender.Rec>?>(null) }
     val dash by vm.dashboard.collectAsState()
     LaunchedEffect(dash?.targets) { recs = runCatching { vm.insights() }.getOrDefault(emptyList()) }
-    SubPage("Lemy's insights", { nav.pop() }, "Based on your goals, the last 7 days of food, your weight and your exercise") {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var patterns by remember { mutableStateOf<List<uk.matty77o.leanline.engine.Patterns.Pattern>?>(null) }
+    LaunchedEffect(Unit) { patterns = runCatching { uk.matty77o.leanline.insights.LemyInsights.snapshot(ctx, force = true).patterns }.getOrDefault(emptyList()) }
+    var auto by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.autoShow(ctx)) }
+    var notify by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.notify(ctx)) }
+    SubPage("Lemy's insights", { nav.pop() }, "Patterns and tips from your own food, movement, sleep, weight and mood") {
+        item {
+            AppCard {
+                Text("🎬 Lemy's stories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Short tours of your data: one in the morning, one in the evening, and a detailed one every Sunday that you can save as a PDF.", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week").forEach { (k, l) ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
+                    }
+                }
+                ToggleCardRow("Play automatically once each morning and evening", auto) { auto = it; uk.matty77o.leanline.insights.LemyInsights.setAutoShow(ctx, it) }
+                ToggleCardRow("Notify me when a story is ready", notify) { notify = it; uk.matty77o.leanline.insights.LemyInsights.setNotify(ctx, it) }
+            }
+        }
+        item { Text("Patterns in your data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp)) }
+        val ps = patterns
+        if (ps == null) item { Note("Looking through the last 4 weeks…", Modifier.padding(horizontal = 24.dp)) }
+        else if (ps.isEmpty()) item { AppCard { Text("No clear patterns yet. I need a couple of weeks of logging (food, plus sleep, steps or mood) to compare days fairly.", color = Muted) } }
+        else ps.forEach { p -> item(key = "pat_" + p.id) { AppCard {
+            Text("🔍 " + p.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(p.detail, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 6.dp)) { Text("→ ", color = OneUi.Blue, fontWeight = FontWeight.Bold); Text(p.tip, style = MaterialTheme.typography.bodyMedium) }
+        } } }
+        item { Text("Suggestions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp)) }
         val r = recs
         if (r == null) item { Note("Working it out…", Modifier.padding(horizontal = 24.dp)) }
         else if (r.isEmpty()) item { AppCard { Text("Nothing to flag right now. Keep logging and I'll spot patterns as they appear.", color = Muted) } }
         else r.forEach { rec -> item(key = rec.id) { InsightCard(rec) } }
         item { AppCard(onClick = { nav.push(Route.Health) }) { Text("Update your goals and health", style = MaterialTheme.typography.titleMedium); Text("Insights change with your answers.", color = Muted) } }
-        item { Note("General nutrition and fitness guidance, not medical advice. Leanline never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
+        item { Note("Patterns compare your own days and show what tends to go together, not what causes what. General nutrition and fitness guidance, not medical advice. Leanline never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
     }
 }
 
