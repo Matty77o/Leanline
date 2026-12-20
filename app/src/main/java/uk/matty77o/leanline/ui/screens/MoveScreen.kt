@@ -69,6 +69,13 @@ data class MoveData(
     val planHeadline: String? = null, val planToday: String? = null
 )
 
+/** GPS walks folded into the Google Fit / Health Connect walk they sit inside (see WalkGroups). */
+fun walkGroups(list: List<uk.matty77o.leanline.data.ExerciseEntity>): Map<Long, List<Long>> =
+    uk.matty77o.leanline.engine.WalkGroups.group(list.map { e ->
+        val t = runCatching { ExerciseType.valueOf(e.type) }.getOrNull()
+        uk.matty77o.leanline.engine.WalkGroups.W(e.id, e.epochDay, e.minuteOfDay, e.minutes, e.source == "Leanline GPS", t?.stepBased == true)
+    })
+
 @Composable
 fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     val nav = LocalNav.current
@@ -79,7 +86,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     if (editSteps) StepsSleepDialog(vm, m.day, Dates.today()) { editSteps = false }
     val body = m.metabolic.body(m.trendKg)
     val monday = java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay()
-    val week = recent.filter { it.epochDay >= monday }
+    val todayGroups = walkGroups(todayEx)
+    val week = recent.filter { it.epochDay >= monday }.let { w -> val hide = uk.matty77o.leanline.engine.WalkGroups.hidden(walkGroups(w)); w.filter { it.id !in hide } }
     fun typeOf(t: String) = runCatching { ExerciseType.valueOf(t) }.getOrDefault(ExerciseType.HOME_WORKOUT)
     val lockNext = uk.matty77o.leanline.lock.LockPrefs.nextAt(ctx).takeIf { it > System.currentTimeMillis() }?.let {
         val z = java.time.Instant.ofEpochMilli(it).atZone(Dates.zone)
@@ -89,13 +97,16 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
     val d = MoveData(
         m.day?.steps, 10_000, m.day?.stepsSource, m.day?.distanceKm, m.activeKcal,
-        todayEx.map { e ->
+        todayEx.filter { it.id !in uk.matty77o.leanline.engine.WalkGroups.hidden(todayGroups) }.map { e ->
             val r = Exercise.evaluate(body, e.toInput())
             // GPS walks were named after their pace ("≈ 3.0 MET from pace"): call them what they are.
             val gps = e.notes.startsWith("≈") && e.notes.contains("MET")
             val title = if (gps) "GPS walk" + (e.distanceKm?.takeIf { it > 0.05 }?.let { String.format(java.util.Locale.UK, " · %.1f km", it) } ?: "")
                 else e.notes.takeIf { it.isNotBlank() } ?: typeOf(e.type).label
-            MoveWorkout(e.id, typeOf(e.type), title, "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · ${e.source}",
+            val inside = todayGroups[e.id].orEmpty().mapNotNull { id -> todayEx.firstOrNull { it.id == id } }
+            val km = inside.sumOf { it.distanceKm ?: 0.0 }
+            val source = if (inside.isEmpty()) e.source else e.source + " + GPS" + (if (km > 0.05) String.format(java.util.Locale.UK, " %.1f km", km) else "")
+            MoveWorkout(e.id, typeOf(e.type), title, "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · $source",
                 if (r.counted) r.netKcal else 0.0, inStepsKcal = if (!r.counted && e.countedInSteps) r.netKcal else null)
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },

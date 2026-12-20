@@ -2,12 +2,13 @@
 
 Install Leanline.apk over the previous version: your diary, weigh-ins and history are all kept.
 
-## 🏷️ Nutrition label photos
+## 🏷️ Label photos and walks
 
 - The label photo now finds the "per 100 g" column, so it won't take numbers from the per-serving or %RI columns
 - If a label only has a per-serving column with its weight (e.g. "per 30 g"), it's scaled to 100 g and says so
 - If it can't tell which column is per 100 g, or the numbers don't add up, it shows what it read but fills nothing in
 - Values it couldn't read are left blank and listed, never guessed
+- GPS walks made during a Google Fit or Health Connect walk now fold into that walk instead of showing as extra rows. Tap the walk to see its GPS distance, pace, steps and route
 
 ## 🩸 Lemy and your glucose
 

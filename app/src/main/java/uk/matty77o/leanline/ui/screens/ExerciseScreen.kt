@@ -251,6 +251,8 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
         }
     }
     fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    val sameDay = (vm.recentExercises.collectAsState().value + vm.todayExercises.collectAsState().value).filter { it.epochDay == ex.epochDay }.distinctBy { it.id }
+    val gpsInside = walkGroups(sameDay)[ex.id].orEmpty().mapNotNull { id -> sameDay.firstOrNull { it.id == id } }.sortedBy { it.minuteOfDay }
 
     SubPage("${type.label} · ${f0(ex.minutes)} min", { nav.pop() }, "${Dates.friendly(ex.epochDay)} at ${Dates.time(ex.minuteOfDay)} · ${ex.source}") {
         if (r.askScreenshot && ex.verifiedBy == null && scan == null) item {
@@ -290,6 +292,25 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 c.reasons.forEach { Note("• $it") }
             }
         } }
+        if (gpsInside.isNotEmpty()) item {
+            AppCard {
+                CardTitle("GPS during this walk", icon = Icons.Rounded.MyLocation)
+                val km = gpsInside.sumOf { it.distanceKm ?: 0.0 }
+                val mins = gpsInside.sumOf { it.minutes }
+                Note("Leanline tracked ${gpsInside.size} ${if (gpsInside.size == 1) "stretch" else "stretches"} of this ${ex.source} walk with GPS. They're shown here instead of as separate walks, so nothing is counted twice.")
+                KeyValue("GPS distance", "${f2(km)} km", "Over ${f0(mins)} of the ${f0(ex.minutes)} min")
+                if (mins > 0 && km > 0) KeyValue("Average pace while tracked", "${f1(km / (mins / 60.0))} km/h",
+                    "≈ ${f1(Gait.met(km / (mins / 60.0)))} MET: ${Gait.intensity(km / (mins / 60.0)).label.lowercase()} effort")
+                gpsInside.sumOf { it.sessionSteps ?: 0 }.takeIf { it > 0 }?.let { st -> KeyValue("Steps while tracked", f0(st.toDouble()), "Cadence ${f0(st / mins)} steps/min") }
+                gpsInside.forEach { g ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Route.ExerciseDetail(g.id)) }.padding(vertical = 8.dp)) {
+                        Text("${Dates.time(g.minuteOfDay)} · ${f0(g.minutes)} min" + (g.distanceKm?.let { " · ${f2(it)} km" } ?: "") +
+                            (g.avgSpeedKmh?.let { " · ${f1(it)} km/h" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                        g.route?.let { RouteSketch(it) }
+                    }
+                }
+            }
+        }
         if (ex.avgSpeedKmh != null) item {
             AppCard {
                 CardTitle("GPS analysis", icon = Icons.Rounded.MyLocation)
