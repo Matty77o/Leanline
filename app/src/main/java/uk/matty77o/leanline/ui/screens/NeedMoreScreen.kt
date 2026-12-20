@@ -70,19 +70,35 @@ internal fun minutesFor(move: Move, kcal: Double, kg: Double) = kcal / ((move.me
 fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
     val nav = LocalNav.current
     var text by remember { mutableStateOf("") }
-    val kcal = text.toIntOrNull()?.takeIf { it in 1..3000 }
+    // Sugar, carbs or fat in the big ring: burn off grams of it instead of calories.
+    val fxB = uk.matty77o.leanline.ui.focusNutrient()?.takeIf { uk.matty77o.leanline.engine.FuelBurn.word(it) != null }
+    var gramsText by remember { mutableStateOf("") }
+    val grams = gramsText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= 500 }
+    val kcal = if (fxB != null && grams != null) uk.matty77o.leanline.engine.FuelBurn.kcalFor(fxB, grams, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE)?.toInt()?.takeIf { it in 1..3000 }
+        else text.toIntOrNull()?.takeIf { it in 1..3000 }
     val left = m.targets.kcal - m.eaten.kcal
-    SubPage("I need more calories", { nav.pop() }, "Earn them now, or move some from tomorrow") {
+    SubPage(if (fxB != null) "Burn it off" else "I need more calories", { nav.pop() },
+        if (fxB != null) "Burn off ${uk.matty77o.leanline.engine.FuelBurn.word(fxB)} or calories with Lemy's moves" else "Earn them now, or move some from tomorrow") {
         item {
             AppCard {
                 CardTitle("How many do you need?")
                 val fxN = uk.matty77o.leanline.ui.focusNutrient()
                 val fLeft = fxN?.let { f -> uk.matty77o.leanline.engine.TodayRings.targetOf(f, m.targets)?.let { t -> t - (uk.matty77o.leanline.engine.TodayRings.foodValue(f, m.eaten.carbs, m.eaten.sugars, m.eaten.fat, m.eaten.satFat, m.eaten.salt, m.eaten.protein, m.eaten.fibre) ?: 0.0) } }
-                if (fxN != null && fLeft != null) Text((if (fLeft >= 0) uk.matty77o.leanline.engine.TodayRings.foodText(fxN, fLeft) + " left today" else uk.matty77o.leanline.engine.TodayRings.foodText(fxN, -fLeft) + " over today") +
-                    ". Exercise earns calories, not more " + fxN.label.lowercase() + ", so this is about calories.", style = MaterialTheme.typography.bodyMedium)
+                if (fxN != null && fLeft != null) Text((if (fLeft >= 0) uk.matty77o.leanline.engine.TodayRings.foodText(fxN, fLeft) + " left today." else uk.matty77o.leanline.engine.TodayRings.foodText(fxN, -fLeft) + " over today."),
+                    style = MaterialTheme.typography.bodyMedium)
+                if (fxB != null) {
+                    val word = uk.matty77o.leanline.engine.FuelBurn.word(fxB)!!
+                    NumField("${word.replaceFirstChar { it.uppercase() }} to burn off", gramsText, { gramsText = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) }, suffix = "g",
+                        modifier = Modifier.padding(top = 8.dp))
+                    if (fLeft != null && fLeft < 0 && gramsText.isBlank()) TextButton(onClick = { gramsText = f0(-fLeft) }) { Text("Use ${f0(-fLeft)} g (what I'm over by)") }
+                    if (grams != null) Note("About ${kcal ?: "-"} kcal of exercise uses roughly ${f0(grams)} g of $word as fuel " +
+                        (if (word == "fat") "(more fat burns at a steady, moderate pace)." else "(the body burns glucose and stored glycogen, the same fuel as the sugar and carbs you eat).") +
+                        " It's an estimate, and it doesn't undo the food itself, but it does use that energy.")
+                    Text("Or in calories:", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 10.dp))
+                }
                 Text(if (left >= 0) "You've got ${f0(left)} kcal left today." else "You're ${f0(-left)} kcal over today's target.",
                     style = MaterialTheme.typography.bodyMedium)
-                NumField("Calories needed", text, { text = it.filter(Char::isDigit).take(4) }, suffix = "kcal", decimal = false,
+                NumField("Calories needed", text, { text = it.filter(Char::isDigit).take(4); gramsText = "" }, suffix = "kcal", decimal = false,
                     modifier = Modifier.padding(top = 8.dp))
                 if (left < 0 && text.isBlank()) TextButton(onClick = { text = f0(-left) }) { Text("Use ${f0(-left)} (what I'm over by)") }
             }
@@ -108,7 +124,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     KeyValue("Roughly", "${f0(ceil(mins))} min of moving", "${sample.size} sets, mixed up each time")
                     if (mins > 30)
                         Note("That's a proper session. You can stop any time and keep what you've earned, then move the rest from tomorrow.")
-                    Button(onClick = { nav.push(Route.EarnCalories(kcal)) }, shape = RoundedCornerShape(50),
+                    Button(onClick = { nav.push(Route.EarnCalories(kcal, burnGrams = if (fxB != null) grams else null)) }, shape = RoundedCornerShape(50),
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start the full workout (${f0(ceil(mins))} min)") }
                 }
             }
@@ -202,11 +218,17 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
         horizontalAlignment = Alignment.CenterHorizontally) {
         val reached = earned >= goal
         LaunchedEffect(reached) { if (reached) save() }
-        Text(if (finished) "Saved to your diary" else if (reached) "Done! You've earned them." else if (r.quick) "Quick burn: ${r.kcal} kcal" else "Earn ${r.kcal} kcal",
+        val fxE = uk.matty77o.leanline.ui.focusNutrient()
+        val burnWord = uk.matty77o.leanline.engine.FuelBurn.word(fxE)
+        Text(if (finished) "Saved to your diary" else if (reached) (if (r.burnGrams != null) "Done! Burnt off." else "Done! You've earned them.")
+            else if (r.burnGrams != null && burnWord != null) "Burn off ${f0(r.burnGrams)} g $burnWord"
+            else if (r.quick) "Quick burn: ${r.kcal} kcal" else "Earn ${r.kcal} kcal",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = 34.sp, fontWeight = FontWeight.Bold,
+        if (r.burnGrams != null && burnWord != null) Text("≈${f0(uk.matty77o.leanline.engine.FuelBurn.grams(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) ?: 0.0)} of ${f0(r.burnGrams)} g $burnWord", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2),
+            fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = if (r.burnGrams != null) 18.sp else 34.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp))
-        uk.matty77o.leanline.engine.FuelBurn.text(uk.matty77o.leanline.ui.focusNutrient(), earned, uk.matty77o.leanline.engine.FuelBurn.fatShare(uk.matty77o.leanline.engine.Intensity.MODERATE))?.let {
+        if (r.burnGrams == null) uk.matty77o.leanline.engine.FuelBurn.text(uk.matty77o.leanline.ui.focusNutrient(), earned, uk.matty77o.leanline.engine.FuelBurn.fatShare(uk.matty77o.leanline.engine.Intensity.MODERATE))?.let {
             Text("$it burnt so far", color = Color(0xFFFFE7C2), fontSize = 16.sp) }
         LinearProgressIndicator(progress = { (earned / goal).coerceIn(0.0, 1.0).toFloat() },
             color = if (reached) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),

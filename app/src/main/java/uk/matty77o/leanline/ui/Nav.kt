@@ -45,7 +45,7 @@ sealed interface Route {
     data object Health : Route
     data object Strength : Route
     data object Insights : Route
-    data class EarnCalories(val kcal: Int, val quick: Boolean = false, val wanted: Int = kcal) : Route
+    data class EarnCalories(val kcal: Int, val quick: Boolean = false, val wanted: Int = kcal, /** Burning off grams of the focus (sugar, fat…) instead. */ val burnGrams: Double? = null) : Route
 }
 
 enum class Tab(val label: String) { TODAY("Today"), DIARY("Diary"), MOVE("Move"), PROGRESS("Progress"), ME("Me") }

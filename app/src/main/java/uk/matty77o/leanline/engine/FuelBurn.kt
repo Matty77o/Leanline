@@ -33,6 +33,16 @@ object FuelBurn {
         TodayRings.Metric.SUGARS -> "sugar"
         else -> null
     }
+    /** Lemy's rep circuits are a mix of moves: treated as moderate effort overall. */
+    val CIRCUIT_SHARE = fatShare(Intensity.MODERATE)
+
+    /** Exercise calories (above resting) that use about [grams] of fat or carbohydrate as fuel. */
+    fun kcalFor(focus: TodayRings.Metric?, grams: Double, share: Double): Double? = when (word(focus)) {
+        "fat" -> grams * 9.4 / share
+        "sugar", "carbs" -> grams * 4.1 / (1 - share)
+        else -> null
+    }
+
     /** "≈12 g sugar", or null to show calories instead. */
     fun text(focus: TodayRings.Metric?, kcal: Double, share: Double): String? {
         val g = grams(focus, kcal, share) ?: return null

@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Burn it off: with sugar, carbs or fat in the big ring, Earn calories becomes Burn it off. Type the grams (e.g. 75 g sugar or 10 g fat) and Lemy works out the exercise that uses about that much as fuel, then counts it down in grams as you go",
         "Dance workout (Move tab): Lemy times only the time you're actually dancing, using the camera or the phone in your pocket, and works out calories from how hard you move (light, moderate or vigorous). It's saved to your diary as Dancing",
         "Spotify plays during Lemy's exercises, Earn calories and dancing: it carries on from your last song and queue, then pauses when you finish. If Spotify was already playing, it's left alone. Turn it off on Lemy's page",
         "Leanline now counts steps itself with the phone's step sensor. If Google Fit, Samsung Health or another app isn't sending steps through Health Connect, the app uses its own count",
