@@ -134,6 +134,8 @@ class MoveCheckReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 val total = MoveReminder.readSteps(ctx)
+                // The same reading keeps today's step count up to date in the app.
+                total?.let { t -> runCatching { PhoneSteps.record(ctx, uk.matty77o.leanline.data.LeanDb.get(ctx).dao(), t) } }
                 val d = MovePlan.check(MoveReminder.state(ctx), Dates.today(), Dates.nowMinute(), total)
                 MoveReminder.save(ctx, d.state)
                 // Glucose first: never ring for a low (or under 5 and falling); check twice as often when high.
@@ -161,6 +163,7 @@ class MoveAlarmService : Service(), SensorEventListener {
     private var player: MediaPlayer? = null
     private var startSteps: Long? = null
     private var steps = 0L
+    private var lastTotal: Long? = null
     private var restoreVolume: Int? = null
     private val handler = Handler(Looper.getMainLooper())
     private val giveUp = Runnable { finish("Missed this one. I'll ask again next hour.") }
@@ -202,6 +205,7 @@ class MoveAlarmService : Service(), SensorEventListener {
 
     override fun onSensorChanged(e: SensorEvent) {
         val total = e.values[0].toLong()
+        lastTotal = total
         val start = startSteps ?: total.also { startSteps = it }
         steps = (total - start).coerceAtLeast(0)
         if (steps >= MovePlan.STEPS) { finish("Nice one, 100 steps done. See you next hour."); return }
@@ -224,6 +228,9 @@ class MoveAlarmService : Service(), SensorEventListener {
 
     private fun finish(message: String) {
         handler.removeCallbacks(giveUp)
+        // Put the 100 steps into today's step count straight away, without waiting for Google Fit or Health Connect.
+        lastTotal?.let { t -> val app = applicationContext
+            CoroutineScope(Dispatchers.IO).launch { runCatching { PhoneSteps.record(app, uk.matty77o.leanline.data.LeanDb.get(app).dao(), t) } } }
         runCatching { player?.stop(); player?.release() }; player = null
         runCatching { getSystemService(Vibrator::class.java).cancel() }
         restoreVolume?.let { v -> runCatching { getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, v, 0) } }

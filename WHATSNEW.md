@@ -4,6 +4,8 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Leanline now counts steps itself with the phone's step sensor. If Google Fit, Samsung Health or another app isn't sending steps through Health Connect, the app uses its own count
+- The hourly 100 steps land in today's step count straight away, without waiting for Health Connect to catch up. Steps are never added twice: today shows whichever count is higher, and steps you typed in yourself are never changed
 - Ask Lemy: questions about your day (steps, sleep, weight, what's left today) are answered from your records instead of being matched to a random food and suggesting swaps
 - The big ring now leads throughout: meal suggestions (e.g. Suggested ≈8 g sugar), the food page and Add button, recipes, meal plans (carbs, fat or protein), photo meals, the weekly report (its own card first), Lemy's greeting in food apps, Ask Lemy, Earn calories and the evening nudge. Takeaway menus only publish calories, so those stay in calories
 - When the big ring is fat, carbs or sugar, the Move tab shows an estimate of the fat or sugar used as fuel (e.g. ≈12 g sugar burnt) instead of calories, and each workout's page shows its fat and sugar split

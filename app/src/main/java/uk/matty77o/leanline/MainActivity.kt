@@ -169,6 +169,10 @@ class MainActivity : ComponentActivity() {
         uk.matty77o.leanline.track.AutoWalkDetection.register(this)
         uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
         vm.refreshDate()
+        // Leanline's own step count (used when Health Connect has nothing or is behind).
+        uk.matty77o.leanline.move.PhoneSteps.schedule(this)
+        val app = applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { uk.matty77o.leanline.move.PhoneSteps.update(app) } }
         vm.syncAll(false)
         vm.refreshStride()
         uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this)

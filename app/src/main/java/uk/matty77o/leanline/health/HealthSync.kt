@@ -180,7 +180,10 @@ object HealthSync {
                     r[StepsRecord.COUNT_TOTAL]?.let { steps ->
                         val origins = r.dataOrigins.map { appName(it.packageName) }
                         sources += origins
-                        upd = upd.copy(steps = steps.toInt(), stepsSource = origins.firstOrNull() ?: "Health Connect")
+                        // If the phone's own count is higher today (Health Connect lags), keep that instead.
+                        val phone = if (d == today) uk.matty77o.leanline.move.PhoneSteps.today(ctx) else null
+                        upd = if (phone != null && phone > steps) upd.copy(steps = phone.toInt(), stepsSource = uk.matty77o.leanline.move.PhoneSteps.SOURCE)
+                            else upd.copy(steps = steps.toInt(), stepsSource = origins.firstOrNull() ?: "Health Connect")
                     }
                 }
                 if (has(DistanceRecord::class)) client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]
