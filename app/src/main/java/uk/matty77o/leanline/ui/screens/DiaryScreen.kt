@@ -330,19 +330,19 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
                 // Calories ring + where they come from
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val frac = if (targets.kcal > 0) (l.kcal / targets.kcal).coerceIn(0.0, 1.0).toFloat() else 0f
-                    Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
-                        androidx.compose.foundation.Canvas(Modifier.size(84.dp)) {
-                            drawArc(OneUi.Orange.copy(alpha = 0.16f), -90f, 360f, false, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
-                            drawArc(OneUi.Orange, -90f, 360f * frac.coerceAtLeast(0.02f), false, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
+                    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.foundation.Canvas(Modifier.size(72.dp)) {
+                            drawArc(OneUi.Orange.copy(alpha = 0.16f), -90f, 360f, false, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
+                            drawArc(OneUi.Orange, -90f, 360f * frac.coerceAtLeast(0.02f), false, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(f0(l.kcal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text("kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
                         }
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${pct(l.kcal, targets.kcal)} of today's ${f0(targets.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text("${pct(l.kcal, targets.kcal)} of today's ${f0(targets.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2)
                         Spacer(Modifier.height(8.dp))
                         MacroSplit(l)
                     }
@@ -353,10 +353,10 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
                 // UK front-of-pack traffic lights (per 100 g) for fat, saturates, sugars and salt.
                 val per100 = if (!portion && l.grams > 0) 100.0 / l.grams else null
                 NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
-                NutrientLine("of which sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) })
+                NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) })
                 NutrientLine("Protein", l.protein, targets.protein, OneUi.Green)
                 NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, 3.0, 17.5) })
-                NutrientLine("of which saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) })
+                NutrientLine("Saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) })
                 NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
                 NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
                 if (per100 != null) {
@@ -395,7 +395,8 @@ private fun MacroSplit(l: FoodLogEntity) {
         }
     }
     Spacer(Modifier.height(6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         listOf(Triple("Carbs", c, OneUi.Blue), Triple("Protein", p, OneUi.Green), Triple("Fat", f, OneUi.Purple)).forEach { (n, v, col) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(col))
@@ -413,14 +414,15 @@ private fun NutrientLine(label: String, value: Double, target: Double, colour: C
         Box(Modifier.size(8.dp).clip(CircleShape).background(light ?: Color.Transparent))
         Spacer(Modifier.width(8.dp))
         Text(label, style = if (indent) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-            color = if (indent) Muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1)
-        Box(Modifier.width(56.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(colour.copy(alpha = 0.16f))) {
+            color = if (indent) Muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.width(44.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(colour.copy(alpha = 0.16f))) {
             Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(colour))
         }
         Text(grams(value), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(60.dp), maxLines = 1)
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(56.dp), maxLines = 1)
         Text(pct(value, target), style = MaterialTheme.typography.labelSmall, color = Muted,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(36.dp), maxLines = 1)
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(40.dp), maxLines = 1)
     }
 }
 
