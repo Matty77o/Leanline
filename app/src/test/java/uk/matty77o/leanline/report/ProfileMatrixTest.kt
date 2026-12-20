@@ -29,7 +29,7 @@ import uk.matty77o.leanline.engine.TargetCalculator
  * irrelevant sections disappear and relevant ones appear.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class ProfileMatrixTest {
     private val m = Metabolic(Sex.FEMALE, 40, 165.0, ActivityLevel.MIXED, 6000, 0.0)
     private val weight = 85.0; private val target = 70.0
