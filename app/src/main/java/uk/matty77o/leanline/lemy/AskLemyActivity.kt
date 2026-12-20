@@ -68,6 +68,7 @@ class AskLemyActivity : ComponentActivity() {
         fun chip(label: String, onTap: () -> Unit) = TextView(this).apply {
             text = label; setTextColor(Color.rgb(35, 30, 28)); setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); gravity = Gravity.CENTER
             setPadding(dp(16), dp(10), dp(16), dp(10)); setOnClickListener { onTap() }
+            maxLines = 1; isSingleLine = true
             background = GradientDrawable().apply { cornerRadius = 24 * d; setColor(Color.rgb(255, 243, 224)) }
         }
         val photos = LinearLayout(this).apply {
@@ -75,11 +76,15 @@ class AskLemyActivity : ComponentActivity() {
             addView(chip("📷 Snap a meal") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.start(this@AskLemyActivity, menu = false); finish() })
             addView(chip("📋 Snap a menu") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.start(this@AskLemyActivity, menu = true); finish() },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
-            addView(chip("🧾 Takeaway order") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.takeaway(this@AskLemyActivity); finish() },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+        }
+        // Takeaway gets its own row so the chips never squash and wrap on narrower screens.
+        val photos2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END
+            addView(chip("🧾 Takeaway order") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.takeaway(this@AskLemyActivity); finish() })
         }
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         column.addView(photos, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); gravity = Gravity.END })
+        column.addView(photos2, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); gravity = Gravity.END })
         column.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         column.addView(bye, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
