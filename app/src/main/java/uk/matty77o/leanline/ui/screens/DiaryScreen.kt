@@ -366,7 +366,11 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
     }
 }
 
-private fun pct(v: Double, t: Double) = if (t > 0) "${kotlin.math.round(v / t * 100).toInt()}%" else "–"
+private fun pct(v: Double, t: Double) = when {
+    t <= 0 -> "–"
+    v > 0 && v / t < 0.005 -> "<1%"
+    else -> "${kotlin.math.round(v / t * 100).toInt()}%"
+}
 
 /** 1 decimal under 10 g, whole numbers above; never "0.00". */
 private fun grams(v: Double) = when {
@@ -397,7 +401,7 @@ private fun MacroSplit(l: FoodLogEntity) {
     Spacer(Modifier.height(6.dp))
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(Triple("Carbs", c, OneUi.Blue), Triple("Protein", p, OneUi.Green), Triple("Fat", f, OneUi.Purple)).forEach { (n, v, col) ->
+        listOf(Triple("Carbs", c, OneUi.Blue), Triple("Protein", p, OneUi.Green), Triple("Fat", f, OneUi.Purple)).filter { it.second / total >= 0.005 }.forEach { (n, v, col) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(col))
                 Spacer(Modifier.width(4.dp))
@@ -410,9 +414,10 @@ private fun MacroSplit(l: FoodLogEntity) {
 @Composable
 private fun NutrientLine(label: String, value: Double, target: Double, colour: Color, indent: Boolean = false, light: Color? = null) {
     val frac = if (target > 0) (value / target).coerceIn(0.0, 1.0).toFloat() else 0f
-    Row(Modifier.fillMaxWidth().padding(start = if (indent) 14.dp else 0.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Dots all sit in one column on the left; only the label text is indented for "sugars" and "saturates".
+    Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(light ?: Color.Transparent))
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(if (indent) 22.dp else 10.dp))
         Text(label, style = if (indent) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
             color = if (indent) Muted else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(8.dp))
