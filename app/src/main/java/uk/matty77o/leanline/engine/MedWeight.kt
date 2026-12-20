@@ -60,6 +60,40 @@ object MedWeight {
             .replace(Regex("[^a-z\\- ]"), " ").replace(Regex("\\s+"), " ").trim() }
         .filter { it.length >= 3 }.distinct()
 
+    /** One medicine as you've listed it. Insulin never has a dose: Leanline doesn't record or use insulin doses. */
+    data class Entry(val name: String, val dose: String = "", val often: String = "") {
+        val insulin get() = isInsulin(name)
+        fun text() = listOf(name, if (insulin) "" else dose, if (insulin) "" else often).filter { it.isNotBlank() }.joinToString(" ")
+    }
+    private val DOSE = Regex("(?i)\\b\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|µg|ug|g|ml|units?|iu|%)")
+    private val OFTEN = Regex("(?i)\\b(once|twice|three times|four times|1x|2x|3x|4x)\\s*(a|per)?\\s*(day|daily|week|weekly)\\b|\\b(daily|weekly|at night|in the morning|nightly|as needed|when needed|prn)\\b")
+
+    /** "Lamotrigine 100mg twice a day, Humalog" → entries with name, dose and how often. */
+    fun entries(text: String): List<Entry> = text.split(Regex("[,;\\n]")).map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { part ->
+        val name = names(part).firstOrNull() ?: return@mapNotNull null
+        Entry(name.replaceFirstChar { it.uppercase() }, DOSE.find(part)?.value.orEmpty(), OFTEN.find(part)?.value.orEmpty())
+    }
+    fun format(list: List<Entry>) = list.filter { it.name.isNotBlank() }.joinToString(", ") { it.text() }
+
+    fun isInsulin(name: String) = name.lowercase().let { n -> n.contains("insulin") || KNOWN[n]?.detail?.startsWith("Insulin") == true }
+
+    /** Every medicine in the health profile: the medicines list, insulin types and type 2 medicines. */
+    fun allNames(h: HealthProfile, usesInsulin: Boolean): List<String> = (names(h.medications) + names(h.type1.insulinTypes) + names(h.type2.otherMeds) +
+        (if (h.type2.metformin == true) listOf("metformin") else emptyList()) +
+        (if ((usesInsulin || h.type2.insulin == true) && names(h.type1.insulinTypes).none { isInsulin(it) }) listOf("insulin") else emptyList())).distinct()
+
+    /** Where the evidence says the amount matters. Daily mg worked out from dose × times a day, only when both are clear. */
+    fun doseNote(e: Entry): String? {
+        val mg = Regex("(?i)(\\d+(?:[.,]\\d+)?)\\s*mg").find(e.dose)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull() ?: return null
+        val times = when { e.often.contains("twice", true) || e.often.contains("2x") -> 2; e.often.contains("three", true) || e.often.contains("3x") -> 3
+            e.often.contains("four", true) || e.often.contains("4x") -> 4; e.often.isNotBlank() -> 1; else -> return null }
+        val daily = mg * times
+        return when (e.name.lowercase()) {
+            "quetiapine" -> if (daily > 450) "At ${daily.toInt()} mg a day, trials found more weight gain than at lower doses (over 450 mg a day; Domecq 2015)." else null
+            else -> null
+        }
+    }
+
     fun known(name: String): Known? = KNOWN[name] ?: KNOWN.entries.firstOrNull { (k, _) -> name.split(' ').contains(k) || (k.contains(' ') && name.contains(k)) }?.value
 
     // ---- openFDA label text ----

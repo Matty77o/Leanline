@@ -183,7 +183,7 @@ private fun Type2Questions(h: HealthProfile, onChange: (HealthProfile) -> Unit) 
 private fun OtherHealthCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
     AppCard {
         TextFieldRow("Other health conditions (optional)", h.conditions, { onChange(h.copy(conditions = it)) })
-        TextFieldRow("Medication (optional)", h.medications, { onChange(h.copy(medications = it)) })
+        MedicineList(h.medications) { onChange(h.copy(medications = it)) }
         TextFieldRow("Injuries or physical limitations (optional)", h.limitations, { onChange(h.copy(limitations = it)) })
         ToggleRow("Pregnant", null, h.pregnant) { onChange(h.copy(pregnant = it)) }
         ToggleRow("Breastfeeding", null, h.breastfeeding) { onChange(h.copy(breastfeeding = it)) }
@@ -303,9 +303,8 @@ fun CSectionCard() {
 private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val meds = remember(h.medications, h.type1.insulinTypes, usesInsulin) {
-        (uk.matty77o.leanline.engine.MedWeight.names(h.medications) + uk.matty77o.leanline.engine.MedWeight.names(h.type1.insulinTypes) +
-            (if (usesInsulin && h.type1.insulinTypes.isBlank()) listOf("insulin") else emptyList())).distinct() }
+    val meds = remember(h, usesInsulin) {
+        uk.matty77o.leanline.engine.MedWeight.allNames(h, usesInsulin) }
     if (meds.isEmpty()) return
     var refresh by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -319,6 +318,8 @@ private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
                     color = when (i.effect) { uk.matty77o.leanline.engine.MedWeight.Effect.GAIN -> OneUi.Orange; uk.matty77o.leanline.engine.MedWeight.Effect.LOSS -> OneUi.Green
                         uk.matty77o.leanline.engine.MedWeight.Effect.UNKNOWN -> Muted; else -> MaterialTheme.colorScheme.onSurface })
                 Text(i.detail + (if (i.source.isNotEmpty()) " (${i.source})" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
+                uk.matty77o.leanline.engine.MedWeight.entries(h.medications).firstOrNull { it.name.equals(i.name, true) }?.let { e -> uk.matty77o.leanline.engine.MedWeight.doseNote(e) }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
             }
         }
         val missing = infos.filter { it.source.isEmpty() }
@@ -337,4 +338,29 @@ private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
         error?.let { Note(it) }
         Note("If your weight is moving more slowly than planned, a medicine can be part of the reason, so Leanline mentions it. Never stop or change a medicine for weight without talking to your GP or pharmacist.")
     }
+}
+
+
+/**
+ * Your medicines, one row each: name, dose and how often (for the weight check and your doctor's report).
+ * Insulin has no dose box: Leanline doesn't record or use insulin doses. Saved as a readable comma-separated list.
+ */
+@Composable
+private fun MedicineList(text: String, onChange: (String) -> Unit) {
+    val rows = remember { androidx.compose.runtime.mutableStateListOf(*uk.matty77o.leanline.engine.MedWeight.entries(text).toTypedArray()) }
+    fun save() = onChange(uk.matty77o.leanline.engine.MedWeight.format(rows))
+    Text("Medicines (optional)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    rows.forEachIndexed { i, e ->
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            TextFieldRow("Medicine ${i + 1}", e.name, { rows[i] = e.copy(name = it); save() })
+            if (e.insulin) Note("Insulin: no dose needed. Leanline never records or uses insulin doses.")
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextFieldRow("Dose (e.g. 500 mg)", e.dose, { rows[i] = e.copy(dose = it); save() }, Modifier.weight(1f))
+                TextFieldRow("How often", e.often, { rows[i] = e.copy(often = it); save() }, Modifier.weight(1f))
+            }
+            androidx.compose.material3.TextButton(onClick = { rows.removeAt(i); save() }) { Text("Remove", color = OneUi.Red) }
+        }
+    }
+    androidx.compose.material3.TextButton(onClick = { rows.add(uk.matty77o.leanline.engine.MedWeight.Entry("")) }) { Text("+ Add a medicine") }
+    Note("Or paste a list like \"Sertraline 50 mg once a day, Humalog\" into the first box and it's split up when you come back.")
 }

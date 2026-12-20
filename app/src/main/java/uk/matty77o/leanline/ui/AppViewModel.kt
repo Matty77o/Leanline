@@ -362,8 +362,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // A flat or up week: mention medicines that can slow weight loss, so it isn't all put down to effort.
         val hp = m.profile.healthProfile()
         val gain = uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.net.OpenFda.all(getApplication(),
-            (uk.matty77o.leanline.engine.MedWeight.names(hp.medications) + uk.matty77o.leanline.engine.MedWeight.names(hp.type1.insulinTypes) +
-                (if (m.profile.usesInsulin) listOf("insulin") else emptyList())).distinct()).filter { it.effect == uk.matty77o.leanline.engine.MedWeight.Effect.GAIN })
+            uk.matty77o.leanline.engine.MedWeight.allNames(hp, m.profile.usesInsulin)).filter { it.effect == uk.matty77o.leanline.engine.MedWeight.Effect.GAIN })
         if (line != null && change != null && change > -0.1 && gain != null)
             line.copy(text = line.text + " Worth knowing: $gain, which can make it slower. Keep taking them as prescribed; your GP can talk it through if you're worried.")
         else line

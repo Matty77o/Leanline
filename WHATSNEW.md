@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Medicines are now a list in Goals and health: name, dose and how often for each (insulin has no dose box; Leanline never records insulin doses). The weight check uses every medicine in your profile: this list, your insulin types and type 2 medicines
 - Medicines and weight (Goals and health): every medicine you list is checked. Common ones use published trial evidence built into the app; for the rest, tap Look up to read the official label's side effects (only the names are sent, to openFDA). A flat week or plateau then mentions medicines that can slow weight loss, and the doctor's report can include it
 - Dance routines to follow: Warm-up groove, Gentle sway (no jumping, shown on its own when the C-section setting is on), Disco night, Latin party, Cardio dance blast and Five-minute boost. Lemy's figure shows each step with a countdown and what's next; the camera can track you too, or pick Dance your own way
 - Dancing intensity is stricter: judged over 5 seconds, vigorous only when your whole body is working (jumping or big bouncing steps), arm moves alone count as light, and pocket mode uses standard activity cut-points. The screen shows how long you spent at each level

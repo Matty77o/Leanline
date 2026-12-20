@@ -19,4 +19,17 @@ class MedWeightTest {
         assertEquals(MedWeight.Effect.FLUID, MedWeight.fromLabel("peripheral edema").first)
         assertEquals(MedWeight.Effect.UNKNOWN, MedWeight.fromLabel("headache, dizziness, angioedema").first)
     }
+
+    @Test fun entriesKeepDosesButNotInsulin() {
+        val e = MedWeight.entries("Sertraline 50 mg once a day, Humalog 6 units, Quetiapine 300mg twice daily")
+        assertEquals("Sertraline 50 mg once a day, Humalog, Quetiapine 300mg twice daily", MedWeight.format(e))
+        assertEquals(null, MedWeight.doseNote(e[0]))
+        assertEquals(true, MedWeight.doseNote(e[2])!!.contains("600 mg"))
+    }
+
+    @Test fun usesEveryListInTheProfile() {
+        val h = HealthProfile(medications = "Lamotrigine 100mg", type1 = HealthProfile.Type1(insulinTypes = "Humalog, Lantus"),
+            type2 = HealthProfile.Type2(otherMeds = "gliclazide", metformin = true))
+        assertEquals(listOf("lamotrigine", "humalog", "lantus", "gliclazide", "metformin"), MedWeight.allNames(h, true))
+    }
 }
