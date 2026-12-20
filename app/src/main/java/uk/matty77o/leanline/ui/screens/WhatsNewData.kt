@@ -2,6 +2,17 @@ package uk.matty77o.leanline.ui.screens
 
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
+    Triple("🩸", "Lemy and your glucose", listOf(
+        "Lemy now reacts to your glucose from CamAPS FX or Nightscout: the reading, the trend arrow and what you ate recently",
+        "Lows and fast drops: Lemy shows the hypo plan you typed in from your diabetes team",
+        "Rising high after a meal: he names the meal and its carbs, and suggests everyday habits for next time (veg or protein first, a short walk after eating)",
+        "Rising quickly with nothing logged: he asks what you had, so he can learn",
+        "Steady after a meal: a bit of praise. Back in range after a high: noticed",
+        "Lemy pops up over whatever app you're in for lows, drops and highs, or as a full-screen alert on the lock screen",
+        "A Nightscout-style chart: coloured dots, your target band, meal markers with carbs, and 3, 6, 12 or 24 hours",
+        "A banner shows whether CamAPS FX readings are coming through, and how to fix it if not (no access, notification dismissed, no number, reader stopped)",
+        "Nightscout is checked every 5 minutes in the background, so Lemy can react while the app is closed",
+        "Leanline never suggests insulin doses, corrections or other treatment")),
     Triple("🎁", "Lemy Wrapped", listOf(
         "Your year with Leanline, like a music app's year in review: days logged, your top 5 foods, days on target, protein, total steps (and marathons walked), workouts, your real weight change, sleep, moods, drinks, your longest streak and a pattern Lemy noticed",
         "Your title for the year, from how it actually went: The Steady Logger, The Protein Pro, The Mover, The Wanderer, The Early Bird, The Night Owl or The Fresh Starter",

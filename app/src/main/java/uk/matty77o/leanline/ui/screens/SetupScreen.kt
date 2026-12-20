@@ -613,6 +613,15 @@ fun HypoPlanCard() {
             Text("Lemy's glucose tips (rises after meals, steady readings)", Modifier.weight(1f))
             Switch(tips, { tips = it; uk.matty77o.leanline.glucose.GlucoseLemy.setTipsOn(ctx, it) })
         }
+        var pop by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.popUp(ctx)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Lemy pops up over other apps for lows, drops and highs", Modifier.weight(1f))
+            Switch(pop, { pop = it; uk.matty77o.leanline.glucose.GlucoseLemy.setPopUp(ctx, it) })
+        }
+        if (pop && !uk.matty77o.leanline.lemy.LemyService.running && !uk.matty77o.leanline.glucose.GlucoseLemy.canDrawOver(ctx)) {
+            Text("To pop up over other apps, Lemy needs \"Display over other apps\" (or his helper switched on in Me → Lemy). Until then, lows and drops show as a full-screen alert.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow display over other apps") }
+        }
         if (uk.matty77o.leanline.net.Nightscout.config(ctx) != null && AppSetup.source(ctx) != AppSetup.GlucoseSource.CAMAPS) {
             var follow by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.followNs(ctx)) }
             Row(verticalAlignment = Alignment.CenterVertically) {

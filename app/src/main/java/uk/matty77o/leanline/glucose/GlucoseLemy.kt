@@ -24,6 +24,26 @@ object GlucoseLemy {
     private fun p(ctx: Context) = ctx.getSharedPreferences("glucose_watch", Context.MODE_PRIVATE)
     fun tipsOn(ctx: Context) = p(ctx).getBoolean("tips", true)
     fun setTipsOn(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("tips", on).apply()
+    fun popUp(ctx: Context) = p(ctx).getBoolean("popup", true)
+    fun setPopUp(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("popup", on).apply()
+    fun canDrawOver(ctx: Context) = android.provider.Settings.canDrawOverlays(ctx)
+    private val popKinds = setOf(GlucoseCoach.Kind.LOW, GlucoseCoach.Kind.FALLING, GlucoseCoach.Kind.HIGH_AFTER_MEAL, GlucoseCoach.Kind.HIGH_LONG, GlucoseCoach.Kind.RISING_NO_FOOD)
+
+    /** Lemy over the current app: through his accessibility helper if it's on, else as a see-through window if allowed. */
+    private fun showLemy(ctx: Context, a: GlucoseCoach.Advice): Boolean {
+        if (!popUp(ctx) || a.kind !in popKinds) return false
+        val mood = when (a.kind) { GlucoseCoach.Kind.LOW, GlucoseCoach.Kind.FALLING -> uk.matty77o.leanline.lemy.Mood.WORRIED
+            GlucoseCoach.Kind.RISING_NO_FOOD -> uk.matty77o.leanline.lemy.Mood.SURPRISED; else -> uk.matty77o.leanline.lemy.Mood.WORRIED }
+        val svc = uk.matty77o.leanline.lemy.LemyService.instance
+        if (svc != null) {
+            svc.glucoseAlert(uk.matty77o.leanline.lemy.Line(a.title.removePrefix("Lemy: ").replaceFirstChar { it.uppercase() } + "\n" + a.text, mood)) {
+                ctx.startActivity(Intent(ctx, uk.matty77o.leanline.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return true
+        }
+        if (canDrawOver(ctx)) return runCatching { ctx.startActivity(GlucoseAlertActivity.intent(ctx, a.title.removePrefix("Lemy: ").replaceFirstChar { it.uppercase() }, a.text, mood)) }.isSuccess
+        return false
+    }
+
     fun followNs(ctx: Context) = p(ctx).getBoolean("follow_ns", true)
     fun setFollowNs(ctx: Context, on: Boolean) { p(ctx).edit().putBoolean("follow_ns", on).apply(); scheduleNs(ctx) }
 
@@ -66,9 +86,15 @@ object GlucoseLemy {
             if (a.kind.urgent) NotificationChannel(ch, "Lemy: sugar dropping or low", NotificationManager.IMPORTANCE_HIGH).apply { description = "When glucose is low or falling towards a low" }
             else NotificationChannel(ch, "Lemy: glucose tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Lemy's comments on rises after meals and steady readings" })
         val open = PendingIntent.getActivity(ctx, 7401, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(if (a.kind.urgent) 7402 else 7403, NotificationCompat.Builder(ctx, ch).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
+        val shown = kotlinx.coroutines.withContext(Dispatchers.Main) { showLemy(ctx, a) }
+        val b = NotificationCompat.Builder(ctx, ch).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
             .setColor(0xFFCD781E.toInt()).setContentTitle(a.title).setContentText(a.text).setStyle(NotificationCompat.BigTextStyle().bigText(a.text))
-            .setPriority(if (a.kind.urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).setContentIntent(open).setAutoCancel(true).build())
+            .setPriority(if (a.kind.urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).setContentIntent(open).setAutoCancel(true)
+        // Lows and drops: if Lemy couldn't pop up over the app, use a full-screen alert (shows over the lock screen too).
+        if (a.kind.urgent && !shown && popUp(ctx)) b.setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(
+            PendingIntent.getActivity(ctx, 7404, GlucoseAlertActivity.intent(ctx, a.title.removePrefix("Lemy: "), a.text, uk.matty77o.leanline.lemy.Mood.WORRIED),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE), true)
+        nm.notify(if (a.kind.urgent) 7402 else 7403, b.build())
     }
 
     // ---------- Nightscout in the background ----------

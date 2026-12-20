@@ -54,10 +54,26 @@ class LemyService : AccessibilityService() {
     }
     private val ignorePackages = setOf("com.android.systemui", "android")
 
-    override fun onServiceConnected() { running = true }
+    override fun onServiceConnected() { running = true; instance = this }
+
+    /** Lemy pops out over whatever app is open to say something about glucose. */
+    fun glucoseAlert(line: Line, onOpen: () -> Unit) {
+        main.post {
+            val s = showStage()
+            s.sticky = true
+            s.lemy.mood = line.mood
+            s.lemy.emerge()
+            fun away() { s.sticky = false; s.quiet(); if (currentApp == null || dismissedFor == currentApp) { s.lemy.onHidden = { removeStage() }; s.lemy.retreat() } }
+            main.postDelayed({
+                s.say(line, listOf("Got it" to { away() }, "Open Leanline" to { away(); onOpen() }))
+            }, 900)
+            // Don't stay forever: tuck away after 2 minutes if nobody answers.
+            main.postDelayed({ if (s.sticky) away() }, 120_000L)
+        }
+    }
 
     override fun onDestroy() {
-        running = false
+        running = false; instance = null
         scope.cancel()
         removeStage()
         super.onDestroy()
@@ -350,6 +366,7 @@ class LemyService : AccessibilityService() {
     }
 
     companion object {
+        @Volatile var instance: LemyService? = null
         @Volatile var running = false
             private set
         /** What Lemy last read (memory only, never saved), so you can copy it from the Lemy page if he gets confused. */
