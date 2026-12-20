@@ -180,6 +180,8 @@ private fun Root(vm: AppViewModel) {
     var quickAdd by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
+    val ctxWizard = androidx.compose.ui.platform.LocalContext.current
+    var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
@@ -190,8 +192,9 @@ private fun Root(vm: AppViewModel) {
             val m = dash
             if (!loaded) {
                 // waiting for the database
-            } else if (p == null) {
-                ProfileScreen(null) { np, first -> vm.saveProfile(np, first) }
+            } else if (p == null || wizard) {
+                // First run (and until setup is finished): the setup wizard, which also creates the profile.
+                uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { wizard = false })
             } else if (m == null) {
                 Box(Modifier.padding(top = 120.dp, start = 24.dp, end = 24.dp)) { SkeletonRows(6) }
             } else {
@@ -205,8 +208,6 @@ private fun Root(vm: AppViewModel) {
                         prefs.edit().putString("seen_major", major).apply()
                         nav.push(Route.WhatsNew)
                     }
-                    // Setup wizard until a focus has been chosen (sits on top of What's new).
-                    if (!uk.matty77o.leanline.setup.AppSetup.done(appCtx)) nav.push(Route.Setup)
                     uk.matty77o.leanline.lemy.AskLemy.post(appCtx)
                     uk.matty77o.leanline.sleep.SleepCoachPrefs.schedule(appCtx)
                     uk.matty77o.leanline.remind.LemyTipsReminder.schedule(appCtx)
@@ -257,7 +258,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
                             Route.MealPlan -> uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m)
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
-                            Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen()
+                            Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { nav.pop() })
                             Route.Pantry -> uk.matty77o.leanline.ui.screens.PantryScreen(vm)
                             is Route.EarnCalories -> uk.matty77o.leanline.ui.screens.EarnCaloriesScreen(vm, route)
                             Route.Cravings -> CravingsScreen()

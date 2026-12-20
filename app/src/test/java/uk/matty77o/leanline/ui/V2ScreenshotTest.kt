@@ -116,11 +116,12 @@ class V2ScreenshotTest {
 
     private fun setup(step: Int) = shot("v2-setup-$step") {
         androidx.compose.runtime.CompositionLocalProvider(uk.matty77o.leanline.ui.LocalNav provides uk.matty77o.leanline.ui.Nav()) {
-            uk.matty77o.leanline.ui.screens.SetupScreen(step) }
+            uk.matty77o.leanline.ui.screens.SetupScreen(null, null, step) {} }
     }
     @Test fun setupWelcome() = setup(0)
     @Test fun setupYou() = setup(1)
-    @Test fun setupReminders() = setup(5)
+    @Test fun setupBody() = setup(2)
+    @Test fun setupReminders() = setup(8)
 
     @Test fun todayLight() = shot("v2-today-light") { Today() }
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }

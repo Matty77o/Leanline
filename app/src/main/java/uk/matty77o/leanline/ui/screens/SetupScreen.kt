@@ -2,6 +2,35 @@ package uk.matty77o.leanline.ui.screens
 
 import android.content.Intent
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import uk.matty77o.leanline.data.ProfileEntity
+import uk.matty77o.leanline.engine.ActivityLevel
+import uk.matty77o.leanline.lemy.LemyView
+import uk.matty77o.leanline.lemy.Mood
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.Nav
+import uk.matty77o.leanline.ui.NumField
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.f0
+import uk.matty77o.leanline.ui.toDoubleUk
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -61,154 +90,341 @@ import uk.matty77o.leanline.ui.SubPage
 import uk.matty77o.leanline.ui.TextFieldRow
 import uk.matty77o.leanline.ui.TimeChip
 
-/** First-run setup (and from Me): a step-by-step wizard that covers every setting in one go. */
+/**
+ * Setup: a friendly, step-by-step wizard with Lemy that covers everything, from your details and goals to glucose,
+ * sleep, Lemy, reminders and permissions. Progress is saved on every step, so popping out to Android's settings and
+ * coming back carries on where you were.
+ */
 @Composable
-fun SetupScreen(startStep: Int = 0) {
-    val nav = LocalNav.current
-    val ctx = LocalContext.current
-    var focus by remember { mutableStateOf(AppSetup.focus(ctx).takeIf { AppSetup.done(ctx) }) }
-    var source by remember { mutableStateOf(AppSetup.source(ctx).takeIf { AppSetup.done(ctx) }) }
-    var step by remember { mutableIntStateOf(startStep) }
-    val steps = SetupStep.entries
-    val cur = steps[step]
-    fun finish() { AppSetup.save(ctx, focus ?: AppSetup.Focus.WEIGHT, source ?: AppSetup.GlucoseSource.NONE); nav.pop() }
-    val canNext = when (cur) { SetupStep.YOU -> focus != null; SetupStep.GLUCOSE -> source != null; else -> true }
-
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
-        // Progress
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Step ${step + 1} of ${steps.size}", color = Muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            if (cur != SetupStep.DONE) TextButton(onClick = { finish() }) { ButtonText(if (AppSetup.done(ctx)) "Close" else "Skip setup") }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            steps.forEachIndexed { i, _ ->
-                Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp))
-                    .background(if (i <= step) OneUi.Blue else MaterialTheme.colorScheme.surfaceVariant))
-            }
-        }
-        androidx.compose.animation.AnimatedContent(step, modifier = Modifier.weight(1f), label = "setup",
-            transitionSpec = {
-                val dir = if (targetState > initialState) 1 else -1
-                (androidx.compose.animation.slideInHorizontally { it * dir / 3 } + androidx.compose.animation.fadeIn()) togetherWith
-                    (androidx.compose.animation.slideOutHorizontally { -it * dir / 3 } + androidx.compose.animation.fadeOut())
-            }) { i ->
-            val st = steps[i]
-            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)) {
-                item {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp)) {
-                        Text(st.emoji, fontSize = 44.sp)
-                        Text(st.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text(st.subtitle, color = Muted, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-                when (st) {
-                    SetupStep.WELCOME -> {
-                        listOf("🍽️" to "Log food fast with UK barcodes and official chain calories",
-                            "🐆" to "Lemy, your leopard cub, nudges you towards lighter choices",
-                            "🩸" to "Glucose from Nightscout or CamAPS FX, alongside your meals",
-                            "😴" to "A sleep coach, mood check-ins and tips at the right times",
-                            "🩺" to "A detailed report for your GP or diabetes team").forEach { (e, t) ->
-                            item { Row(Modifier.padding(horizontal = 24.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(e, fontSize = 26.sp); Spacer(Modifier.width(14.dp)); Text(t, style = MaterialTheme.typography.bodyLarge) } }
-                        }
-                        item { Note("Takes about 2 minutes. You can change anything later from Me → Focus and setup.", Modifier.padding(horizontal = 24.dp, vertical = 10.dp)) }
-                    }
-                    SetupStep.YOU -> {
-                        item { NameField() }
-                        item { Text("What's your main focus?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp)) }
-                        AppSetup.Focus.entries.forEach { f -> item { Choice(f.title, f.detail, focus == f) { focus = f } } }
-                        item { GuideLink("Goal weight and daily calories", "Set in Goals and plan") { nav.push(Route.Goals) } }
-                    }
-                    SetupStep.GLUCOSE -> {
-                        AppSetup.GlucoseSource.entries.forEach { s -> item { Choice(s.title, s.detail, source == s) { source = s } } }
-                        if (source == AppSetup.GlucoseSource.CAMAPS) {
-                            item { Guide(listOf("Tap Open notification access below", "Find Leanline in the list and switch it on", "Tap Allow, then come back here")) }
-                            item { CamApsAccessCard() }
-                        }
-                        if (source == AppSetup.GlucoseSource.NIGHTSCOUT) {
-                            item { Guide(listOf("Open Connections", "Paste your Nightscout address (https://…)", "Add your read token if your site needs one, then tap Test")) }
-                            item { GuideLink("Connect Nightscout", "Opens Connections") { nav.push(Route.Connections) } }
-                        }
-                        if (source != null && source != AppSetup.GlucoseSource.NONE) item { HypoPlanCard() }
-                    }
-                    SetupStep.SLEEP -> {
-                        item { SleepCoachSetupCard() }
-                        item { Note(if (focus == AppSetup.Focus.WEIGHT) "Optional. Good sleep makes it easier to manage hunger. Skip if your sleep's already sorted."
-                            else "Recommended for your focus. The card shows on Today from 9pm.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
-                    }
-                    SetupStep.LEMY -> {
-                        item { LemyCompanionStep() }
-                        item { ToggleCard("🐆 Ask Lemy in the notification tray", "A quiet notification. Tap it when a craving hits and Lemy pops out over any app.",
-                            AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
-                        item { LemyTipsSettingsCard() }
-                        item { GuideLink("Exercise lock and more Lemy options", "Opens Lemy's page") { nav.push(Route.Lemy) } }
-                    }
-                    SetupStep.REMINDERS -> {
-                        item { MoodSettingsCard() }
-                        item { ToggleCard("💧 Water reminders", "A nudge every couple of hours from 9am to 9pm until you hit your water goal.",
-                            uk.matty77o.leanline.remind.WaterPrefs.get(ctx).remind) { on ->
-                            uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = on)) } }
-                        item { ToggleCard("🚶 100 steps every hour", "From when you get up until 10pm. A loud alarm keeps going until you've walked 100 steps.",
-                            uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) { uk.matty77o.leanline.move.MoveReminder.setEnabled(ctx, it) } }
-                        item { ToggleCard("📣 Daily pep talk", "A full-screen pep talk late morning that you read out loud.",
-                            uk.matty77o.leanline.motivate.PepTalkPrefs.enabled(ctx)) { uk.matty77o.leanline.motivate.PepTalkPrefs.setEnabled(ctx, it) } }
-                        item { ToggleCard("🍫 Snack heads-up", "A warning just before the times you usually snack.",
-                            uk.matty77o.leanline.remind.SnackAlerts.enabled(ctx)) { uk.matty77o.leanline.remind.SnackAlerts.setEnabled(ctx, it) } }
-                        item { GuideLink("Fine-tune times", "Opens all reminders") { nav.push(Route.Reminders) } }
-                    }
-                    SetupStep.PERMISSIONS -> {
-                        item { PermissionsStep() }
-                        item { GuideLink("Health Connect (steps, sleep, workouts)", "Opens Connections") { nav.push(Route.Connections) } }
-                    }
-                    SetupStep.DONE -> {
-                        item {
-                            AppCard {
-                                CardTitle("Your setup")
-                                listOf("Focus" to (focus?.title ?: "Lose weight and get fit"),
-                                    "Glucose" to (source?.title ?: "None"),
-                                    "Sleep coach" to (SleepCoachPrefs.plan(ctx)?.let { "On, tonight ${SleepCoach.hhmm(it.bed)}" } ?: "Off"),
-                                    "Ask Lemy" to if (AskLemy.enabled(ctx)) "On" else "Off",
-                                    "Mood check-ins" to if (uk.matty77o.leanline.mood.MoodCheck.enabled(ctx)) "10am, 3pm, 10pm" else "Off",
-                                    "Lemy Tips" to "${uk.matty77o.leanline.remind.LemyTipsReminder.perDay(ctx)} a day").forEach { (k, v) ->
-                                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Text(k, Modifier.weight(1f), color = Muted); Text(v, fontWeight = FontWeight.SemiBold) }
-                                }
-                            }
-                        }
-                        item { Note("Tip: add food with the round + button. Lemy, reminders and this setup are all on the Me tab.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
-                    }
-                }
-            }
-        }
-        // Back / Next
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (step > 0) androidx.compose.material3.OutlinedButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(54.dp)) { ButtonText("Back") }
-            Button(enabled = canNext, onClick = { if (cur == SetupStep.DONE) finish() else step++ }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(54.dp)) {
-                ButtonText(when (cur) { SetupStep.WELCOME -> "Let's go"; SetupStep.DONE -> "Start using Leanline"; else -> "Next" })
-            }
-        }
-    }
-}
-
-private enum class SetupStep(val emoji: String, val title: String, val subtitle: String) {
-    WELCOME("👋", "Welcome to Leanline", "Let's set it up around you, all in one go."),
-    YOU("🎯", "About you", "Your name for reports, and what you want most from the app."),
-    GLUCOSE("🩸", "Glucose", "Where your sugar readings come from, if you use a monitor."),
-    SLEEP("😴", "Sleep coach", "Bring your bedtime and wake-up earlier, 15 minutes a night."),
-    LEMY("🐆", "Lemy", "Your leopard cub coach: how much of him you want."),
-    REMINDERS("⏰", "Check-ins and reminders", "Pick the nudges that help. Turn any off later."),
-    PERMISSIONS("🔐", "Permissions", "What Android needs you to allow for these to work."),
-    DONE("🎉", "All set!", "Here's how Leanline is set up for you.")
-}
-
-@Composable
-private fun NameField() {
+fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = null, onFinish: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("me", android.content.Context.MODE_PRIVATE) }
-    var name by remember { mutableStateOf(prefs.getString("name", "").orEmpty()) }
-    AppCard {
-        CardTitle("Your name")
-        TextFieldRow("Name (shown on your doctor's report)", name, { name = it; prefs.edit().putString("name", it.trim()).apply() })
+    // Details (kept across rotation, trips to Settings and short app restarts)
+    var name by rememberSaveable { mutableStateOf(prefs.getString("name", "").orEmpty()) }
+    var birthYear by rememberSaveable { mutableStateOf(existing?.birthYear?.toString() ?: "") }
+    var sex by rememberSaveable { mutableStateOf(existing?.sex ?: "") }
+    var height by rememberSaveable { mutableStateOf(existing?.heightCm?.let { f0(it) } ?: "") }
+    var weight by rememberSaveable { mutableStateOf(existing?.startWeightKg?.let { "%.1f".format(it) } ?: "") }
+    var goal by rememberSaveable { mutableStateOf(existing?.targetWeightKg?.let { "%.1f".format(it) } ?: "") }
+    var rate by rememberSaveable { mutableStateOf(existing?.goalKgPerWeek ?: 0.5) }
+    var activity by rememberSaveable { mutableStateOf(existing?.activity ?: "") }
+    var steps by rememberSaveable { mutableStateOf(existing?.typicalSteps?.toString() ?: "") }
+    var insulin by rememberSaveable { mutableStateOf(existing?.usesInsulin) }
+    var focus by rememberSaveable { mutableStateOf(if (AppSetup.done(ctx)) AppSetup.focus(ctx) else AppSetup.draftFocus(ctx)) }
+    var source by rememberSaveable { mutableStateOf(if (AppSetup.done(ctx)) AppSetup.source(ctx) else AppSetup.draftSource(ctx)) }
+    var step by rememberSaveable { mutableIntStateOf(startStep ?: AppSetup.wizardStep(ctx)) }
+    LaunchedEffect(step) { if (startStep == null) AppSetup.setWizardStep(ctx, step) }
+
+    val first = name.trim().split(' ').firstOrNull().orEmpty().ifBlank { "friend" }
+    val year = java.time.LocalDate.now().year
+    val by = birthYear.toIntOrNull(); val h = height.toDoubleUk(); val w = weight.toDoubleUk(); val g = goal.toDoubleUk(); val st = steps.toIntOrNull()
+    val age = by?.let { year - it }
+
+    fun saveProfile() {
+        if (vm == null || by == null || h == null || w == null || g == null || st == null || insulin == null || activity.isEmpty() || sex.isEmpty()) return
+        val p = (existing ?: ProfileEntity(sex = sex, birthYear = by, heightCm = h, startWeightKg = w, startEpochDay = Dates.today(), activity = activity, typicalSteps = st))
+            .copy(sex = sex, birthYear = by, heightCm = h, targetWeightKg = g, activity = activity, typicalSteps = st, goalKgPerWeek = rate, usesInsulin = insulin!!,
+                startWeightKg = existing?.startWeightKg ?: w)
+        vm.saveProfile(p, existing == null)
+        // A changed current weight for someone already set up is a new weigh-in, never a silent edit of the start.
+        if (existing != null && kotlin.math.abs(existing.startWeightKg - w) > 0.05 && vm.dashboard.value?.trendKg?.let { kotlin.math.abs(it - w) > 0.3 } == true)
+            vm.addWeight(w, null, Dates.today())
     }
+    fun finish() {
+        saveProfile()
+        AppSetup.save(ctx, focus ?: AppSetup.Focus.WEIGHT, source ?: AppSetup.GlucoseSource.NONE)
+        AppSetup.setWizardStep(ctx, 0)
+        onFinish()
+    }
+
+    val steps_ = SetupStep.entries
+    val cur = steps_[step.coerceIn(0, steps_.size - 1)]
+    val canNext = when (cur) {
+        SetupStep.HELLO -> name.isNotBlank()
+        SetupStep.ABOUT -> by != null && by in 1920..(year - 16) && sex.isNotEmpty() && h != null && h in 120.0..230.0
+        SetupStep.BODY -> w != null && w in 35.0..300.0 && g != null && g in 35.0..300.0
+        SetupStep.DAY -> activity.isNotEmpty() && st != null && st in 0..60000 && insulin != null
+        SetupStep.FOCUS -> focus != null
+        SetupStep.GLUCOSE -> source != null
+        else -> true
+    }
+    // First run can't be skipped until the essentials (needed for calorie maths) are in.
+    val canSkip = existing != null && cur != SetupStep.DONE
+
+    // Short trips to other screens (Connections, Lemy, Reminders) stay inside the wizard, and Back returns here.
+    val detour = remember { Nav() }
+    detour.stack.lastOrNull()?.let { r ->
+        androidx.activity.compose.BackHandler { detour.pop() }
+        CompositionLocalProvider(LocalNav provides detour) {
+            if (vm != null) when (r) {
+                Route.Connections -> ConnectionsScreen(vm)
+                Route.Lemy -> LemyScreen(vm)
+                Route.Reminders -> RemindersScreen(vm)
+                else -> detour.pop()
+            }
+        }
+        return
+    }
+    androidx.activity.compose.BackHandler(step > 0) { step-- }
+
+    CompositionLocalProvider(LocalNav provides detour) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${step + 1} of ${steps_.size}", color = Muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            if (canSkip) TextButton(onClick = { finish() }) { ButtonText("Save and close") }
+            else Spacer(Modifier.height(48.dp))
+        }
+        val progress by animateFloatAsState((step + 1f) / steps_.size, spring(dampingRatio = 0.7f, stiffness = 120f), label = "progress")
+        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(RoundedCornerShape(4.dp))
+                .background(Brush.horizontalGradient(listOf(OneUi.Blue, OneUi.Teal))))
+        }
+        AnimatedContent(step, modifier = Modifier.weight(1f), label = "setup",
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(spring(dampingRatio = 0.8f, stiffness = 300f)) { it * dir / 2 } + fadeIn()) togetherWith
+                    (slideOutHorizontally { -it * dir / 3 } + fadeOut())
+            }) { i ->
+            val page = steps_[i]
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
+                item {
+                    LemySays(page.mood, lemyLine(page, first, focus, age), big = page == SetupStep.HELLO || page == SetupStep.DONE)
+                }
+                item {
+                    Appear(0) {
+                        Column(Modifier.padding(horizontal = 24.dp, vertical = 6.dp)) {
+                            Text(page.title(first), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                var n = 1
+                fun card(content: @Composable () -> Unit) { val k = n++; item { Appear(k) { content() } } }
+                when (page) {
+                    SetupStep.HELLO -> {
+                        card { AppCard { TextFieldRow("Your first name (or a nickname)", name, { name = it; prefs.edit().putString("name", it.trim()).apply() }) } }
+                        card { Note("It goes on your doctor's report and it's how I'll talk to you. Everything stays on this phone.", Modifier.padding(horizontal = 24.dp)) }
+                    }
+                    SetupStep.ABOUT -> {
+                        card { AppCard {
+                            NumField("Year you were born", birthYear, { birthYear = it.filter(Char::isDigit).take(4) }, decimal = false)
+                            age?.takeIf { by in 1920..(year - 16) }?.let { Text("So you're about $it.", color = OneUi.Blue) }
+                        } }
+                        card { AppCard {
+                            Text("Sex (for the calorie maths)", style = MaterialTheme.typography.labelLarge)
+                            PillRow(listOf("Male", "Female"), when (sex) { "MALE" -> 0; "FEMALE" -> 1; else -> -1 }) { sex = if (it == 0) "MALE" else "FEMALE" }
+                            Text("The energy equations were built on male and female bodies, so this keeps your numbers accurate.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
+                        card { AppCard { NumField("Height", height, { height = it }, suffix = "cm") } }
+                    }
+                    SetupStep.BODY -> {
+                        card { AppCard {
+                            NumField(if (existing == null) "Weight today" else "Weight now", weight, { weight = it }, suffix = "kg")
+                            Text("Best on the same scales, in the morning after the toilet. Roughly is fine for now.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
+                        card { AppCard { NumField("Goal weight", goal, { goal = it }, suffix = "kg") } }
+                        card { AppCard {
+                            Text("How fast?", style = MaterialTheme.typography.labelLarge)
+                            val rates = listOf(0.25, 0.5, 0.75, 1.0)
+                            PillRow(rates.map { "${if (it == 1.0) "1" else it.toString().trimEnd('0')} kg" }, rates.indexOf(rate)) { rate = rates[it] }
+                            Text("per week. 0.5 kg is steady and easier to keep up.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
+                        if (w != null && g != null && w > g && h != null) card {
+                            val weeks = kotlin.math.ceil((w - g) / rate).toInt()
+                            val bmiGoal = g / ((h / 100) * (h / 100))
+                            AppCard {
+                                CardTitle("🎯 Your journey")
+                                Text("${"%.1f".format(w - g)} kg to go. At ${rate} kg a week that's about $weeks weeks, so around ${
+                                    java.time.LocalDate.now().plusWeeks(weeks.toLong()).format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.UK))}.",
+                                    style = MaterialTheme.typography.bodyLarge)
+                                if (bmiGoal < 18.5) Text("That goal would be under a healthy BMI for your height. You might want to aim a little higher.", color = OneUi.Orange)
+                                else Text("Small steps, every day. I'll be with you the whole way, $first.", color = Muted)
+                            }
+                        }
+                    }
+                    SetupStep.DAY -> {
+                        ActivityLevel.entries.forEach { a -> card { Choice(a.label, activityHint(a), activity == a.name) { activity = a.name } } }
+                        card { AppCard {
+                            NumField("Steps on a usual day", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
+                            Text("A guess is fine; Health Connect or your phone will fill in the real number.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
+                        card { AppCard {
+                            Text("Do you use insulin?", style = MaterialTheme.typography.titleMedium)
+                            PillRow(listOf("Yes", "No"), when (insulin) { true -> 0; false -> 1; null -> -1 }) { insulin = it == 0 }
+                            Text("If yes, I'll never suggest skipping food before bed, and anything about carbs comes with a reminder to follow your diabetes team.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
+                    }
+                    SetupStep.FOCUS -> {
+                        AppSetup.Focus.entries.forEach { f -> card { Choice(f.title, f.detail, focus == f) { focus = f; AppSetup.saveDraft(ctx, focus, source) } } }
+                    }
+                    SetupStep.GLUCOSE -> {
+                        AppSetup.GlucoseSource.entries.forEach { s -> card { Choice(s.title, s.detail, source == s) { source = s; AppSetup.saveDraft(ctx, focus, source) } } }
+                        if (source == AppSetup.GlucoseSource.CAMAPS) {
+                            card { Guide(listOf("Tap Open notification access below", "Find Leanline in the list and switch it on", "Tap Allow, then come back here. I'll keep your place.")) }
+                            card { CamApsAccessCard() }
+                        }
+                        if (source == AppSetup.GlucoseSource.NIGHTSCOUT) {
+                            card { Guide(listOf("Tap Connect Nightscout", "Paste your Nightscout address (https://…)", "Add your read token if your site needs one, tap Test, then Back")) }
+                            card { GuideLink("Connect Nightscout", "Opens Connections") { detour.push(Route.Connections) } }
+                        }
+                        if (source != null && source != AppSetup.GlucoseSource.NONE) card { HypoPlanCard() }
+                    }
+                    SetupStep.SLEEP -> {
+                        card { SleepCoachSetupCard() }
+                        card { Note(if (focus == AppSetup.Focus.WEIGHT) "Optional, but tired days make cravings louder. Skip it if your sleep's already sorted."
+                            else "Recommended for you. I'll show tonight's times on Today from 9pm.", Modifier.padding(horizontal = 24.dp)) }
+                    }
+                    SetupStep.LEMY -> {
+                        card { LemyCompanionStep() }
+                        card { ToggleCard("🐆 Ask Lemy in the notification tray", "Tap it when a craving hits and I'll pop out over any app.", AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
+                        card { LemyTipsSettingsCard() }
+                        card { GuideLink("Exercise lock and more", "Opens my page") { detour.push(Route.Lemy) } }
+                    }
+                    SetupStep.REMINDERS -> {
+                        card { PicksCard(focus, first) }
+                        card { MoodSettingsCard() }
+                        card { ToggleCard("💧 Water reminders" + rec(focus, AppSetup.Focus.WEIGHT, AppSetup.Focus.BOTH), "A nudge every couple of hours until you hit your water goal.",
+                            uk.matty77o.leanline.remind.WaterPrefs.get(ctx).remind) { on -> uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = on)) } }
+                        card { ToggleCard("🚶 100 steps every hour" + rec(focus, AppSetup.Focus.WEIGHT), "From when you get up until 10pm. A loud alarm keeps going until you've walked them.",
+                            uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) { uk.matty77o.leanline.move.MoveReminder.setEnabled(ctx, it) } }
+                        card { ToggleCard("📣 Daily pep talk", "A full-screen pep talk late morning that you read out loud.",
+                            uk.matty77o.leanline.motivate.PepTalkPrefs.enabled(ctx)) { uk.matty77o.leanline.motivate.PepTalkPrefs.setEnabled(ctx, it) } }
+                        card { ToggleCard("🍫 Snack heads-up" + rec(focus, AppSetup.Focus.WEIGHT, AppSetup.Focus.SUGAR_SLEEP, AppSetup.Focus.BOTH), "A warning just before the times you usually snack.",
+                            uk.matty77o.leanline.remind.SnackAlerts.enabled(ctx)) { uk.matty77o.leanline.remind.SnackAlerts.setEnabled(ctx, it) } }
+                        card { GuideLink("Fine-tune times", "Opens all reminders") { detour.push(Route.Reminders) } }
+                    }
+                    SetupStep.PERMISSIONS -> {
+                        card { PermissionsStep() }
+                        card { GuideLink("Health Connect (steps, sleep, workouts)", "Opens Connections") { detour.push(Route.Connections) } }
+                    }
+                    SetupStep.DONE -> {
+                        card { AppCard {
+                            CardTitle("Your plan, $first")
+                            listOfNotNull(
+                                w?.let { ww -> g?.let { "Goal" to "${"%.1f".format(ww)} → ${"%.1f".format(it)} kg" } },
+                                "Pace" to "$rate kg a week",
+                                "Focus" to (focus?.title ?: "Lose weight and get fit"),
+                                "Glucose" to (source?.title ?: "None"),
+                                "Sleep coach" to (SleepCoachPrefs.plan(ctx)?.let { "Tonight ${SleepCoach.hhmm(it.bed)}" } ?: "Off"),
+                                "Mood check-ins" to if (uk.matty77o.leanline.mood.MoodCheck.enabled(ctx)) "10am, 3pm, 10pm" else "Off",
+                                "Lemy Tips" to "${uk.matty77o.leanline.remind.LemyTipsReminder.perDay(ctx)} a day").forEach { (k, v) ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Text(k, Modifier.weight(1f), color = Muted); Text(v, fontWeight = FontWeight.SemiBold) }
+                            }
+                        } }
+                        card { Note("Add food with the round + button. Everything here can be changed from Me → Focus and setup.", Modifier.padding(horizontal = 24.dp)) }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (step > 0) OutlinedButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(56.dp)) { ButtonText("Back") }
+            Button(enabled = canNext, onClick = {
+                if (cur == SetupStep.DAY) saveProfile()
+                if (cur == SetupStep.DONE) finish() else step++
+            }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(56.dp)) {
+                ButtonText(when (cur) { SetupStep.HELLO -> "Nice to meet you"; SetupStep.DONE -> "Let's do this, $first!"; else -> "Next" })
+            }
+        }
+    }
+    }
+}
+
+private enum class SetupStep(val emoji: String, val mood: Mood) {
+    HELLO("👋", Mood.HAPPY), ABOUT("🙂", Mood.CHEEKY), BODY("⚖️", Mood.HAPPY), DAY("🚶", Mood.HAPPY), FOCUS("🎯", Mood.PROUD),
+    GLUCOSE("🩸", Mood.HAPPY), SLEEP("😴", Mood.SLEEPY), LEMY("🐆", Mood.CHEEKY), REMINDERS("⏰", Mood.HAPPY), PERMISSIONS("🔐", Mood.WORRIED), DONE("🎉", Mood.PROUD);
+    fun title(name: String) = when (this) {
+        HELLO -> "Good to meet you!"
+        ABOUT -> "A bit about you, $name"
+        BODY -> "Where you are and where you're heading"
+        DAY -> "Your usual day"
+        FOCUS -> "What matters most to you?"
+        GLUCOSE -> "Your glucose"
+        SLEEP -> "Sleep coach"
+        LEMY -> "How much of me do you want?"
+        REMINDERS -> "Check-ins and reminders"
+        PERMISSIONS -> "A few permissions"
+        DONE -> "You're all set, $name!"
+    }
+}
+
+private fun lemyLine(s: SetupStep, name: String, focus: AppSetup.Focus?, age: Int?) = when (s) {
+    SetupStep.HELLO -> "Hi! I'm Lemy, your leopard cub coach. What should I call you?"
+    SetupStep.ABOUT -> "Lovely to meet you, $name! These help me work out your calories properly."
+    SetupStep.BODY -> "No judgement here, ever. This is just our starting line."
+    SetupStep.DAY -> "Tell me how active a normal day is. Honest answers give the best numbers."
+    SetupStep.FOCUS -> "Pick what you want to work on most. I'll set up Today around it."
+    SetupStep.GLUCOSE -> if (focus == AppSetup.Focus.WEIGHT) "If you wear a sensor, I can show your sugars next to your meals. If not, just pick none." else "Let's get your sugars flowing in, so I can spot drops early."
+    SetupStep.SLEEP -> "Good sleep makes everything easier, even saying no to snacks."
+    SetupStep.LEMY -> "I can pop up in shopping apps, sit in your notifications and share tips. Your call!"
+    SetupStep.REMINDERS -> "Pick the nudges that help, $name. I've marked the ones I'd choose for you."
+    SetupStep.PERMISSIONS -> "Android needs your OK for a few things. I only use them for what's written here."
+    SetupStep.DONE -> "I'm proud of you already, $name. Let's do this together!"
+}
+
+private fun activityHint(a: ActivityLevel) = when (a) {
+    ActivityLevel.MOSTLY_SITTING -> "Desk, sofa or driving most of the day"
+    ActivityLevel.MIXED -> "Some sitting, some standing and walking about"
+    ActivityLevel.ON_FEET -> "Shop floor, nursing, retail: on your feet a lot"
+    ActivityLevel.MANUAL -> "Building, warehouse, physical work"
+}
+
+private fun rec(focus: AppSetup.Focus?, vararg forFocus: AppSetup.Focus) = if (focus != null && focus in forFocus) "  ★" else ""
+
+/** Lemy's recommended reminders for this focus, in one tap. */
+@Composable
+private fun PicksCard(focus: AppSetup.Focus?, name: String) {
+    val ctx = LocalContext.current
+    var done by remember { mutableStateOf(false) }
+    AppCard {
+        CardTitle("★ Lemy's picks for you")
+        Text(when (focus) {
+            AppSetup.Focus.SUGAR_SLEEP -> "Mood check-ins, snack heads-up, 3 tips a day and falling-sugar warnings."
+            AppSetup.Focus.BOTH -> "Mood check-ins, water, snack heads-up and 2 tips a day."
+            else -> "Water, 100 steps an hour, snack heads-up, mood check-ins and 2 tips a day."
+        }, color = Muted)
+        TextButton(enabled = !done, onClick = {
+            uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, true)
+            uk.matty77o.leanline.remind.SnackAlerts.setEnabled(ctx, true)
+            when (focus) {
+                AppSetup.Focus.SUGAR_SLEEP -> { uk.matty77o.leanline.remind.LemyTipsReminder.setPerDay(ctx, 3); AppSetup.setFallingAlerts(ctx, true) }
+                AppSetup.Focus.BOTH -> { uk.matty77o.leanline.remind.LemyTipsReminder.setPerDay(ctx, 2)
+                    uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = true)) }
+                else -> { uk.matty77o.leanline.remind.LemyTipsReminder.setPerDay(ctx, 2); uk.matty77o.leanline.move.MoveReminder.setEnabled(ctx, true)
+                    uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = true)) }
+            }
+            done = true
+        }) { ButtonText(if (done) "Done! Nice one, $name" else "Turn on Lemy's picks") }
+        if (done) Text("Switches below update next time you open this page.", color = Muted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Lemy with a speech bubble. He pops out of his cave on the first and last pages. */
+@Composable
+private fun LemySays(mood: Mood, line: String, big: Boolean) {
+    val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 6.dp), verticalAlignment = Alignment.Bottom) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { c -> LemyView(c).apply { this.mood = mood; if (reduced) showInstantly() else emerge() } },
+            update = { it.mood = mood },
+            modifier = Modifier.size(if (big) 140.dp else 96.dp))
+        val bubble = remember { Animatable(0f) }
+        LaunchedEffect(line) { bubble.snapTo(0f); bubble.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f)) }
+        Box(Modifier.weight(1f).padding(bottom = if (big) 40.dp else 24.dp)
+            .graphicsLayer { scaleX = 0.6f + 0.4f * bubble.value; scaleY = 0.6f + 0.4f * bubble.value; alpha = bubble.value.coerceIn(0f, 1f)
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f) }
+            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 6.dp))
+            .background(Color(0xFFFFF3E0)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(line, color = Color(0xFF3A2A1C), style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+/** Cards slide up and fade in one after another. */
+@Composable
+private fun Appear(index: Int, content: @Composable () -> Unit) {
+    val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
+    val a = remember { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(Unit) { if (!reduced) { kotlinx.coroutines.delay(90L * index.coerceAtMost(8)); a.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 220f)) } }
+    Box(Modifier.graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationY = (1f - a.value) * 60f }) { content() }
 }
 
 /** A numbered how-to. */
@@ -396,7 +612,7 @@ fun SleepCoachCard() {
     val nav = LocalNav.current
     var plan by remember { mutableStateOf(SleepCoachPrefs.plan(ctx)) }
     LaunchedEffect(Unit) { plan = SleepCoachPrefs.refresh(ctx) }
-    AppCard(onClick = { nav.push(Route.Setup) }) {
+    AppCard(onClick = { AppSetup.setWizardStep(ctx, SetupStep.SLEEP.ordinal); nav.push(Route.Setup) }) {
         CardTitle("😴 Sleep coach")
         val p = plan
         if (p == null) Text("Set your usual and goal bed times and Lemy will bring them forward 15 minutes a night.", color = Muted)

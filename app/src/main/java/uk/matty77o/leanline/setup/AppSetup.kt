@@ -23,6 +23,14 @@ object AppSetup {
     fun save(ctx: Context, focus: Focus, source: GlucoseSource) =
         p(ctx).edit().putString("focus", focus.name).putString("source", source.name).putBoolean("done", true).apply()
 
+    /** Where the setup wizard was left, so a trip to Settings never restarts it. */
+    fun wizardStep(ctx: Context) = p(ctx).getInt("wizard_step", 0)
+    fun setWizardStep(ctx: Context, step: Int) = p(ctx).edit().putInt("wizard_step", step).apply()
+    fun draftFocus(ctx: Context) = runCatching { Focus.valueOf(p(ctx).getString("draft_focus", null)!!) }.getOrNull()
+    fun draftSource(ctx: Context) = runCatching { GlucoseSource.valueOf(p(ctx).getString("draft_source", null)!!) }.getOrNull()
+    fun saveDraft(ctx: Context, focus: Focus?, source: GlucoseSource?) =
+        p(ctx).edit().putString("draft_focus", focus?.name).putString("draft_source", source?.name).apply()
+
     fun sleepFirst(ctx: Context) = focus(ctx) != Focus.WEIGHT
     fun glucoseFirst(ctx: Context) = focus(ctx) == Focus.SUGAR_SLEEP
 

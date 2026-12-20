@@ -123,7 +123,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
         onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) },
-        onSetup = { nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) })
+        onSetup = { uk.matty77o.leanline.setup.AppSetup.setWizardStep(ctx, 0); nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) })
     if (editName) {
         var t by remember { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
