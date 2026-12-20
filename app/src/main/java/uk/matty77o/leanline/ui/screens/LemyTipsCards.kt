@@ -37,12 +37,13 @@ import uk.matty77o.leanline.ui.PillRow
 fun LemyTipCard() {
     val ctx = LocalContext.current
     var insulin by remember { mutableStateOf(false) }
+    var glucose by remember { mutableStateOf(false) }
     var bump by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { insulin = runCatching { LeanDb.get(ctx).dao().profileNow()?.usesInsulin }.getOrNull() ?: false }
+    LaunchedEffect(Unit) { LeanDb.get(ctx).dao().profileNow()?.let { insulin = it.insulin(); glucose = it.glucoseRelevant() } }
     val slot = LemyTips.slotAt(Dates.nowMinute(), LemyTipsReminder.bedNight(ctx))
     val tip = remember(slot, insulin, bump) {
         // Same tip all through a time slot unless you ask for another; skips the ones you've just seen in notifications.
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, LemyTipsReminder.recent(ctx).takeLast(20), Dates.today() * 7 + slot.ordinal * 13 + bump)
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose)
     } ?: return
     AppCard {
         CardTitle("🐆 Lemy tip", slot.label)
@@ -58,15 +59,16 @@ fun LemyTipCard() {
 fun LemyTipBanner() {
     val ctx = LocalContext.current
     var insulin by remember { mutableStateOf(false) }
+    var glucose by remember { mutableStateOf(false) }
     var bump by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { insulin = runCatching { LeanDb.get(ctx).dao().profileNow()?.usesInsulin }.getOrNull() ?: false }
+    LaunchedEffect(Unit) { LeanDb.get(ctx).dao().profileNow()?.let { insulin = it.insulin(); glucose = it.glucoseRelevant() } }
     val slot = LemyTips.slotAt(Dates.nowMinute(), LemyTipsReminder.bedNight(ctx))
     val slotKey = "${Dates.today()}-${slot.name}"
     val prefs = remember { ctx.getSharedPreferences("lemy_tips", android.content.Context.MODE_PRIVATE) }
     var hidden by remember(slotKey) { mutableStateOf(prefs.getString("banner_hidden", null) == slotKey) }
     if (hidden) return
     val tip = remember(slot, insulin, bump) {
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, LemyTipsReminder.recent(ctx).takeLast(20), Dates.today() * 7 + slot.ordinal * 13 + bump)
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose)
     } ?: return
     val orange = androidx.compose.ui.graphics.Color(0xFFCD781E)
     Row(

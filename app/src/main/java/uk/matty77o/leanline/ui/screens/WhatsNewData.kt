@@ -1,16 +1,56 @@
 package uk.matty77o.leanline.ui.screens
 
-/** Generated from the 2.0 release notes: every feature added up to and including 2.0. */
+/** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
-    Triple("🆕", "New in this update", listOf(
-        "Set-up wizard: pick your focus and where your glucose comes from",
-        "Reads CamAPS FX's glucose notification and warns when sugar's dropping, with your own hypo plan",
-        "Sleep coach: bed and wake-up 15 minutes earlier each night",
+    Triple("🎯", "Made for you", listOf(
+        "Pick your goals, as many as you like: lose weight, lose fat while keeping muscle, keep weight off, maintain, build muscle, get stronger, heart fitness, endurance, general health, better eating habits or blood glucose management",
+        "A new health profile: no diabetes, Type 1, Type 2, prediabetes or gestational diabetes, with follow-up questions that only appear when they apply",
+        "Type 1: pump or injections, insulin types, CGM, closed loop, carb counting, and your own ratios and target range, kept for your records and reports only",
+        "Type 2: diet and exercise only, metformin, insulin, medicines that can cause hypos, CGM or finger-prick, and dietary advice you've been given",
+        "Add other conditions, medication, injuries, allergies, intolerances, diet (vegetarian, vegan, halal and more), foods you dislike and your exercise background, now or later",
+        "Calories change with your goals: a sustainable deficit, a gentler one while keeping muscle, maintenance once you reach your target, or a small surplus for building muscle",
+        "Protein follows your goal (higher for muscle, moderate for maintenance), plus a daily drinks target",
+        "No diabetes? No glucose cards, hypo warnings or blood-sugar tips",
+        "Pregnant or breastfeeding: no calorie deficit and no fasting options",
+        "Going over your calories no longer cuts the rest of the week automatically. It's now a choice in Goals and health, kept on for anyone who already used it",
+        "Leanline never prescribes or changes insulin, ratios or medication")),
+    Triple("💡", "Lemy's insights", listOf(
+        "Personal suggestions from your goals, last week's food, weight change and exercise, each with the reason why",
+        "Short of protein or fibre? Food ideas that respect your diet, allergies and dislikes",
+        "Losing too fast, still losing on maintenance, or not gaining while building muscle: Lemy notices",
+        "Type 2 and prediabetes get meal make-up tips; Type 1 gets carb-counting checks, never dosing",
+        "The top insight sits on Today, with the rest a tap away",
+        "The food pop-up puts what matters to you first: carbs for diabetes, protein for muscle, protein and fibre for weight loss")),
+    Triple("🏋️", "Exercise plans", listOf(
+        "A weekly plan built from your goals, days available, equipment and gym access",
+        "Full-body, upper/lower or push/pull/legs for muscle, cardio and strength for weight loss, easy, long and interval sessions for fitness",
+        "Log sets and reps: weekly sets per muscle group and strength progress (estimated one-rep max)",
+        "Lower-impact versions if you've recorded an injury or limitation",
+        "Exercise safety for insulin users and anyone on medicines that can cause hypos")),
+    Triple("⏱️", "Meal timing", listOf(
+        "Regular meals, or a 12:12, 14:10 or 16:8 eating window, with a clear reason for each",
+        "Not offered with Type 1, during pregnancy or breastfeeding, with a history of an eating disorder, under 18 or if underweight",
+        "Insulin or medicines that can cause hypos: only with your diabetes team's agreement",
+        "Your eating window shows on Today, and a fast is never suggested to make up for eating more")),
+    Triple("🩺", "Doctor's report, made for each person", listOf(
+        "Sections chosen by your diabetes type and goals: glucose pages only when they apply",
+        "New profile page: goals, targets and health background, each item marked as recorded, entered by you or an estimate",
+        "Compared with the period before: food, protein, fibre, steps, exercise, weight and time in range",
+        "Muscle building: protein against target, strength sessions, sets per muscle group and strength progress",
+        "Keeping weight off: how steady your weight has been",
+        "Choose whether medication and health background are included",
+        "Earlier reports are saved so you can share them again")),
+    Triple("🆕", "Since 2.0", listOf(
+        "Setup wizard with Lemy: your details, goals, health, glucose, sleep, reminders and permissions, step by step, picking up where you left off",
+        "Reads CamAPS FX's glucose notification (with your permission) and warns when sugar's dropping, with your own hypo plan",
+        "Sleep coach: bedtime and wake-up 15 minutes earlier each night, shown on Today from 9pm",
         "Ask Lemy from the notification tray, over any app",
-        "What have I got: fridge, freezer and cupboard",
-        "Lemy Tips: over 100 tips at the right times of day",
-        "Doctor's report: a one-page Lemy summary")),
-    Triple("✨", "The 2.0 look", listOf(
+        "What have I got: fridge, freezer and cupboard, by barcode or typed in",
+        "Lemy Tips: over 100 tips at the right times of day, as a banner on Today",
+        "Mood check-ins at 10am, 3pm and 10pm, with movement Lemy checks you really did (GPS for anything outside)",
+        "Weigh-ins ask about an empty stomach, the toilet and clothes; your real weight lost is the main number",
+        "Compact food pop-up with UK traffic lights")),
+    Triple("✨", "The look (from 2.0)", listOf(
         "One UI 9.5 design with a Material 3 Expressive feel: rounder shapes, bolder type and springy, bouncy taps",
         "Floating glass navigation pill with a new Move tab: Today, Diary, Move, Progress and Me",
         "Big calorie ring on Today, with protein, water and steps rings underneath, all on one screen",

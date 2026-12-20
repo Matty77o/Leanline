@@ -18,11 +18,11 @@ import uk.matty77o.leanline.ui.LocalNav
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.SubPage
 
-/** Shown once after updating to 2.0, and any time from Me. */
+/** Shown once after each feature release (2.0, 2.5…), and any time from Me. */
 @Composable
 fun WhatsNewScreen() {
     val nav = LocalNav.current
-    SubPage("What's new in 2.0", { nav.pop() }, "Everything added to Leanline, all in one place") {
+    SubPage("What's new in 2.5", { nav.pop() }, "Everything added to Leanline, all in one place") {
         WHATS_NEW.forEach { (emoji, title, items) ->
             item {
                 AppCard {

@@ -122,6 +122,8 @@ class V2ScreenshotTest {
     @Test fun setupWelcome() = setup(0)
     @Test fun setupYou() = setup(1)
     @Test fun setupBody() = setup(2)
+    @Test fun setupGoals() = setup(4)
+    @Test fun setupHealth() = setup(5)
     @Test fun setupReminders() = setup(8)
 
     /** The food pop-up, with made-up example values. */

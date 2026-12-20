@@ -84,7 +84,7 @@ android {
         minSdk = 26
         targetSdk = if (api37 != null) 37 else 36
         versionCode = runNumber + 100
-        versionName = "2.0.0"
+        versionName = "2.5.0"
     }
 
     signingConfigs {

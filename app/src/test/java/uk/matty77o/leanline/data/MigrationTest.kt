@@ -45,12 +45,24 @@ class MigrationTest {
             db.execSQL("INSERT INTO exercise (epochDay, minuteOfDay, type, intensity, minutes, distanceKm, avgHr, claimedKcal, useClaimed, countedInSteps, notes, source) VALUES (20000, 600, 'CYCLING', 'MODERATE', 30, NULL, NULL, NULL, 0, 0, '', 'Manual')")
             db.version = 1
         }
-        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).allowMainThreadQueries().build()
+        val room = Room.databaseBuilder(ctx, LeanDb::class.java, file.absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13).allowMainThreadQueries().build()
         runBlocking {
             val d = room.dao()
             val migratedProfile = d.profileNow()!!
             assertEquals("", migratedProfile.activeDaysOfWeek)
             assertEquals(0.0, migratedProfile.activeDayBonusKcal, 1e-9)
+            // v13: existing people keep weekly balancing (they had it); goals and health start empty.
+            org.junit.Assert.assertTrue(migratedProfile.healthProfile().balanceOverspend)
+            org.junit.Assert.assertTrue(migratedProfile.healthProfile().goals.isEmpty())
+            // Changing the profile later never touches history.
+            val before = d.allWeights().size to d.allExercises().size
+            d.saveProfile(migratedProfile.copy(health = uk.matty77o.leanline.engine.HealthProfile(
+                goals = setOf(uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE), diabetes = uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2).encode()))
+            assertEquals(before, d.allWeights().size to d.allExercises().size)
+            assertEquals(uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2, d.profileNow()!!.healthProfile().diabetes)
+            d.insertStrength(StrengthEntity(epochDay = 20000, exercise = "Example squat", muscleGroup = "LEGS", sets = 3, reps = 8, weightKg = 40.0))
+            assertEquals(1, d.strengthRange(20000, 20000).size)
+            d.saveProfile(migratedProfile)
             val w = d.allWeights().single()
             assertEquals(77.4, w.kg, 1e-9); assertNull(w.externalId)
             val day = d.allDays().single()

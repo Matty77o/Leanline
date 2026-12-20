@@ -203,7 +203,7 @@ private fun Root(vm: AppViewModel) {
                 val appCtx = androidx.compose.ui.platform.LocalContext.current
                 LaunchedEffect(Unit) {
                     val prefs = appCtx.getSharedPreferences("whats_new", android.content.Context.MODE_PRIVATE)
-                    val major = BuildConfig.VERSION_NAME.substringBefore('.')
+                    val major = BuildConfig.VERSION_NAME.substringBeforeLast('.')   // "2.5": shows again for each feature release
                     if (prefs.getString("seen_major", null) != major) {
                         prefs.edit().putString("seen_major", major).apply()
                         nav.push(Route.WhatsNew)
@@ -260,6 +260,9 @@ private fun Root(vm: AppViewModel) {
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
                             Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { nav.pop() })
                             Route.Pantry -> uk.matty77o.leanline.ui.screens.PantryScreen(vm)
+                            Route.Health -> uk.matty77o.leanline.ui.screens.HealthScreen(vm)
+                            Route.Strength -> uk.matty77o.leanline.ui.screens.StrengthScreen(vm)
+                            Route.Insights -> uk.matty77o.leanline.ui.screens.InsightsScreen(vm)
                             is Route.EarnCalories -> uk.matty77o.leanline.ui.screens.EarnCaloriesScreen(vm, route)
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)

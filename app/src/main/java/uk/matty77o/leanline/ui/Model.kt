@@ -158,7 +158,12 @@ object Calc {
                 BodyComposition.fatMassKg(m.body(latest.trend)))
         }
         val overrides = Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs)
-        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides)
+        val health = p.healthProfile()
+        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, health = health)
+        // Going over is only balanced across the week if the person chose that, and only while losing weight.
+        // Muscle gain and maintenance are never cut back; leftover allowance is only passed on while losing weight.
+        val deficitMode = baseTargets.mode == uk.matty77o.leanline.engine.HealthProfile.EnergyMode.LOSE ||
+            baseTargets.mode == uk.matty77o.leanline.engine.HealthProfile.EnergyMode.RECOMPOSITION
 
         val eaten = Nutrients.sum(todayLogs.map { it.nutrients() })
         val exp = Expenditure.day(DayInput(m.body(latest.trend), m.activity, day?.steps, p.typicalSteps, day?.sleepHours,
@@ -223,10 +228,10 @@ object Calc {
             .values.sumOf { (it - baseTargets.kcal).coerceAtLeast(0.0) } else 0.0
         val recoveryBalance = rollingKcal - christmasOverage
         val daysRemaining = 8 - todayDate.dayOfWeek.value
-        val rollingShare = if (p.overrideKcal == null && !isChristmasExcused) RollingNutritionPlan.dailyAdjustment(
-            RollingNutritionPlan.Amounts(kcal = if (isChristmasRecoveryWeek) recoveryBalance else rollingKcal),
+        val rollingShare = (if (p.overrideKcal == null && !isChristmasExcused && deficitMode) RollingNutritionPlan.dailyAdjustment(
+            RollingNutritionPlan.Amounts(kcal = if (isChristmasRecoveryWeek && health.balanceOverspend) recoveryBalance else rollingKcal),
             daysRemaining, RollingNutritionPlan.Amounts(kcal = activityTargets.kcal)
-        ).kcal else 0.0
+        ).kcal else 0.0).let { if (it < 0 && !health.balanceOverspend) 0.0 else it }
         val finalKcal = (activityTargets.kcal + rollingShare).coerceAtLeast(minimumKcal)
         val applied = finalKcal - activityTargets.kcal
         val targets = if (kotlin.math.abs(applied) < 0.5) activityTargets else {

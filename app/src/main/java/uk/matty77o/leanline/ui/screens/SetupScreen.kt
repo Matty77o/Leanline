@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import uk.matty77o.leanline.data.ProfileEntity
+import uk.matty77o.leanline.engine.HealthProfile
 import uk.matty77o.leanline.engine.ActivityLevel
 import uk.matty77o.leanline.lemy.LemyView
 import uk.matty77o.leanline.lemy.Mood
@@ -110,10 +111,21 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
     var rate by rememberSaveable { mutableStateOf(existing?.goalKgPerWeek ?: 0.5) }
     var activity by rememberSaveable { mutableStateOf(existing?.activity ?: "") }
     var steps by rememberSaveable { mutableStateOf(existing?.typicalSteps?.toString() ?: "") }
-    var insulin by rememberSaveable { mutableStateOf(existing?.usesInsulin) }
-    var focus by rememberSaveable { mutableStateOf(if (AppSetup.done(ctx)) AppSetup.focus(ctx) else AppSetup.draftFocus(ctx)) }
+    // Goals and health travel as their stored text so they survive trips to Settings.
+    var healthStr by rememberSaveable { mutableStateOf(existing?.health ?: "") }
+    val health = HealthProfile.decode(healthStr)
+    fun setHealth(n: HealthProfile) { healthStr = n.encode() }
+    // Today's layout follows the goals and health answers.
+    val focus: AppSetup.Focus? = when {
+        health.goals.isEmpty() && health.diabetes == HealthProfile.Diabetes.NOT_SET -> if (AppSetup.done(ctx)) AppSetup.focus(ctx) else null
+        health.glucoseRelevant && health.goals.none { it in setOf(HealthProfile.Goal.LOSE_WEIGHT, HealthProfile.Goal.RECOMPOSITION, HealthProfile.Goal.BUILD_MUSCLE) } -> AppSetup.Focus.SUGAR_SLEEP
+        health.glucoseRelevant -> AppSetup.Focus.BOTH
+        else -> AppSetup.Focus.WEIGHT
+    }
     var source by rememberSaveable { mutableStateOf(if (AppSetup.done(ctx)) AppSetup.source(ctx) else AppSetup.draftSource(ctx)) }
-    var step by rememberSaveable { mutableIntStateOf(startStep ?: AppSetup.wizardStep(ctx)) }
+    var step by rememberSaveable { mutableIntStateOf(startStep
+        ?: AppSetup.takeWizardGoto(ctx)?.let { name -> SetupStep.entries.filter { it != SetupStep.GLUCOSE || health.glucoseRelevant }.indexOfFirst { it.name == name }.takeIf { it >= 0 } }
+        ?: AppSetup.wizardStep(ctx)) }
     LaunchedEffect(step) { if (startStep == null) AppSetup.setWizardStep(ctx, step) }
 
     val first = name.trim().split(' ').firstOrNull().orEmpty().ifBlank { "friend" }
@@ -122,9 +134,9 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
     val age = by?.let { year - it }
 
     fun saveProfile() {
-        if (vm == null || by == null || h == null || w == null || g == null || st == null || insulin == null || activity.isEmpty() || sex.isEmpty()) return
+        if (vm == null || by == null || h == null || w == null || g == null || st == null || activity.isEmpty() || sex.isEmpty()) return
         val p = (existing ?: ProfileEntity(sex = sex, birthYear = by, heightCm = h, startWeightKg = w, startEpochDay = Dates.today(), activity = activity, typicalSteps = st))
-            .copy(sex = sex, birthYear = by, heightCm = h, targetWeightKg = g, activity = activity, typicalSteps = st, goalKgPerWeek = rate, usesInsulin = insulin!!,
+            .copy(sex = sex, birthYear = by, heightCm = h, targetWeightKg = g, activity = activity, typicalSteps = st, goalKgPerWeek = rate, usesInsulin = health.usesInsulin(existing?.usesInsulin ?: false), health = healthStr.ifBlank { null },
                 startWeightKg = existing?.startWeightKg ?: w)
         vm.saveProfile(p, existing == null)
         // A changed current weight for someone already set up is a new weigh-in, never a silent edit of the start.
@@ -138,14 +150,16 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
         onFinish()
     }
 
-    val steps_ = SetupStep.entries
+    // The glucose page only appears for people with diabetes, prediabetes or a glucose goal.
+    val steps_ = SetupStep.entries.filter { it != SetupStep.GLUCOSE || health.glucoseRelevant }
     val cur = steps_[step.coerceIn(0, steps_.size - 1)]
     val canNext = when (cur) {
         SetupStep.HELLO -> name.isNotBlank()
         SetupStep.ABOUT -> by != null && by in 1920..(year - 16) && sex.isNotEmpty() && h != null && h in 120.0..230.0
         SetupStep.BODY -> w != null && w in 35.0..300.0 && g != null && g in 35.0..300.0
-        SetupStep.DAY -> activity.isNotEmpty() && st != null && st in 0..60000 && insulin != null
-        SetupStep.FOCUS -> focus != null
+        SetupStep.DAY -> activity.isNotEmpty() && st != null && st in 0..60000
+        SetupStep.FOCUS -> health.goals.isNotEmpty()
+        SetupStep.HEALTH -> health.diabetes != HealthProfile.Diabetes.NOT_SET
         SetupStep.GLUCOSE -> source != null
         else -> true
     }
@@ -248,17 +262,21 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                             NumField("Steps on a usual day", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
                             Text("A guess is fine; Health Connect or your phone will fill in the real number.", color = Muted, style = MaterialTheme.typography.bodySmall)
                         } }
-                        card { AppCard {
-                            Text("Do you use insulin?", style = MaterialTheme.typography.titleMedium)
-                            PillRow(listOf("Yes", "No"), when (insulin) { true -> 0; false -> 1; null -> -1 }) { insulin = it == 0 }
-                            Text("If yes, I'll never suggest skipping food before bed, and anything about carbs comes with a reminder to follow your diabetes team.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                        } }
                     }
                     SetupStep.FOCUS -> {
-                        AppSetup.Focus.entries.forEach { f -> card { Choice(f.title, f.detail, focus == f) { focus = f; AppSetup.saveDraft(ctx, focus, source) } } }
+                        card { GoalsCard(health) { setHealth(it) } }
+                        card { Note("Change these any time in Me → Goals and health. Your targets, plans and reports follow.", Modifier.padding(horizontal = 24.dp)) }
+                    }
+                    SetupStep.HEALTH -> {
+                        card { DiabetesCard(health) { setHealth(it) } }
+                        card { AppCard {
+                            ToggleCardRow("Pregnant", health.pregnant) { setHealth(health.copy(pregnant = it)) }
+                            ToggleCardRow("Breastfeeding", health.breastfeeding) { setHealth(health.copy(breastfeeding = it)) }
+                            Text("Medication, allergies, diet, exercise background and meal timing can be added later in Me → Goals and health.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                        } }
                     }
                     SetupStep.GLUCOSE -> {
-                        AppSetup.GlucoseSource.entries.forEach { s -> card { Choice(s.title, s.detail, source == s) { source = s; AppSetup.saveDraft(ctx, focus, source) } } }
+                        AppSetup.GlucoseSource.entries.forEach { s -> card { Choice(s.title, s.detail, source == s) { source = s; AppSetup.saveDraft(ctx, null, source) } } }
                         if (source == AppSetup.GlucoseSource.CAMAPS) {
                             card { Guide(listOf("Tap Open notification access below", "Find Leanline in the list and switch it on", "Tap Allow, then come back here. I'll keep your place.")) }
                             card { CamApsAccessCard() }
@@ -303,7 +321,8 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                             listOfNotNull(
                                 w?.let { ww -> g?.let { "Goal" to "${"%.1f".format(ww)} → ${"%.1f".format(it)} kg" } },
                                 "Pace" to "$rate kg a week",
-                                "Focus" to (focus?.title ?: "Lose weight and get fit"),
+                                "Goals" to (health.goals.joinToString(", ") { it.label }.ifBlank { "Not chosen" }),
+                                "Health" to health.diabetes.label,
                                 "Glucose" to (source?.title ?: "None"),
                                 "Sleep coach" to (SleepCoachPrefs.plan(ctx)?.let { "Tonight ${SleepCoach.hhmm(it.bed)}" } ?: "Off"),
                                 "Mood check-ins" to if (uk.matty77o.leanline.mood.MoodCheck.enabled(ctx)) "10am, 3pm, 10pm" else "Off",
@@ -330,14 +349,15 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
 }
 
 private enum class SetupStep(val emoji: String, val mood: Mood) {
-    HELLO("👋", Mood.HAPPY), ABOUT("🙂", Mood.CHEEKY), BODY("⚖️", Mood.HAPPY), DAY("🚶", Mood.HAPPY), FOCUS("🎯", Mood.PROUD),
+    HELLO("👋", Mood.HAPPY), ABOUT("🙂", Mood.CHEEKY), BODY("⚖️", Mood.HAPPY), DAY("🚶", Mood.HAPPY), FOCUS("🎯", Mood.PROUD), HEALTH("🩺", Mood.HAPPY),
     GLUCOSE("🩸", Mood.HAPPY), SLEEP("😴", Mood.SLEEPY), LEMY("🐆", Mood.CHEEKY), REMINDERS("⏰", Mood.HAPPY), PERMISSIONS("🔐", Mood.WORRIED), DONE("🎉", Mood.PROUD);
     fun title(name: String) = when (this) {
         HELLO -> "Good to meet you!"
         ABOUT -> "A bit about you, $name"
         BODY -> "Where you are and where you're heading"
         DAY -> "Your usual day"
-        FOCUS -> "What matters most to you?"
+        FOCUS -> "What are you working towards?"
+        HEALTH -> "Your health"
         GLUCOSE -> "Your glucose"
         SLEEP -> "Sleep coach"
         LEMY -> "How much of me do you want?"
@@ -352,7 +372,8 @@ private fun lemyLine(s: SetupStep, name: String, focus: AppSetup.Focus?, age: In
     SetupStep.ABOUT -> "Lovely to meet you, $name! These help me work out your calories properly."
     SetupStep.BODY -> "No judgement here, ever. This is just our starting line."
     SetupStep.DAY -> "Tell me how active a normal day is. Honest answers give the best numbers."
-    SetupStep.FOCUS -> "Pick what you want to work on most. I'll set up Today around it."
+    SetupStep.FOCUS -> "Pick as many goals as you like. I'll set your calories, protein and exercise plan around them."
+    SetupStep.HEALTH -> "This helps me show what's relevant to you, and hide what isn't. It's private to this phone."
     SetupStep.GLUCOSE -> if (focus == AppSetup.Focus.WEIGHT) "If you wear a sensor, I can show your sugars next to your meals. If not, just pick none." else "Let's get your sugars flowing in, so I can spot drops early."
     SetupStep.SLEEP -> "Good sleep makes everything easier, even saying no to snacks."
     SetupStep.LEMY -> "I can pop up in shopping apps, sit in your notifications and share tips. Your call!"
@@ -455,6 +476,13 @@ private fun GuideLink(title: String, sub: String, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(sub, color = Muted) }
             Text("›", fontSize = 28.sp, color = Muted)
         }
+    }
+}
+
+@Composable
+private fun ToggleCardRow(title: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(on, set)
     }
 }
 
@@ -618,7 +646,7 @@ fun SleepCoachCard() {
     val nav = LocalNav.current
     var plan by remember { mutableStateOf(SleepCoachPrefs.plan(ctx)) }
     LaunchedEffect(Unit) { plan = SleepCoachPrefs.refresh(ctx) }
-    AppCard(onClick = { AppSetup.setWizardStep(ctx, SetupStep.SLEEP.ordinal); nav.push(Route.Setup) }) {
+    AppCard(onClick = { AppSetup.setWizardGoto(ctx, "SLEEP"); nav.push(Route.Setup) }) {
         CardTitle("😴 Sleep coach")
         val p = plan
         if (p == null) Text("Set your usual and goal bed times and Lemy will bring them forward 15 minutes a night.", color = Muted)

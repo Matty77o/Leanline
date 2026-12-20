@@ -61,9 +61,11 @@ object LemyTipsReminder {
     }
 
     suspend fun post(ctx: Context) {
-        val insulin = runCatching { LeanDb.get(ctx).dao().profileNow()?.usesInsulin }.getOrNull() ?: false
+        val prof = runCatching { LeanDb.get(ctx).dao().profileNow() }.getOrNull()
+        val insulin = prof?.insulin() ?: false
+        val glucose = prof?.glucoseRelevant() ?: false
         val slot = LemyTips.slotAt(Dates.nowMinute(), bedNight(ctx))
-        val tip = LemyTips.pick(slot, focus(ctx), insulin, recent(ctx), System.currentTimeMillis() / 60_000L) ?: return
+        val tip = LemyTips.pick(slot, focus(ctx), insulin, recent(ctx), System.currentTimeMillis() / 60_000L, glucose) ?: return
         remember(ctx, tip.id)
         p(ctx).edit().putInt("last_id", tip.id).apply()
         val nm = ctx.getSystemService(NotificationManager::class.java)

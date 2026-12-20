@@ -107,6 +107,17 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
                 onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit) {
     TabPage("Move", "Steps, workouts and Lemy's challenges") {
+        item(key = "plan") {
+            val nav = uk.matty77o.leanline.ui.LocalNav.current
+            val plan = androidx.compose.runtime.remember(m.profile.health) { uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
+            val dow = java.time.LocalDate.ofEpochDay(uk.matty77o.leanline.data.Dates.today()).dayOfWeek.value - 1
+            val todayPlan = plan.days.getOrNull(dow)
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Strength) }) {
+                Text("🏋️ ${plan.headline}", style = MaterialTheme.typography.titleMedium)
+                todayPlan?.let { d -> Text("Today: ${d.title} · " + d.items.joinToString(", ") { it.name.substringBefore(" (") }, style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2) }
+                Text("Tap for your week, logging sets and safety tips", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
         item {
             AppCard(onClick = onSteps) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

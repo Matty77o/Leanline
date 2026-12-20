@@ -43,8 +43,23 @@ data class ReportData(
     val avgSalt: Double? = null, val avgSatFat: Double? = null,
     val firstMealMin: Int? = null, val lastMealMin: Int? = null, val lateEnergyPct: Double? = null,
     val exerciseTypes: List<Triple<String, Int, Double>> = emptyList(),   // type, sessions, minutes
-    val moods: List<MoodRow> = emptyList()
+    val moods: List<MoodRow> = emptyList(),
+    /** Goals and health answers (null for reports from before 2.5). */
+    val health: uk.matty77o.leanline.engine.HealthProfile? = null,
+    val modeLabel: String? = null,
+    val targetProtein: Double? = null,
+    val targetFibre: Double? = null,
+    val targetWaterMl: Double? = null,
+    val strengthSessions: Int = 0,
+    val strengthSets: Map<String, Int> = emptyMap(),
+    /** Exercise, best estimated 1RM this period, best before the period (if logged). */
+    val strengthProgress: List<Triple<String, Double, Double?>> = emptyList(),
+    val previous: PeriodSummary? = null
 )
+
+/** The same measures for the period before, for comparison. */
+data class PeriodSummary(val loggedDays: Int, val avgKcal: Double?, val avgProtein: Double?, val avgFibre: Double?, val avgCarbs: Double?,
+                         val avgSteps: Double?, val exerciseSessions: Int, val weightChange: Double?, val tirPct: Double?)
 
 /** A mood check-in: how the person said they felt, what Lemy suggested, whether they agreed and whether it was done. */
 data class MoodRow(val epochMs: Long, val slot: String, val mood: String, val suggestion: String, val promised: Boolean, val done: Boolean?)
@@ -132,7 +147,8 @@ object DoctorReport {
      * Factual flags where the person's own numbers sit outside common reference values, for the clinician to look at.
      * Worded as observations, never as a diagnosis or advice.
      */
-    fun observations(d: ReportData): List<String> {
+    fun observations(d0: ReportData): List<String> {
+        val d = personalise(d0)
         val out = mutableListOf<String>()
         fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
         fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
@@ -189,7 +205,13 @@ object DoctorReport {
      * Built only from the numbers in [d]. Everyday habits only: no diagnosis, medication, insulin or treatment advice,
      * and anything outside reference values becomes a question for the clinician rather than a conclusion.
      */
-    fun lemySummary(d: ReportData): LemySummary {
+    fun lemySummary(d0: ReportData): LemySummary {
+        val d = personalise(d0)
+        val G = uk.matty77o.leanline.engine.HealthProfile.Goal
+        val goals = d.health?.goals.orEmpty()
+        val maintaining = G.MAINTAIN in goals || G.MAINTAIN_AFTER_LOSS in goals
+        val gaining = (G.BUILD_MUSCLE in goals || G.BUILD_STRENGTH in goals) && d.health?.muscleMode == uk.matty77o.leanline.engine.HealthProfile.MuscleMode.LEAN_SURPLUS
+        val muscle = G.BUILD_MUSCLE in goals || G.BUILD_STRENGTH in goals || G.RECOMPOSITION in goals
         fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
         fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
         val good = mutableListOf<String>(); val work = mutableListOf<String>(); val tips = mutableListOf<String>(); val ask = mutableListOf<String>()
@@ -203,6 +225,10 @@ object DoctorReport {
             val wk = ((d.trend.last().first - d.trend.first().first).coerceAtLeast(1)) / 7.0
             keys += "Trend weight change" to "${if (ch <= 0) "−" else "+"}${f1(kotlin.math.abs(ch))} kg"
             when {
+                maintaining && kotlin.math.abs(ch) <= 1.0 -> good += "Weight held steady (${if (ch >= 0) "+" else "−"}${f1(kotlin.math.abs(ch))} kg), which is the goal while maintaining."
+                maintaining && ch > 1.0 -> { work += "Weight up ${f1(ch)} kg while aiming to maintain."; tips += "Check portions and snacks over the last fortnight; small changes add up." }
+                maintaining -> { work += "Still losing (${f1(-ch)} kg) while aiming to maintain."; tips += "Add about 100–150 kcal a day so weight settles." }
+                gaining && ch > 0.1 -> good += "Weight up ${f1(ch)} kg, in line with building muscle with a small surplus."
                 ch / wk < -1.0 -> { work += "Weight is coming off quicker than 1 kg a week (${f1(-ch / wk)} kg a week). Steady is easier to keep."; ask += "Is my rate of weight loss right for me?" }
                 ch < -0.3 -> { good += "Trend weight down ${f1(-ch)} kg (${f1(-ch / wk)} kg a week): a steady, sustainable pace."; weightLine = "down ${f1(-ch)} kg" }
                 ch > 0.5 -> { work += "Trend weight up ${f1(ch)} kg over the period."; tips += "Log everything for two weeks, drinks and bites included, to see where the extra comes from." }
@@ -227,7 +253,8 @@ object DoctorReport {
         // Activity
         d.avgSteps?.let { s ->
             keys += "Average steps" to f0(s)
-            if (s >= 8000) good += "Active days: ${f0(s)} steps on average." else { work += "Steps averaged ${f0(s)} a day."; tips += "Add a 10-minute walk after one or two meals a day; it helps both steps and after-meal glucose." }
+            if (s >= 8000) good += "Active days: ${f0(s)} steps on average." else { work += "Steps averaged ${f0(s)} a day."
+                tips += "Add a 10-minute walk after one or two meals a day" + if (d.glucose != null) "; it helps both steps and after-meal glucose." else "." }
         }
         if (d.exerciseSessions >= days / 7 * 2 && d.exerciseSessions > 0) good += "${d.exerciseSessions} exercise sessions logged (${f0(d.exerciseMinutes)} minutes)."
         else tips += "Build towards 150 minutes of moderate activity a week (NHS guide), plus strength work twice a week."
@@ -272,7 +299,19 @@ object DoctorReport {
             } else if (ms.total >= 5) good += "Mostly positive moods (${f0(100 - ms.lowPct)}% of check-ins not low, stressed or anxious)."
         }
         if (d.waistCm != null && d.heightCm != null && d.waistCm / d.heightCm >= 0.5) ask += "My waist is half my height or more. What does that mean for my health risk?"
+        if (muscle) {
+            d.targetProtein?.let { tp -> d.avgProtein?.let { ap ->
+                if (ap < tp * 0.85) { work += "Protein averaged ${f0(ap)} g a day against a ${f0(tp)} g target for building muscle."; tips += "Add a protein food to each meal and snack." }
+                else good += "Protein on target for building muscle (${f0(ap)} g a day)."
+            } }
+            if (d.strengthSessions >= days / 7 * 2 && d.strengthSessions > 0) good += "${d.strengthSessions} strength sessions logged."
+            else tips += "Aim for at least 2–3 strength sessions a week, and log your sets so progress shows."
+            d.strengthProgress.firstOrNull { it.third != null && it.second > it.third!! }?.let { (ex, now, before) -> good += "Getting stronger: $ex up from ${f1(before!!)} to ${f1(now)} kg (estimated 1RM)." }
+        }
         if (d.usesInsulin) ask += "Do my food and activity changes mean my insulin needs reviewing?"
+        else if (d.health?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 && d.health.type2.dietAndExerciseOnly != true)
+            ask += "Do my food, weight and activity changes mean my diabetes medicines need reviewing?"
+        if (d.health?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.PREDIABETES) ask += "When should my HbA1c next be checked?"
         if (ask.isEmpty()) ask += "Is there anything in these numbers you'd like me to keep an eye on?"
         if (tips.isEmpty()) tips += "Keep doing what you're doing: log food, move every day and keep regular sleep."
 
@@ -368,7 +407,8 @@ object DoctorReport {
         })
         page?.let { doc.finishPage(it) }
         dir.mkdirs()
-        val out = File(dir, "Leanline report ${Dates.uk(d.fromDay).replace('/', '-')} to ${Dates.uk(d.toDay).replace('/', '-')}.pdf")
+        val stamp = java.time.LocalDateTime.now(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HHmm"))
+        val out = File(dir, "Leanline report ${Dates.uk(d.fromDay).replace('/', '-')} to ${Dates.uk(d.toDay).replace('/', '-')} (made $stamp).pdf")
         out.outputStream().use { doc.writeTo(it) }
         doc.close()
         return out
@@ -378,7 +418,17 @@ object DoctorReport {
     private const val M = 36f
 
     /** Draws every page. [newPage] is given the page number and returns the canvas to draw on (A4 in points). */
-    fun render(d: ReportData, newPage: (Int) -> Canvas): Int {
+    /** Glucose sections appear only for diabetes, prediabetes or a glucose goal (or older reports with insulin and CGM data). */
+    fun showsGlucose(d: ReportData): Boolean = d.health?.let {
+        it.glucoseRelevant || (it.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET && (d.usesInsulin || d.glucose != null))
+    } ?: true
+
+    /** Drops glucose data for people it isn't relevant to, so no page, tile or observation mentions it. */
+    fun personalise(d: ReportData): ReportData = if (showsGlucose(d)) d else
+        d.copy(glucose = null, meals = emptyList(), daily = d.daily.map { it.copy(glucoseMean = null, tirPct = null) })
+
+    fun render(d0: ReportData, newPage: (Int) -> Canvas): Int {
+        val d = personalise(d0)
         val p = Paints()
         var pageNo = 0
         lateinit var c: Canvas
@@ -427,7 +477,8 @@ object DoctorReport {
             "Patient" to (d.patientName?.takeIf { it.isNotBlank() } ?: "Not stated"),
             "Age / sex" to listOfNotNull(d.ageYears?.let { "$it y" }, d.sex?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "-" },
             "Height" to (d.heightCm?.let { "${f0(it)} cm" } ?: "-"),
-            "Insulin" to (if (d.usesInsulin) "Yes" else "No"),
+            (if (d.health != null && d.health.diabetes != uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET) "Diabetes" to d.health.diabetes.label.removeSuffix(" diabetes")
+                else "Insulin" to (if (d.usesInsulin) "Yes" else "No")),
             "Weight (trend)" to (endKg?.let { "${f1(it)} kg" } ?: "-"),
             "BMI" to (endKg?.let(bmi)?.let { "${f1(it)} kg/m²" } ?: "-"),
             "Goal weight" to (d.goalKg?.let { "${f1(it)} kg" } ?: "-"),
@@ -440,6 +491,11 @@ object DoctorReport {
             c.drawText(p.fit(v, (W - 2 * M - 24f) / 4 - 10f, p.text(10f, INK, bold = true)), x, yy + 9f, p.text(10f, INK, bold = true))
         }
         y += 80f
+        d.health?.goals?.takeIf { it.isNotEmpty() }?.let { gs ->
+            c.drawText(p.fit("Goals (patient-selected): " + gs.joinToString(", ") { it.label } + (d.modeLabel?.let { " · targets set for: $it" } ?: ""), W - 2 * M, p.text(8.4f, NAVY, bold = true)),
+                M, y - 4f, p.text(8.4f, NAVY, bold = true))
+            y += 10f
+        }
 
         // Headline tiles
         val tileW = (W - 2 * M - 3 * 8f) / 4
@@ -449,8 +505,11 @@ object DoctorReport {
         val tiles = listOf(
             Triple("Weight change", change?.let { (if (it > 0) "+" else "") + f1(it) + " kg" } ?: "-", change?.let { "${f1(it / weeks!!)} kg/week on trend" } ?: "not enough weigh-ins"),
             Triple("Energy intake", d.avgKcal?.let { f0(it) } ?: "-", d.avgKcal?.let { "kcal/day · plan ${f0(d.targetKcal)}" } ?: "no complete days"),
-            Triple("Time in range", g?.let { "${f0(it.inRangePct)}%" } ?: "-", g?.let { "3.9–10.0 mmol/L · target >70%" } ?: "no CGM data"),
-            Triple("GMI", g?.let { "${f1(it.gmiPct)}%" } ?: "-", g?.let { "${f0(it.gmiMmolMol)} mmol/mol · mean ${f1(it.avg)}" } ?: "no CGM data"))
+            if (showsGlucose(d)) Triple("Time in range", g?.let { "${f0(it.inRangePct)}%" } ?: "-", g?.let { "3.9–10.0 mmol/L · target >70%" } ?: "no CGM data")
+            else Triple("Protein", d.avgProtein?.let { "${f0(it)} g" } ?: "-", d.targetProtein?.let { "per day · target ${f0(it)} g" } ?: "per day"),
+            if (showsGlucose(d)) Triple("GMI", g?.let { "${f1(it.gmiPct)}%" } ?: "-", g?.let { "${f0(it.gmiMmolMol)} mmol/mol · mean ${f1(it.avg)}" } ?: "no CGM data")
+            else if (d.strengthSessions > 0 || d.health?.goals?.any { it.name.startsWith("BUILD") } == true) Triple("Strength sessions", "${d.strengthSessions}", "logged in this period")
+            else Triple("Steps", d.avgSteps?.let { f0(it) } ?: "-", "per day on ${d.stepDays} days"))
         tiles.forEachIndexed { i, (k, v, s) ->
             val x = M + i * (tileW + 8f)
             c.drawRoundRect(RectF(x, y, x + tileW, y + 62f), 6f, 6f, p.stroke(LINE, 0.9f))
@@ -754,6 +813,125 @@ object DoctorReport {
             }
             c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
             y = top + h + 22f
+        }
+
+        // ======================= PROFILE, GOALS AND HEALTH BACKGROUND =======================
+        d.health?.let { hp ->
+            pageTitle = "Profile, goals and health background"
+            startPage()
+            c.drawText("Sources:  [R] recorded in the app or by devices   [U] entered by the patient   [E] calculated estimate   — not recorded",
+                M, y, p.text(7.6f, MUTED)); y += 12f
+            val left = (W - 2 * M - 10f) / 2
+            val goalRows = buildList {
+                add("Goals [U]" to hp.goals.joinToString(", ") { it.label }.ifBlank { "—" })
+                d.modeLabel?.let { add("Targets set for [E]" to it) }
+                add("Calories target [E]" to (if (d.targetKcal > 0) "${f0(d.targetKcal)} kcal/day" else "—"))
+                d.targetProtein?.let { add("Protein target [E]" to "${f0(it)} g/day") }
+                d.targetFibre?.let { add("Fibre target [E]" to "${f0(it)} g/day") }
+                d.targetWaterMl?.let { add("Drinks target [E]" to "${f1(it / 1000)} L/day") }
+                if (hp.mealTiming != uk.matty77o.leanline.engine.HealthProfile.MealTiming.TRADITIONAL) add("Meal timing [U]" to hp.mealTiming.label)
+            }
+            val t1 = table(M, y, left, "GOALS AND TARGETS", goalRows)
+            val bg = buildList {
+                if (hp.reportBackground) {
+                    add("Diabetes [U]" to hp.diabetes.label)
+                    when (hp.diabetes) {
+                        uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1 -> with(hp.type1) {
+                            delivery?.let { add("Insulin delivery [U]" to it.label) }
+                            if (insulinTypes.isNotBlank() && hp.reportMedication) add("Insulin types [U]" to insulinTypes)
+                            cgm?.let { add("CGM [U]" to (if (it) cgmName.ifBlank { "Yes" } else "No")) }
+                            closedLoop?.let { add("Hybrid closed loop [U]" to if (it) "Yes" else "No") }
+                            carbCounting?.let { add("Carb counting [U]" to if (it) "Yes" else "No") }
+                            if (carbRatio.isNotBlank() && hp.reportMedication) add("Carb ratio, as stated [U]" to carbRatio)
+                            if (correctionFactor.isNotBlank() && hp.reportMedication) add("Correction factor, as stated [U]" to correctionFactor)
+                            if (targetRange.isNotBlank()) add("Target range, as stated [U]" to targetRange)
+                            exerciseHypos?.let { add("Exercise-related lows [U]" to if (it) "Yes, often" else "No") }
+                            if (triggers.isNotBlank()) add("Known glucose triggers [U]" to triggers)
+                        }
+                        uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 -> with(hp.type2) {
+                            dietAndExerciseOnly?.let { add("Diet and exercise only [U]" to if (it) "Yes" else "No") }
+                            if (hp.reportMedication) {
+                                metformin?.let { add("Metformin [U]" to if (it) "Yes" else "No") }
+                                insulin?.let { add("Insulin [U]" to if (it) "Yes" else "No") }
+                                hypoRiskMedicine?.let { add("Medicine that can cause hypos [U]" to if (it) "Yes" else "No") }
+                                if (otherMeds.isNotBlank()) add("Other diabetes medicines [U]" to otherMeds)
+                            }
+                            cgm?.let { add("CGM [U]" to if (it) "Yes" else "No") }
+                            fingerPrick?.let { add("Finger-prick meter [U]" to if (it) "Yes" else "No") }
+                            hypos?.let { add("Reports hypos [U]" to if (it) "Yes" else "No") }
+                            if (advisedDiet.isNotBlank()) add("Dietary advice received [U]" to advisedDiet)
+                        }
+                        else -> {}
+                    }
+                    if (hp.conditions.isNotBlank()) add("Other conditions [U]" to hp.conditions)
+                    if (hp.medications.isNotBlank() && hp.reportMedication) add("Medication [U]" to hp.medications)
+                    if (hp.limitations.isNotBlank()) add("Physical limitations [U]" to hp.limitations)
+                    if (hp.allergies.isNotBlank()) add("Allergies [U]" to hp.allergies)
+                    if (hp.intolerances.isNotBlank()) add("Intolerances [U]" to hp.intolerances)
+                    if (hp.diet.isNotEmpty()) add("Diet [U]" to hp.diet.joinToString(", ") { it.label })
+                    if (hp.pregnant) add("Pregnant [U]" to "Yes")
+                    if (hp.breastfeeding) add("Breastfeeding [U]" to "Yes")
+                } else add("Health background" to "Not shared by the patient")
+            }
+            val t2 = table(M + left + 10f, y, left, "HEALTH BACKGROUND", bg)
+            y = maxOf(t1, t2) + 12f
+
+            // This period vs the one before
+            d.previous?.let { pv ->
+                need(130f)
+                section("Compared with the previous ${(d.toDay - d.fromDay + 1)} days")
+                fun cmp(label: String, now: Double?, before: Double?, fmt: (Double) -> String) =
+                    label to "${now?.let(fmt) ?: "—"}   (before: ${before?.let(fmt) ?: "—"})"
+                val wNow = if (d.trend.size >= 2) d.trend.last().second - d.trend.first().second else null
+                val rows = listOfNotNull(
+                    "Days with food logged [R]" to "${d.loggedDays}   (before: ${pv.loggedDays})",
+                    cmp("Energy, kcal/day [R]", d.avgKcal, pv.avgKcal) { f0(it) },
+                    cmp("Protein, g/day [R]", d.avgProtein, pv.avgProtein) { f0(it) },
+                    cmp("Fibre, g/day [R]", d.avgFibre, pv.avgFibre) { f0(it) },
+                    if (showsGlucose(d)) cmp("Carbohydrate, g/day [R]", d.avgCarbs, pv.avgCarbs) { f0(it) } else null,
+                    cmp("Steps/day [R]", d.avgSteps, pv.avgSteps) { f0(it) },
+                    "Exercise sessions [R]" to "${d.exerciseSessions + d.strengthSessions}   (before: ${pv.exerciseSessions})",
+                    cmp("Weight change on trend, kg [E]", wNow, pv.weightChange) { (if (it > 0) "+" else "") + f1(it) },
+                    if (showsGlucose(d)) cmp("Time in range, % [R]", d.glucose?.inRangePct, pv.tirPct) { f0(it) } else null)
+                y = table(M, y, W - 2 * M, "THIS PERIOD (BEFORE)", rows) + 10f
+            }
+
+            // Goal-specific sections
+            val muscle = hp.goals.any { it == uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_MUSCLE || it == uk.matty77o.leanline.engine.HealthProfile.Goal.BUILD_STRENGTH || it == uk.matty77o.leanline.engine.HealthProfile.Goal.RECOMPOSITION }
+            if (muscle) {
+                need(140f)
+                section("Muscle and strength")
+                val half = (W - 2 * M - 10f) / 2
+                val mRows = listOfNotNull(
+                    "Protein vs target [R]/[E]" to "${d.avgProtein?.let { f0(it) } ?: "—"} g of ${d.targetProtein?.let { f0(it) } ?: "—"} g",
+                    "Strength sessions [R]" to "${d.strengthSessions}",
+                    "Energy vs target [R]/[E]" to "${d.avgKcal?.let { f0(it) } ?: "—"} of ${f0(d.targetKcal)} kcal")
+                val a = table(M, y, half, "TRAINING AND NUTRITION", mRows)
+                val sRows = d.strengthSets.entries.sortedByDescending { it.value }.map { (g, n) ->
+                    (uk.matty77o.leanline.engine.ExercisePlanner.Group.entries.firstOrNull { it.name == g }?.label ?: g) + " [R]" to "$n sets" }
+                    .ifEmpty { listOf("Sets per muscle group" to "— not logged") }
+                val b = table(M + half + 10f, y, half, "SETS PER MUSCLE GROUP (PERIOD)", sRows)
+                y = maxOf(a, b) + 8f
+                if (d.strengthProgress.isNotEmpty()) {
+                    val pRows = d.strengthProgress.take(6).map { (ex, now, before) -> "$ex [E]" to "${f1(now)} kg" + (before?.let { "  (was ${f1(it)} kg)" } ?: "") }
+                    y = table(M, y, W - 2 * M, "STRENGTH: ESTIMATED ONE-REP MAX (EPLEY) FROM LOGGED SETS", pRows) + 8f
+                }
+            }
+            val maintaining = hp.goals.any { it == uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN || it == uk.matty77o.leanline.engine.HealthProfile.Goal.MAINTAIN_AFTER_LOSS }
+            if (maintaining && d.weights.size >= 2) {
+                need(90f)
+                section("Weight maintenance")
+                val ws = d.weights.map { it.second }
+                val rows = listOf(
+                    "Weigh-ins [R]" to "${ws.size}",
+                    "Lowest / highest [R]" to "${f1(ws.min())} / ${f1(ws.max())} kg",
+                    "Range [R]" to "${f1(ws.max() - ws.min())} kg",
+                    "Average intake [R]" to (d.avgKcal?.let { "${f0(it)} kcal/day" } ?: "—"))
+                y = table(M, y, (W - 2 * M) / 2, "STABILITY OVER THE PERIOD", rows) + 8f
+                c.drawText("Day-to-day changes of 1–2 kg are usually water and food, not body fat.", M, y, p.text(7.4f, MUTED)); y += 10f
+            }
+            c.drawText("Patient-entered details are reproduced as written and have not been checked by Leanline. Leanline does not set or adjust insulin, ratios or medication.",
+                M, minOf(y + 4f, H - 60f), p.text(7.2f, MUTED))
         }
 
         pageTitle = "Day by day and nutrition"

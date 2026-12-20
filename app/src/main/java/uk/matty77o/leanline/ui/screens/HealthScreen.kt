@@ -1,0 +1,273 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.engine.FastingGuide
+import uk.matty77o.leanline.engine.HealthProfile
+import uk.matty77o.leanline.engine.HealthProfile.Diabetes
+import uk.matty77o.leanline.engine.HealthProfile.Goal
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.SectionLabel
+import uk.matty77o.leanline.ui.SubPage
+import uk.matty77o.leanline.ui.TextFieldRow
+
+/**
+ * Goals and health: everything is optional and saves as you go. Questions only appear when they apply
+ * (Type 1 questions for Type 1, muscle options for muscle goals, and so on). Changing anything updates targets,
+ * Today, tips, exercise plans and reports from now on; past diary entries are never changed.
+ */
+@Composable
+fun HealthScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val profile by vm.profile.collectAsState()
+    val p = profile ?: return
+    var h by remember(p.id) { mutableStateOf(p.healthProfile()) }
+    var dirty by remember { mutableStateOf(false) }
+    LaunchedEffect(h) { if (dirty) { delay(500); vm.saveHealth(h); dirty = false } }
+    fun set(n: HealthProfile) { h = n; dirty = true }
+    val age = java.time.LocalDate.ofEpochDay(Dates.today()).year - p.birthYear
+    val bmi = p.startWeightKg / ((p.heightCm / 100) * (p.heightCm / 100))
+
+    SubPage("Goals and health", { nav.pop() }, "Everything's optional and saves as you go. Leanline adapts targets, plans and reports to your answers.") {
+        item { SectionLabel("Your goals") }
+        item { GoalsCard(h) { set(it) } }
+        item { SectionLabel("Diabetes") }
+        item { DiabetesCard(h) { set(it) } }
+        item { SectionLabel("Other health") }
+        item { OtherHealthCard(h) { set(it) } }
+        item { SectionLabel("Food") }
+        item { FoodPrefsCard(h) { set(it) } }
+        item { SectionLabel("Exercise") }
+        item { ExerciseBackgroundCard(h) { set(it) } }
+        item { SectionLabel("Meal timing") }
+        item { MealTimingCard(h, age, bmi, p.usesInsulin) { set(it) } }
+        item { SectionLabel("Weekly balancing and reports") }
+        item {
+            AppCard {
+                ToggleRow("Balance going over across the week", "If you go over your calories, take up to 10 % a day off the days left this week (weight loss only). Off means each day starts fresh.",
+                    h.balanceOverspend) { set(h.copy(balanceOverspend = it)) }
+                ToggleRow("Include health background in doctor's reports", "Conditions, diabetes details and goals.", h.reportBackground) { set(h.copy(reportBackground = it)) }
+                ToggleRow("Include medication in doctor's reports", "Exactly as you've typed it, marked as user-entered.", h.reportMedication) { set(h.copy(reportMedication = it)) }
+            }
+        }
+        item { Note("Leanline gives general nutrition and fitness guidance. It never prescribes or changes insulin, ratios or medication. Your doctor or diabetes team decide those.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun GoalsCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    AppCard {
+        CardTitle("What are you working towards?")
+        Text("Pick as many as you like. Leanline combines them.", color = Muted, style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            Goal.entries.forEach { g ->
+                FilterChip(selected = g in h.goals, onClick = {
+                    var n = if (g in h.goals) h.goals - g else h.goals + g
+                    // Opposites can't both be on.
+                    if (g == Goal.MAINTAIN && g in n) n = n - Goal.LOSE_WEIGHT
+                    if (g == Goal.LOSE_WEIGHT && g in n) n = n - Goal.MAINTAIN - Goal.MAINTAIN_AFTER_LOSS
+                    if (g == Goal.MAINTAIN_AFTER_LOSS && g in n) n = n - Goal.LOSE_WEIGHT
+                    onChange(h.copy(goals = n))
+                }, label = { Text(g.label) }, shape = RoundedCornerShape(50))
+            }
+        }
+        h.goals.lastOrNull()?.let { Note(h.goals.joinToString(" · ") { it.detail }) }
+        if (Goal.BUILD_MUSCLE in h.goals || Goal.BUILD_STRENGTH in h.goals) {
+            Text("Building muscle", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+            PillRow(listOf("Same weight", "Small surplus"), h.muscleMode.ordinal) { onChange(h.copy(muscleMode = HealthProfile.MuscleMode.entries[it])) }
+            Note(if (h.muscleMode == HealthProfile.MuscleMode.LEAN_SURPLUS) "About 150–300 kcal over maintenance: slow, steady gain with less fat." else "Maintenance calories with high protein: slower muscle gain, no weight gain.")
+        }
+    }
+}
+
+@Composable
+fun DiabetesCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    AppCard {
+        CardTitle("Do you have diabetes?")
+        val options = listOf(Diabetes.NONE, Diabetes.TYPE1, Diabetes.TYPE2, Diabetes.PREDIABETES, Diabetes.GESTATIONAL)
+        options.forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.RadioButton(h.diabetes == d, { onChange(h.copy(diabetes = d)) })
+                Text(d.label, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        when (h.diabetes) {
+            Diabetes.TYPE1 -> Type1Questions(h, onChange)
+            Diabetes.TYPE2 -> Type2Questions(h, onChange)
+            Diabetes.PREDIABETES -> Note("Leanline will focus on eating habits, activity and weight, and show glucose readings only if you connect a monitor.")
+            Diabetes.GESTATIONAL -> Note("No calorie deficits or fasting options are set during pregnancy. Follow your diabetes and maternity team's advice.")
+            Diabetes.NONE -> Note("No diabetes features, glucose cards or hypo warnings will be shown.")
+            Diabetes.NOT_SET -> Note("Answering this lets Leanline show (or hide) diabetes features.")
+        }
+        if (h.hasDiabetes) Note("These answers are for context and your doctor's report. Leanline never suggests insulin doses or changes to ratios or medication.")
+    }
+}
+
+@Composable
+private fun YesNo(q: String, v: Boolean?, set: (Boolean) -> Unit) {
+    Text(q, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+    PillRow(listOf("Yes", "No"), when (v) { true -> 0; false -> 1; null -> -1 }) { set(it == 0) }
+}
+
+@Composable
+private fun Type1Questions(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    val t = h.type1
+    fun up(n: HealthProfile.Type1) = onChange(h.copy(type1 = n))
+    Text("How do you take insulin?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+    PillRow(listOf("Pump", "Injections"), t.delivery?.ordinal ?: -1) { up(t.copy(delivery = HealthProfile.Delivery.entries[it])) }
+    TextFieldRow("Insulin types (e.g. Fiasp, Tresiba)", t.insulinTypes, { up(t.copy(insulinTypes = it)) })
+    YesNo("Do you use a CGM?", t.cgm) { up(t.copy(cgm = it)) }
+    if (t.cgm == true) TextFieldRow("Which CGM?", t.cgmName, { up(t.copy(cgmName = it)) })
+    YesNo("Hybrid closed loop (e.g. CamAPS FX)?", t.closedLoop) { up(t.copy(closedLoop = it)) }
+    YesNo("Do you carb count?", t.carbCounting) { up(t.copy(carbCounting = it)) }
+    if (t.carbCounting == true) TextFieldRow("Your carb ratio, as your team set it (optional)", t.carbRatio, { up(t.copy(carbRatio = it)) })
+    TextFieldRow("Correction factor / ISF from your team (optional)", t.correctionFactor, { up(t.copy(correctionFactor = it)) })
+    TextFieldRow("Target range from your team (e.g. 4–10 mmol/L)", t.targetRange, { up(t.copy(targetRange = it)) })
+    YesNo("Does exercise often cause you lows?", t.exerciseHypos) { up(t.copy(exerciseHypos = it)) }
+    TextFieldRow("Foods or activities that affect your glucose (optional)", t.triggers, { up(t.copy(triggers = it)) })
+    Note("Ratios and factors are stored exactly as you type them, for your own records and your diabetes team.")
+}
+
+@Composable
+private fun Type2Questions(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    val t = h.type2
+    fun up(n: HealthProfile.Type2) = onChange(h.copy(type2 = n))
+    YesNo("Managed by diet and exercise alone?", t.dietAndExerciseOnly) { up(t.copy(dietAndExerciseOnly = it)) }
+    if (t.dietAndExerciseOnly != true) {
+        YesNo("Do you take metformin?", t.metformin) { up(t.copy(metformin = it)) }
+        YesNo("Do you use insulin?", t.insulin) { up(t.copy(insulin = it)) }
+        YesNo("A medicine your team says can cause hypos (e.g. gliclazide)?", t.hypoRiskMedicine) { up(t.copy(hypoRiskMedicine = it)) }
+        TextFieldRow("Other diabetes medicines (optional)", t.otherMeds, { up(t.copy(otherMeds = it)) })
+    }
+    YesNo("Do you use a CGM?", t.cgm) { up(t.copy(cgm = it)) }
+    YesNo("Do you check with a finger-prick meter?", t.fingerPrick) { up(t.copy(fingerPrick = it)) }
+    YesNo("Do you ever have hypos?", t.hypos) { up(t.copy(hypos = it)) }
+    TextFieldRow("Dietary advice you've been given (optional)", t.advisedDiet, { up(t.copy(advisedDiet = it)) })
+}
+
+@Composable
+private fun OtherHealthCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    AppCard {
+        TextFieldRow("Other health conditions (optional)", h.conditions, { onChange(h.copy(conditions = it)) })
+        TextFieldRow("Medication (optional)", h.medications, { onChange(h.copy(medications = it)) })
+        TextFieldRow("Injuries or physical limitations (optional)", h.limitations, { onChange(h.copy(limitations = it)) })
+        ToggleRow("Pregnant", null, h.pregnant) { onChange(h.copy(pregnant = it)) }
+        ToggleRow("Breastfeeding", null, h.breastfeeding) { onChange(h.copy(breastfeeding = it)) }
+        ToggleRow("Past or current eating disorder", "If yes, Leanline won't offer fasting options.", h.eatingDisorderHistory) { onChange(h.copy(eatingDisorderHistory = it)) }
+        TextFieldRow("Previous weight-loss attempts (optional)", h.weightHistory, { onChange(h.copy(weightHistory = it)) })
+        TextFieldRow("Sleep notes (optional, e.g. shifts, waking at night)", h.sleepNotes, { onChange(h.copy(sleepNotes = it)) })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FoodPrefsCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    AppCard {
+        Text("Diet", style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HealthProfile.DietPref.entries.forEach { d ->
+                FilterChip(d in h.diet, { onChange(h.copy(diet = if (d in h.diet) h.diet - d else h.diet + d)) }, label = { Text(d.label) }, shape = RoundedCornerShape(50))
+            }
+        }
+        TextFieldRow("Allergies (e.g. peanuts, egg)", h.allergies, { onChange(h.copy(allergies = it)) })
+        TextFieldRow("Intolerances (e.g. lactose)", h.intolerances, { onChange(h.copy(intolerances = it)) })
+        TextFieldRow("Foods you don't like (comma separated)", h.dislikes, { onChange(h.copy(dislikes = it)) })
+        Text("Meals a day", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        PillRow(listOf("2", "3", "4", "5+"), (h.mealsPerDay ?: 0) - 2) { onChange(h.copy(mealsPerDay = it + 2)) }
+        Note("Suggestions of foods skip anything matching your allergies, intolerances, diet and dislikes.")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ExerciseBackgroundCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
+    AppCard {
+        Text("Experience", style = MaterialTheme.typography.labelLarge)
+        PillRow(listOf("New", "Some", "Experienced"), h.experience?.ordinal ?: -1) { onChange(h.copy(experience = HealthProfile.Experience.entries[it])) }
+        Text("Days a week you could exercise", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        PillRow(listOf("2", "3", "4", "5", "6"), (h.exerciseDaysPerWeek ?: 0) - 2) { onChange(h.copy(exerciseDaysPerWeek = it + 2)) }
+        Text("Equipment you have", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HealthProfile.Equipment.entries.forEach { e ->
+                FilterChip(e in h.equipment, { onChange(h.copy(equipment = if (e in h.equipment) h.equipment - e else h.equipment + e)) }, label = { Text(e.label) }, shape = RoundedCornerShape(50))
+            }
+        }
+        YesNo("Gym access?", h.gym) { onChange(h.copy(gym = it)) }
+        Text("What you enjoy", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HealthProfile.ExercisePref.entries.forEach { e ->
+                FilterChip(e in h.exercisePrefs, { onChange(h.copy(exercisePrefs = if (e in h.exercisePrefs) h.exercisePrefs - e else h.exercisePrefs + e)) }, label = { Text(e.label) }, shape = RoundedCornerShape(50))
+            }
+        }
+        TextFieldRow("Job (helps judge daily activity, optional)", h.occupation, { onChange(h.copy(occupation = it)) })
+    }
+}
+
+@Composable
+fun MealTimingCard(h: HealthProfile, age: Int?, bmi: Double?, legacyInsulin: Boolean, onChange: (HealthProfile) -> Unit) {
+    val opts = remember(h) { FastingGuide.assess(h, age, bmi, legacyInsulin) }
+    AppCard {
+        CardTitle("How you'd like to time meals")
+        opts.forEach { o ->
+            val allowed = FastingGuide.allowed(o)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+                androidx.compose.material3.RadioButton(h.mealTiming == o.timing, { if (allowed) onChange(h.copy(mealTiming = o.timing)) }, enabled = allowed)
+                Column(Modifier.weight(1f).padding(top = 12.dp)) {
+                    Text(o.timing.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+                        color = if (allowed) MaterialTheme.colorScheme.onSurface else Muted)
+                    Text(o.status.label, style = MaterialTheme.typography.labelMedium, color = when (o.status) {
+                        FastingGuide.Status.SUITABLE -> OneUi.Green; FastingGuide.Status.CAUTION -> OneUi.Orange; else -> Muted })
+                    o.reasons.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = Muted) }
+                }
+            }
+        }
+        if (h.mealTiming.windowHours != null) {
+            Text("Window starts", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+            uk.matty77o.leanline.ui.TimeChip(h.eatingWindowStart, "Window starts") { onChange(h.copy(eatingWindowStart = it)) }
+            Note("Eating window: ${Dates.time(h.eatingWindowStart)}–${Dates.time((h.eatingWindowStart + h.mealTiming.windowHours * 60) % 1440)}")
+        }
+        FastingGuide.ALWAYS.forEach { Note(it) }
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, detail: String?, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
+        }
+        Switch(on, set)
+    }
+}

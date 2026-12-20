@@ -4,4 +4,5 @@
     <cache-path name="nutrition-labels" path="nutrition-labels/" />
     <cache-path name="reports" path="reports/" />
     <files-path name="progress" path="progress/" />
+    <files-path name="saved-reports" path="reports/" />
 </paths>

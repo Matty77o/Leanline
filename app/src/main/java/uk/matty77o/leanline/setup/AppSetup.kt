@@ -26,6 +26,9 @@ object AppSetup {
     /** Where the setup wizard was left, so a trip to Settings never restarts it. */
     fun wizardStep(ctx: Context) = p(ctx).getInt("wizard_step", 0)
     fun setWizardStep(ctx: Context, step: Int) = p(ctx).edit().putInt("wizard_step", step).apply()
+    /** Open the wizard at a named page (e.g. "SLEEP") next time, once. */
+    fun setWizardGoto(ctx: Context, name: String) = p(ctx).edit().putString("wizard_goto", name).apply()
+    fun takeWizardGoto(ctx: Context): String? = p(ctx).getString("wizard_goto", null)?.also { p(ctx).edit().remove("wizard_goto").apply() }
     fun draftFocus(ctx: Context) = runCatching { Focus.valueOf(p(ctx).getString("draft_focus", null)!!) }.getOrNull()
     fun draftSource(ctx: Context) = runCatching { GlucoseSource.valueOf(p(ctx).getString("draft_source", null)!!) }.getOrNull()
     fun saveDraft(ctx: Context, focus: Focus?, source: GlucoseSource?) =

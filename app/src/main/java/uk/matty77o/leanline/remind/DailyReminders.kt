@@ -246,7 +246,8 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val metabolic = Calc.metabolic(profile, profile.weeklyExerciseKcal, latest?.bodyFatPct)
         val targets = TargetCalculator.compute(
             metabolic, latest?.kg ?: profile.startWeightKg, profile.targetWeightKg, profile.goalKgPerWeek,
-            overrides = Overrides(profile.overrideKcal, profile.overrideProtein, profile.overrideFat, profile.overrideCarbs)
+            overrides = Overrides(profile.overrideKcal, profile.overrideProtein, profile.overrideFat, profile.overrideCarbs),
+            health = profile.healthProfile()
         )
         val remaining = (targets.kcal - logs.sumOf { it.kcal }).toInt()
         if (remaining !in 150..1000) return

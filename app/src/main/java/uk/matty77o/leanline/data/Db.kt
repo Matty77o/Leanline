@@ -133,6 +133,15 @@ interface LeanDao {
     @Query("DELETE FROM pantry") suspend fun clearPantry()
     @Insert suspend fun putPantry(l: List<PantryItemEntity>)
 
+    // ---- strength ----
+    @Insert suspend fun insertStrength(s: StrengthEntity): Long
+    @Delete suspend fun deleteStrength(s: StrengthEntity)
+    @Query("SELECT * FROM strength WHERE epochDay >= :from ORDER BY epochDay DESC, id DESC") fun strengthSince(from: Long): Flow<List<StrengthEntity>>
+    @Query("SELECT * FROM strength WHERE epochDay BETWEEN :from AND :to") suspend fun strengthRange(from: Long, to: Long): List<StrengthEntity>
+    @Query("SELECT * FROM strength") suspend fun allStrength(): List<StrengthEntity>
+    @Query("DELETE FROM strength") suspend fun clearStrength()
+    @Insert suspend fun putStrength(l: List<StrengthEntity>)
+
     // ---- mood ----
     @Insert suspend fun insertMood(m: MoodEntity): Long
     @Update suspend fun updateMood(m: MoodEntity)
@@ -286,6 +295,16 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE `weight` ADD COLUMN `context` TEXT") }
 }
 
+/** v12 → v13: goals and health profile, strength log. Profiles made before keep balancing over-eating across the week, as they had it. */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `profile` ADD COLUMN `health` TEXT")
+        db.execSQL("UPDATE `profile` SET `health` = 'balanceOverspend=true'")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `strength` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `epochDay` INTEGER NOT NULL, `exercise` TEXT NOT NULL, `muscleGroup` TEXT NOT NULL, `sets` INTEGER NOT NULL, `reps` INTEGER NOT NULL, `weightKg` REAL NOT NULL, `minuteOfDay` INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_strength_epochDay` ON `strength` (`epochDay`)")
+    }
+}
+
 data class RecipeName(val id: Long, val name: String)
 
 /**
@@ -294,8 +313,8 @@ data class RecipeName(val id: Long, val name: String)
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
-        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class],
-    version = 12,
+        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class, StrengthEntity::class],
+    version = 13,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -304,7 +323,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13).build().also { inst = it }
         }
     }
 }

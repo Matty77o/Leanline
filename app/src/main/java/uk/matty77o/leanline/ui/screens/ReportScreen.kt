@@ -8,6 +8,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,18 @@ import uk.matty77o.leanline.ui.Note
 import uk.matty77o.leanline.ui.PillRow
 import uk.matty77o.leanline.ui.SubPage
 
+/** What this person's report will contain, in plain words. */
+fun reportContents(glucose: Boolean, hp: uk.matty77o.leanline.engine.HealthProfile?): String {
+    val G = uk.matty77o.leanline.engine.HealthProfile.Goal
+    val parts = mutableListOf("your goals and targets", "weight with a chart", "calories, protein, fibre and other nutrients", "activity, sleep and mood", "a comparison with the period before", "Lemy's one-page summary")
+    if (hp != null && (G.BUILD_MUSCLE in hp.goals || G.BUILD_STRENGTH in hp.goals || G.RECOMPOSITION in hp.goals)) parts += "strength sessions, sets per muscle group and strength progress"
+    if (hp != null && (G.MAINTAIN in hp.goals || G.MAINTAIN_AFTER_LOSS in hp.goals)) parts += "how steady your weight has been"
+    if (glucose) parts += "glucose: time in range, lows and highs, and glucose around meals"
+    if (hp?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1) parts += "your Type 1 details as you entered them"
+    if (hp?.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2) parts += "your Type 2 treatment as you entered it"
+    return "Made for you: " + parts.joinToString(", ") + "."
+}
+
 @Composable
 fun ReportScreen(vm: AppViewModel) {
     val nav = LocalNav.current
@@ -37,12 +51,22 @@ fun ReportScreen(vm: AppViewModel) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     val spans = listOf(14L, 28L, 91L)
+    val prof by vm.profile.collectAsState()
+    val hp = prof?.healthProfile()
+    var saved by remember { mutableStateOf(vm.savedReports()) }
+    fun share(file: java.io.File) {
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
+            .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.nameWithoutExtension)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share report"))
+    }
     SubPage("Report for your doctor", { nav.pop() }, "A PDF to share with your GP or diabetes team") {
         item {
             AppCard {
                 CardTitle("What's in it")
-                Text("Weight trend with a chart, average calories and carbs on the days you logged, steps, exercise and sleep, and if you use a CGM: average glucose, time in range, time low and high, low episodes, and glucose before and about 2 hours after meals.",
-                    style = MaterialTheme.typography.bodyMedium)
+                Text(reportContents(prof?.glucoseRelevant() ?: true, hp), style = MaterialTheme.typography.bodyMedium)
+                if (hp != null && (hp.goals.isEmpty() || hp.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET))
+                    TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Health) }) { Text("Add your goals and health so the report fits you") }
                 Text("Period", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 PillRow(listOf("2 weeks", "4 weeks", "3 months"), range) { range = it }
                 Button(onClick = {
@@ -50,10 +74,8 @@ fun ReportScreen(vm: AppViewModel) {
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
                         runCatching { vm.buildReport(from, to) }.onSuccess { file ->
-                            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-                            ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
-                                .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.nameWithoutExtension)
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share report"))
+                            share(file)
+                            saved = vm.savedReports()
                             status = "Report ready: ${file.name}"
                         }.onFailure { status = "Couldn't make the report: ${it.message}" }
                         busy = false
@@ -62,6 +84,18 @@ fun ReportScreen(vm: AppViewModel) {
                 status?.let { Note(it) }
             }
         }
-        item { Note("It only shows what's in your records, with estimates labelled. No advice or insulin information is included. Your name isn't added, so you can choose who to send it to.", Modifier.padding(horizontal = 24.dp)) }
+        if (saved.isNotEmpty()) item {
+            AppCard {
+                CardTitle("Earlier reports")
+                saved.take(10).forEach { f ->
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(f.nameWithoutExtension.removePrefix("Leanline report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { share(f) }) { Text("Share") }
+                        TextButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
+                    }
+                }
+            }
+        }
+        item { Note("It only shows what's in your records. Each item is marked as recorded, entered by you, or an estimate. Medication and health background follow your choices in Goals and health. Leanline never includes insulin or medication advice.", Modifier.padding(horizontal = 24.dp)) }
     }
 }

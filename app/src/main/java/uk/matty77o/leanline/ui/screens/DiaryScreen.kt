@@ -304,7 +304,8 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
         onDismissRequest = onDismiss,
         title = null,
         text = {
-            FoodNutritionContent(l, targets)
+            val prof by vm.profile.collectAsState()
+            FoodNutritionContent(l, targets, prof?.healthProfile())
             if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
         },
         confirmButton = {
@@ -321,7 +322,7 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
 
 /** The body of the food pop-up (also used for screenshots). */
 @Composable
-internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
+internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk.matty77o.leanline.engine.HealthProfile? = null) {
     val portion = l.name.endsWith("(takeaway)")
             Column {
                 Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -352,17 +353,34 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets) {
                 Spacer(Modifier.height(6.dp))
                 // UK front-of-pack traffic lights (per 100 g) for fat, saturates, sugars and salt.
                 val per100 = if (!portion && l.grams > 0) 100.0 / l.grams else null
-                NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
-                NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) })
-                NutrientLine("Protein", l.protein, targets.protein, OneUi.Green)
-                NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, 3.0, 17.5) })
-                NutrientLine("Saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) })
-                NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
-                NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
+                // Most relevant first for this person; everything is always shown.
+                val order = nutrientOrder(health)
+                order.forEach { key -> when (key) {
+                    "carbs" -> { NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
+                        NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) }) }
+                    "protein" -> NutrientLine("Protein", l.protein, targets.protein, OneUi.Green)
+                    "fat" -> { NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, 3.0, 17.5) })
+                        NutrientLine("Saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) }) }
+                    "fibre" -> NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
+                    "salt" -> NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
+                } }
+                if (health?.glucoseRelevant == true && l.carbs > 0) Note("${grams(l.carbs)} carbs in this portion. Use your own diabetes plan for anything to do with insulin.")
                 if (per100 != null) {
                     Spacer(Modifier.height(6.dp))
                     Text("Bars: share of your daily targets. Dots: UK traffic lights per 100 g.", style = MaterialTheme.typography.labelSmall, color = Muted)
                 }
+    }
+}
+
+/** Which nutrients lead, by goal and health. */
+internal fun nutrientOrder(h: uk.matty77o.leanline.engine.HealthProfile?): List<String> {
+    if (h == null) return listOf("carbs", "protein", "fat", "fibre", "salt")
+    val G = uk.matty77o.leanline.engine.HealthProfile.Goal
+    return when {
+        h.glucoseRelevant -> listOf("carbs", "fibre", "protein", "fat", "salt")
+        G.BUILD_MUSCLE in h.goals || G.BUILD_STRENGTH in h.goals || G.RECOMPOSITION in h.goals -> listOf("protein", "carbs", "fat", "fibre", "salt")
+        G.LOSE_WEIGHT in h.goals -> listOf("protein", "fibre", "carbs", "fat", "salt")
+        else -> listOf("carbs", "protein", "fat", "fibre", "salt")
     }
 }
 

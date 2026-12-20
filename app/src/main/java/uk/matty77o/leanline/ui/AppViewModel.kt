@@ -224,8 +224,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun buildReport(fromDay: Long, toDay: Long): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val m = dashboard.value
         val allW = dao.allWeights().sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
-        val trend = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.morningKg ?: it.kg) })
-            .filter { it.epochDay in fromDay..toDay }.map { it.epochDay to it.trend }
+        val trendAll = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.morningKg ?: it.kg,
+            uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) })
+        val trend = trendAll.filter { it.epochDay in fromDay..toDay }.map { it.epochDay to it.trend }
+        val strengthNow = dao.strengthRange(fromDay, toDay)
+        val strengthBefore = dao.strengthRange(0, fromDay - 1)
         val logs = dao.logsRange(fromDay, toDay).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }
         fun avg(f: (FoodLogEntity) -> Double) = logs.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf(f) }?.average()
         val days = dao.daysRange(fromDay, toDay)
@@ -280,8 +283,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 .sortedByDescending { it.third },
             moods = dao.moodsSince(java.time.LocalDate.ofEpochDay(fromDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli())
                 .filter { java.time.Instant.ofEpochMilli(it.epochMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay }
-                .map { uk.matty77o.leanline.report.MoodRow(it.epochMs, it.slot, it.mood, it.suggestion, it.promised, it.done) })
-        uk.matty77o.leanline.report.DoctorReport.write(java.io.File(getApplication<Application>().cacheDir, "reports"), null, data)
+                .map { uk.matty77o.leanline.report.MoodRow(it.epochMs, it.slot, it.mood, it.suggestion, it.promised, it.done) },
+            health = m?.profile?.healthProfile(), modeLabel = m?.targets?.mode?.label,
+            targetProtein = m?.targets?.protein, targetFibre = m?.targets?.fibre, targetWaterMl = m?.targets?.waterMl,
+            strengthSessions = strengthNow.map { it.epochDay }.distinct().size,
+            strengthSets = strengthNow.groupBy { it.muscleGroup }.mapValues { (_, l) -> l.sumOf { it.sets } },
+            strengthProgress = strengthNow.filter { it.weightKg > 0 }.groupBy { it.exercise }.map { (ex, l) ->
+                Triple(ex, l.maxOf { uk.matty77o.leanline.engine.ExercisePlanner.e1rm(it.weightKg, it.reps) },
+                    strengthBefore.filter { it.exercise == ex && it.weightKg > 0 }.maxOfOrNull { uk.matty77o.leanline.engine.ExercisePlanner.e1rm(it.weightKg, it.reps) }) },
+            previous = previousPeriod(fromDay, toDay, trendAll))
+        // Saved in the app's own files so earlier reports stay available to reopen and share.
+        uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, data)
+    }
+
+    fun reportsDir() = java.io.File(getApplication<Application>().filesDir, "reports")
+    fun savedReports(): List<java.io.File> = reportsDir().listFiles { f -> f.extension == "pdf" }?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+    /** The same measures for the equal-length period just before, for comparison in the report. */
+    private suspend fun previousPeriod(fromDay: Long, toDay: Long, trendAll: List<uk.matty77o.leanline.engine.TrendPoint>): uk.matty77o.leanline.report.PeriodSummary? {
+        val len = toDay - fromDay + 1
+        val pf = fromDay - len; val pt = fromDay - 1
+        val logs = dao.logsRange(pf, pt).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 800 }
+        val days = dao.daysRange(pf, pt)
+        val tr = trendAll.filter { it.epochDay in pf..pt }
+        if (logs.isEmpty() && tr.size < 2 && days.none { it.steps != null }) return null
+        fun avg(f: (FoodLogEntity) -> Double) = logs.values.takeIf { it.isNotEmpty() }?.map { l -> l.sumOf(f) }?.average()
+        val fromMs = java.time.LocalDate.ofEpochDay(pf).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        val toMs = java.time.LocalDate.ofEpochDay(pt + 1).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        val cgm = dao.allGlucose().filter { it.epochMs in fromMs until toMs }
+        return uk.matty77o.leanline.report.PeriodSummary(logs.size, avg { it.kcal }, avg { it.protein }, avg { it.fibre }, avg { it.carbs },
+            days.mapNotNull { it.steps?.toDouble() }.takeIf { it.isNotEmpty() }?.average(),
+            dao.exercisesRange(pf, pt).size + dao.strengthRange(pf, pt).map { it.epochDay }.distinct().size,
+            if (tr.size >= 2) tr.last().trend - tr.first().trend else null,
+            cgm.takeIf { it.size >= 50 }?.let { l -> l.count { it.mmol in 3.9..10.0 } * 100.0 / l.size })
     }
 
     /** Lemy's weekly check-in for last week (Monday to Sunday). */
@@ -739,6 +773,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             kcal = k, protein = p.protein ?: 0.0, fat = p.fat ?: 0.0, satFat = 0.0, carbs = p.carbs ?: 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0))
         message.value = "Logged ${p.name}"
     }
+
+    // ---------- health and goals ----------
+    /** Saves goals and health answers. Targets, Today, tips and reports all follow on the next refresh; history is untouched. */
+    fun saveHealth(h: uk.matty77o.leanline.engine.HealthProfile) = viewModelScope.launch {
+        val p = dao.profileNow() ?: return@launch
+        dao.saveProfile(p.copy(health = h.encode(), usesInsulin = h.usesInsulin(p.usesInsulin)))
+        refreshWidget()
+    }
+
+    /** Personal recommendations from the profile, the last 7 days of food, weight change and exercise. */
+    suspend fun insights(): List<uk.matty77o.leanline.engine.Recommender.Rec> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val m = dashboard.value ?: return@withContext emptyList()
+        val p = m.profile
+        val today = Dates.today()
+        val logs = dao.logsRange(today - 7, today - 1).groupBy { it.epochDay }.filterValues { d -> d.sumOf { it.kcal } >= 800 }
+        fun avg(f: (uk.matty77o.leanline.data.FoodLogEntity) -> Double) = if (logs.isEmpty()) null else logs.values.map { d -> d.sumOf(f) }.average()
+        val weights = dao.allWeights()
+        val ins = weights.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.morningKg ?: it.kg,
+            uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) }
+        val rate = uk.matty77o.leanline.engine.Trend.rate(ins, 28)
+        val days = dao.daysRange(today - 7, today - 1)
+        val strength = dao.strengthRange(today - 6, today)
+        uk.matty77o.leanline.engine.Recommender.make(uk.matty77o.leanline.engine.Recommender.Input(
+            p.healthProfile(), m.targets, logs.size, avg { it.kcal }, avg { it.protein }, avg { it.fibre }, avg { it.sugars }, avg { it.satFat }, avg { it.salt }, avg { it.carbs },
+            rate?.let { it.kgPerDay * 7 }, ((rate?.spanDays ?: 0L) / 7).toInt(), m.nowKg,
+            dao.exercisesRange(today - 6, today).size + strength.map { it.epochDay }.distinct().size, strength.sumOf { it.sets },
+            days.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.average(), p.typicalSteps, p.usesInsulin))
+    }
+
+    // ---------- strength ----------
+    fun strengthLog() = dao.strengthSince(Dates.today() - 56)
+    fun addStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}" }
+    fun deleteStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.deleteStrength(s) }
 
     // ---------- what have I got ----------
     val pantry = dao.pantry().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

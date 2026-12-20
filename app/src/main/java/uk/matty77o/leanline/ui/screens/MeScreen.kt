@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.Link
@@ -119,11 +121,13 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         nightscout = if (ns != null) "Connected" else "Optional",
         lemyOn = lemyOn,
         version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}",
-        focus = if (uk.matty77o.leanline.setup.AppSetup.done(ctx)) uk.matty77o.leanline.setup.AppSetup.focus(ctx).title else "Choose your focus")
+        focus = if (uk.matty77o.leanline.setup.AppSetup.done(ctx)) uk.matty77o.leanline.setup.AppSetup.focus(ctx).title else "Choose your focus",
+        goals = p.healthProfile().goals.joinToString(", ") { it.label }.ifBlank { "Choose your goals" })
     MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
         onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) },
-        onSetup = { uk.matty77o.leanline.setup.AppSetup.setWizardStep(ctx, 0); nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) })
+        onSetup = { uk.matty77o.leanline.setup.AppSetup.setWizardStep(ctx, 0); nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) },
+        onHealth = { nav.push(Route.Health) }, onInsights = { nav.push(Route.Insights) })
     if (editName) {
         var t by remember { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
@@ -137,13 +141,14 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
 data class MeData(
     val name: String, val nowKg: Double, val goalKg: Double, val lostKg: Double, val daysIn: Int, val budget: Double, val goalDate: String?,
     val healthConnect: String, val nightscout: String, val lemyOn: Boolean, val version: String,
-    val focus: String = "Choose your focus"
+    val focus: String = "Choose your focus",
+    val goals: String = "Choose your goals"
 )
 
 @Composable
 fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
               onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {},
-              onSetup: () -> Unit = {}, onPantry: () -> Unit = {}) {
+              onSetup: () -> Unit = {}, onPantry: () -> Unit = {}, onHealth: () -> Unit = {}, onInsights: () -> Unit = {}) {
     TabPage("Me", compact = true) {
         item {
             // Profile header: avatar, name and where you're at.
@@ -172,6 +177,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
         }
         item {
             androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                TilePair({ MeTile(Icons.Rounded.MonitorHeart, OneUi.Red, "Goals and health", d.goals, it, onHealth) },
+                    { MeTile(Icons.Rounded.Lightbulb, OneUi.Orange, "Lemy's insights", "Personal suggestions", it, onInsights) })
                 TilePair({ MeTile(Icons.Rounded.Tune, OneUi.Purple, "Focus and setup", d.focus, it, onSetup) },
                     { MeTile(Icons.Rounded.Kitchen, OneUi.Green, "What have I got", "Fridge, freezer, cupboard", it, onPantry) })
                 TilePair({ MeTile(Icons.Rounded.Pets, OneUi.Orange, "Lemy", if (d.lemyOn) "On" else "Off", it, onLemy) },
@@ -183,7 +190,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                 TilePair({ MeTile(Icons.Rounded.SpaceDashboard, OneUi.Amber, "Today layout", "Reorder or hide cards", it, onLayout) },
                     { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
                 TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
-                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in 2.0", it, onWhatsNew) })
+                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in 2.5", it, onWhatsNew) })
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }

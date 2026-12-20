@@ -80,9 +80,10 @@ class AskLemyActivity : ComponentActivity() {
             if (text.isEmpty()) return
             input.setText("")
             lifecycleScope.launch {
-                val g = glucose()
+                val relevant = runCatching { LeanDb.get(this@AskLemyActivity).dao().profileNow()?.glucoseRelevant() }.getOrNull() == true
+                val g = if (relevant) glucose() else null
                 val found = runCatching { vm.findSnack(text) }.getOrNull()
-                val rise = found?.let { (s, id) -> runCatching { vm.foodGlucose(id, s.name.substringBefore(" (typical"))?.avgRise }.getOrNull() }
+                val rise = if (!relevant) null else found?.let { (s, id) -> runCatching { vm.foodGlucose(id, s.name.substringBefore(" (typical"))?.avgRise }.getOrNull() }
                 val line = LemyChat.reply(text, found?.first, vm.snacksInStockNow(), g, AppSetup.hypoPlan(this@AskLemyActivity), rise)
                 stage.say(line)
                 if (line.mood == Mood.PROUD && Regex("(?i)cave|ta-ra").containsMatchIn(line.text)) stage.postDelayed({ goHome() }, 2500)
@@ -92,7 +93,8 @@ class AskLemyActivity : ComponentActivity() {
         input.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_SEND) { ask(); true } else false }
 
         stage.lemy.emerge()
-        lifecycleScope.launch { stage.postDelayed({ lifecycleScope.launch { stage.say(LemyChat.opening(glucose(), AppSetup.hypoPlan(this@AskLemyActivity))) } }, 900) }
+        lifecycleScope.launch { stage.postDelayed({ lifecycleScope.launch { val rel = runCatching { LeanDb.get(this@AskLemyActivity).dao().profileNow()?.glucoseRelevant() }.getOrNull() == true
+                stage.say(LemyChat.opening(if (rel) glucose() else null, if (rel) AppSetup.hypoPlan(this@AskLemyActivity) else null)) } }, 900) }
     }
 
     private suspend fun glucose(): LemyChat.Glucose? {

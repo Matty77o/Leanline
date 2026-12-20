@@ -43,7 +43,7 @@ class ReportRenderTest {
         }
     }
 
-    private fun sample(): ReportData {
+    internal fun sample(): ReportData {
         val rnd = Random(9)
         val weights = (0..27).filter { it % 2 == 0 }.map { from + it to 95.0 - it * 0.08 + (rnd.nextDouble() - 0.5) * 0.9 }
         val trend = (0..27).map { from + it to 94.9 - it * 0.078 }

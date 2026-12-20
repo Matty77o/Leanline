@@ -28,8 +28,30 @@ data class ProfileEntity(
     /** ISO weekdays 1=Monday … 7=Sunday, comma-separated. Empty means no weekly split. */
     val activeDaysOfWeek: String = "",
     /** Extra kcal allocated to each selected active day; rest days are reduced to keep the weekly total steady. */
-    val activeDayBonusKcal: Double = 0.0
+    val activeDayBonusKcal: Double = 0.0,
+    /** Goals, health and lifestyle answers (HealthProfile.encode()). Null on profiles made before 2.5. */
+    val health: String? = null
+) {
+    fun healthProfile() = uk.matty77o.leanline.engine.HealthProfile.decode(health)
+    /** Insulin, from the health profile once answered, else the older yes/no question. */
+    fun insulin() = healthProfile().usesInsulin(usesInsulin)
+    /** Diabetes, glucose goal or anything glucose-related: only then do glucose features show. */
+    fun glucoseRelevant() = healthProfile().let { it.glucoseRelevant || (it.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET && usesInsulin) }
+}
+
+/** One strength exercise in a session: sets × reps at a weight. Feeds weekly sets per muscle group and strength progress. */
+@Entity(tableName = "strength", indices = [Index("epochDay")])
+data class StrengthEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val exercise: String,
+    val muscleGroup: String,
+    val sets: Int,
+    val reps: Int,
+    val weightKg: Double = 0.0,
+    val minuteOfDay: Int = 0
 )
+
 
 /** A food in the personal library. Nutrients are per 100 g (or per 100 ml for drinks). */
 @Entity(tableName = "food", indices = [Index("barcode"), Index("lastUsed")])

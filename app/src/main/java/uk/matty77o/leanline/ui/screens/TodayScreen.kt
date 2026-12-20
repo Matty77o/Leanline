@@ -106,7 +106,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             // Lemy's tip for this time of day, as a slim banner above everything.
             item(key = "lemy_tip") { LemyTipBanner() }
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
-            if ("hero" in hidden && (m.profile.usesInsulin || m.alerts.isNotEmpty())) item { Banners(m) }
+            if ("hero" in hidden && (m.profile.insulin() || m.alerts.isNotEmpty())) item { Banners(m) }
             // Sugar-and-sleep focus: glucose straight under the rings, then the sleep coach. Weight focus keeps your own order.
             // Sleep coach: only from 9pm (until 4am), just under the weight and sleep tiles.
             val nowMin = Dates.nowMinute()
@@ -127,17 +127,30 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                         DailyRings(d, onWater = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml of water"
                         }, onSteps = { nav.home(Tab.MOVE) })
-                        if (m.profile.usesInsulin || m.alerts.isNotEmpty()) Banners(m)
+                        if (m.profile.insulin() || m.alerts.isNotEmpty()) Banners(m)
                     }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
-                    "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
+                    "glucose" -> if (m.glucose != null && m.profile.glucoseRelevant()) item(key = key) { GlucoseCard(m) }
                     "sleep" -> item(key = key) { SleepCoachCard() }
                     "journey" -> item(key = key) { Journey(m) }
                     "nutrients" -> item(key = key) { Nutrients(m) }
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
+            item(key = "insights") { InsightsPreview(vm) }
+            m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
+                item(key = "window") {
+                    val end = (hp.eatingWindowStart + hrs * 60) % 1440
+                    val now = Dates.nowMinute()
+                    val inside = if (hp.eatingWindowStart <= end) now in hp.eatingWindowStart until end else now >= hp.eatingWindowStart || now < end
+                    AppCard(onClick = { nav.push(Route.Health) }, padding = 16.dp) {
+                        Text("⏱️ ${hp.mealTiming.label}: ${Dates.time(hp.eatingWindowStart)}–${Dates.time(end)}", style = MaterialTheme.typography.titleMedium)
+                        Text(if (inside) "Eating window open. Aim for balanced meals with protein." else "Outside your window. Water, black tea and coffee are fine. Never fast to make up for eating more.",
+                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                }
+            } }
             item {
                 AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,7 +168,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
 
 @Composable
 private fun Banners(m: DashboardModel) = AppCard(padding = 18.dp) {
-    if (m.profile.usesInsulin) Expandable("You use insulin: read this before changing carbs") {
+    if (m.profile.insulin()) Expandable("You use insulin: read this before changing carbs") {
         Text("Leanline never gives dosing advice. Less carbohydrate or more activity can change how much insulin you need and raise the risk of hypos, " +
             "so talk to your diabetes team before changing your calorie or carb targets.", style = MaterialTheme.typography.bodyMedium)
     }

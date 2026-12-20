@@ -23,7 +23,7 @@ object Backup {
                 .put("weeklyExerciseKcal", p.weeklyExerciseKcal).put("usesInsulin", p.usesInsulin)
                 .putN("overrideKcal", p.overrideKcal).putN("overrideProtein", p.overrideProtein)
                 .putN("overrideFat", p.overrideFat).putN("overrideCarbs", p.overrideCarbs).put("mealShares", p.mealShares)
-                .put("activeDaysOfWeek", p.activeDaysOfWeek).put("activeDayBonusKcal", p.activeDayBonusKcal))
+                .put("activeDaysOfWeek", p.activeDaysOfWeek).put("activeDayBonusKcal", p.activeDayBonusKcal).putN("health", p.health))
         }
         root.put("foods", JSONArray(d.allFoods().map { f ->
             JSONObject().put("id", f.id).put("name", f.name).put("brand", f.brand).putN("barcode", f.barcode).putN("servingG", f.servingG)
@@ -87,6 +87,10 @@ object Backup {
                 .putN("packG", i.packG).put("count", i.count).put("kcal", i.kcal).put("protein", i.protein).put("fat", i.fat).put("carbs", i.carbs)
                 .put("sugars", i.sugars).put("fibre", i.fibre).put("salt", i.salt).put("isSnack", i.isSnack).put("addedMs", i.addedMs)
         }))
+        root.put("strength", JSONArray(d.allStrength().map { s ->
+            JSONObject().put("id", s.id).put("epochDay", s.epochDay).put("exercise", s.exercise).put("muscleGroup", s.muscleGroup)
+                .put("sets", s.sets).put("reps", s.reps).put("weightKg", s.weightKg).put("minuteOfDay", s.minuteOfDay)
+        }))
         root.put("mood", JSONArray(d.allMoods().map { m ->
             JSONObject().put("id", m.id).put("epochMs", m.epochMs).put("slot", m.slot).put("mood", m.mood).put("suggestion", m.suggestion)
                 .put("promised", m.promised).putN("done", m.done).putN("checkedMs", m.checkedMs)
@@ -136,7 +140,7 @@ object Backup {
                 o.getDouble("targetWeightKg"), o.getString("activity"), o.getInt("typicalSteps"), o.getDouble("goalKgPerWeek"),
                 o.optDouble("weeklyExerciseKcal", 0.0), o.optBoolean("usesInsulin"), o.optD("overrideKcal"), o.optD("overrideProtein"),
                 o.optD("overrideFat"), o.optD("overrideCarbs"), o.optString("mealShares", "0.25,0.35,0.30,0.10"),
-                o.optString("activeDaysOfWeek", ""), o.optDouble("activeDayBonusKcal", 0.0))
+                o.optString("activeDaysOfWeek", ""), o.optDouble("activeDayBonusKcal", 0.0), o.optS("health"))
         }
         val toilet = r.optJSONArray("toilet").mapObj { o ->
             ToiletEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getBoolean("urine"), o.getBoolean("bowel"), o.optBoolean("other"),
@@ -166,12 +170,17 @@ object Backup {
                 o.optD("packG"), o.optInt("count", 1), o.getDouble("kcal"), o.optDouble("protein", 0.0), o.optDouble("fat", 0.0), o.optDouble("carbs", 0.0),
                 o.optDouble("sugars", 0.0), o.optDouble("fibre", 0.0), o.optDouble("salt", 0.0), o.optBoolean("isSnack"), o.optLong("addedMs", 0L))
         }
+        val strength = r.optJSONArray("strength")?.mapObj { o ->
+            StrengthEntity(o.getLong("id"), o.getLong("epochDay"), o.getString("exercise"), o.getString("muscleGroup"), o.getInt("sets"), o.getInt("reps"),
+                o.optDouble("weightKg", 0.0), o.optInt("minuteOfDay", 0))
+        }
         val moods = r.optJSONArray("mood")?.mapObj { o ->
             MoodEntity(o.getLong("id"), o.getLong("epochMs"), o.getString("slot"), o.getString("mood"), o.getString("suggestion"), o.optBoolean("promised"),
                 if (o.isNull("done") || !o.has("done")) null else o.getBoolean("done"), if (o.isNull("checkedMs") || !o.has("checkedMs")) null else o.getLong("checkedMs"))
         }
         db.withTransaction {
             moods?.let { d.clearMoods(); d.putMoods(it) }
+            strength?.let { d.clearStrength(); d.putStrength(it) }
             pantry?.let { d.clearPantry(); d.putPantry(it) }
             // Older backups don't have these: leave what's on the phone alone rather than wiping it.
             measurements?.let { d.clearMeasurements(); d.putMeasurements(it) }

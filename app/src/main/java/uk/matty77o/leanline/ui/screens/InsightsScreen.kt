@@ -1,0 +1,191 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.StrengthEntity
+import uk.matty77o.leanline.engine.ExercisePlanner
+import uk.matty77o.leanline.engine.Recommender
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.ButtonText
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.Note
+import uk.matty77o.leanline.ui.NumField
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.Route
+import uk.matty77o.leanline.ui.SectionLabel
+import uk.matty77o.leanline.ui.SubPage
+import uk.matty77o.leanline.ui.TextFieldRow
+import uk.matty77o.leanline.ui.toDoubleUk
+
+/** All of Lemy's personal recommendations, each with the reason behind it. */
+@Composable
+fun InsightsScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    var recs by remember { mutableStateOf<List<Recommender.Rec>?>(null) }
+    val dash by vm.dashboard.collectAsState()
+    LaunchedEffect(dash?.targets) { recs = runCatching { vm.insights() }.getOrDefault(emptyList()) }
+    SubPage("Lemy's insights", { nav.pop() }, "Based on your goals, the last 7 days of food, your weight and your exercise") {
+        val r = recs
+        if (r == null) item { Note("Working it out…", Modifier.padding(horizontal = 24.dp)) }
+        else if (r.isEmpty()) item { AppCard { Text("Nothing to flag right now. Keep logging and I'll spot patterns as they appear.", color = Muted) } }
+        else r.forEach { rec -> item(key = rec.id) { InsightCard(rec) } }
+        item { AppCard(onClick = { nav.push(Route.Health) }) { Text("Update your goals and health", style = MaterialTheme.typography.titleMedium); Text("Insights change with your answers.", color = Muted) } }
+        item { Note("General nutrition and fitness guidance, not medical advice. Leanline never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
+    }
+}
+
+@Composable
+fun InsightCard(rec: Recommender.Rec, compact: Boolean = false) {
+    AppCard {
+        Text(rec.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Why: ${rec.why}", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        (if (compact) rec.actions.take(1) else rec.actions).forEach { a ->
+            Row(Modifier.padding(top = 6.dp)) { Text("→ ", color = OneUi.Blue, fontWeight = FontWeight.Bold); Text(a, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+}
+
+/** Today: the top insight, with a link to the rest. */
+@Composable
+fun InsightsPreview(vm: AppViewModel) {
+    val nav = LocalNav.current
+    var recs by remember { mutableStateOf<List<Recommender.Rec>>(emptyList()) }
+    val dash by vm.dashboard.collectAsState()
+    LaunchedEffect(dash?.day) { recs = runCatching { vm.insights() }.getOrDefault(emptyList()) }
+    // Don't repeat the same "no deficit" reminder every day; show it only when there's nothing more useful.
+    val top = recs.filter { it.id != "maint_no_deficit" || recs.size == 1 }.firstOrNull() ?: return
+    Column {
+        InsightCard(top, compact = true)
+        if (recs.size > 1) TextButton(onClick = { nav.push(Route.Insights) }, modifier = Modifier.padding(start = 16.dp)) { ButtonText("All ${recs.size} insights") }
+    }
+}
+
+/** Exercise plan from your goals, equipment and health, plus a quick strength log with weekly sets per muscle group. */
+@Composable
+fun StrengthScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val profile by vm.profile.collectAsState()
+    val p = profile ?: return
+    val h = p.healthProfile()
+    val plan = remember(p.health, p.typicalSteps) { ExercisePlanner.plan(h, p.usesInsulin, p.typicalSteps) }
+    val log by vm.strengthLog().collectAsState(emptyList())
+    var adding by remember { mutableStateOf<ExercisePlanner.Item?>(null) }
+    val weekFrom = Dates.today() - 6
+    val sets = ExercisePlanner.weeklySets(log.filter { it.epochDay >= weekFrom }.map { it.muscleGroup to it.sets })
+
+    SubPage(plan.headline, { nav.pop() }, plan.why) {
+        item { SectionLabel("Your week") }
+        plan.days.forEachIndexed { i, d ->
+            item(key = "day$i") {
+                AppCard(padding = 18.dp) {
+                    Text("Day ${i + 1} · ${d.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (d.rest) Muted else MaterialTheme.colorScheme.onSurface)
+                    d.items.forEach { it ->
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) { Text(it.name, style = MaterialTheme.typography.bodyLarge); Text(it.prescription, style = MaterialTheme.typography.bodySmall, color = Muted) }
+                            if (it.group != null) TextButton(onClick = { adding = it }) { ButtonText("Log") }
+                        }
+                    }
+                }
+            }
+        }
+        if (log.isNotEmpty() || plan.days.any { d -> d.items.any { it.group != null } }) {
+            item { SectionLabel("Sets this week") }
+            item {
+                AppCard {
+                    ExercisePlanner.Group.entries.forEach { g ->
+                        val n = sets[g] ?: 0
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(g.label, Modifier.weight(1f))
+                            androidx.compose.foundation.layout.Box(Modifier.width(110.dp)) { uk.matty77o.leanline.ui.Bar((n / 20.0).coerceIn(0.0, 1.0), if (n >= 10) OneUi.Green else OneUi.Blue, height = 8.dp) }
+                            Spacer(Modifier.width(10.dp)); Text("$n", fontWeight = FontWeight.SemiBold, modifier = Modifier.width(28.dp))
+                        }
+                    }
+                    Note("Aim for about 10–20 hard sets per muscle group each week.")
+                }
+            }
+            // Strength progress: best estimated one-rep max per exercise, now vs 4+ weeks ago.
+            val byEx = log.filter { it.weightKg > 0 }.groupBy { it.exercise }
+            if (byEx.isNotEmpty()) item {
+                AppCard {
+                    CardTitle("Strength progress")
+                    byEx.forEach { (ex, l) ->
+                        val best = l.maxOf { ExercisePlanner.e1rm(it.weightKg, it.reps) }
+                        val old = l.filter { it.epochDay <= Dates.today() - 28 }.maxOfOrNull { ExercisePlanner.e1rm(it.weightKg, it.reps) }
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                            Text(ex, Modifier.weight(1f)); Text("${uk.matty77o.leanline.ui.f1(best)} kg" + (old?.let { " (${if (best >= it) "+" else ""}${uk.matty77o.leanline.ui.f1(best - it)})" } ?: ""), fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Note("Estimated one-rep max (Epley formula) from your logged sets: an estimate, not a test.")
+                }
+            }
+            if (log.isNotEmpty()) item {
+                AppCard {
+                    CardTitle("Recent sets")
+                    log.take(12).forEach { s ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${Dates.uk(s.epochDay).substring(0, 5)}  ${s.exercise}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text("${s.sets}×${s.reps}" + if (s.weightKg > 0) " @ ${uk.matty77o.leanline.ui.f1(s.weightKg)} kg" else "", style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { vm.deleteStrength(s) }) { Text("✕", color = Muted) }
+                        }
+                    }
+                }
+            }
+        }
+        item { SectionLabel("Weekly targets") }
+        item { AppCard { plan.weeklyTargets.forEach { Text("• $it", modifier = Modifier.padding(vertical = 3.dp)) } } }
+        item { SectionLabel("How to progress") }
+        item { AppCard { plan.progression.forEach { Text("• $it", modifier = Modifier.padding(vertical = 3.dp)) } } }
+        if (plan.modifications.isNotEmpty()) { item { SectionLabel("Adapted for you") }; item { AppCard { plan.modifications.forEach { Text("• $it", modifier = Modifier.padding(vertical = 3.dp)) } } } }
+        item { SectionLabel("Staying safe") }
+        item { AppCard { plan.safety.forEach { Text("• $it", modifier = Modifier.padding(vertical = 3.dp)) } } }
+        item { AppCard(onClick = { nav.push(Route.Health) }) { Text("Change goals, equipment or days", style = MaterialTheme.typography.titleMedium); Text("The plan rebuilds from your answers.", color = Muted) } }
+    }
+    adding?.let { item -> LogSetsDialog(item, onDismiss = { adding = null }) { s -> vm.addStrength(s); adding = null } }
+}
+
+@Composable
+private fun LogSetsDialog(item: ExercisePlanner.Item, onDismiss: () -> Unit, onSave: (StrengthEntity) -> Unit) {
+    var sets by remember { mutableStateOf("3") }
+    var reps by remember { mutableStateOf("10") }
+    var kg by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(item.name) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text("Log ${item.group?.label?.lowercase() ?: "sets"}") },
+        text = {
+            Column {
+                TextFieldRow("Exercise", name, { name = it })
+                Row { NumField("Sets", sets, { sets = it }, Modifier.weight(1f), decimal = false); Spacer(Modifier.width(8.dp)); NumField("Reps", reps, { reps = it }, Modifier.weight(1f), decimal = false) }
+                NumField("Weight (blank for bodyweight)", kg, { kg = it }, suffix = "kg")
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = sets.toIntOrNull()?.let { it in 1..20 } == true && reps.toIntOrNull()?.let { it in 1..100 } == true && name.isNotBlank(), onClick = {
+                onSave(StrengthEntity(epochDay = Dates.today(), exercise = name.trim(), muscleGroup = item.group?.name ?: "CORE", sets = sets.toInt(), reps = reps.toInt(),
+                    weightKg = kg.toDoubleUk() ?: 0.0, minuteOfDay = Dates.nowMinute()))
+            }) { Text("Save") }
+        }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
