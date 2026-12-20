@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Ask Lemy: questions about your day (steps, sleep, weight, what's left today) are answered from your records instead of being matched to a random food and suggesting swaps",
         "The big ring now leads throughout: meal suggestions (e.g. Suggested ≈8 g sugar), the food page and Add button, recipes, meal plans (carbs, fat or protein), photo meals, the weekly report (its own card first), Lemy's greeting in food apps, Ask Lemy, Earn calories and the evening nudge. Takeaway menus only publish calories, so those stay in calories",
         "When the big ring is fat, carbs or sugar, the Move tab shows an estimate of the fat or sugar used as fuel (e.g. ≈12 g sugar burnt) instead of calories, and each workout's page shows its fat and sugar split",
         "Sleep shows as hours and minutes (4h 18m) instead of decimals (4.3 h)",

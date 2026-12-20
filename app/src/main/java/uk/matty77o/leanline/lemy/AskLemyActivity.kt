@@ -100,6 +100,11 @@ class AskLemyActivity : ComponentActivity() {
             if (text.isEmpty()) return
             input.setText("")
             lifecycleScope.launch {
+                // A question about your day ("how many steps today?") gets an answer from your records, not a food swap.
+                if (LemyChat.isQuestion(text)) {
+                    val answer = runCatching { vm.assistantReply(text) }.getOrDefault("I couldn't work that out just now. Try again in a moment.")
+                    stage.say(Line(answer, Mood.HAPPY)); return@launch
+                }
                 val relevant = runCatching { LeanDb.get(this@AskLemyActivity).dao().profileNow()?.glucoseRelevant() }.getOrNull() == true
                 val g = if (relevant) glucose() else null
                 val found = runCatching { vm.findSnack(text) }.getOrNull()

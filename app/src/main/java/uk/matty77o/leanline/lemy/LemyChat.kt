@@ -15,6 +15,20 @@ object LemyChat {
     private val BYE = Regex("(?i)^\\s*(bye|thanks|thank you|cheers|ta|ok|okay|fine|no thanks|nah|done|that's all)\\b")
     private fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
 
+    private val QUESTION_START = Regex("(?i)^\\s*(how|what|what's|whats|why|when|where|which|who|can|could|should|shall|is|are|am|do|does|did|will|would|have i|has|tell me|show me|explain)\\b")
+    private val TOPICS = Regex("(?i)\\b(steps?|sleep|slept|weight|weigh|scales?|calories left|kcal left|left today|deficit|surplus|target|goal|water|drink(s|ing)? today|glucose|blood sugar|sugar level|insulin|trend|progress|average|this week|last week|today so far|exercise|workout|walk(ed|ing)?|bmi|protein today|how am i|doing|toilet|mood)\\b")
+    private val FOODISH = Regex("(?i)\\b(fancy|craving|crave|want|hungry|peckish|snack|treat|eat|have a|munch)\\b")
+
+    /**
+     * True when what you typed is a question about your day or progress rather than a food you fancy, so it's
+     * answered from your records instead of being matched to a food (which made Lemy suggest random swaps).
+     */
+    fun isQuestion(text: String): Boolean {
+        val t = text.trim()
+        if (FOODISH.containsMatchIn(t) && !TOPICS.containsMatchIn(t)) return false
+        return t.endsWith("?") || QUESTION_START.containsMatchIn(t) || TOPICS.containsMatchIn(t)
+    }
+
     /** What Lemy says when he pops out. */
     fun opening(g: Glucose?, plan: GlucoseWatch.HypoPlan?): Line {
         if (g != null && g.minutesAgo <= 20) {

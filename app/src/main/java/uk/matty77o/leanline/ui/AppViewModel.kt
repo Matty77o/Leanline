@@ -981,7 +981,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return@withContext uk.matty77o.leanline.engine.SnackAdvisor.Snack(displayName(f), g, f.kcal * g / 100, f.carbs * g / 100, f.sugars * g / 100) to f.id
         }
         val kind = uk.matty77o.leanline.engine.SnackAdvisor.kind(q)
-        val tries = (listOf(q) + words.reversed() + listOfNotNull(kind)).distinct()
+        // Only the whole phrase or a recognised snack kind. Trying each word on its own matched random foods
+        // ("steps" or "today" finding something), so Lemy recommended swaps for things you never asked about.
+        val tries = (listOf(q) + listOfNotNull(kind) + (if (words.size == 1) words else emptyList())).distinct()
         val hit = tries.firstNotNullOfOrNull { t -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), t, 5) }.getOrDefault(emptyList()).firstOrNull() }
             ?: return@withContext null
         val g = TYPICAL_PORTION[kind ?: uk.matty77o.leanline.engine.SnackAdvisor.kind(hit.name)] ?: 50.0
