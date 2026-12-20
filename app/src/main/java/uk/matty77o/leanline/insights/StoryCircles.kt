@@ -40,7 +40,7 @@ fun StoryCircles() {
             if (now >= 5 * 60) add(Triple(LemyStory.Kind.MORNING, "🌅", "Morning"))
             if (now >= 17 * 60 || now < 4 * 60) add(Triple(LemyStory.Kind.EVENING, "🌙", "Evening"))
             add(Triple(LemyStory.Kind.WEEK, "📅", "Your week"))
-            LemyInsights.wrappedYear()?.let { add(0, Triple(LemyStory.Kind.YEAR, "🎁", "$it Wrapped")) }
+            LemyInsights.wrappedYear()?.let { add(0, Triple(LemyStory.Kind.YEAR, "🎁", "Wrapped\n$it")) }
         }.sortedBy { (if (it.first == LemyStory.Kind.YEAR) -1 else 0) + if (LemyInsights.seen(ctx, it.first)) 2 else 0 }   // unwatched first, like stories
     }
     val unseen = Brush.sweepGradient(listOf(Color(0xFFCD781E), Color(0xFFE24B4A), Color(0xFFD4537E), Color(0xFFCD781E)))
@@ -57,7 +57,7 @@ fun StoryCircles() {
                         update = { it.mood = mood }, modifier = Modifier.size(50.dp))
                     Text(emoji, fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomEnd))
                 }
-                Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+                Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 14.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

@@ -119,13 +119,13 @@ fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(
         val sL = if (side) neck else shoulderL; val sR = if (side) neck else shoulderR
         val hipL = if (side) pelvis else Offset(pelvis.x - 6, pelvis.y); val hipR = if (side) pelvis else Offset(pelvis.x + 6, pelvis.y)
         val back = colour.copy(alpha = 0.55f)
-        fun limb(c: Color, vararg o: Offset) { for (k in 0 until o.size - 1) drawLine(c, P(o[k]), P(o[k + 1]), w, StrokeCap.Round) }
+        fun limb(c: Color, o: List<Offset>) { for (k in 0 until o.size - 1) drawLine(c, P(o[k]), P(o[k + 1]), w, StrokeCap.Round) }
         drawLine(Color(0x33FFFFFF), Offset(ox, oy + 95 * s), Offset(ox + 100 * s, oy + 95 * s), 2f)
         // far-side limbs first, a little paler
-        limb(back, sR, pts[5], pts[6]); limb(back, hipR, pts[9], pts[10])
-        limb(colour, neck, pelvis)
-        if (!side) { limb(colour, shoulderL, shoulderR); limb(colour, hipL, hipR) }
-        limb(colour, hipL, pts[7], pts[8]); limb(colour, sL, pts[3], pts[4])
+        limb(back, listOf(sR, pts[5], pts[6])); limb(back, listOf(hipR, pts[9], pts[10]))
+        limb(colour, listOf(neck, pelvis))
+        if (!side) { limb(colour, listOf(shoulderL, shoulderR)); limb(colour, listOf(hipL, hipR)) }
+        limb(colour, listOf(hipL, pts[7], pts[8])); limb(colour, listOf(sL, pts[3], pts[4]))
         drawCircle(colour, 7.5f * s, P(head))
     }
 }
