@@ -214,7 +214,7 @@ object DoctorReport {
             if (g.belowPct >= 4 || g.lowEpisodes >= 3) { work += "${g.lowEpisodes} low glucose episodes in the period."; ask += "I had ${g.lowEpisodes} lows in this period. Can we look at why and whether my hypo plan needs changing?" }
             if (g.abovePct >= 25) ask += "My glucose was above 10.0 for ${f0(g.abovePct)}% of the time. What would you suggest?"
             val spikes = d.meals.filter { it.after - it.before >= 3 }
-            if (spikes.size >= 2) { tips += "Meals that pushed glucose up most: ${spikes.take(3).joinToString(", ") { it.foods.take(28) }}. Try smaller portions, or pairing them with protein or fibre."; ask += "Some meals raise my glucose by 3 mmol/L or more. Is there anything I should change?" }
+            if (spikes.size >= 2) { tips += "Meals that pushed glucose up most: ${spikes.map { it.foods.split(',').first().trim() }.distinct().take(3).joinToString(", ")}. Try smaller portions, or pairing them with protein or fibre."; ask += "Some meals raise my glucose by 3 mmol/L or more. Is there anything I should change?" }
         }
 
         // Sleep
@@ -513,9 +513,9 @@ object DoctorReport {
             }
             fun box(title: String, items: List<String>, tint: Int, bg: Int, x: Float, width: Float, top: Float, maxBottom: Float): Float {
                 val tp = p.text(8.4f, INK)
-                var yy = top + 22f
+                var yy = top + 31f
                 val lines = items.ifEmpty { listOf("Nothing to add from this period.") }.map { wrap(it, width - 26f, tp) }
-                val needed = 30f + lines.sumOf { it.size * 11.5 + 4.0 }.toFloat()
+                val needed = 38f + lines.sumOf { it.size * 11.5 + 4.0 }.toFloat()
                 val bottom = minOf(maxBottom, top + needed)
                 c.drawRoundRect(RectF(x, top, x + width, bottom), 6f, 6f, p.fill(bg))
                 c.drawRect(x, top, x + width, top + 16f, p.fill(tint))
