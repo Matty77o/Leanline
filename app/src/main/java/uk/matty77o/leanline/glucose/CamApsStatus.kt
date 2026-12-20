@@ -14,7 +14,7 @@ object CamApsStatus {
     fun setActive(ctx: Context, active: Boolean?) { if (active != null) p(ctx).edit().putBoolean("active", active).putLong("active_at", System.currentTimeMillis()).apply() }
     fun connected(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("connected", on).apply()
 
-    enum class State { NO_ACCESS, NOT_RUNNING, NO_NOTIFICATION, UNREADABLE, STALE, OK, WAITING }
+    enum class State { NO_ACCESS, NOT_RUNNING, NO_NOTIFICATION, UNREADABLE, NO_VALUE, STALE, OK, WAITING }
     data class Status(val state: State, val minutesSinceReading: Long?, val raw: String?)
 
     fun status(ctx: Context, lastReadingMs: Long?): Status {
@@ -22,7 +22,12 @@ object CamApsStatus {
         val mins = lastReadingMs?.let { (now - it) / 60_000L }
         if (!CamApsListener.accessGranted(ctx)) return Status(State.NO_ACCESS, mins, null)
         val parsed = s.getLong("parsed", 0); val unreadable = s.getLong("unreadable", 0)
-        if (unreadable > parsed && now - unreadable < 30 * 60_000L) return Status(State.UNREADABLE, mins, s.getString("raw", null))
+        if (unreadable > parsed && now - unreadable < 30 * 60_000L) {
+            val raw = s.getString("raw", null)
+            // CamAPS FX shows "---" (or similar) when it has no reading: sensor warming up or signal lost. Not a fault.
+            val noValue = raw != null && Regex("""(?i)mmol|mg/dl""").containsMatchIn(raw) && Regex("""[-–—]{2,}""").containsMatchIn(raw)
+            return Status(if (noValue) State.NO_VALUE else State.UNREADABLE, mins, raw)
+        }
         if (mins != null && mins <= 12) return Status(State.OK, mins, null)
         if (CamApsListener.instance == null && !s.getBoolean("connected", false)) return Status(State.NOT_RUNNING, mins, null)
         if (s.contains("active") && !s.getBoolean("active", true)) return Status(State.NO_NOTIFICATION, mins, null)

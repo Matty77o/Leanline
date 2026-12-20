@@ -128,6 +128,11 @@ fun GlucoseSourceBanner(lastReadingMs: Long?, onSync: () -> Unit) {
                 "The notification is there, but it doesn't show a glucose value Leanline can read. Check CamAPS FX shows your glucose in its notification." + (st.raw?.let { "\nLeanline sees: \"$it\"" } ?: "")) {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
+            CamApsStatus.State.NO_VALUE -> Banner(warn, "No reading in CamAPS FX right now",
+                "CamAPS FX is showing \"---\" instead of a number. That happens while the sensor warms up or loses signal. Leanline picks the reading up as soon as a number shows." +
+                    (st.minutesSinceReading?.let { "\nLast reading Leanline got: $it min ago." } ?: "")) {
+                TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
+                TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
             CamApsStatus.State.STALE -> Banner(warn, "No new reading for ${st.minutesSinceReading} min",
                 "CamAPS FX may have lost the sensor signal, or its notification was dismissed or paused. Open CamAPS FX to check. On Samsung, make sure Leanline is in Never sleeping apps.") {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
