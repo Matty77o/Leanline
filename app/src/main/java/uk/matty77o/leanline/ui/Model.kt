@@ -159,7 +159,12 @@ object Calc {
         }
         val overrides = Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs)
         val health = p.healthProfile()
-        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, health = health)
+        // Weight going up after starting a medicine linked to gain: a little less food (where safe) and more activity.
+        val medGain = uk.matty77o.leanline.engine.MedGain.assess(uk.matty77o.leanline.engine.MedWeight.entries(health.medications) +
+            uk.matty77o.leanline.engine.MedWeight.entries(health.type1.insulinTypes) + uk.matty77o.leanline.engine.MedWeight.entries(health.type2.otherMeds),
+            trend, p.goalKgPerWeek, today, health, p.usesInsulin)
+        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, health = health,
+            medicineKcal = medGain?.extraKcal ?: 0.0)
         // Going over is only balanced across the week if the person chose that, and only while losing weight.
         // Muscle gain and maintenance are never cut back; leftover allowance is only passed on while losing weight.
         val deficitMode = baseTargets.mode == uk.matty77o.leanline.engine.HealthProfile.EnergyMode.LOSE ||
@@ -258,6 +263,7 @@ object Calc {
         val lost = p.startWeightKg - latest.trend
         val totalToLose = (p.startWeightKg - p.targetWeightKg).coerceAtLeast(0.01)
         val alerts = mutableListOf<String>()
+        medGain?.let { alerts += it.message }
         if (prediction.weeklyLossKg > 1.0) alerts += "You're losing over 1 kg a week. Check you're eating enough, especially protein."
         val prot7 = logs28.filter { it.epochDay >= today - 7 && it.epochDay < today }.groupBy { it.epochDay }
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.protein } }.average() < targets.protein * 0.75)

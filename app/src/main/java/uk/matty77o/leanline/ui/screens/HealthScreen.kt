@@ -66,7 +66,7 @@ fun HealthScreen(vm: AppViewModel) {
         item { DiabetesCard(h) { set(it) } }
         item { SectionLabel("Other health") }
         item { OtherHealthCard(h) { set(it) } }
-        item { MedicineWeightCard(h, p.usesInsulin) }
+        item { MedicineWeightCard(h, p.usesInsulin) { set(it) } }
         item { SectionLabel("Food") }
         item { FoodPrefsCard(h) { set(it) } }
         item { SectionLabel("Exercise") }
@@ -300,7 +300,7 @@ fun CSectionCard() {
 
 /** Which medicines you've listed can affect weight: built-in trial evidence, plus official labels when you tap Look up. */
 @Composable
-private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
+private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean, onChange: (HealthProfile) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val meds = remember(h, usesInsulin) {
@@ -336,6 +336,9 @@ private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
             Note("Sends only the medicine names (nothing else about you) to openFDA, the US medicines regulator's public database, and reads the side effects on each official label.")
         }
         error?.let { Note(it) }
+        ToggleRow("Respond to weight gain after starting a medicine",
+            "If your weight goes up after starting (or changing) a medicine linked to gain, Leanline takes 150 kcal a day off (never below your safe minimum, and never with insulin or hypo-risk medicines) and suggests more activity. Add the start date to each medicine above.",
+            h.medicineAdjust) { onChange(h.copy(medicineAdjust = it)) }
         Note("If your weight is moving more slowly than planned, a medicine can be part of the reason, so Leanline mentions it. Never stop or change a medicine for weight without talking to your GP or pharmacist.")
     }
 }
@@ -353,6 +356,7 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
     rows.forEachIndexed { i, e ->
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             TextFieldRow("Medicine ${i + 1}", e.name, { rows[i] = e.copy(name = it); save() })
+            TextFieldRow("Started or last changed (dd/mm/yyyy)", e.since, { rows[i] = e.copy(since = it); save() })
             if (e.insulin) Note("Insulin: no dose needed. Leanline never records or uses insulin doses.")
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextFieldRow("Dose (e.g. 500 mg)", e.dose, { rows[i] = e.copy(dose = it); save() }, Modifier.weight(1f))

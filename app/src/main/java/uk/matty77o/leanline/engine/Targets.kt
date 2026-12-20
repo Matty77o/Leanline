@@ -67,7 +67,9 @@ object TargetCalculator {
         /** Today's expenditure minus what the plan assumes for a typical day (more steps or a workout → positive). */
         activityAdjustKcal: Double = 0.0,
         /** Goals and health: decide deficit, surplus or maintenance, the protein level and fluids. */
-        health: HealthProfile = HealthProfile()
+        health: HealthProfile = HealthProfile(),
+        /** Extra deficit after weight gain linked to a medicine (MedGain), still inside the caps below. */
+        medicineKcal: Double = 0.0
     ): Targets {
         val notes = mutableListOf<String>()
         val mode = health.energyMode(weightKg, targetKg)
@@ -107,6 +109,10 @@ object TargetCalculator {
             }
         }
 
+        if (medicineKcal > 0 && mode != HealthProfile.EnergyMode.LEAN_GAIN && !health.pregnancyRelated) {
+            deficit += medicineKcal
+            notes += "${fmt(medicineKcal, 0)} kcal a day less to counter weight gain since starting a medicine linked to it."
+        }
         val maxDeficit = 0.25 * maint
         if (deficit > maxDeficit) {
             deficit = maxDeficit

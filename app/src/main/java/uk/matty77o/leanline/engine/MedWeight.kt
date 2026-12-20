@@ -53,25 +53,29 @@ object MedWeight {
         "frusemide" to "furosemide", "beclometasone" to "beclomethasone", "ciclosporin" to "cyclosporine", "colecalciferol" to "cholecalciferol")
 
     /** "Levetiracetam 500mg twice daily, Fiasp; tresiba" → ["levetiracetam", "fiasp", "tresiba"]. */
-    fun names(text: String): List<String> = text.split(Regex("[,;/+&\\n]|\\band\\b", RegexOption.IGNORE_CASE))
-        .map { part -> part.lowercase().replace(Regex("\\(.*?\\)"), " ")
+    fun names(text: String): List<String> = text.replace(Regex("(?i)\\(?\\s*since\\s*\\d{1,2}/\\d{1,2}/\\d{4}\\s*\\)?"), " ").split(Regex("[,;/+&\\n]|\\band\\b", RegexOption.IGNORE_CASE))
+        .map { part -> part.lowercase().replace(Regex("\\(.*?\\)"), " ").replace(Regex("since\\s*[\\d/]+"), " ")
             .replace(Regex("\\b\\d+(\\.\\d+)?\\s*(mg|mcg|µg|ug|g|ml|units?|iu|%)?\\b"), " ")
             .replace(Regex("\\b(tablets?|tabs?|capsules?|caps|injections?|pens?|once|twice|daily|a day|at night|morning|evening|nightly|weekly|as needed|prn|modified release|mr|xl|sr|er|cr|oral|liquid|solution)\\b"), " ")
             .replace(Regex("[^a-z\\- ]"), " ").replace(Regex("\\s+"), " ").trim() }
         .filter { it.length >= 3 }.distinct()
 
     /** One medicine as you've listed it. Insulin never has a dose: Leanline doesn't record or use insulin doses. */
-    data class Entry(val name: String, val dose: String = "", val often: String = "") {
+    data class Entry(val name: String, val dose: String = "", val often: String = "", /** Started (or last changed), dd/mm/yyyy. */ val since: String = "") {
         val insulin get() = isInsulin(name)
-        fun text() = listOf(name, if (insulin) "" else dose, if (insulin) "" else often).filter { it.isNotBlank() }.joinToString(" ")
+        fun text() = listOf(name, if (insulin) "" else dose, if (insulin) "" else often, since.takeIf { sinceDay() != null }?.let { "(since $it)" } ?: "")
+            .filter { it.isNotBlank() }.joinToString(" ")
+        fun sinceDay(): Long? = runCatching { java.time.LocalDate.parse(since.trim(), java.time.format.DateTimeFormatter.ofPattern("d/M/yyyy")).toEpochDay() }.getOrNull()
     }
+    private val SINCE = Regex("(?i)since\\s*(\\d{1,2}/\\d{1,2}/\\d{4})")
     private val DOSE = Regex("(?i)\\b\\d+(?:[.,]\\d+)?\\s*(?:mg|mcg|µg|ug|g|ml|units?|iu|%)")
     private val OFTEN = Regex("(?i)\\b(once|twice|three times|four times|1x|2x|3x|4x)\\s*(a|per)?\\s*(day|daily|week|weekly)\\b|\\b(daily|weekly|at night|in the morning|nightly|as needed|when needed|prn)\\b")
 
     /** "Lamotrigine 100mg twice a day, Humalog" → entries with name, dose and how often. */
     fun entries(text: String): List<Entry> = text.split(Regex("[,;\\n]")).map { it.trim() }.filter { it.isNotEmpty() }.mapNotNull { part ->
         val name = names(part).firstOrNull() ?: return@mapNotNull null
-        Entry(name.replaceFirstChar { it.uppercase() }, DOSE.find(part)?.value.orEmpty(), OFTEN.find(part)?.value.orEmpty())
+        Entry(name.replaceFirstChar { it.uppercase() }, DOSE.find(part.replace(SINCE, ""))?.value.orEmpty(), OFTEN.find(part)?.value.orEmpty(),
+            SINCE.find(part)?.groupValues?.get(1).orEmpty())
     }
     fun format(list: List<Entry>) = list.filter { it.name.isNotBlank() }.joinToString(", ") { it.text() }
 

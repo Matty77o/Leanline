@@ -38,7 +38,9 @@ data class HealthProfile(
     /** Optional: take a little off later days after going over. Off unless the person turns it on. */
     val balanceOverspend: Boolean = false,
     val reportMedication: Boolean = true,
-    val reportBackground: Boolean = true
+    val reportBackground: Boolean = true,
+    /** Respond to weight gain after starting a medicine linked to gain (a little less food, more activity). On unless turned off. */
+    val medicineAdjust: Boolean = true
 ) {
     enum class Goal(val label: String, val detail: String) {
         LOSE_WEIGHT("Lose weight", "A steady, sustainable calorie deficit"),
@@ -149,6 +151,7 @@ data class HealthProfile(
         set("exercisePrefs", exercisePrefs); put("sleepNotes", sleepNotes); put("weightHistory", weightHistory); put("mealTiming", mealTiming.name)
         put("windowStart", eatingWindowStart); put("pregnant", pregnant); put("breastfeeding", breastfeeding); put("edHistory", eatingDisorderHistory)
         put("balanceOverspend", balanceOverspend); put("reportMedication", reportMedication); put("reportBackground", reportBackground)
+        put("medicineAdjust", medicineAdjust)
         return m.entries.joinToString("\n") { (k, v) -> k + "=" + esc(v) }
     }
 
@@ -184,7 +187,8 @@ data class HealthProfile(
                 weightHistory = t("weightHistory"), mealTiming = enumOrNull<MealTiming>(m["mealTiming"]) ?: MealTiming.TRADITIONAL,
                 eatingWindowStart = m["windowStart"]?.toIntOrNull() ?: 8 * 60, pregnant = b("pregnant") == true, breastfeeding = b("breastfeeding") == true,
                 eatingDisorderHistory = b("edHistory") == true, balanceOverspend = b("balanceOverspend") == true,
-                reportMedication = b("reportMedication") != false, reportBackground = b("reportBackground") != false
+                reportMedication = b("reportMedication") != false, reportBackground = b("reportBackground") != false,
+                medicineAdjust = b("medicineAdjust") != false
             )
         }
     }
