@@ -308,27 +308,27 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
     }
     AppCard {
         val src = if (AppSetup.source(ctx) == AppSetup.GlucoseSource.CAMAPS) "CamAPS FX" else "Nightscout"
-        CardTitle("Glucose", src, Icons.Rounded.Bloodtype, OneUi.Red)
+        CardTitle("Glucose", g?.let { "$src · ${it.minutesAgo} min ago" } ?: src, Icons.Rounded.Bloodtype, OneUi.Red)
         GlucoseSourceBanner(latestMs) { vm.syncAll(true) }
         if (g == null) { Text("No readings yet.", color = Muted); return@AppCard }
+        fun g1(v: Double) = String.format(java.util.Locale.UK, "%.1f", v)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(f1(g.latest.mmol), style = MaterialTheme.typography.displaySmall, color = glucoseColour(g.latest.mmol).let { if (it == androidx.compose.ui.graphics.Color(0xFF4CD964)) MaterialTheme.colorScheme.onSurface else it })
-            Text(" mmol/L ${Glucose.arrow(g.latest.direction)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+            Text(g1(g.latest.mmol), style = MaterialTheme.typography.displaySmall, color = glucoseColour(g.latest.mmol).let { if (it == androidx.compose.ui.graphics.Color(0xFF4CD964)) MaterialTheme.colorScheme.onSurface else it })
+            Text(" ${Glucose.arrow(g.latest.direction)}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 4.dp))
             val prev = points.filter { it.ms < g.latest.epochMs - 3 * 60_000L && it.ms >= g.latest.epochMs - 12 * 60_000L }.maxByOrNull { it.ms }
-            prev?.let { val d = g.latest.mmol - it.mmol; Text("  ${if (d >= 0) "+" else "−"}${f1(kotlin.math.abs(d))}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp)) }
-            Spacer(Modifier.weight(1f))
-            Text("${g.minutesAgo} min ago", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+            Column(Modifier.padding(start = 10.dp, bottom = 6.dp)) {
+                Text("mmol/L", style = MaterialTheme.typography.labelMedium, color = Muted)
+                prev?.let { val d = g.latest.mmol - it.mmol; Text("${if (d >= 0) "+" else "−"}${g1(kotlin.math.abs(d))}", style = MaterialTheme.typography.labelMedium, color = Muted) }
+            }
         }
-        advice?.let { LemyGlucoseLine(it.text, "LEMY") }
-        Spacer(Modifier.height(12.dp))
+        // Lemy only speaks up when there's something to say.
+        advice?.takeIf { it.kind != uk.matty77o.leanline.engine.GlucoseCoach.Kind.STEADY }?.let { LemyGlucoseLine(it.text) }
+        Spacer(Modifier.height(10.dp))
         ChartRangePills(hours) { hours = it }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
         NightscoutChart(points, meals, hours, now)
-        Row(Modifier.padding(top = 12.dp)) {
-            Stat("Today's average", g.avgToday?.let { "${f1(it)} mmol/L" } ?: "-", Modifier.weight(1f))
-            Stat("Time in range (3.9-10)", g.tirPct?.let { "${f0(it)} %" } ?: "-", Modifier.weight(1f))
-        }
-        Note("Orange lines are meals (carbs logged). For context only: Leanline never gives insulin or treatment advice.")
+        Text(listOfNotNull(g.avgToday?.let { "Today's average ${g1(it)}" }, g.tirPct?.let { "${f0(it)}% in range" }, if (meals.isNotEmpty()) "orange = meals" else null).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

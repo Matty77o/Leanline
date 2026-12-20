@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +28,6 @@ import uk.matty77o.leanline.glucose.CamApsStatus
 import uk.matty77o.leanline.glucose.GlucoseLemy
 import uk.matty77o.leanline.setup.AppSetup
 import uk.matty77o.leanline.ui.ButtonText
-import uk.matty77o.leanline.ui.PillRow
 import java.time.Instant
 
 /** A reading on the chart, and a meal marker (carbs logged at a time). */
@@ -43,7 +43,7 @@ fun NightscoutChart(points: List<GPoint>, meals: List<GMeal>, hours: Int, nowMs:
     val from = nowMs - hours * 3_600_000L
     val pts = points.filter { it.ms >= from }
     val top = maxOf(15.0, (pts.maxOfOrNull { it.mmol } ?: 0.0) + 1.0).coerceAtMost(25.0)
-    Canvas(modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF0E0E10))) {
+    Canvas(modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF0E0E10))) {
         val left = 8f; val right = size.width - 46f; val topY = 12f; val bottom = size.height - 30f
         fun x(ms: Long) = left + (right - left) * ((ms - from).toFloat() / (nowMs - from).toFloat())
         fun y(v: Double) = bottom - (bottom - topY) * ((v - 2.0) / (top - 2.0)).toFloat().coerceIn(0f, 1f)
@@ -113,7 +113,7 @@ fun GlucoseSourceBanner(lastReadingMs: Long?, onSync: () -> Unit) {
     if (camaps) {
         val st = remember(tick, lastReadingMs) { CamApsStatus.status(ctx, lastReadingMs) }
         when (st.state) {
-            CamApsStatus.State.OK -> Banner(good, "CamAPS FX connected", "Last reading ${st.minutesSinceReading} min ago.")
+            CamApsStatus.State.OK -> {}   // all good: the card's top line says so
             CamApsStatus.State.NO_ACCESS -> Banner(bad, "Leanline can't see CamAPS FX", "Allow Leanline to read notifications, so it can read CamAPS FX's glucose. Only CamAPS FX's notification is read, and nothing leaves your phone.") {
                 TextButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow") } }
             CamApsStatus.State.NOT_RUNNING -> Banner(warn, "The notification reader isn't running",
@@ -147,22 +147,32 @@ fun GlucoseSourceBanner(lastReadingMs: Long?, onSync: () -> Unit) {
             err != null -> Banner(bad, "Nightscout problem", err) { TextButton(onClick = onSync) { ButtonText("Try again") } }
             mins == null || mins > 15 -> Banner(warn, if (mins == null) "No Nightscout readings yet" else "No new Nightscout reading for $mins min",
                 "Your uploader (phone app or CGM) may have stopped sending to Nightscout.") { TextButton(onClick = onSync) { ButtonText("Sync now") } }
-            else -> Banner(good, "Nightscout connected", "Last reading $mins min ago." + if (GlucoseLemy.followNs(ctx)) " Checked every 5 minutes in the background." else "")
+            else -> {}   // all good: the card's top line says so
         }
     }
 }
 
+/** Small 3h / 6h / 12h / 24h tabs, tucked above the chart. */
 @Composable
 fun ChartRangePills(hours: Int, set: (Int) -> Unit) {
-    val opts = listOf(3, 6, 12, 24)
-    PillRow(opts.map { "${it}h" }, opts.indexOf(hours).coerceAtLeast(0)) { set(opts[it]) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        listOf(3, 6, 12, 24).forEach { h ->
+            val on = h == hours
+            Text("${h}h", style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+                    .clickable { set(h) }.padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+    }
 }
 
+/** One slim line from Lemy, only when there's something worth saying. */
 @Composable
-fun LemyGlucoseLine(text: String, title: String) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x22CD781E)).padding(12.dp), verticalAlignment = Alignment.Top) {
-        Text("🐆", style = MaterialTheme.typography.titleLarge); Spacer(Modifier.width(10.dp))
-        Column { Text(title, style = MaterialTheme.typography.labelLarge, color = Color(0xFFCD781E), fontWeight = FontWeight.Bold); Text(text, style = MaterialTheme.typography.bodyMedium) }
+fun LemyGlucoseLine(text: String, @Suppress("UNUSED_PARAMETER") title: String = "") {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FCD781E)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text("🐆", style = MaterialTheme.typography.titleMedium); Spacer(Modifier.width(8.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall)
     }
 }
 
