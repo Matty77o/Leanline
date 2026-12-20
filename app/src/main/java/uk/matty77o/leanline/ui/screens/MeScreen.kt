@@ -108,7 +108,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
     val d = MeData(
-        name = name, nowKg = m.trendKg, goalKg = p.targetWeightKg, lostKg = m.lostKg, daysIn = (Dates.today() - p.startEpochDay).toInt().coerceAtLeast(0),
+        name = name, nowKg = m.profile.startWeightKg - m.actualLostKg, goalKg = p.targetWeightKg, lostKg = m.actualLostKg, daysIn = (Dates.today() - p.startEpochDay).toInt().coerceAtLeast(0),
         budget = m.baseKcal, goalDate = goalDays?.let { Dates.uk(Dates.today() + it) },
         healthConnect = when {
             hc == null -> "Checking…"
@@ -162,7 +162,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
         item {
             AppCard(onClick = onGoals, padding = 18.dp) {
                 Row {
-                    Stat(if (d.lostKg >= 0) "kg lost" else "kg gained", String.format(java.util.Locale.UK, "%.1f", kotlin.math.abs(d.lostKg)), Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(d.lostKg))
+                    Stat(if (d.lostKg >= 0) "kg lost" else "kg gained", String.format(java.util.Locale.UK, "%.2f", kotlin.math.abs(d.lostKg)), Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(d.lostKg))
                     Stat("days in", "${d.daysIn}", Modifier.weight(1f))
                     Stat("kcal a day", f0(d.budget), Modifier.weight(1f))
                 }

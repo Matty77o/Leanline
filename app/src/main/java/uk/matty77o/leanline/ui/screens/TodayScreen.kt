@@ -300,17 +300,19 @@ private fun GlucoseCard(m: DashboardModel) {
 
 @Composable
 private fun Journey(m: DashboardModel) = AppCard {
-    CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(m.journeyPct * 100)} %")
+    val total = (m.profile.startWeightKg - m.profile.targetWeightKg).coerceAtLeast(0.01)
+    val pctDone = (m.actualLostKg / total).coerceIn(0.0, 1.0)
+    CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(pctDone * 100)} %")
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(f2(kotlin.math.abs(m.lostKg)), style = MaterialTheme.typography.displaySmall, color = uk.matty77o.leanline.ui.lostColor(m.lostKg))
-        Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)} on trend", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Text(f2(kotlin.math.abs(m.actualLostKg)), style = MaterialTheme.typography.displaySmall, color = uk.matty77o.leanline.ui.lostColor(m.actualLostKg))
+        Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.actualLostKg)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
     }
-    ScaleChangeLine(m)
+    TrendLine(m)
     Spacer(Modifier.height(14.dp))
-    uk.matty77o.leanline.ui.Bar(m.journeyPct, OneUi.Green, height = 12.dp)
+    uk.matty77o.leanline.ui.Bar(pctDone, OneUi.Green, height = 12.dp)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text("${f1(m.profile.startWeightKg)} kg", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.weight(1f))
-        Text("${f2(m.remainingKg)} kg to go", style = MaterialTheme.typography.labelMedium, color = Muted)
+        Text("${f2((total - m.actualLostKg).coerceAtLeast(0.0))} kg to go", style = MaterialTheme.typography.labelMedium, color = Muted)
         Spacer(Modifier.weight(1f))
         Text("${f1(m.profile.targetWeightKg)} kg", style = MaterialTheme.typography.labelMedium, color = Muted)
     }
@@ -381,12 +383,9 @@ private fun Prediction(m: DashboardModel) = AppCard {
     }
 }
 
-/** The plain scale change, morning to morning, next to the smoothed trend so the two never seem to disagree. */
+/** The smoothed trend as a small side note under the real number. */
 @Composable
-internal fun ScaleChangeLine(m: DashboardModel) {
-    val sc = m.scaleChange ?: return
-    val (kg, from, to) = sc
-    val word = if (kg >= 0.005) "down" else if (kg <= -0.005) "up" else "level"
-    Text("On the scales: ${if (word == "level") "level" else "${f2(kotlin.math.abs(kg))} kg $word"} since ${Dates.uk(from).substring(0, 5)} (morning weigh-ins, ${Dates.uk(to).substring(0, 5)} latest). " +
-        "The trend moves slower because single days are mostly water.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+internal fun TrendLine(m: DashboardModel) {
+    Text("Since ${f1(m.profile.startWeightKg)} kg at the start, on your scales. Trend (evens out water from day to day): ${f2(kotlin.math.abs(m.lostKg))} kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)}.",
+        style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
 }

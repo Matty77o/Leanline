@@ -124,10 +124,10 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 CardTitle("Your numbers")
                 Row {
-                    Stat("${uk.matty77o.leanline.ui.lostWord(m.lostKg)} on trend", "${f2(kotlin.math.abs(m.lostKg))} kg", Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(m.lostKg))
+                    Stat("${uk.matty77o.leanline.ui.lostWord(m.actualLostKg)} on the scales", "${f2(kotlin.math.abs(m.actualLostKg))} kg", Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(m.actualLostKg))
                     Stat("fat ${m.meaning?.let { uk.matty77o.leanline.ui.lostWord(it.estFatLostKg) } ?: ""} (estimate)", m.meaning?.let { "${f2(kotlin.math.abs(it.estFatLostKg))} kg" } ?: "-", Modifier.weight(1f))
                 }
-                ScaleChangeLine(m)
+                TrendLine(m)
                 Spacer(Modifier.height(16.dp))
                 Row {
                     Stat("per week now", "${f2(m.prediction.weeklyLossKg)} kg", Modifier.weight(1f))

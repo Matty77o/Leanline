@@ -76,7 +76,9 @@ data class DashboardModel(
     val borrowedToday: Double = 0.0,   // borrowed from tomorrow today
     val repayingToday: Double = 0.0,   // borrowed yesterday, taken off today
     /** Scales, like for like: first vs latest weigh-in before noon not flagged as after eating. (change kg, first day, latest day) */
-    val scaleChange: Triple<Double, Long, Long>? = null
+    val scaleChange: Triple<Double, Long, Long>? = null,
+    /** Real loss on the scales: starting weight minus your latest normal weigh-in (not one flagged as after eating). */
+    val actualLostKg: Double = 0.0
 )
 
 data class GlucoseSummary(val latest: GlucoseEntity, val minutesAgo: Long, val avgToday: Double?, val tirPct: Double?, val today: List<GlucoseEntity>)
@@ -274,7 +276,9 @@ object Calc {
                 minimumKcal),
             borrows.filter { it.day == today }.sumOf { it.kcal },
             borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
-            scaleChange = scaleChange
+            scaleChange = scaleChange,
+            actualLostKg = p.startWeightKg - (weights.filter { it.morningKg == null }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
+                ?: weights.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.let { it.morningKg ?: it.kg } ?: p.startWeightKg)
         )
     }
 }
