@@ -138,7 +138,9 @@ class MoveCheckReceiver : BroadcastReceiver() {
                 MoveReminder.save(ctx, d.state)
                 // Glucose first: never ring for a low (or under 5 and falling); check twice as often when high.
                 val gate = uk.matty77o.leanline.lemy.LemyPrefs.glucoseGate(ctx)
-                if (d.action == MovePlan.Action.ALARM && gate != uk.matty77o.leanline.engine.GlucoseGate.Gate.BLOCK)
+                // Only at home (if that's switched on): out and about, the alarm stays quiet.
+                val away = d.action == MovePlan.Action.ALARM && runCatching { HomePlace.awayChecked(ctx) }.getOrDefault(false)
+                if (d.action == MovePlan.Action.ALARM && gate != uk.matty77o.leanline.engine.GlucoseGate.Gate.BLOCK && !away)
                     runCatching { MoveAlarmService.start(ctx) }.onFailure { MoveReminder.fallback(ctx, d.reason) }
                 val nextMin = d.nextCheckInMinutes ?: 60
                 MoveReminder.schedule(ctx, when {

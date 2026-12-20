@@ -160,6 +160,8 @@ class LemyService : AccessibilityService() {
         if (now < L.emergencyUntil(this)) return
         if (pkg == "com.android.systemui" || pkg.contains("aod") || pkg.contains("keyguard")) return
         if (!LemyPrefs.glucoseOkForExercise(this, now)) { L.postpone(this, 30); return }
+        // Only at home (if that's switched on): try again in 30 minutes when you're out.
+        if (uk.matty77o.leanline.move.HomePlace.awayNow(this)) { L.postpone(this, 30); return }
         L.lockNow(this)
         showLock()
     }

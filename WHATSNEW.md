@@ -67,6 +67,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## ✨ Tidier Today
 
+- Only at home (Move tab): the exercise lock and the hourly 100 steps alarm stay quiet when you're out. Tap "I'm at home now" once to save home (kept on the phone only)
 - C-section recovery (Goals and health): the exercise lock and workouts switch to gentle moves only, marching, mini squats, side steps and arm raises to shoulder height, with no jumping, twisting, crunches or reaching overhead. It lasts 6 months, then Lemy asks whether to keep it for another 6 or turn it off
 - Every exercise on the lock screen and in workouts shows how it's done: a small animated demo in the corner, tap it for a bigger one with steps and a safety tip
 - Whatever you put in the big ring becomes the app's main focus: the widget, the app icon, the Diary heading, the food pop-up, Lemy's tips and his stories all lead with it

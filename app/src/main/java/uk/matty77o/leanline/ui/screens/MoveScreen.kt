@@ -179,6 +179,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 Toggle(Icons.Rounded.Lock, OneUi.Purple, "Lemy's exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
             }
         }
+        item { uk.matty77o.leanline.ui.screens.HomeOnlyCard() }
         item { Note("Workout calories count towards today's target automatically. Steps come from Health Connect, or tap the ring to enter them.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
     }
 }

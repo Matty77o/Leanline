@@ -27,6 +27,7 @@ import uk.matty77o.leanline.data.LeanDb
 import uk.matty77o.leanline.engine.LemyTips
 import uk.matty77o.leanline.remind.LemyTipsReminder
 import uk.matty77o.leanline.ui.AppCard
+import kotlinx.coroutines.launch
 import uk.matty77o.leanline.ui.ButtonText
 import uk.matty77o.leanline.ui.CardTitle
 import uk.matty77o.leanline.ui.Muted
@@ -153,3 +154,45 @@ fun MoodSettingsCard() {
 }
 
 private data class TipShown(val id: Int, val text: String, val dataId: String?)
+
+
+/** "Only at home" for the exercise lock and the hourly 100-steps alarm. */
+@Composable
+fun HomeOnlyCard() {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val H = uk.matty77o.leanline.move.HomePlace
+    var tick by remember { mutableIntStateOf(0) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+    }
+    var on by remember(tick) { mutableStateOf(H.enabled(ctx)) }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val askFg = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CardTitle("🏠 Only at home")
+                Text("The exercise lock and the hourly 100 steps alarm only go off when you're at home. Your home is saved on this phone only.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            androidx.compose.material3.Switch(on, { v -> if (v && !H.isSet(ctx)) msg = "Tap \"I'm at home now\" first." else { H.setEnabled(ctx, v); on = v } })
+        }
+        val fg = remember(tick) { H.hasLocation(ctx) }; val bg = remember(tick) { H.hasBackground(ctx) }
+        if (!fg) TextButton(onClick = { askFg.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }) { ButtonText("Allow location") }
+        else {
+            TextButton(enabled = !busy, onClick = { busy = true; scope.launch { msg = if (H.setHere(ctx)) "Saved: this is home." else "Couldn't find your location. Try again with location turned on."; on = H.enabled(ctx); busy = false } }) {
+                ButtonText(if (busy) "Finding you…" else if (H.isSet(ctx)) "I'm at home now (update home)" else "I'm at home now")
+            }
+            if (on && !bg) {
+                Text("To know you're out while Leanline is closed, Android needs location set to \"Allow all the time\". Without it, Lemy assumes you're at home.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Orange)
+                TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
+                    ButtonText("Open settings: Permissions → Location → Allow all the time") }
+            }
+        }
+        msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
+    }
+}
