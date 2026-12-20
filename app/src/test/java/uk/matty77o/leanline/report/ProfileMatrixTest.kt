@@ -139,44 +139,44 @@ class ProfileMatrixTest {
         DoctorReport.render(d) { _ -> object : Canvas(bmp) {
             override fun drawText(text: String, x: Float, y: Float, paint: Paint) { sb.append(text).append('\n'); super.drawText(text, x, y, paint) }
         } }
-        return sb.toString()
+        return sb.toString().uppercase()
     }
 
     @Test fun reportsAreGenuinelyDifferent() {
         val texts = profiles.mapValues { (_, h) -> reportText(h) }
         // Glucose pages only where relevant.
-        listOf("1 T1 lose", "4 T2 lose", "11 prediabetes weight", "12 combined", "13 T2 insulin").forEach { assertTrue(it, texts.getValue(it).contains("Glucose (continuous glucose monitoring)")) }
+        listOf("1 T1 lose", "4 T2 lose", "11 prediabetes weight", "12 combined", "13 T2 insulin").forEach { assertTrue(it, texts.getValue(it).contains("GLUCOSE (CONTINUOUS GLUCOSE MONITORING)")) }
         listOf("7 none lose", "8 none keep off", "9 none muscle", "10 none general", "14 vegan knee beginner").forEach {
             val t = texts.getValue(it)
-            assertFalse(it, t.contains("Glucose (continuous glucose monitoring)")); assertFalse(it, t.contains("Time in range")); assertFalse(it, t.contains("GMI"))
+            assertFalse(it, t.contains("GLUCOSE (CONTINUOUS GLUCOSE MONITORING)")); assertFalse(it, t.contains("TIME IN RANGE")); assertFalse(it, t.contains("GMI"))
         }
         // Goal sections.
-        listOf("3 T1 muscle", "9 none muscle", "6 T2 muscle", "12 combined").forEach { assertTrue(it, texts.getValue(it).contains("Muscle and strength")) }
-        assertFalse(texts.getValue("7 none lose").contains("Muscle and strength"))
-        listOf("2 T1 maintain", "5 T2 maintain", "8 none keep off").forEach { assertTrue(it, texts.getValue(it).contains("Weight maintenance")) }
-        assertFalse(texts.getValue("7 none lose").contains("Weight maintenance"))
+        listOf("3 T1 muscle", "9 none muscle", "6 T2 muscle", "12 combined").forEach { assertTrue(it, texts.getValue(it).contains("MUSCLE AND STRENGTH")) }
+        assertFalse(texts.getValue("7 none lose").contains("MUSCLE AND STRENGTH"))
+        listOf("2 T1 maintain", "5 T2 maintain", "8 none keep off").forEach { assertTrue(it, texts.getValue(it).contains("WEIGHT MAINTENANCE")) }
+        assertFalse(texts.getValue("7 none lose").contains("WEIGHT MAINTENANCE"))
         // Type-specific background, labelled as user-entered.
-        assertTrue(texts.getValue("1 T1 lose").contains("Carb ratio, as stated [U]"))
-        assertFalse(texts.getValue("4 T2 lose").contains("Carb ratio"))
-        assertTrue(texts.getValue("4 T2 lose").contains("Metformin [U]"))
-        assertTrue(texts.getValue("1 T1 lose").contains("[R] recorded"))
+        assertTrue(texts.getValue("1 T1 lose").contains("CARB RATIO, AS STATED [U]"))
+        assertFalse(texts.getValue("4 T2 lose").contains("CARB RATIO"))
+        assertTrue(texts.getValue("4 T2 lose").contains("METFORMIN [U]"))
+        assertTrue(texts.getValue("1 T1 lose").contains("[R] RECORDED"))
         // Comparison with the previous period.
-        texts.values.forEach { assertTrue(it.contains("Compared with the previous")) }
+        texts.values.forEach { assertTrue(it.contains("COMPARED WITH THE PREVIOUS")) }
         // Medication left out when the person chooses.
         val noMeds = reportText(profiles.getValue("13 T2 insulin").copy(reportMedication = false))
-        assertFalse(noMeds.contains("Example tablet")); assertTrue(texts.getValue("13 T2 insulin").contains("Example tablet"))
+        assertFalse(noMeds.contains("EXAMPLE TABLET")); assertTrue(texts.getValue("13 T2 insulin").contains("EXAMPLE TABLET"))
         // Every profile produces a different report.
         assertEquals(profiles.size, texts.values.toSet().size)
         // Older reports (no profile) still render as before, with glucose.
-        assertTrue(reportText(null).contains("Glucose (continuous glucose monitoring)"))
+        assertTrue(reportText(null).contains("GLUCOSE (CONTINUOUS GLUCOSE MONITORING)"))
     }
 
     @Test fun changingProfileChangesEverythingDownstream() {
         val before = profiles.getValue("1 T1 lose"); val after = before.copy(diabetes = Diabetes.NONE, goals = setOf(Goal.BUILD_MUSCLE))
         assertNotEquals(targets(before).mode, targets(after).mode)
-        assertTrue(reportText(before).contains("Glucose (continuous glucose monitoring)"))
-        assertFalse(reportText(after).contains("Glucose (continuous glucose monitoring)"))
-        assertTrue(reportText(after).contains("Muscle and strength"))
+        assertTrue(reportText(before).contains("GLUCOSE (CONTINUOUS GLUCOSE MONITORING)"))
+        assertFalse(reportText(after).contains("GLUCOSE (CONTINUOUS GLUCOSE MONITORING)"))
+        assertTrue(reportText(after).contains("MUSCLE AND STRENGTH"))
         assertEquals(after, HealthProfile.decode(after.encode()))
         assertEquals(profiles.getValue("12 combined"), HealthProfile.decode(profiles.getValue("12 combined").encode()))
     }

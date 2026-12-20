@@ -779,10 +779,21 @@ object DoctorReport {
             c.drawText(title, x + 8f, yy + 11f, p.text(8f, Color.WHITE, bold = true))
             yy += 16f
             rows.forEachIndexed { i, (k, v) ->
-                if (i % 2 == 0) c.drawRect(x, yy, x + width, yy + 17f, p.fill(PANEL))
-                c.drawText(p.fit(k, width * 0.58f, p.text(8.3f, INK)), x + 8f, yy + 11.5f, p.text(8.3f, INK))
-                p.right(c, p.fit(v, width * 0.42f - 12f, p.text(8.3f, NAVY, bold = true)), x + width - 8f, yy + 11.5f, p.text(8.3f, NAVY, bold = true))
-                yy += 17f
+                val vp = p.text(8.3f, NAVY, bold = true)
+                if (vp.measureText(v) <= width * 0.42f - 12f) {
+                    if (i % 2 == 0) c.drawRect(x, yy, x + width, yy + 17f, p.fill(PANEL))
+                    c.drawText(p.fit(k, width * 0.58f, p.text(8.3f, INK)), x + 8f, yy + 11.5f, p.text(8.3f, INK))
+                    p.right(c, v, x + width - 8f, yy + 11.5f, vp)
+                    yy += 17f
+                } else {
+                    // Long text (often typed by the patient) wraps under its label rather than being cut off.
+                    val lines = wrap(v, width - 16f, vp)
+                    val h = 17f + lines.size * 11f
+                    if (i % 2 == 0) c.drawRect(x, yy, x + width, yy + h, p.fill(PANEL))
+                    c.drawText(p.fit(k, width - 16f, p.text(8.3f, INK)), x + 8f, yy + 11.5f, p.text(8.3f, INK))
+                    lines.forEachIndexed { j, l -> c.drawText(l, x + 8f, yy + 23f + j * 11f, vp) }
+                    yy += h
+                }
             }
             c.drawRect(x, top, x + width, yy, p.stroke(LINE, 0.8f))
             return yy
