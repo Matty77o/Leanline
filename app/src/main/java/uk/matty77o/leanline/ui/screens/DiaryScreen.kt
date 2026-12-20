@@ -231,7 +231,7 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                 val fx = uk.matty77o.leanline.ui.focusNutrient()
                 val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
                 Text(
-                    if (items.isEmpty()) suggested?.let { "Suggested ${f0(it)} kcal" } ?: "Nothing logged"
+                    if (items.isEmpty()) suggested?.let { "Suggested " + (fx?.let { f -> uk.matty77o.leanline.engine.TodayRings.mealShare(f, targets, it) }?.let { t -> "$t · " } ?: "") + "${f0(it)} kcal" } ?: "Nothing logged"
                     else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal · Carbs ${f1(items.sumOf { it.carbs })} g · Protein ${f1(items.sumOf { it.protein })} g · Fat ${f1(items.sumOf { it.fat })} g",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }

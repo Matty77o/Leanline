@@ -251,7 +251,15 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         )
         val remaining = (targets.kcal - logs.sumOf { it.kcal }).toInt()
         if (remaining !in 150..1000) return
-        if (post(ctx, 24, "A little room in today's food budget", "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy.", "calories_v2")) {
+        // With sugar, fat or salt in the big ring, don't suggest "something you fancy" when that's nearly used up.
+        val lp = ctx.getSharedPreferences("lemy", Context.MODE_PRIVATE)
+        val fm = lp.getString("focus", null)?.let { n -> uk.matty77o.leanline.engine.TodayRings.Metric.entries.firstOrNull { it.name == n } }
+        val fe = lp.getFloat("focus_eaten", -1f).toDouble(); val ft = lp.getFloat("focus_target", 0f).toDouble()
+        val nearLimit = fm != null && fm.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT && fe >= 0 && ft > 0 && fe >= ft * 0.85 &&
+            uk.matty77o.leanline.engine.TodayRings.foodValue(fm, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) != null
+        val body = if (nearLimit) "Roughly $remaining kcal remain, but you've had ${uk.matty77o.leanline.engine.TodayRings.foodText(fm!!, fe)} of your ${uk.matty77o.leanline.engine.TodayRings.fmt(fm, ft)} g, so pick something low in ${fm.label.lowercase()} if you're hungry."
+            else "Your diary suggests roughly $remaining kcal remain. If you're hungry, there's room for something you fancy."
+        if (post(ctx, 24, "A little room in today's food budget", body, "calories_v2")) {
             MealReminderPrefs.markSent(ctx, "calories", day)
         }
     }

@@ -101,7 +101,8 @@ object LemyPrefs {
             carbsEaten = p.getFloat("carbs_eaten", 0f).toDouble(),
             weekChangeKg = if (p.contains("week_change")) p.getFloat("week_change", 0f).toDouble() else null,
             isToday = p.getLong("day", 0) == Dates.today(),
-            takeawayTonight = if (p.contains("takeaway_tonight")) p.getFloat("takeaway_tonight", 0f).toDouble() else null
+            takeawayTonight = if (p.contains("takeaway_tonight")) p.getFloat("takeaway_tonight", 0f).toDouble() else null,
+            focus = p.getString("focus", null), focusEaten = p.getFloat("focus_eaten", 0f).toDouble(), focusTarget = p.getFloat("focus_target", 0f).toDouble()
         )
     }
 }

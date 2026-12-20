@@ -131,6 +131,23 @@ private fun ReportCards(vm: AppViewModel, m: DashboardModel, d: List<DaySummary>
             Reports.weeklySummary(s, p.takeIf { it.loggedDays > 0 }, t.kcal, t.protein).forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 3.dp)) }
             m.alerts.forEach { Note("• $it") }
         }
+        // The big ring's nutrient gets its own card first.
+        val fxR = uk.matty77o.leanline.ui.focusNutrient()
+        if (fxR != null) {
+            fun of(x: DaySummary) = uk.matty77o.leanline.engine.TodayRings.foodValue(fxR, x.carbs, x.sugars, x.fat, x.satFat, x.salt, x.protein, x.fibre) ?: 0.0
+            val logged = d.filter { it.kcalIn != null }; val loggedPrev = prev.filter { it.kcalIn != null }
+            val avg = logged.takeIf { it.isNotEmpty() }?.map(::of)?.average()
+            val avgPrev = loggedPrev.takeIf { it.isNotEmpty() }?.map(::of)?.average()
+            val target = uk.matty77o.leanline.engine.TodayRings.targetOf(fxR, t) ?: 0.0
+            val limit = fxR.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT
+            AppCard {
+                CardTitle(fxR.label)
+                KeyValue("Average a day", avg?.let { uk.matty77o.leanline.engine.TodayRings.foodText(fxR, it) } ?: "not enough logged", delta(avg, avgPrev, "g", 1))
+                if (target > 0) KeyValue(if (limit) "Days within your limit" else "Days you hit your goal",
+                    "${logged.count { if (limit) of(it) <= target else of(it) >= target }} of ${logged.size}", (if (limit) "Limit " else "Goal ") + uk.matty77o.leanline.engine.TodayRings.foodText(fxR, target))
+                if (d.size > 1) Bars(d.map { x -> x.kcalIn?.let { of(x) } }, OneUi.Pink, target = target.takeIf { it > 0 })
+            }
+        }
         AppCard {
             CardTitle("Energy")
             KeyValue("Average eaten", s.avgIn?.let { "${f0(it)} kcal" } ?: "not enough logged", delta(s.avgIn, p.avgIn, "kcal"))

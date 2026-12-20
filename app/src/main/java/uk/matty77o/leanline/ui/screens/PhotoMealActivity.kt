@@ -228,7 +228,10 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                             Spacer(Modifier.width(12.dp))
                             r.chosen?.let { f -> r.grams.toDoubleUk()?.let { g ->
                                 Column {
-                                    Text("${f0(g / 100 * f.kcal)} kcal", fontWeight = FontWeight.Bold)
+                                    val fxM = uk.matty77o.leanline.ui.focusNutrient()
+                                    fxM?.let { m -> uk.matty77o.leanline.engine.TodayRings.foodValue(m, f.carbs, f.sugars, f.fat, f.satFat, f.salt, f.protein, f.fibre) }?.let { v ->
+                                        Text(uk.matty77o.leanline.engine.TodayRings.foodText(fxM, g / 100 * v), fontWeight = FontWeight.Bold) }
+                                    Text("${f0(g / 100 * f.kcal)} kcal", fontWeight = if (fxM == null) FontWeight.Bold else FontWeight.Normal)
                                     if (diabetic) Text("${"%.1f".format(g / 100 * f.carbs)} g carbs", color = Muted, style = MaterialTheme.typography.bodySmall)
                                 }
                             } }

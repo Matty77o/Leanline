@@ -22,8 +22,19 @@ data class DaySnapshot(
     val weekChangeKg: Double?,
     val isToday: Boolean,
     /** Extra calories planned for a takeaway tonight, if any. */
-    val takeawayTonight: Double? = null
+    val takeawayTonight: Double? = null,
+    /** The big ring's nutrient ("SUGARS", "FAT"…) with today's amount and target, when it isn't calories. */
+    val focus: String? = null, val focusEaten: Double = 0.0, val focusTarget: Double = 0.0
 ) {
+    /** "about 18 g sugar left" / "6 g sugar over", or null when calories are the focus. */
+    val focusLeftText: String? get() {
+        val m = focus?.let { f -> uk.matty77o.leanline.engine.TodayRings.Metric.entries.firstOrNull { it.name == f } } ?: return null
+        if (focusTarget <= 0 || uk.matty77o.leanline.engine.TodayRings.foodValue(m, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) == null) return null
+        val left = focusTarget - focusEaten
+        return if (m.kind == uk.matty77o.leanline.engine.TodayRings.Kind.GOAL)
+            (if (left > 0) uk.matty77o.leanline.engine.TodayRings.foodText(m, left) + " still to go" else "your " + m.label.lowercase() + " goal hit")
+        else if (left >= 0) uk.matty77o.leanline.engine.TodayRings.foodText(m, left) + " left" else uk.matty77o.leanline.engine.TodayRings.foodText(m, -left) + " over"
+    }
     val kcalLeft get() = kcalTarget - kcalEaten
     val carbsLeft get() = carbsTarget - carbsEaten
 }
@@ -314,7 +325,18 @@ object LemyBrain {
             "Alright? Open Leanline once today so I know what you've eaten, then I'm all yours.",
             "Oi, I've been asleep in this cave. Pop into Leanline so I can catch up on today."), Mood.SLEEPY)
         val left = s.kcalLeft
-        val carbs = if (s.carbsTarget > 0) " and about ${n(s.carbsLeft.coerceAtLeast(0.0))} g carbs" else ""
+        val carbs = if (s.carbsTarget > 0 && s.focus != "CARBS") " and about ${n(s.carbsLeft.coerceAtLeast(0.0))} g carbs" else ""
+        // Sugar, fat or another nutrient in the big ring: Lemy leads with that. Menus only list calories, so those follow.
+        if (s.takeawayTonight == null) s.focusLeftText?.let { f ->
+            return when {
+                s.focusEaten > s.focusTarget && s.focusTarget > 0 && s.focus != "PROTEIN" && s.focus != "FIBRE" -> Line(pick(rnd,
+                    "Heads up: you're $f today. Something without much of it, yeah? You've ${if (left >= 0) "${n(left)} kcal left" else "gone ${n(-left)} kcal over"} too.",
+                    "$app, is it? You're already $f. Pick the plainer stuff and I'll point it out."), Mood.WORRIED)
+                else -> Line(pick(rnd,
+                    "Alright mate. $f today, and ${n(left.coerceAtLeast(0.0))} kcal. Menus only show calories, so I'll flag the obviously sugary or fatty bits.",
+                    "$app, is it? You've got $f and ${n(left.coerceAtLeast(0.0))} kcal to play with."), if (left > 300) Mood.HAPPY else Mood.CHEEKY)
+            }
+        }
         if (s.takeawayTonight != null && left > 0)
             return Line("Takeaway night! You've got ${n(left)} kcal$carbs left, including the ${n(s.takeawayTonight)} you saved up for it. " +
                 "Enjoy it. Maybe just not the large.", Mood.HAPPY)

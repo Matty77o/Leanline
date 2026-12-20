@@ -76,6 +76,10 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
         item {
             AppCard {
                 CardTitle("How many do you need?")
+                val fxN = uk.matty77o.leanline.ui.focusNutrient()
+                val fLeft = fxN?.let { f -> uk.matty77o.leanline.engine.TodayRings.targetOf(f, m.targets)?.let { t -> t - (uk.matty77o.leanline.engine.TodayRings.foodValue(f, m.eaten.carbs, m.eaten.sugars, m.eaten.fat, m.eaten.satFat, m.eaten.salt, m.eaten.protein, m.eaten.fibre) ?: 0.0) } }
+                if (fxN != null && fLeft != null) Text((if (fLeft >= 0) uk.matty77o.leanline.engine.TodayRings.foodText(fxN, fLeft) + " left today" else uk.matty77o.leanline.engine.TodayRings.foodText(fxN, -fLeft) + " over today") +
+                    ". Exercise earns calories, not more " + fxN.label.lowercase() + ", so this is about calories.", style = MaterialTheme.typography.bodyMedium)
                 Text(if (left >= 0) "You've got ${f0(left)} kcal left today." else "You're ${f0(-left)} kcal over today's target.",
                     style = MaterialTheme.typography.bodyMedium)
                 NumField("Calories needed", text, { text = it.filter(Char::isDigit).take(4) }, suffix = "kcal", decimal = false,
@@ -202,6 +206,8 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = 34.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp))
+        uk.matty77o.leanline.engine.FuelBurn.text(uk.matty77o.leanline.ui.focusNutrient(), earned, uk.matty77o.leanline.engine.FuelBurn.fatShare(uk.matty77o.leanline.engine.Intensity.MODERATE))?.let {
+            Text("$it burnt so far", color = Color(0xFFFFE7C2), fontSize = 16.sp) }
         LinearProgressIndicator(progress = { (earned / goal).coerceIn(0.0, 1.0).toFloat() },
             color = if (reached) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp).clip(RoundedCornerShape(50)))

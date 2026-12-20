@@ -268,11 +268,20 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val unit = if (food.isLiquid) "ml" else "g"
     val mfr = food.reliability.startsWith("Manufacturer")
 
+    val fxP = uk.matty77o.leanline.ui.focusNutrient()
+    val fvP = fxP?.let { m -> n?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) } }
     SubPage(AppViewModel.displayName(food), { nav.pop() }, food.packageSize) {
         item { FoodGlucoseCard(vm, food.id.takeIf { it != 0L }, AppViewModel.displayName(food)) }
         item {
             AppCard {
-                Row(verticalAlignment = Alignment.Bottom) {
+                if (fxP != null && fvP != null) {
+                    // The big ring's nutrient comes first; calories underneath.
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(if (fxP == uk.matty77o.leanline.engine.TodayRings.Metric.SALT || fvP < 10) f1(fvP) else f0(fvP), style = MaterialTheme.typography.displaySmall, color = OneUi.Blue)
+                        Text(" g ${fxP.label.lowercase()}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+                    }
+                    Text("${n?.let { f0(it.kcal) } ?: "-"} kcal", style = MaterialTheme.typography.titleMedium, color = Muted)
+                } else Row(verticalAlignment = Alignment.Bottom) {
                     Text(n?.let { f0(it.kcal) } ?: "-", style = MaterialTheme.typography.displaySmall, color = OneUi.Blue)
                     Text(" kcal", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
                 }
@@ -355,7 +364,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                     nav.home(Tab.DIARY); vm.selectedDay.value = r.day
                 }
             }, enabled = g != null && g > 0, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
-                Text(if (r.recipeId != null) "Add ${g?.let { f0(it) } ?: "-"} $unit to recipe" else n?.let { "Add ${f0(it.kcal)} kcal to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
+                Text(if (r.recipeId != null) "Add ${g?.let { f0(it) } ?: "-"} $unit to recipe" else n?.let { "Add " + (fvP?.let { v -> uk.matty77o.leanline.engine.TodayRings.foodText(fxP!!, v) } ?: "${f0(it.kcal)} kcal") + " to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
             }
             if (food.source == "RECIPE") TextButton(onClick = { nav.push(Route.RecipeEditor(food.id)) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Edit recipe") }
         }

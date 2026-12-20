@@ -218,7 +218,7 @@ private fun MeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: 
     }
 }
 
-private val CARD_NAMES = mapOf("hero" to "Calories and macros", "tiles" to "Weight, goal, steps, sleep, water", "meals" to "Meals",
+private val CARD_NAMES = mapOf("hero" to "Your rings (big ring and macros)", "tiles" to "Weight, goal, steps, sleep, water", "meals" to "Meals",
     "glucose" to "Glucose (Nightscout)", "journey" to "Journey to goal", "nutrients" to "Nutrients and energy", "prediction" to "Goal date prediction")
 
 @Composable

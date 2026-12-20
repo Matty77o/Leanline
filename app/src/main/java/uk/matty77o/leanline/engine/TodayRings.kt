@@ -58,4 +58,13 @@ object TodayRings {
     /** "12 g sugar", "0.8 g salt". */
     fun foodText(m: Metric, v: Double): String = (if (m == Metric.SALT || v < 10) String.format(Locale.UK, "%.1f", v) else String.format(Locale.UK, "%,.0f", v)) +
         " g " + m.label.lowercase()
+
+    /** Today's target for a nutrient focus, or null. */
+    fun targetOf(m: Metric, t: Targets): Double? = foodValue(m, t.carbs, t.sugars, t.fat, t.satFat, t.salt, t.protein, t.fibre)
+    /** A meal's share of the focus target, by its share of the day's calories: "≈20 g sugar". */
+    fun mealShare(m: Metric, t: Targets, mealKcal: Double): String? {
+        val day = targetOf(m, t) ?: return null
+        if (t.kcal <= 0) return null
+        return "≈" + foodText(m, day * mealKcal / t.kcal)
+    }
 }

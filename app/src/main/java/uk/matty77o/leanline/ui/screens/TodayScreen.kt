@@ -265,7 +265,7 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                     val fx = uk.matty77o.leanline.ui.focusNutrient()
                     val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
                     Text(if (b.eaten.kcal > 0) (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal · ${items.size} item${if (items.size == 1) "" else "s"}"
-                        else "Suggested ${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                        else "Suggested " + (fx?.let { uk.matty77o.leanline.engine.TodayRings.mealShare(it, m.targets, b.adjusted.kcal) }?.let { "$it · " } ?: "") + "${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
                     nav.push(Route.AddFood(b.meal, Dates.today()))

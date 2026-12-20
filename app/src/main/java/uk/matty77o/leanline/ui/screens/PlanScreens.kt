@@ -181,8 +181,11 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
             item {
                 AppCard {
                     val planned = items.sumOf { it.kcal ?: 0.0 }
+                    // Plans carry carbs, fat and protein, so those can lead when they're the big ring.
+                    val fxPl = uk.matty77o.leanline.ui.focusNutrient()?.takeIf { it == uk.matty77o.leanline.engine.TodayRings.Metric.CARBS || it == uk.matty77o.leanline.engine.TodayRings.Metric.FAT || it == uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN }
+                    fun fOf(p: MealPlanEntity) = when (fxPl) { uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> p.carbs; uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> p.fat; uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> p.protein; else -> null }
                     val left = target - planned
-                    CardTitle(Dates.friendly(day) + if (day == Dates.today()) " (today)" else "", if (items.isEmpty()) null else "${f0(planned)} kcal")
+                    CardTitle(Dates.friendly(day) + if (day == Dates.today()) " (today)" else "", if (items.isEmpty()) null else (fxPl?.let { f -> uk.matty77o.leanline.engine.TodayRings.foodText(f, items.sumOf { fOf(it) ?: 0.0 }) + " · " } ?: "") + "${f0(planned)} kcal")
                     PlanParse.MealSlot.entries.forEach { slot ->
                         items.filter { it.meal == slot.name }.forEach { p ->
                             Row(Modifier.fillMaxWidth().clickable { editing = p }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +193,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                                     Text("${slot.label}: ${p.name}", style = MaterialTheme.typography.bodyLarge)
                                     Text(p.note, style = MaterialTheme.typography.bodySmall, color = Muted)
                                 }
-                                Text(p.kcal?.let { f0(it) } ?: "?", style = MaterialTheme.typography.titleMedium, color = if (p.kcal == null) OneUi.Orange else MaterialTheme.colorScheme.onSurface)
+                                Text(fOf(p)?.let { uk.matty77o.leanline.engine.TodayRings.foodText(fxPl!!, it) } ?: p.kcal?.let { f0(it) } ?: "?", style = MaterialTheme.typography.titleMedium, color = if (p.kcal == null) OneUi.Orange else MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }

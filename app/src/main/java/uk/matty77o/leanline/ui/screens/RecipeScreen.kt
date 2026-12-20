@@ -100,7 +100,9 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
                             Text(it.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${f0(it.grams)} g · tap to change", style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        Text("${f0(it.kcal * it.grams / 100)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+                        val fxI = uk.matty77o.leanline.ui.focusNutrient()
+                        val fvI = fxI?.let { f -> uk.matty77o.leanline.engine.TodayRings.foodValue(f, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre)?.times(it.grams / 100) }
+                        Text(if (fxI != null && fvI != null) uk.matty77o.leanline.engine.TodayRings.foodText(fxI, fvI) else "${f0(it.kcal * it.grams / 100)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                         IconButton(onClick = { vm.deleteIngredient(it) }) { Icon(Icons.Rounded.DeleteOutline, "Remove", tint = Muted) }
                     }
                     if (i < items.size - 1) RowDivider(14.dp)
@@ -110,6 +112,8 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
         if (items.isNotEmpty()) item {
             AppCard {
                 CardTitle("Nutrition")
+                uk.matty77o.leanline.ui.focusNutrient()?.let { f -> uk.matty77o.leanline.engine.TodayRings.foodValue(f, total.carbs, total.sugars, total.fat, total.satFat, total.salt, total.protein, total.fibre)?.let { v ->
+                    KeyValue("${f.label} per portion", uk.matty77o.leanline.engine.TodayRings.foodText(f, v / p), "Whole recipe " + uk.matty77o.leanline.engine.TodayRings.foodText(f, v), OneUi.Blue) } }
                 KeyValue("Whole recipe", "${f0(total.kcal)} kcal", "P ${f1(total.protein)} · F ${f1(total.fat)} · C ${f1(total.carbs)} · S ${f1(total.sugars)} g")
                 KeyValue("Per portion (1 of $p)", "${f0(total.kcal / p)} kcal", "${f0(weight / p)} g · P ${f1(total.protein / p)} · F ${f1(total.fat / p)} · C ${f1(total.carbs / p)} g", OneUi.Blue)
                 KeyValue("Per 100 g", "${f0(if (weight > 0) total.kcal * 100 / weight else 0.0)} kcal")

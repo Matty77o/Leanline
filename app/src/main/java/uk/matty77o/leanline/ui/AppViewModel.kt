@@ -1181,6 +1181,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "saturat" in q || "fat" in q -> "Today: ${g(m.eaten.fat)} total fat and ${g(m.eaten.satFat)} saturates. Targets: ${g(m.targets.fat)} fat and ${g(m.targets.satFat)} saturates."
             "carb" in q -> "Today's logged carbohydrate: ${g(m.eaten.carbs)} against ${g(m.targets.carbs)}."
             "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."
+            ("eaten" in q || "intake" in q || "left" in q || "doing" in q || "remaining" in q) && "calor" !in q && "kcal" !in q &&
+                uk.matty77o.leanline.engine.TodayRings.targetOf(uk.matty77o.leanline.ui.RingPrefs.focus(getApplication()), m.targets) != null -> {
+                // The big ring's nutrient leads; calories follow.
+                val f = uk.matty77o.leanline.ui.RingPrefs.focus(getApplication())
+                val t = uk.matty77o.leanline.engine.TodayRings.targetOf(f, m.targets)!!
+                val e = uk.matty77o.leanline.engine.TodayRings.foodValue(f, m.eaten.carbs, m.eaten.sugars, m.eaten.fat, m.eaten.satFat, m.eaten.salt, m.eaten.protein, m.eaten.fibre) ?: 0.0
+                "Today: ${uk.matty77o.leanline.engine.TodayRings.foodText(f, e)} logged against your ${uk.matty77o.leanline.engine.TodayRings.foodText(f, t)} ${if (f.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT) "limit" else "goal"}. " +
+                    (if (f.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT) (if (e <= t) "${uk.matty77o.leanline.engine.TodayRings.foodText(f, t - e)} left." else "${uk.matty77o.leanline.engine.TodayRings.foodText(f, e - t)} over.")
+                     else (if (e < t) "${uk.matty77o.leanline.engine.TodayRings.foodText(f, t - e)} still to go." else "Goal reached.")) +
+                    " Calories: ${kcal(total)} of ${kcal(m.targets.kcal)}."
+            }
             ("calor" in q || "eaten" in q || "intake" in q) && !("highest" in q || "most calories" in q || "calorie dense" in q) -> "You've logged ${kcal(total)} today against a ${kcal(m.targets.kcal)} target. ${if (total <= m.targets.kcal) "${kcal(m.targets.kcal - total)} remains in the planned allowance." else "You're ${kcal(total - m.targets.kcal)} above the planned allowance."} This only reflects entries you've logged."
             "highest" in q || "most calories" in q || "calorie dense" in q -> {
                 val monthly = "month" in q || "30 day" in q
