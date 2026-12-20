@@ -96,7 +96,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
         week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
-        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext), planHeadline = plan.headline,
+        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext, planHeadline = plan.headline,
         planToday = plan.days.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
     MoveContent(d,
         onSteps = { editSteps = true },
