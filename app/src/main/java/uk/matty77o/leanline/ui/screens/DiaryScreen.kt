@@ -137,29 +137,28 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
 @Composable
 private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
     val caloriesLeft = m.targets.kcal - total.kcal
-    val R = uk.matty77o.leanline.engine.TodayRings
     // The first figure is whatever's in the big ring on Today; calories sit beside it if they're not the focus.
     val focus = uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
     fun amount(mt: uk.matty77o.leanline.engine.TodayRings.Metric) = when (mt) {
-        R.Metric.CARBS -> total.carbs to m.targets.carbs; R.Metric.SUGARS -> total.sugars to m.targets.sugars; R.Metric.FAT -> total.fat to m.targets.fat
-        R.Metric.SAT_FAT -> total.satFat to m.targets.satFat; R.Metric.SALT -> total.salt to m.targets.salt; R.Metric.PROTEIN -> total.protein to m.targets.protein
-        R.Metric.FIBRE -> total.fibre to m.targets.fibre; else -> total.kcal to m.targets.kcal }
-    val first = if (focus == R.Metric.WATER || focus == R.Metric.STEPS) R.Metric.CALORIES else focus
-    val second = if (first == R.Metric.CALORIES) R.Metric.CARBS else R.Metric.CALORIES
+        uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> total.carbs to m.targets.carbs; uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> total.sugars to m.targets.sugars; uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> total.fat to m.targets.fat
+        uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> total.satFat to m.targets.satFat; uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> total.salt to m.targets.salt; uk.matty77o.leanline.engine.TodayRings.Metric.PROTEIN -> total.protein to m.targets.protein
+        uk.matty77o.leanline.engine.TodayRings.Metric.FIBRE -> total.fibre to m.targets.fibre; else -> total.kcal to m.targets.kcal }
+    val first = if (focus == uk.matty77o.leanline.engine.TodayRings.Metric.WATER || focus == uk.matty77o.leanline.engine.TodayRings.Metric.STEPS) uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES else focus
+    val second = if (first == uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES) uk.matty77o.leanline.engine.TodayRings.Metric.CARBS else uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES
     AppCard(padding = 18.dp) {
         Text("TODAY'S NUTRITION", style = MaterialTheme.typography.labelMedium, color = Muted, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(first, second).forEachIndexed { i, mt ->
                 val (v, t) = amount(mt)
-                val unit = if (mt == R.Metric.CALORIES) "kcal" else "g"
+                val unit = if (mt == uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES) "kcal" else "g"
                 Column(Modifier.weight(1f)) {
-                    Text(if (mt == R.Metric.CARBS) "Carbohydrates" else mt.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${R.fmt(mt, v)} $unit", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (i == 0) MaterialTheme.colorScheme.onSurface else OneUi.Blue)
-                    if (mt.kind == R.Kind.LIMIT) { val left = t - v
-                        Text(if (left >= 0) "${R.fmt(mt, left)} $unit left" else "${R.fmt(mt, -left)} $unit over", style = MaterialTheme.typography.bodySmall,
+                    Text(if (mt == uk.matty77o.leanline.engine.TodayRings.Metric.CARBS) "Carbohydrates" else mt.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("${uk.matty77o.leanline.engine.TodayRings.fmt(mt, v)} $unit", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (i == 0) MaterialTheme.colorScheme.onSurface else OneUi.Blue)
+                    if (mt.kind == uk.matty77o.leanline.engine.TodayRings.Kind.LIMIT) { val left = t - v
+                        Text(if (left >= 0) "${uk.matty77o.leanline.engine.TodayRings.fmt(mt, left)} $unit left" else "${uk.matty77o.leanline.engine.TodayRings.fmt(mt, -left)} $unit over", style = MaterialTheme.typography.bodySmall,
                             color = if (left >= 0) OneUi.Green else OneUi.Orange) }
-                    else Text("of ${R.fmt(mt, t)} $unit target", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    else Text("of ${uk.matty77o.leanline.engine.TodayRings.fmt(mt, t)} $unit target", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
         }
