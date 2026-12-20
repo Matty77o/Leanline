@@ -1078,7 +1078,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "sleep" in q && ("weight" in q || "loss" in q || "progress" in q) -> {
                 val recorded = weekDays.mapNotNull { it.sleepHours }
                 val delta = if (weekWeights.size >= 2) weekWeights.last().kg - weekWeights.first().kg else null
-                "Across the last seven days, sleep was recorded on ${recorded.size} day(s), averaging ${recorded.takeIf { it.isNotEmpty() }?.average()?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not enough data"}. " +
+                "Across the last seven days, sleep was recorded on ${recorded.size} day(s), averaging ${recorded.takeIf { it.isNotEmpty() }?.average()?.let { uk.matty77o.leanline.engine.Hm.of(it, true) } ?: "not enough data"}. " +
                     "The recorded scale change over that period was ${delta?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "not enough weigh-ins"}. These records can show timing and patterns, but cannot prove sleep caused a weight change. Sleep energy remains included in resting expenditure."
             }
             ("step" in q || "walk" in q) && ("weight" in q || "scale" in q || "fluctuat" in q) -> {
@@ -1109,7 +1109,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "sleep" in q && ("week" in q || "weekly" in q || "average" in q) -> {
                 val stats = uk.matty77o.leanline.engine.AssistantStats.averageRecorded(weekDays.mapNotNull { it.sleepHours })
                 if (stats == null) "There are no recorded sleep durations in the last seven days."
-                else "Your recorded sleep averaged ${"%.1f".format(java.util.Locale.UK, stats.average)} hours across ${stats.count} night(s) in the last seven days. Nights without a record are excluded. Sleep energy remains included in resting expenditure."
+                else "Your recorded sleep averaged ${uk.matty77o.leanline.engine.Hm.of(stats.average, true)} across ${stats.count} night(s) in the last seven days. Nights without a record are excluded. Sleep energy remains included in resting expenditure."
             }
             ("exercise" in q || "workout" in q) && ("week" in q || "weekly" in q || "average" in q || "how much" in q) -> {
                 val minutes = weekExercises.sumOf { it.minutes }
@@ -1201,7 +1201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "Journey: ${"%.2f".format(java.util.Locale.UK, m.lostKg)} kg lost from starting weight; ${"%.2f".format(java.util.Locale.UK, m.remainingKg)} kg to your ${m.profile.targetWeightKg} kg target (${"%.0f".format(java.util.Locale.UK, m.journeyPct * 100)}% complete). Current modelled target date: $date. Expected trend: ${"%.2f".format(java.util.Locale.UK, m.prediction.weeklyLossKg)} kg/week; modelled monthly equivalent: ${"%.2f".format(java.util.Locale.UK, m.prediction.monthlyLossKg)} kg. Basis: ${m.prediction.basis}."
             }
             "step" in q || "walk" in q -> "Today's recorded steps: ${day?.steps?.toString() ?: "not recorded"}. Estimated step energy: ${kcal(m.expenditure.kcalOf("Steps"))}. If no step data has synced, this may use your typical-step estimate."
-            "sleep" in q -> "Today's recorded sleep: ${day?.sleepHours?.let { "%.1f hours".format(java.util.Locale.UK, it) } ?: "not recorded"}. Sleep energy is part of resting expenditure and is never added twice."
+            "sleep" in q -> "Today's recorded sleep: ${day?.sleepHours?.let { uk.matty77o.leanline.engine.Hm.of(it, true) } ?: "not recorded"}. Sleep energy is part of resting expenditure and is never added twice."
             "water" in q || "hydration" in q || "drink" in q -> "You've logged ${drinks.sumOf { it.ml }} ml of drinks today across ${drinks.size} entries. This is recorded intake, not a measurement of total body-water balance."
             "toilet" in q || "wee" in q || "urine" in q || "poo" in q || "bowel" in q -> "Today: ${toilet.size} logged toilet visits, ${toilet.count { it.urine }} with urination and ${toilet.count { it.bowel }} with a bowel movement. Recorded urine volume: ${toilet.mapNotNull { it.urineMl }.sum()} ml. Missing volumes remain unknown. Toilet events affect scale mass, not calorie expenditure."
             "week" in q || "weekly" in q || "average" in q -> {

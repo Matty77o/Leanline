@@ -190,7 +190,7 @@ object DataTips {
         val sleep = days.mapNotNull { it.sleepH }
         if (sleep.size >= 3 && sleep.average() < 7) {
             val bed = days.mapNotNull { it.bedtimeMin }.takeIf { it.isNotEmpty() }?.average()?.roundToInt()?.let { (it % 1440 + 1440) % 1440 }
-            out += Tip("d_sleep", "You've averaged ${String.format(java.util.Locale.UK, "%.1f", sleep.average())} hours' sleep" +
+            out += Tip("d_sleep", "You've averaged ${Hm.of(sleep.average(), true)} of sleep" +
                 (bed?.let { ", usually in bed around ${"%02d:%02d".format(it / 60, it % 60)}" } ?: "") + ". Even 15 minutes earlier tonight helps.", S.BEDTIME)
         }
         val water = days.filter { it.waterMl > 0 }.map { it.waterMl }

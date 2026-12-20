@@ -81,8 +81,8 @@ object LemyYear {
                 stat = (if (ch <= 0) "−" else "+") + String.format(Locale.UK, "%.1f kg", kotlin.math.abs(ch)),
                 effect = if (ch <= -0.1) Effect.CONFETTI else Effect.NONE, sound = if (ch <= -0.1) Sound.FANFARE else Sound.CHIME)
         }
-        if (i.avgSleep != null) pages += Page(Tone.SLEEP, "😴", "Sleep", "${f1(i.avgSleep)} hours a night",
-            i.bestSleep?.let { (d, h) -> "Your best night: ${f1(h)} hours on ${day(d)}." } ?: "", sound = Sound.CHIME)
+        if (i.avgSleep != null) pages += Page(Tone.SLEEP, "😴", "Sleep", "${Hm.of(i.avgSleep)} a night",
+            i.bestSleep?.let { (d, h) -> "Your best night: ${Hm.of(h, true)} on ${day(d)}." } ?: "", sound = Sound.CHIME)
         if (i.moodCheckins > 0) pages += Page(Tone.MOOD, i.topMood?.first ?: "💛", "How you felt", "${i.moodCheckins} mood check-ins",
             (i.topMood?.let { "You said \"${it.second}\" most often. " } ?: "") + "Thanks for telling me how you feel. It really does help.", sound = Sound.CHIME)
         if (i.drinksLitres >= 1) pages += Page(Tone.DRINK, "💧", "Drinks", "${f0(i.drinksLitres)} litres", "That's how much you logged drinking. Hydrated and proud.", sound = Sound.CHIME)

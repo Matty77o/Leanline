@@ -187,7 +187,7 @@ object DoctorReport {
             if (ms.total >= 5 && ms.lowPct >= 30) out += "Low, stressed or anxious mood reported at ${f0(ms.lowPct)}% of mood check-ins (${ms.lowCount} of ${ms.total})."
         }
         d.avgFluidMl?.let { if (d.fluidDays >= 3 && it < 1500) out += "Logged fluid intake averaged ${f1(it / 1000)} L a day (NHS guide about 1.5–2 L)." }
-        d.avgSleep?.let { if (it < 7) out += "Sleep averaged ${f1(it)} hours a night (NHS guide for adults 7–9 hours)." }
+        d.avgSleep?.let { if (it < 7) out += "Sleep averaged ${uk.matty77o.leanline.engine.Hm.of(it, true)} a night (NHS guide for adults 7–9 hours)." }
         d.avgFibre?.let { if (d.loggedDays >= 5 && it < 20) out += "Fibre averaged ${f0(it)} g a day (UK guideline 30 g)." }
         d.avgKcal?.let { if (d.loggedDays >= 5 && it > d.targetKcal * 1.1) out += "Logged energy intake averaged ${f0(it)} kcal a day, above the planned ${f0(d.targetKcal)} kcal." }
         if (d.trend.size >= 2) {
@@ -283,8 +283,8 @@ object DoctorReport {
 
         // Sleep
         d.avgSleep?.let { h ->
-            keys += "Average sleep" to "${f1(h)} h"
-            if (h >= 7) good += "Sleep averaged ${f1(h)} hours (NHS guide 7–9)." else { work += "Sleep averaged ${f1(h)} hours (NHS guide 7–9)."; tips += "Keep the same bed and wake time every day, weekends too, and bring them earlier 15 minutes at a time." }
+            keys += "Average sleep" to uk.matty77o.leanline.engine.Hm.of(h)
+            if (h >= 7) good += "Sleep averaged ${uk.matty77o.leanline.engine.Hm.of(h, true)} (NHS guide 7–9 hours)." else { work += "Sleep averaged ${uk.matty77o.leanline.engine.Hm.of(h, true)} (NHS guide 7–9 hours)."; tips += "Keep the same bed and wake time every day, weekends too, and bring them earlier 15 minutes at a time." }
         }
         d.avgBedMin?.let { b -> val m = ((b % 1440) + 1440) % 1440; if (m in 60..360) tips += "Bedtime has been after 01:00 on average; screens off 30 minutes before bed helps the body wind down." }
 
@@ -1056,7 +1056,7 @@ object DoctorReport {
             "Exercise time" to "${f0(d.exerciseMinutes)} min",
             *d.exerciseTypes.take(4).map { (t, n, mins) -> "· $t" to "$n × · ${f0(mins)} min" }.toTypedArray())
         val sleep = listOfNotNull(
-            "Average sleep" to (d.avgSleep?.let { "${f1(it)} h (guide 7–9 h)" } ?: "not recorded"),
+            "Average sleep" to (d.avgSleep?.let { "${uk.matty77o.leanline.engine.Hm.of(it)} (guide 7–9 h)" } ?: "not recorded"),
             "Nights recorded" to "${d.sleepNights}",
             d.avgBedMin?.let { "Usual bedtime" to Dates.time(((it % 1440) + 1440) % 1440) },
             d.avgWakeMin?.let { "Usual wake time" to Dates.time(((it % 1440) + 1440) % 1440) },

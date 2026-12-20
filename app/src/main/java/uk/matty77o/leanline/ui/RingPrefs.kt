@@ -2,6 +2,7 @@ package uk.matty77o.leanline.ui
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.collectAsState
 import uk.matty77o.leanline.engine.TodayRings
 
 /** Which metrics the Today header shows (kept on this phone, so Matt and Sev can each choose their own). */
@@ -21,4 +22,11 @@ object RingPrefs {
         uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(ctx)
         ctx.getSharedPreferences("lemy", Context.MODE_PRIVATE).edit().putString("focus", l.hero.name).apply()
     }
+}
+
+/** The focus metric when it's a nutrient (sugar, carbs, fat…), or null when it's calories, water or steps. */
+@androidx.compose.runtime.Composable
+fun focusNutrient(): TodayRings.Metric? {
+    val m = RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
+    return m.takeIf { TodayRings.foodValue(it, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) != null }
 }

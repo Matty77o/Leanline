@@ -48,7 +48,7 @@ object LemyStory {
             val avg = days.filter { it.day in today - 7 until today }.mapNotNull { it.sleepH }.takeIf { it.size >= 3 }?.average()
             pages += Page(Tone.SLEEP, "😴", "Last night", when { h >= 7 -> "A good night's sleep"; h >= 6 -> "A bit short on sleep"; else -> "A short night" },
                 (if (h < 6.5) "Short nights tend to make hunger louder the next day, so have something with protein for breakfast and keep snacks you're happy with to hand. " else "Well rested days are usually easier food days. ") +
-                    (avg?.let { "Your 7-day average is ${f1(it)} hours." } ?: ""), stat = "${f1(h)} h", statLabel = "sleep")
+                    (avg?.let { "Your 7-day average is ${Hm.of(it, true)}." } ?: ""), stat = Hm.of(h), statLabel = "sleep")
         }
         y?.let { d -> movePage(d, c, "Yesterday")?.let { pages += it } }
         weightPage(days, today)?.let { pages += it }
@@ -135,7 +135,7 @@ object LemyStory {
                 stat = (if (ch <= 0) "−" else "+") + kg(abs(ch)))
         }
         if (w.avgSleep != null || w.moodCheckins > 0) {
-            pages += Page(Tone.SLEEP, "😴", "Sleep and mood", w.avgSleep?.let { "${f1(it)} hours a night" } ?: "How you felt",
+            pages += Page(Tone.SLEEP, "😴", "Sleep and mood", w.avgSleep?.let { "${Hm.of(it)} a night" } ?: "How you felt",
                 (w.avgSleep?.let { if (it < 7) "A little under the 7 hours most adults need. Even 15 minutes earlier helps. " else "Good going on sleep. " } ?: "") +
                     if (w.moodCheckins > 0) "You checked in ${w.moodCheckins} times and felt low, stressed or anxious ${w.lowMoods} time${if (w.lowMoods == 1) "" else "s"}." else "")
         }

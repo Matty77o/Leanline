@@ -162,6 +162,7 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
     LaunchedEffect(Unit) { vm.search.value = SearchState.Idle; if (r.scan) startScan() }
 
     var newRecipe by remember { mutableStateOf(false) }
+    val fx = uk.matty77o.leanline.ui.focusNutrient()
     SubPage(if (r.recipeId != null) "Add ingredient" else "Add to ${r.meal.label.lowercase()}", { nav.pop() }, if (r.recipeId != null) "To your recipe" else Dates.friendly(r.day)) {
         item {
             OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -190,7 +191,7 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                     GroupCard {
                         s.items.forEachIndexed { i, p ->
                             FoodRow(listOf(p.brand, p.name).filter { it.isNotBlank() }.joinToString(" "),
-                                (p.kcal?.let { "${f0(it)} kcal per 100${if (p.isLiquid) " ml" else " g"}" } ?: "energy not stated") + (p.quantity?.let { " · $it" } ?: ""),
+                                (fx?.let { m -> uk.matty77o.leanline.engine.TodayRings.foodValue(m, p.carbs, p.sugars, p.fat, p.satFat, p.salt, p.protein, p.fibre)?.let { uk.matty77o.leanline.engine.TodayRings.foodText(m, it) + " · " } } ?: "") + (p.kcal?.let { "${f0(it)} kcal per 100${if (p.isLiquid) " ml" else " g"}" } ?: "energy not stated") + (p.quantity?.let { " · $it" } ?: ""),
                                 p.ukConfirmed, false, p.manufacturerData, null, {}) { handleFound(p) }
                             if (i < s.items.size - 1) RowDivider(20.dp)
                         }
@@ -204,7 +205,8 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
             item {
                 GroupCard {
                     local.forEachIndexed { i, f ->
-                        FoodRow(AppViewModel.displayName(f), (if (f.source == "RECIPE") "Recipe · ${f.packageSize ?: ""} · " else "") + "${f0(f.kcal)} kcal per 100${if (f.isLiquid) " ml" else " g"}" + (f.servingG?.let { " · serving ${f0(it)} g" } ?: ""),
+                        FoodRow(AppViewModel.displayName(f), (if (f.source == "RECIPE") "Recipe · ${f.packageSize ?: ""} · " else "") +
+                            (fx?.let { m -> uk.matty77o.leanline.engine.TodayRings.foodValue(m, f.carbs, f.sugars, f.fat, f.satFat, f.salt, f.protein, f.fibre)?.let { uk.matty77o.leanline.engine.TodayRings.foodText(m, it) + " · " } } ?: "") + "${f0(f.kcal)} kcal per 100${if (f.isLiquid) " ml" else " g"}" + (f.servingG?.let { " · serving ${f0(it)} g" } ?: ""),
                             f.ukConfirmed, f.source == "MANUAL" || f.source == "RECIPE", f.reliability.startsWith("Manufacturer"), f.favourite, { vm.toggleFavourite(f) }) {
                             nav.push(Route.Portion(f, r.meal, r.day, r.recipeId))
                         }

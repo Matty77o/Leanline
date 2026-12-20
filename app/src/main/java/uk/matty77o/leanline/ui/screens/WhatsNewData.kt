@@ -3,6 +3,8 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Sleep shows as hours and minutes (4h 18m) instead of decimals (4.3 h)",
+        "When the big ring is sugar, carbs, fat, salt, protein or fibre, that's what each food and meal shows first in the Diary, on Today and in food search, with calories underneath",
         "Food you log is now written to Health Connect (calories, protein, carbs, sugar, fat, fibre, salt, by meal), so Google Fit, Samsung Health, Nothing Health and others can show it. Edits and deletions are copied too",
         "Workouts done in Leanline (Lemy's lock, workouts you add, GPS walks) are written to Health Connect as sessions, without calories so nothing is counted twice",
         "Allow the new Write permissions in Connections, Health Connect. Water and weigh-ins were already written",

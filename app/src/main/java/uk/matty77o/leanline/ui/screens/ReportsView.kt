@@ -157,7 +157,7 @@ private fun ReportCards(vm: AppViewModel, m: DashboardModel, d: List<DaySummary>
             KeyValue("Steps a day", s.avgSteps?.let { f0(it) } ?: "-", delta(s.avgSteps, p.avgSteps, "steps"))
             if (d.size > 1) Bars(d.map { it.steps?.toDouble() }, OneUi.Orange, target = m.profile.typicalSteps.toDouble(), height = 110.dp)
             KeyValue("Workout energy (above resting)", "${f0(s.exerciseKcal)} kcal in total")
-            KeyValue("Sleep a night", s.avgSleep?.let { "${f1(it)} h" } ?: "-", delta(s.avgSleep, p.avgSleep, "h", 1))
+            KeyValue("Sleep a night", s.avgSleep?.let { uk.matty77o.leanline.engine.Hm.of(it) } ?: "-", delta(s.avgSleep, p.avgSleep, "h", 1))
             s.avgSleep?.let { h -> KeyValue("Energy used asleep", "${f0(h * m.expenditure.kcalOf("Resting metabolism") / 24)} kcal a night", "Part of resting metabolism, not extra") }
             if (d.size > 1 && d.any { it.sleepH != null }) Bars(d.map { it.sleepH }, OneUi.Purple, target = 7.0, height = 100.dp)
         }

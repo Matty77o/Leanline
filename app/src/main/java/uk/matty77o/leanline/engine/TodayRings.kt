@@ -48,4 +48,14 @@ object TodayRings {
         else -> String.format(Locale.UK, "%,.0f", v)
     }
     private fun litres(ml: Double) = java.math.BigDecimal(ml.toInt()).divide(java.math.BigDecimal(1000)).stripTrailingZeros().toPlainString()
+
+    /** A food's amount of the focus metric, or null when the focus isn't a nutrient (calories, water, steps). */
+    fun foodValue(m: Metric, carbs: Double?, sugars: Double?, fat: Double?, satFat: Double?, salt: Double?, protein: Double?, fibre: Double?): Double? = when (m) {
+        Metric.CARBS -> carbs; Metric.SUGARS -> sugars; Metric.FAT -> fat; Metric.SAT_FAT -> satFat
+        Metric.SALT -> salt; Metric.PROTEIN -> protein; Metric.FIBRE -> fibre
+        else -> null
+    }
+    /** "12 g sugar", "0.8 g salt". */
+    fun foodText(m: Metric, v: Double): String = (if (m == Metric.SALT || v < 10) String.format(Locale.UK, "%.1f", v) else String.format(Locale.UK, "%,.0f", v)) +
+        " g " + m.label.lowercase()
 }

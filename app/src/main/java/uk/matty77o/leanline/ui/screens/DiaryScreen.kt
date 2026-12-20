@@ -228,9 +228,11 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(meal.label, style = MaterialTheme.typography.titleLarge)
+                val fx = uk.matty77o.leanline.ui.focusNutrient()
+                val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
                 Text(
                     if (items.isEmpty()) suggested?.let { "Suggested ${f0(it)} kcal" } ?: "Nothing logged"
-                    else "${f0(items.sumOf { it.kcal })} kcal · Carbs ${f1(items.sumOf { it.carbs })} g · Protein ${f1(items.sumOf { it.protein })} g · Fat ${f1(items.sumOf { it.fat })} g",
+                    else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal · Carbs ${f1(items.sumOf { it.carbs })} g · Protein ${f1(items.sumOf { it.protein })} g · Fat ${f1(items.sumOf { it.fat })} g",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddFood(meal, day)) },
@@ -318,7 +320,12 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
             val hypo by vm.hypoIds.collectAsState()
             if (l.id in hypo) Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.Tag("HYPO TREATMENT", OneUi.Red) }
         }
-        Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+        val fx = uk.matty77o.leanline.ui.focusNutrient()
+        val fv = fx?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(it, l.carbs, l.sugars, l.fat, l.satFat, l.salt, l.protein, l.fibre) }
+        if (fx != null && fv != null) Column(horizontalAlignment = Alignment.End) {
+            Text(uk.matty77o.leanline.engine.TodayRings.foodText(fx, fv), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+            Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
+        } else Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
         if (confirm) TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
     }
@@ -582,7 +589,7 @@ private fun StepsSleepCard(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEn
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Rounded.Bedtime, OneUi.Purple, 46.dp); Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(de?.sleepHours?.let { "${f1(it)} h sleep" } ?: "Sleep not recorded", style = MaterialTheme.typography.titleMedium)
+                Text(de?.sleepHours?.let { "${uk.matty77o.leanline.engine.Hm.of(it)} sleep" } ?: "Sleep not recorded", style = MaterialTheme.typography.titleMedium)
                 Text(de?.sleepSource ?: "Tap to enter", style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }

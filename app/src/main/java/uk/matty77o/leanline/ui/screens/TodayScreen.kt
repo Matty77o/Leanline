@@ -242,7 +242,7 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     TileRow {
         Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f2(m.nowKg)} kg",
             "${signedKg(-m.actualLostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
-        Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { String.format(java.util.Locale.UK, "%.1f h", it) } ?: "-",
+        Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { uk.matty77o.leanline.engine.Hm.of(it) } ?: "-",
             m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
     }
 }
@@ -262,7 +262,9 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(b.meal.label, style = MaterialTheme.typography.titleMedium)
-                    Text(if (b.eaten.kcal > 0) "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal · ${items.size} item${if (items.size == 1) "" else "s"}"
+                    val fx = uk.matty77o.leanline.ui.focusNutrient()
+                    val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
+                    Text(if (b.eaten.kcal > 0) (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal · ${items.size} item${if (items.size == 1) "" else "s"}"
                         else "Suggested ${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
@@ -278,7 +280,9 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                                 Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                 Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
-                            Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                            val fx = uk.matty77o.leanline.ui.focusNutrient()
+                            val fv = fx?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(it, l.carbs, l.sugars, l.fat, l.satFat, l.salt, l.protein, l.fibre) }
+                            Text(if (fx != null && fv != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fv) else "${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                         }
                     }
                 }
