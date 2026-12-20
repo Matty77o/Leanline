@@ -274,6 +274,9 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 Note(if (res.counted) "This is what's added to today's energy use." else "Not added: your step count already includes this ${type.label.lowercase()}, so adding it would count it twice.")
                 Spacer(Modifier.height(8.dp))
                 KeyValue("Total burned during the session", "${f0(res.grossKcal)} kcal", "Includes the ${f0(res.grossKcal - res.netKcal)} kcal you'd have burned resting anyway")
+                val share = uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { Intensity.valueOf(ex.intensity) }.getOrNull())
+                KeyValue("Fuel used (estimate)", "≈${f1(uk.matty77o.leanline.engine.FuelBurn.fatG(res.netKcal, share))} g fat · ≈${f1(uk.matty77o.leanline.engine.FuelBurn.carbG(res.netKcal, share))} g sugar/carbs",
+                    "${type.label} at ${(runCatching { Intensity.valueOf(ex.intensity) }.getOrNull() ?: Intensity.MODERATE).label.lowercase()} effort: about ${f0(share * 100)}% from fat. Easier effort uses more fat, harder uses more glucose and glycogen")
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
                     Text("How it's estimated", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     Text(res.method, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 3.dp))

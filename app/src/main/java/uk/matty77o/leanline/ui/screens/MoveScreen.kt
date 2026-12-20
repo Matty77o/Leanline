@@ -56,7 +56,8 @@ import uk.matty77o.leanline.ui.f0
 import uk.matty77o.leanline.ui.toInput
 
 /** One workout row on the Move tab. */
-data class MoveWorkout(val id: Long, val type: ExerciseType, val title: String, val detail: String, val kcal: Double, val inStepsKcal: Double? = null)
+data class MoveWorkout(val id: Long, val type: ExerciseType, val title: String, val detail: String, val kcal: Double, val inStepsKcal: Double? = null,
+    /** Share of the energy from fat (the rest from carbohydrate), for showing fat or sugar burnt. */ val fatShare: Double = 0.4)
 
 /** Everything the Move tab shows, so it can be drawn (and screenshot-tested) without the database. */
 data class MoveData(
@@ -66,7 +67,10 @@ data class MoveData(
     val weekDays: Int, val weekMinutes: Double, val weekKcal: Double,
     val hourlyOn: Boolean, val lockOn: Boolean, val lockNext: String?,
     /** Today's part of the personal exercise plan. */
-    val planHeadline: String? = null, val planToday: String? = null
+    val planHeadline: String? = null, val planToday: String? = null,
+    /** The big ring's metric: fat, carbs or sugar show grams burnt instead of calories. */
+    val focus: uk.matty77o.leanline.engine.TodayRings.Metric? = null,
+    val weekFatShare: Double = 0.4
 )
 
 /** GPS walks folded into the Google Fit / Health Connect walk they sit inside (see WalkGroups). */
@@ -107,11 +111,15 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
             val km = inside.sumOf { it.distanceKm ?: 0.0 }
             val source = if (inside.isEmpty()) e.source else e.source + " + GPS" + (if (km > 0.05) String.format(java.util.Locale.UK, " %.1f km", km) else "")
             MoveWorkout(e.id, typeOf(e.type), title, "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · $source",
-                if (r.counted) r.netKcal else 0.0, inStepsKcal = if (!r.counted && e.countedInSteps) r.netKcal else null)
+                if (r.counted) r.netKcal else 0.0, inStepsKcal = if (!r.counted && e.countedInSteps) r.netKcal else null,
+                fatShare = uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(e.intensity) }.getOrNull()))
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
         week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
         uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext, planHeadline = plan.headline,
+        focus = uk.matty77o.leanline.ui.RingPrefs.load(ctx).collectAsState().value.hero,
+        weekFatShare = week.map { Exercise.evaluate(body, it.toInput()) to it }.filter { it.first.counted }.let { l ->
+            val tot = l.sumOf { it.first.netKcal }; if (tot <= 0) 0.4 else l.sumOf { it.first.netKcal * uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(it.second.intensity) }.getOrNull()) } / tot },
         planToday = plan.days.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
     MoveContent(d,
         onSteps = { editSteps = true },
@@ -145,7 +153,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                     Column(Modifier.weight(1f)) {
                         Text(d.steps?.let { f0(it.toDouble()) } ?: "-", style = MaterialTheme.typography.displaySmall)
                         Text("of ${f0(d.stepsGoal.toDouble())} steps", style = MaterialTheme.typography.bodyLarge, color = Muted)
-                        Text(listOfNotNull(d.distanceKm?.let { String.format(java.util.Locale.UK, "%.1f km", it) }, "${f0(d.activeKcal)} active kcal",
+                        Text(listOfNotNull(d.distanceKm?.let { String.format(java.util.Locale.UK, "%.1f km", it) }, (uk.matty77o.leanline.engine.FuelBurn.text(d.focus, d.activeKcal, uk.matty77o.leanline.engine.FuelBurn.STEPS_FAT_SHARE)?.let { "$it burnt" } ?: "${f0(d.activeKcal)} active kcal"),
                             d.stepsSource?.let { "from $it" } ?: "tap to enter").joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
                     }
@@ -161,7 +169,10 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         }
         item {
             AppCard {
-                CardTitle("Today's workouts", if (d.today.isEmpty()) null else "${f0(d.today.sumOf { it.kcal })} kcal")
+                CardTitle("Today's workouts", if (d.today.isEmpty()) null else
+                    (d.today.filter { it.kcal > 0 }.mapNotNull { uk.matty77o.leanline.engine.FuelBurn.grams(d.focus, it.kcal, it.fatShare) }.takeIf { uk.matty77o.leanline.engine.FuelBurn.word(d.focus) != null }?.sum()
+                        ?.let { "≈" + (if (it < 10) String.format(java.util.Locale.UK, "%.1f", it) else f0(it)) + " g " + uk.matty77o.leanline.engine.FuelBurn.word(d.focus) } ?: "${f0(d.today.sumOf { it.kcal })} kcal"))
+                uk.matty77o.leanline.engine.FuelBurn.note(d.focus)?.let { if (d.today.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if (d.today.any { it.inStepsKcal != null }) Text("Walks count through your steps, so their calories show in grey and aren't added again here.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (d.today.isEmpty()) Text("Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
@@ -177,9 +188,14 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                         }
                         // Walks already count through your steps, so their calories aren't added twice: show them, marked as in your steps.
                         if (w.inStepsKcal != null) Column(horizontalAlignment = Alignment.End) {
-                            Text("≈${f0(w.inStepsKcal)} kcal", style = MaterialTheme.typography.titleMedium, color = Muted)
+                            Text(uk.matty77o.leanline.engine.FuelBurn.text(d.focus, w.inStepsKcal, w.fatShare) ?: "≈${f0(w.inStepsKcal)} kcal", style = MaterialTheme.typography.titleMedium, color = Muted)
                             Text("in your steps", style = MaterialTheme.typography.labelSmall, color = Muted)
-                        } else Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
+                        } else uk.matty77o.leanline.engine.FuelBurn.text(d.focus, w.kcal, w.fatShare)?.let { g ->
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(g, style = MaterialTheme.typography.titleMedium)
+                                Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
+                            }
+                        } ?: Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -190,7 +206,9 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 Row {
                     Stat("active days", "${d.weekDays}", Modifier.weight(1f), OneUi.Green)
                     Stat("minutes", f0(d.weekMinutes), Modifier.weight(1f))
-                    Stat("kcal burnt", f0(d.weekKcal), Modifier.weight(1f), OneUi.Orange)
+                    val wg = uk.matty77o.leanline.engine.FuelBurn.grams(d.focus, d.weekKcal, d.weekFatShare)
+                    if (wg != null) Stat("g ${uk.matty77o.leanline.engine.FuelBurn.word(d.focus)} burnt", "≈" + f0(wg), Modifier.weight(1f), OneUi.Orange)
+                    else Stat("kcal burnt", f0(d.weekKcal), Modifier.weight(1f), OneUi.Orange)
                 }
             }
         }

@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "When the big ring is fat, carbs or sugar, the Move tab shows an estimate of the fat or sugar used as fuel (e.g. ≈12 g sugar burnt) instead of calories, and each workout's page shows its fat and sugar split",
         "Sleep shows as hours and minutes (4h 18m) instead of decimals (4.3 h)",
         "When the big ring is sugar, carbs, fat, salt, protein or fibre, that's what each food and meal shows first in the Diary, on Today and in food search, with calories underneath",
         "Food you log is now written to Health Connect (calories, protein, carbs, sugar, fat, fibre, salt, by meal), so Google Fit, Samsung Health, Nothing Health and others can show it. Edits and deletions are copied too",

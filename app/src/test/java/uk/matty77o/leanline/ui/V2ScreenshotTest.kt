@@ -178,4 +178,6 @@ class V2ScreenshotTest {
     @Config(qualifiers = "+night") @Test fun todayDark() = shot("v2-today-dark") { Today() }
     @Test fun moveLight() = shot("v2-move-light") { Move() }
     @Config(qualifiers = "+night") @Test fun moveDark() = shot("v2-move-dark") { Move() }
+    @Config(qualifiers = "+night") @Test fun moveSugarFocus() = shot("v2-move-sugar") {
+        WithBar(Tab.MOVE) { MoveContent(move.copy(focus = uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS), {}, {}, {}, {}, {}, {}, {}) } }
 }
