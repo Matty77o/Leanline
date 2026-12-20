@@ -11,13 +11,16 @@ object TakeawayOrder {
 
     private val SKIP = Regex("""(?i)\b(total|subtotal|delivery|service|fee|discount|tip|order no|order number|paid|vat|bag|charge|receipt|help|privacy|imprint|courier|address|card|cash|change)\b""")
     private val PRICE = Regex("""£\s?\d+[.,]\d{2}""")
+    // Delivery addresses ("37 Example Drive, Town, AB1 2CD") look like "37 × something", so they're left out.
+    private val POSTCODE = Regex("""\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b""")
+    private val STREET = Regex("""(?i)\b(street|st|road|rd|drive|dr|avenue|ave|lane|ln|close|crescent|way|place|terrace|court|gardens|grove|park|square|view|hill|row)\b,""")
     private val LINE = Regex("""^\s*(\d{1,2})\s*[x×]?\s+(.+?)\s*$""", RegexOption.IGNORE_CASE)
 
     /** The items on an order or receipt (text read from a screenshot). Lines without a price or quantity are ignored. */
     fun parse(text: String): List<Line> {
         val out = mutableListOf<Line>()
         text.lines().map { it.replace('\t', ' ').replace(Regex("""\s+"""), " ").trim() }.filter { it.isNotEmpty() }.forEach { raw ->
-            if (SKIP.containsMatchIn(raw)) return@forEach
+            if (SKIP.containsMatchIn(raw) || POSTCODE.containsMatchIn(raw) || STREET.containsMatchIn(raw) && !PRICE.containsMatchIn(raw)) return@forEach
             val hasPrice = PRICE.containsMatchIn(raw)
             val noPrice = raw.replace(PRICE, "").trim()
             val m = LINE.find(noPrice)
