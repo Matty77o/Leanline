@@ -180,13 +180,14 @@ object Reports {
 
 object Plateau {
     /** A plateau is ≥3 weeks of flat trend while the plan expects real loss. */
-    fun check(rate: Rate?, plannedKgPerWeek: Double): String? {
+    fun check(rate: Rate?, plannedKgPerWeek: Double, medNote: String? = null): String? {
         if (rate == null || rate.spanDays < 21 || rate.n < 10) return null
         val weekly = -rate.kgPerDay * 7
         if (plannedKgPerWeek >= 0.25 && weekly < 0.1)
             return "Your trend has been flat for 3+ weeks (${fmt(weekly, 2)} kg/week) though the plan expects ${fmt(plannedKgPerWeek, 2)}. " +
                 "Common causes: food not logged (drinks, oils, snacks), portions estimated rather than weighed, workouts overestimated, or water retention from new exercise. " +
-                "Leanline's adaptive maintenance will adjust once more data is in."
+                "Leanline's adaptive maintenance will adjust once more data is in." +
+                (medNote?.let { " Medicines can play a part too: $it. Don't change a medicine without talking to your GP." } ?: "")
         return null
     }
 }

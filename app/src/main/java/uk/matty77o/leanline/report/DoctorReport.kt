@@ -925,6 +925,9 @@ object DoctorReport {
                     }
                     if (hp.conditions.isNotBlank()) add("Other conditions [U]" to hp.conditions)
                     if (hp.medications.isNotBlank() && hp.reportMedication) add("Medication [U]" to hp.medications)
+                    if (hp.reportMedication) uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.engine.MedWeight.offline(
+                        (uk.matty77o.leanline.engine.MedWeight.names(hp.medications) + uk.matty77o.leanline.engine.MedWeight.names(hp.type1.insulinTypes)).distinct()))
+                        ?.let { add("Medicines and weight (published evidence)" to it) }
                     if (hp.limitations.isNotBlank()) add("Physical limitations [U]" to hp.limitations)
                     if (hp.allergies.isNotBlank()) add("Allergies [U]" to hp.allergies)
                     if (hp.intolerances.isNotBlank()) add("Intolerances [U]" to hp.intolerances)

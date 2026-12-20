@@ -356,9 +356,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val end = m.trend.lastOrNull { it.epochDay <= lastSunday }
         val start = m.trend.lastOrNull { it.epochDay <= lastMonday - 1 }
         val change = if (end != null && start != null && end.epochDay > start.epochDay) end.trend - start.trend else null
-        uk.matty77o.leanline.lemy.LemyBrain.weeklyCheckIn(
+        val line = uk.matty77o.leanline.lemy.LemyBrain.weeklyCheckIn(
             byDay.values.takeIf { it.isNotEmpty() }?.average(), m.baseKcal, byDay.size, change,
             steps.takeIf { it.isNotEmpty() }?.average())
+        // A flat or up week: mention medicines that can slow weight loss, so it isn't all put down to effort.
+        val hp = m.profile.healthProfile()
+        val gain = uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.net.OpenFda.all(getApplication(),
+            (uk.matty77o.leanline.engine.MedWeight.names(hp.medications) + uk.matty77o.leanline.engine.MedWeight.names(hp.type1.insulinTypes) +
+                (if (m.profile.usesInsulin) listOf("insulin") else emptyList())).distinct()).filter { it.effect == uk.matty77o.leanline.engine.MedWeight.Effect.GAIN })
+        if (line != null && change != null && change > -0.1 && gain != null)
+            line.copy(text = line.text + " Worth knowing: $gain, which can make it slower. Keep taking them as prescribed; your GP can talk it through if you're worried.")
+        else line
     }
 
     fun refreshDate() { val t = Dates.today(); if (today.value != t) { today.value = t } }

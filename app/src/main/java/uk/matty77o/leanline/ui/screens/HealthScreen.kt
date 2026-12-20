@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.engine.FastingGuide
 import uk.matty77o.leanline.engine.HealthProfile
@@ -65,6 +66,7 @@ fun HealthScreen(vm: AppViewModel) {
         item { DiabetesCard(h) { set(it) } }
         item { SectionLabel("Other health") }
         item { OtherHealthCard(h) { set(it) } }
+        item { MedicineWeightCard(h, p.usesInsulin) }
         item { SectionLabel("Food") }
         item { FoodPrefsCard(h) { set(it) } }
         item { SectionLabel("Exercise") }
@@ -292,5 +294,47 @@ fun CSectionCard() {
         }
         Text("General guidance only. Your GP, midwife or physio know your recovery best, so check with them before getting back to harder exercise.",
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+
+/** Which medicines you've listed can affect weight: built-in trial evidence, plus official labels when you tap Look up. */
+@Composable
+private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val meds = remember(h.medications, h.type1.insulinTypes, usesInsulin) {
+        (uk.matty77o.leanline.engine.MedWeight.names(h.medications) + uk.matty77o.leanline.engine.MedWeight.names(h.type1.insulinTypes) +
+            (if (usesInsulin && h.type1.insulinTypes.isBlank()) listOf("insulin") else emptyList())).distinct() }
+    if (meds.isEmpty()) return
+    var refresh by remember { mutableStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val infos = remember(meds, refresh) { uk.matty77o.leanline.net.OpenFda.all(ctx, meds) }
+    AppCard {
+        CardTitle("Your medicines and weight")
+        infos.forEach { i ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Text(i.name.replaceFirstChar { it.uppercase() } + ": " + i.effect.label, style = MaterialTheme.typography.titleSmall,
+                    color = when (i.effect) { uk.matty77o.leanline.engine.MedWeight.Effect.GAIN -> OneUi.Orange; uk.matty77o.leanline.engine.MedWeight.Effect.LOSS -> OneUi.Green
+                        uk.matty77o.leanline.engine.MedWeight.Effect.UNKNOWN -> Muted; else -> MaterialTheme.colorScheme.onSurface })
+                Text(i.detail + (if (i.source.isNotEmpty()) " (${i.source})" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        val missing = infos.filter { it.source.isEmpty() }
+        if (missing.isNotEmpty()) {
+            androidx.compose.material3.FilledTonalButton(enabled = !busy, onClick = {
+                busy = true; error = null
+                scope.launch {
+                    missing.forEach { m -> runCatching { uk.matty77o.leanline.net.OpenFda.lookUp(ctx, m.name) }.onFailure { error = "Couldn't reach openFDA: ${it.message}" } }
+                    busy = false; refresh++
+                }
+            }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(if (busy) "Looking up…" else "Look up ${missing.size} medicine${if (missing.size == 1) "" else "s"}")
+            }
+            Note("Sends only the medicine names (nothing else about you) to openFDA, the US medicines regulator's public database, and reads the side effects on each official label.")
+        }
+        error?.let { Note(it) }
+        Note("If your weight is moving more slowly than planned, a medicine can be part of the reason, so Leanline mentions it. Never stop or change a medicine for weight without talking to your GP or pharmacist.")
     }
 }
