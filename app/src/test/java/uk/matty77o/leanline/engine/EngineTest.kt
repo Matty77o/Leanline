@@ -196,6 +196,13 @@ class EngineTest {
         assertEquals(80.0 + a * (78.0 - 80.0), t.last().trend, eps)
     }
 
+    @Test fun earlyTrendIsNotStuckOnFirstReadingAndAfterEatingCountsLess() {
+        // Example data: a morning start, an after-eating reading (corrected) and a lower morning reading.
+        val t = Trend.smooth(listOf(WeighIn(0, 80.0), WeighIn(3, 80.23, 0.5), WeighIn(4, 79.4)))
+        assertTrue(t.last().trend < 79.9)
+        assertTrue(t.last().trend > 79.4)   // still smoothed, not just the latest reading
+    }
+
     @Test fun regressionRecoversSlope() {
         val r = Trend.rate((0L..27L).map { WeighIn(it, 80.0 - 0.1 * it) })!!
         assertEquals(-0.1, r.kgPerDay, 1e-9); assertEquals(0.0, r.seKgPerDay, 1e-9)

@@ -74,7 +74,9 @@ data class DashboardModel(
     val glucose: GlucoseSummary?,
     val maxBorrowKcal: Double = 0.0,   // most you can still borrow from tomorrow today
     val borrowedToday: Double = 0.0,   // borrowed from tomorrow today
-    val repayingToday: Double = 0.0    // borrowed yesterday, taken off today
+    val repayingToday: Double = 0.0,   // borrowed yesterday, taken off today
+    /** Scales, like for like: first vs latest weigh-in before noon not flagged as after eating. (change kg, first day, latest day) */
+    val scaleChange: Triple<Double, Long, Long>? = null
 )
 
 data class GlucoseSummary(val latest: GlucoseEntity, val minutesAgo: Long, val avgToday: Double?, val tirPct: Double?, val today: List<GlucoseEntity>)
@@ -128,7 +130,7 @@ object Calc {
         borrows: List<uk.matty77o.leanline.engine.CalorieBorrow.Borrow> = emptyList()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
-        val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
+        val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, if (it.morningKg != null) 0.5 else 1.0) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
         val latest = trend.last()
         val bodyFat = weights.lastOrNull { it.bodyFatPct != null }?.bodyFatPct
@@ -256,6 +258,9 @@ object Calc {
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.satFat } }.average() > targets.satFat * 1.2)
             alerts += "Saturated fat has been consistently above target this week."
 
+        val mornings = weights.filter { it.morningKg == null && it.minuteOfDay < 12 * 60 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        val scaleChange = if (mornings.size >= 2 && mornings.last().epochDay > mornings.first().epochDay)
+            Triple(mornings.first().kg - mornings.last().kg, mornings.first().epochDay, mornings.last().epochDay) else null
         return DashboardModel(
             p, latest.actual, latest.trend, trend, WeightAnalysis.explain(p.startWeightKg, trend, m),
             lost, (latest.trend - p.targetWeightKg).coerceAtLeast(0.0), (lost / totalToLose).coerceIn(0.0, 1.0),
@@ -268,7 +273,8 @@ object Calc {
                     (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today + 1, takeaway, baseTargets.kcal) else 0.0),
                 minimumKcal),
             borrows.filter { it.day == today }.sumOf { it.kcal },
-            borrows.filter { it.day + 1 == today }.sumOf { it.kcal }
+            borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
+            scaleChange = scaleChange
         )
     }
 }

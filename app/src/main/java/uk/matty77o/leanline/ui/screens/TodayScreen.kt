@@ -303,8 +303,9 @@ private fun Journey(m: DashboardModel) = AppCard {
     CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(m.journeyPct * 100)} %")
     Row(verticalAlignment = Alignment.Bottom) {
         Text(f2(kotlin.math.abs(m.lostKg)), style = MaterialTheme.typography.displaySmall, color = uk.matty77o.leanline.ui.lostColor(m.lostKg))
-        Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.lostKg)} on trend", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
     }
+    ScaleChangeLine(m)
     Spacer(Modifier.height(14.dp))
     uk.matty77o.leanline.ui.Bar(m.journeyPct, OneUi.Green, height = 12.dp)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -378,4 +379,14 @@ private fun Prediction(m: DashboardModel) = AppCard {
         Note("Based on ${p.basis}.")
         p.explanation.forEach { Note("• $it") }
     }
+}
+
+/** The plain scale change, morning to morning, next to the smoothed trend so the two never seem to disagree. */
+@Composable
+internal fun ScaleChangeLine(m: DashboardModel) {
+    val sc = m.scaleChange ?: return
+    val (kg, from, to) = sc
+    val word = if (kg >= 0.005) "down" else if (kg <= -0.005) "up" else "level"
+    Text("On the scales: ${if (word == "level") "level" else "${f2(kotlin.math.abs(kg))} kg $word"} since ${Dates.uk(from).substring(0, 5)} (morning weigh-ins, ${Dates.uk(to).substring(0, 5)} latest). " +
+        "The trend moves slower because single days are mostly water.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
 }
