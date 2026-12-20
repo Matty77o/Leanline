@@ -198,6 +198,16 @@ internal fun LockCard(serviceOn: Boolean) {
                 }
                 Switch(enabled, { on -> L.setEnabled(ctx, on); enabled = L.enabled(ctx); next = L.nextAt(ctx) }, enabled = serviceOn)
             }
+            if (uk.matty77o.leanline.media.WorkoutMusic.installed(ctx)) {
+                var music by remember { mutableStateOf(uk.matty77o.leanline.media.WorkoutMusic.enabled(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Play Spotify during exercises", style = MaterialTheme.typography.titleMedium)
+                        Text("Carries on from your last song and queue, then pauses when you're done", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Switch(music, { music = it; uk.matty77o.leanline.media.WorkoutMusic.setEnabled(ctx, it) })
+                }
+            }
             Text("How many times a day?", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             PillRow(listOf("1", "2", "3", "4"), perDay - 1) { i -> perDay = i + 1; L.setPerDay(ctx, perDay); next = L.nextAt(ctx) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {

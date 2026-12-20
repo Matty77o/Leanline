@@ -235,6 +235,11 @@ internal fun PoseCamera(onBody: (Body) -> Unit) {
     val executor = remember { Executors.newSingleThreadExecutor() }
     val detector = remember { PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()) }
     DisposableEffect(Unit) { onDispose { detector.close(); executor.shutdown() } }
+    // Spotify on while the exercise camera is up (your last song and queue), paused again when it closes.
+    DisposableEffect(Unit) {
+        uk.matty77o.leanline.media.WorkoutMusic.start(ctx)
+        onDispose { uk.matty77o.leanline.media.WorkoutMusic.stop(ctx) }
+    }
     AndroidView(factory = { c ->
         val view = PreviewView(c).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
         val future = ProcessCameraProvider.getInstance(c)

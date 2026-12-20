@@ -129,12 +129,13 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         onWorkout = { nav.push(Route.ExerciseDetail(it)) },
         onHourly = { nav.push(Route.Reminders) },
         onLock = { nav.push(Route.Lemy) },
-        onPlan = { nav.push(Route.Strength) })
+        onPlan = { nav.push(Route.Strength) },
+        onDance = { nav.push(Route.Dance) })
 }
 
 @Composable
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
-                onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}) {
+                onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}, onDance: () -> Unit = {}) {
     TabPage("Move", "Steps, workouts and Lemy's challenges") {
         if (d.planHeadline != null) item(key = "plan") {
             AppCard(onClick = onPlan) {
@@ -165,6 +166,12 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 Action(Icons.Rounded.FitnessCenter, OneUi.Blue, "Log a\nworkout", Modifier.weight(1f), onAdd)
                 Action(Icons.Rounded.MyLocation, OneUi.Green, "GPS\nwalk", Modifier.weight(1f), onWalk)
                 Action(Icons.Rounded.Bolt, OneUi.Red, "Earn\ncalories", Modifier.weight(1f), onEarn)
+            }
+        }
+        item(key = "dance") {
+            AppCard(onClick = onDance) {
+                Text("💃 Dance workout", style = MaterialTheme.typography.titleMedium)
+                Text("Lemy times your dancing with the camera or the phone in your pocket, and works out the calories", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
         item {

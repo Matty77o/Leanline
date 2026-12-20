@@ -35,6 +35,7 @@ sealed interface Route {
     data object Report : Route
     data object RecipeLink : Route
     data object NeedMore : Route
+    data object Dance : Route
     data object Body : Route
     data object Achievements : Route
     data object MealPlan : Route
