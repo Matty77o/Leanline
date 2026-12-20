@@ -56,7 +56,7 @@ import uk.matty77o.leanline.ui.f0
 import uk.matty77o.leanline.ui.toInput
 
 /** One workout row on the Move tab. */
-data class MoveWorkout(val id: Long, val type: ExerciseType, val title: String, val detail: String, val kcal: Double)
+data class MoveWorkout(val id: Long, val type: ExerciseType, val title: String, val detail: String, val kcal: Double, val inStepsKcal: Double? = null)
 
 /** Everything the Move tab shows, so it can be drawn (and screenshot-tested) without the database. */
 data class MoveData(
@@ -91,8 +91,12 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         m.day?.steps, 10_000, m.day?.stepsSource, m.day?.distanceKm, m.activeKcal,
         todayEx.map { e ->
             val r = Exercise.evaluate(body, e.toInput())
-            MoveWorkout(e.id, typeOf(e.type), e.notes.takeIf { it.isNotBlank() } ?: typeOf(e.type).label,
-                "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · ${e.source}", if (r.counted) r.netKcal else 0.0)
+            // GPS walks were named after their pace ("≈ 3.0 MET from pace"): call them what they are.
+            val gps = e.notes.startsWith("≈") && e.notes.contains("MET")
+            val title = if (gps) "GPS walk" + (e.distanceKm?.takeIf { it > 0.05 }?.let { String.format(java.util.Locale.UK, " · %.1f km", it) } ?: "")
+                else e.notes.takeIf { it.isNotBlank() } ?: typeOf(e.type).label
+            MoveWorkout(e.id, typeOf(e.type), title, "${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min · ${e.source}",
+                if (r.counted) r.netKcal else 0.0, inStepsKcal = if (!r.counted && e.countedInSteps) r.netKcal else null)
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
         week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
@@ -147,6 +151,8 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         item {
             AppCard {
                 CardTitle("Today's workouts", if (d.today.isEmpty()) null else "${f0(d.today.sumOf { it.kcal })} kcal")
+                if (d.today.any { it.inStepsKcal != null }) Text("Walks count through your steps, so their calories show in grey and aren't added again here.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (d.today.isEmpty()) Text("Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 d.today.forEach { w ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
@@ -158,7 +164,11 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                             Text(w.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                             Text(w.detail, style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
+                        // Walks already count through your steps, so their calories aren't added twice: show them, marked as in your steps.
+                        if (w.inStepsKcal != null) Column(horizontalAlignment = Alignment.End) {
+                            Text("≈${f0(w.inStepsKcal)} kcal", style = MaterialTheme.typography.titleMedium, color = Muted)
+                            Text("in your steps", style = MaterialTheme.typography.labelSmall, color = Muted)
+                        } else Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
