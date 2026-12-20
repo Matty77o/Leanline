@@ -356,7 +356,7 @@ private enum class SetupStep(val emoji: String, val mood: Mood) {
         ABOUT -> "A bit about you, $name"
         BODY -> "Where you are and where you're heading"
         DAY -> "Your usual day"
-        FOCUS -> "What are you working towards?"
+        FOCUS -> "Your goals"
         HEALTH -> "Your health"
         GLUCOSE -> "Your glucose"
         SLEEP -> "Sleep coach"
