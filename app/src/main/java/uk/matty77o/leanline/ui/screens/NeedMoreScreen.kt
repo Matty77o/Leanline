@@ -98,7 +98,8 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     Text("A mixed workout of different moves in a random order, with Lemy counting your reps on the camera until you've burnt $kcal kcal. It goes in your diary and today's target goes up to match.",
                         style = MaterialTheme.typography.bodyMedium)
                     val kg = m.trendKg
-                    val sample = remember(kcal) { uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random(kcal), kg, kcal.toDouble(), gentle = uk.matty77o.leanline.lock.CSection.on(androidx.compose.ui.platform.LocalContext.current)) }
+                    val gentleCtx = androidx.compose.ui.platform.LocalContext.current
+                    val sample = remember(kcal) { uk.matty77o.leanline.lock.Circuit.forEarning(kotlin.random.Random(kcal), kg, kcal.toDouble(), gentle = uk.matty77o.leanline.lock.CSection.on(gentleCtx)) }
                     val mins = sample.sumOf { it.reps * it.move.repSeconds } / 60.0
                     KeyValue("Roughly", "${f0(ceil(mins))} min of moving", "${sample.size} sets, mixed up each time")
                     if (mins > 30)
