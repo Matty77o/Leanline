@@ -255,3 +255,22 @@ data class MealPlanEntity(
     val note: String = "",
     val source: String = "Manual"
 )
+
+/** Something you've got in: fridge, freezer or cupboard. Nutrition per 100 g, plus the size of one portion. */
+@Entity(tableName = "pantry", indices = [Index("place")])
+data class PantryItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val place: String,                 // FRIDGE / FREEZER / CUPBOARD
+    val name: String,
+    val brand: String = "",
+    val barcode: String? = null,
+    val portionG: Double? = null,      // one bar, bag or pot
+    val packG: Double? = null,
+    val count: Int = 1,
+    val kcal: Double, val protein: Double, val fat: Double, val carbs: Double, val sugars: Double, val fibre: Double = 0.0, val salt: Double = 0.0,
+    val isSnack: Boolean = false,
+    val addedMs: Long = System.currentTimeMillis()
+) {
+    /** Nutrition for one portion (or 100 g if no portion size is known). */
+    fun portion(): Double = portionG ?: 100.0
+}

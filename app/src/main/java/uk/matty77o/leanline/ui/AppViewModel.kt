@@ -732,6 +732,63 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message.value = "Logged ${p.name}"
     }
 
+    // ---------- what have I got ----------
+    val pantry = dao.pantry().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun savePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch { dao.savePantry(i) }
+    fun deletePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch { dao.deletePantry(i) }
+
+    /** A pantry item from a saved, scanned or UK-data food (nutrition per 100 g). */
+    fun pantryFrom(f: FoodEntity, place: String, portionG: Double?, snack: Boolean) = uk.matty77o.leanline.data.PantryItemEntity(
+        place = place, name = f.name, brand = f.brand, barcode = f.barcode, portionG = portionG ?: f.servingG,
+        packG = f.packageSize?.let { uk.matty77o.leanline.engine.PlanParse.packGrams(it) },
+        kcal = f.kcal, protein = f.protein, fat = f.fat, carbs = f.carbs, sugars = f.sugars, fibre = f.fibre, salt = f.salt, isSnack = snack)
+
+    fun pantryFood(i: uk.matty77o.leanline.data.PantryItemEntity) = FoodEntity(name = i.name, brand = i.brand, barcode = i.barcode, servingG = i.portionG,
+        kcal = i.kcal, protein = i.protein, fat = i.fat, satFat = 0.0, carbs = i.carbs, sugars = i.sugars, fibre = i.fibre, salt = i.salt,
+        source = "PANTRY", reliability = "From What have I got")
+
+    fun snackOf(i: uk.matty77o.leanline.data.PantryItemEntity): uk.matty77o.leanline.engine.SnackAdvisor.Snack {
+        val g = i.portion(); val k = g / 100.0
+        return uk.matty77o.leanline.engine.SnackAdvisor.Snack(listOf(i.brand, i.name).filter { it.isNotBlank() && !i.name.contains(i.brand, true) }.joinToString(" ").ifBlank { i.name },
+            g, i.kcal * k, i.carbs * k, i.sugars * k, i.place.lowercase().let { if (it == "cupboard") "cupboard" else it })
+    }
+
+    /** Your snacks in stock (items marked as snacks, or that look like snacks). */
+    suspend fun snacksInStockNow() = dao.pantryNow().filter { it.count > 0 && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
+    fun snacksInStock() = pantry.value.filter { it.count > 0 && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
+
+    /** Typical single portions by kind, used only when the food named has no portion size (shown as an estimate). */
+    private val TYPICAL_PORTION = mapOf("chocolate" to 45.0, "crisps" to 25.0, "biscuit" to 30.0, "sweets" to 40.0, "cake" to 70.0, "ice cream" to 70.0,
+        "yoghurt" to 120.0, "drink" to 330.0, "fruit" to 120.0, "cereal bar" to 30.0, "nuts" to 30.0, "cheese" to 30.0)
+
+    /** Works out the food you named for Lemy: your cupboards first, then your saved foods, then UK food data. */
+    suspend fun findSnack(text: String): Pair<uk.matty77o.leanline.engine.SnackAdvisor.Snack, Long?>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val q = text.lowercase().replace(Regex("(?i)\\b(i|i'm|im|want|wanna|fancy|a|an|some|the|please|bar of|packet of|bag of|can i have|could i have|have|eat|craving|really|just)\\b"), " ")
+            .replace(Regex("[^a-z0-9 &'-]"), " ").replace(Regex("\\s+"), " ").trim()
+        if (q.length < 3) return@withContext null
+        val words = q.split(' ').filter { it.length >= 3 }
+        dao.pantryNow().maxByOrNull { p -> words.count { w -> (p.name + " " + p.brand).lowercase().contains(w) } }
+            ?.takeIf { p -> words.any { w -> (p.name + " " + p.brand).lowercase().contains(w) } }?.let { return@withContext snackOf(it) to null }
+        dao.searchLocal(q).firstOrNull()?.let { f ->
+            val g = f.servingG ?: TYPICAL_PORTION[uk.matty77o.leanline.engine.SnackAdvisor.kind(f.name)] ?: 50.0
+            return@withContext uk.matty77o.leanline.engine.SnackAdvisor.Snack(displayName(f), g, f.kcal * g / 100, f.carbs * g / 100, f.sugars * g / 100) to f.id
+        }
+        val kind = uk.matty77o.leanline.engine.SnackAdvisor.kind(q)
+        val tries = (listOf(q) + words.reversed() + listOfNotNull(kind)).distinct()
+        val hit = tries.firstNotNullOfOrNull { t -> runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), t, 5) }.getOrDefault(emptyList()).firstOrNull() }
+            ?: return@withContext null
+        val g = TYPICAL_PORTION[kind ?: uk.matty77o.leanline.engine.SnackAdvisor.kind(hit.name)] ?: 50.0
+        uk.matty77o.leanline.engine.SnackAdvisor.Snack("${q.replaceFirstChar { it.uppercase() }} (typical ${g.toInt()} g, estimate)", g, hit.kcal * g / 100, hit.carbs * g / 100, hit.sugars * g / 100) to null
+    }
+
+    /** Puts a pantry item into one of your recipes, a portion at a time. */
+    fun addPantryToRecipe(i: uk.matty77o.leanline.data.PantryItemEntity, recipeId: Long, grams: Double) = viewModelScope.launch {
+        dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = listOf(i.brand, i.name).filter { it.isNotBlank() }.joinToString(" "),
+            grams = grams, kcal = i.kcal, protein = i.protein, fat = i.fat, satFat = 0.0, carbs = i.carbs, sugars = i.sugars, fibre = i.fibre, salt = i.salt))
+        recalcRecipe(recipeId)
+        message.value = "Added ${i.name} to the recipe"
+    }
+
     // ---------- connections ----------
     val hcStatus = MutableStateFlow<HcStatus?>(null)
     val nsConfig = MutableStateFlow(Nightscout.config(app))

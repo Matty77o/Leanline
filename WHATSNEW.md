@@ -2,6 +2,16 @@
 
 Install Leanline.apk over the previous version: your data is kept.
 
+## 🆕 New in this update
+
+- Set-up wizard: choose your focus (weight and fitness, or sugar, exercise and sleep) and your glucose source (Nightscout or CamAPS FX)
+- Reads CamAPS FX's ongoing glucose notification (with your permission) and warns when sugar is dropping, showing your own hypo plan
+- Sleep coach: bedtime and wake-up move 15 minutes earlier each night until you reach your goal, with wind-down reminders and a one-tap alarm
+- Ask Lemy: a quiet notification that's always there. Tap it, Lemy pops out over any app, and he suggests a lighter snack from what you've got in and says how that food has affected your sugar before
+- What have I got: fridge, freezer and cupboard, added by barcode or typed in, ready to add to recipes
+- Lemy Tips: over 100 healthy-habit tips at sensible times of day, as notifications and on Today
+- Doctor's report: new one-page Lemy summary (going well, to work on, suggestions and questions for your GP)
+
 ## ✨ The 2.0 look
 
 - One UI 9.5 design with a Material 3 Expressive feel: rounder shapes, bolder type and springy, bouncy taps

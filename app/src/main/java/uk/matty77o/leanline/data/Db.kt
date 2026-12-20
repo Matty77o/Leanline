@@ -86,6 +86,7 @@ interface LeanDao {
     @Query("DELETE FROM glucose WHERE epochMs < :before") suspend fun pruneGlucose(before: Long)
     @Query("DELETE FROM glucose") suspend fun clearGlucose()
     @Query("SELECT * FROM glucose") suspend fun allGlucose(): List<GlucoseEntity>
+    @Query("SELECT * FROM glucose WHERE epochMs >= :from ORDER BY epochMs") suspend fun glucoseSince(from: Long): List<GlucoseEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putGlucose(l: List<GlucoseEntity>)
 
     // ---- toilet ----
@@ -122,6 +123,14 @@ interface LeanDao {
     @Query("SELECT * FROM meal_plan") suspend fun allPlan(): List<MealPlanEntity>
     @Query("DELETE FROM meal_plan") suspend fun clearPlan()
     @Insert suspend fun putPlan(l: List<MealPlanEntity>)
+
+    // ---- what have I got ----
+    @Query("SELECT * FROM pantry ORDER BY place, name") fun pantry(): Flow<List<PantryItemEntity>>
+    @Query("SELECT * FROM pantry") suspend fun pantryNow(): List<PantryItemEntity>
+    @Upsert suspend fun savePantry(i: PantryItemEntity)
+    @Delete suspend fun deletePantry(i: PantryItemEntity)
+    @Query("DELETE FROM pantry") suspend fun clearPantry()
+    @Insert suspend fun putPantry(l: List<PantryItemEntity>)
 
     // ---- meal plan ----
     @Query("SELECT * FROM meal_plan WHERE epochDay BETWEEN :from AND :to ORDER BY epochDay, id") fun planRange(from: Long, to: Long): Flow<List<MealPlanEntity>>
@@ -246,6 +255,14 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/** v9 → v10: what have I got (fridge, freezer, cupboard). */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `pantry` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `place` TEXT NOT NULL, `name` TEXT NOT NULL, `brand` TEXT NOT NULL, `barcode` TEXT, `portionG` REAL, `packG` REAL, `count` INTEGER NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `carbs` REAL NOT NULL, `sugars` REAL NOT NULL, `fibre` REAL NOT NULL, `salt` REAL NOT NULL, `isSnack` INTEGER NOT NULL, `addedMs` INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_pantry_place` ON `pantry` (`place`)")
+    }
+}
+
 data class RecipeName(val id: Long, val name: String)
 
 /**
@@ -254,8 +271,8 @@ data class RecipeName(val id: Long, val name: String)
  */
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
-        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class],
-    version = 9,
+        MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class],
+    version = 10,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -264,7 +281,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).build().also { inst = it }
         }
     }
 }

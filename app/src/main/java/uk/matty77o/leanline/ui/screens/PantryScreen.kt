@@ -1,0 +1,201 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.data.FoodEntity
+import uk.matty77o.leanline.data.PantryItemEntity
+import uk.matty77o.leanline.engine.SnackAdvisor
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.ButtonText
+import uk.matty77o.leanline.ui.CardTitle
+import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.engine.Meal
+import uk.matty77o.leanline.ui.Muted
+import uk.matty77o.leanline.ui.NumField
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.PillRow
+import uk.matty77o.leanline.ui.SubPage
+import uk.matty77o.leanline.ui.TextFieldRow
+import uk.matty77o.leanline.ui.f0
+import uk.matty77o.leanline.ui.toDoubleUk
+
+private val PLACES = listOf("FRIDGE" to "🧊 Fridge", "FREEZER" to "❄️ Freezer", "CUPBOARD" to "🗄️ Cupboard")
+
+/** What have I got: fridge, freezer and cupboard. Feeds Lemy's snack swaps and makes recipes quick to build. */
+@Composable
+fun PantryScreen(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val items by vm.pantry.collectAsState()
+    var place by remember { mutableIntStateOf(0) }
+    var editing by remember { mutableStateOf<PantryItemEntity?>(null) }
+    var recipeFor by remember { mutableStateOf<PantryItemEntity?>(null) }
+    var typing by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+
+    fun scan() = scanBarcode(ctx, onCode = { code ->
+        status = "Looking up $code…"
+        scope.launch {
+            val (saved, found) = runCatching { vm.lookupBarcode(code) }.getOrDefault(null to null)
+            val food: FoodEntity? = saved ?: found?.toFood()
+            status = null
+            if (food == null) { status = "Couldn't find $code. Type it in from the label instead."; typing = true }
+            else editing = vm.pantryFrom(food, PLACES[place].first, null, SnackAdvisor.kind(food.name) != null)
+        }
+    }, onError = { status = it })
+
+    SubPage("What have I got", { nav.pop() }, "Fridge, freezer and cupboard, so Lemy can suggest from what's in") {
+        item { PillRow(PLACES.map { it.second }, place) { place = it } }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); ButtonText("Scan barcode")
+                }
+                FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
+                }
+            }
+        }
+        status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
+        val here = items.filter { it.place == PLACES[place].first }
+        if (here.isEmpty()) item {
+            AppCard { Text("Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
+        }
+        here.forEach { i ->
+            item(key = i.id) {
+                AppCard(onClick = { editing = i }) {
+                    val g = i.portion(); val k = g / 100
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(listOf(i.brand, i.name).filter { it.isNotBlank() }.distinct().joinToString(" · "), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text("${if (i.portionG != null) "Per ${f0(g)} g" else "Per 100 g"}: ${f0(i.kcal * k)} kcal · ${"%.1f".format(i.carbs * k)} g carbs · ${"%.1f".format(i.sugars * k)} g sugar",
+                                color = Muted, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Text("×${i.count}", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()); vm.savePantry(i.copy(count = (i.count - 1).coerceAtLeast(0))) }) { ButtonText("Eat one") }
+                        TextButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
+                        TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
+                    }
+                }
+            }
+        }
+        val snacks = vm.snacksInStock()
+        if (snacks.isNotEmpty()) item {
+            AppCard {
+                CardTitle("🐆 Lemy's lightest snacks in")
+                snacks.sortedBy { it.sugars }.take(4).forEach { s ->
+                    Text("${s.name}: ${f0(s.kcal)} kcal, ${"%.1f".format(s.sugars)} g sugar", modifier = Modifier.padding(vertical = 3.dp))
+                }
+                Text("Ask Lemy when a craving hits and he'll pick a swap from these.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+
+    if (typing) PantryEditDialog(PantryItemEntity(place = PLACES[place].first, name = "", kcal = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0, sugars = 0.0), isNew = true,
+        onDismiss = { typing = false }, onSave = { vm.savePantry(it); typing = false })
+    editing?.let { e -> PantryEditDialog(e, isNew = e.id == 0L, onDismiss = { editing = null }, onSave = { vm.savePantry(it); editing = null }) }
+    recipeFor?.let { r -> AddToRecipeDialog(vm, r) { recipeFor = null } }
+}
+
+@Composable
+private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss: () -> Unit, onSave: (PantryItemEntity) -> Unit) {
+    var name by remember { mutableStateOf(start.name) }
+    var brand by remember { mutableStateOf(start.brand) }
+    var portion by remember { mutableStateOf(start.portionG?.let { f0(it) } ?: "") }
+    var count by remember { mutableStateOf(start.count.toString()) }
+    var kcal by remember { mutableStateOf(if (isNew && start.kcal == 0.0) "" else "%.1f".format(start.kcal)) }
+    var carbs by remember { mutableStateOf(if (isNew && start.carbs == 0.0) "" else "%.1f".format(start.carbs)) }
+    var sugars by remember { mutableStateOf(if (isNew && start.sugars == 0.0) "" else "%.1f".format(start.sugars)) }
+    var protein by remember { mutableStateOf(if (isNew && start.protein == 0.0) "" else "%.1f".format(start.protein)) }
+    var fat by remember { mutableStateOf(if (isNew && start.fat == 0.0) "" else "%.1f".format(start.fat)) }
+    var snack by remember { mutableStateOf(start.isSnack) }
+    var place by remember { mutableIntStateOf(PLACES.indexOfFirst { it.first == start.place }.coerceAtLeast(0)) }
+    // Nutrition comes from the label or a scanned product: nothing is filled in by guesswork.
+    val ok = name.isNotBlank() && kcal.toDoubleUk() != null && carbs.toDoubleUk() != null && sugars.toDoubleUk() != null
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(if (isNew) "Add to What have I got" else "Edit item") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { PillRow(PLACES.map { it.second }, place) { place = it } }
+                item { TextFieldRow("Name", name, { name = it }) }
+                item { TextFieldRow("Brand (optional)", brand, { brand = it }) }
+                item { Text("Per 100 g, from the label", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp)) }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NumField("kcal", kcal, { kcal = it }, Modifier.weight(1f)); NumField("Carbs g", carbs, { carbs = it }, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NumField("Sugars g", sugars, { sugars = it }, Modifier.weight(1f)); NumField("Protein g", protein, { protein = it }, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NumField("Fat g", fat, { fat = it }, Modifier.weight(1f)); NumField("How many", count, { count = it }, Modifier.weight(1f)) } }
+                item { NumField("One bar/bag/pot (g)", portion, { portion = it }, suffix = "g") }
+                item { Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(snack, { snack = it }); Text("It's a snack (Lemy can suggest it)") } }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = ok, onClick = {
+                onSave(start.copy(place = PLACES[place].first, name = name.trim(), brand = brand.trim(), portionG = portion.toDoubleUk()?.takeIf { it > 0 },
+                    count = count.toIntOrNull()?.coerceAtLeast(0) ?: 1, kcal = kcal.toDoubleUk() ?: 0.0, carbs = carbs.toDoubleUk() ?: 0.0,
+                    sugars = sugars.toDoubleUk() ?: 0.0, protein = protein.toDoubleUk() ?: 0.0, fat = fat.toDoubleUk() ?: 0.0, isSnack = snack))
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var recipes by remember { mutableStateOf<List<uk.matty77o.leanline.data.RecipeName>>(emptyList()) }
+    var grams by remember { mutableStateOf(item.portionG?.let { f0(it) } ?: "100") }
+    var newName by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) { recipes = vm.recipeNames() }
+    AlertDialog(onDismissRequest = onDone, title = { Text("Add ${item.name} to a recipe") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                NumField("Amount", grams, { grams = it }, suffix = "g")
+                recipes.take(8).forEach { r ->
+                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }) { Text(r.name) }
+                }
+                Spacer(Modifier.height(4.dp))
+                TextFieldRow("Or start a new recipe", newName, { newName = it })
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = newName.isNotBlank() && grams.toDoubleUk() != null, onClick = {
+                scope.launch { val id = vm.newRecipe(newName.trim(), 1); vm.addPantryToRecipe(item, id, grams.toDoubleUk()!!); onDone() }
+            }) { Text("New recipe") }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text("Close") } })
+}

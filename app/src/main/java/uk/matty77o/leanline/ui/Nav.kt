@@ -39,6 +39,8 @@ sealed interface Route {
     data object Achievements : Route
     data object MealPlan : Route
     data object WhatsNew : Route
+    data object Setup : Route
+    data object Pantry : Route
     data class EarnCalories(val kcal: Int, val quick: Boolean = false, val wanted: Int = kcal) : Route
 }
 

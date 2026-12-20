@@ -361,6 +361,8 @@ class BubbleDrawable(private val density: Float) : Drawable() {
 
 /** Speech bubble above, Lemy and his cave below. Used by the overlay and the in-app preview. */
 class LemyStage(context: Context) : LinearLayout(context) {
+    /** In a conversation the bubble stays up until the next line instead of fading. */
+    var sticky = false
     val lemy = LemyView(context)
     val bubble = TextView(context)
     /** Little buttons under the speech bubble, e.g. "Log it (1,139 kcal)". */
@@ -417,7 +419,7 @@ class LemyStage(context: Context) : LinearLayout(context) {
         bubble.animate().alpha(1f).setDuration(200).start()
         val readMs = (line.text.length * 55L + 2500L + if (buttons.isNotEmpty()) 6000L else 0L).coerceIn(5000L, 20000L)
         lemy.talkingUntil = SystemClock.uptimeMillis() + minOf(2500L, line.text.length * 35L)
-        removeCallbacks(hideBubble); postDelayed(hideBubble, readMs)
+        removeCallbacks(hideBubble); if (!sticky) postDelayed(hideBubble, readMs)
     }
 
     fun quiet() { removeCallbacks(hideBubble); bubble.visibility = GONE; actions.visibility = GONE }

@@ -88,6 +88,15 @@ class ReportRenderTest {
         assertTrue(obs.none { it.contains("diagnos", true) || it.contains("you should", true) })
     }
 
+    @Test fun lemySummaryIsLifestyleOnly() {
+        val s = DoctorReport.lemySummary(sample())
+        assertTrue(s.headline.isNotBlank())
+        assertTrue(s.questions.isNotEmpty())
+        val all = (s.goingWell + s.workOn + s.suggestions + s.questions).joinToString(" ").lowercase()
+        // Never prescribes: no doses or units, no diagnosis words.
+        listOf("units of", "increase your insulin", "reduce your insulin", "you have diabetes", "diagnos").forEach { assertTrue(it, it !in all) }
+    }
+
     @Test fun renderSample() {
         val dir = File("build/lemy-preview").apply { mkdirs() }
         val scale = 2f

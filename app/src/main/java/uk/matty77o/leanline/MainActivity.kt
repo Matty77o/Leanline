@@ -205,6 +205,11 @@ private fun Root(vm: AppViewModel) {
                         prefs.edit().putString("seen_major", major).apply()
                         nav.push(Route.WhatsNew)
                     }
+                    // Setup wizard until a focus has been chosen (sits on top of What's new).
+                    if (!uk.matty77o.leanline.setup.AppSetup.done(appCtx)) nav.push(Route.Setup)
+                    uk.matty77o.leanline.lemy.AskLemy.post(appCtx)
+                    uk.matty77o.leanline.sleep.SleepCoachPrefs.schedule(appCtx)
+                    uk.matty77o.leanline.remind.LemyTipsReminder.schedule(appCtx)
                 }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -251,6 +256,8 @@ private fun Root(vm: AppViewModel) {
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
                             Route.MealPlan -> uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m)
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
+                            Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen()
+                            Route.Pantry -> uk.matty77o.leanline.ui.screens.PantryScreen(vm)
                             is Route.EarnCalories -> uk.matty77o.leanline.ui.screens.EarnCaloriesScreen(vm, route)
                             Route.Cravings -> CravingsScreen()
                             is Route.CofidFoods -> CoFidScreen(vm, route.meal, route.day)

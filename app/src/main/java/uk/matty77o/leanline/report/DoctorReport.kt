@@ -155,6 +155,126 @@ object DoctorReport {
         return out
     }
 
+    /** Lemy's one-page summary: what's going well, what to work on, habit suggestions and questions for the clinician. */
+    data class LemySummary(val headline: String, val keyNumbers: List<Pair<String, String>>, val goingWell: List<String>,
+                           val workOn: List<String>, val suggestions: List<String>, val questions: List<String>)
+
+    /**
+     * Built only from the numbers in [d]. Everyday habits only: no diagnosis, medication, insulin or treatment advice,
+     * and anything outside reference values becomes a question for the clinician rather than a conclusion.
+     */
+    fun lemySummary(d: ReportData): LemySummary {
+        fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
+        fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
+        val good = mutableListOf<String>(); val work = mutableListOf<String>(); val tips = mutableListOf<String>(); val ask = mutableListOf<String>()
+        val keys = mutableListOf<Pair<String, String>>()
+        val days = (d.toDay - d.fromDay + 1).toInt().coerceAtLeast(1)
+
+        // Weight
+        var weightLine: String? = null
+        if (d.trend.size >= 2) {
+            val ch = d.trend.last().second - d.trend.first().second
+            val wk = ((d.trend.last().first - d.trend.first().first).coerceAtLeast(1)) / 7.0
+            keys += "Trend weight change" to "${if (ch <= 0) "−" else "+"}${f1(kotlin.math.abs(ch))} kg"
+            when {
+                ch / wk < -1.0 -> { work += "Weight is coming off quicker than 1 kg a week (${f1(-ch / wk)} kg a week). Steady is easier to keep."; ask += "Is my rate of weight loss right for me?" }
+                ch < -0.3 -> { good += "Trend weight down ${f1(-ch)} kg (${f1(-ch / wk)} kg a week): a steady, sustainable pace."; weightLine = "down ${f1(-ch)} kg" }
+                ch > 0.5 -> { work += "Trend weight up ${f1(ch)} kg over the period."; tips += "Log everything for two weeks, drinks and bites included, to see where the extra comes from." }
+                else -> work += "Weight has held roughly steady (${if (ch >= 0) "+" else "−"}${f1(kotlin.math.abs(ch))} kg)."
+            }
+        }
+        if (d.weights.size >= days / 7 * 3 && d.weights.size >= 4) good += "Weighed in regularly (${d.weights.size} times), which makes the trend reliable."
+        else if (d.weights.size < 3) tips += "Weigh in 3 or more mornings a week, after the toilet and before breakfast, for a clearer trend."
+
+        // Food
+        d.avgKcal?.let { k ->
+            keys += "Average intake" to "${f0(k)} kcal"
+            if (d.loggedDays >= days * 0.7) good += "Food logged on ${d.loggedDays} of $days days. Consistent logging is one of the strongest habits for weight loss."
+            else { work += "Food logged on ${d.loggedDays} of $days days."; tips += "Aim to log food on at least 5 days a week, even rough entries." }
+            if (d.loggedDays >= 5 && k > d.targetKcal * 1.1) { work += "Intake averaged ${f0(k)} kcal, above the planned ${f0(d.targetKcal)} kcal."; tips += "Plan snacks ahead and keep lighter options in, so the plan is the easy choice." }
+            else if (d.loggedDays >= 5 && k <= d.targetKcal * 1.05) good += "Intake stayed close to the plan (${f0(k)} vs ${f0(d.targetKcal)} kcal)."
+        }
+        d.avgFibre?.let { if (d.loggedDays >= 5) { if (it < 20) { work += "Fibre averaged ${f0(it)} g a day (UK guide 30 g)."; tips += "Add a portion of veg, beans, lentils or wholegrains to two meals a day to raise fibre." } else if (it >= 25) good += "Good fibre intake (${f0(it)} g a day)." } }
+        d.avgSugars?.let { if (d.loggedDays >= 5 && it > 90) { work += "Total sugars averaged ${f0(it)} g a day."; tips += "Swap one sugary snack or drink a day for a lower-sugar option from the cupboard." } }
+        d.lateEnergyPct?.let { if (it >= 25) { work += "${f0(it)}% of energy was eaten after 20:00."; tips += "Try to finish the main evening meal earlier and keep late snacks small." } }
+
+        // Activity
+        d.avgSteps?.let { s ->
+            keys += "Average steps" to f0(s)
+            if (s >= 8000) good += "Active days: ${f0(s)} steps on average." else { work += "Steps averaged ${f0(s)} a day."; tips += "Add a 10-minute walk after one or two meals a day; it helps both steps and after-meal glucose." }
+        }
+        if (d.exerciseSessions >= days / 7 * 2 && d.exerciseSessions > 0) good += "${d.exerciseSessions} exercise sessions logged (${f0(d.exerciseMinutes)} minutes)."
+        else tips += "Build towards 150 minutes of moderate activity a week (NHS guide), plus strength work twice a week."
+
+        // Glucose
+        d.glucose?.let { g ->
+            keys += "Time in range" to "${f0(g.inRangePct)}%"
+            if (g.inRangePct >= 70) good += "Glucose in range ${f0(g.inRangePct)}% of the time (consensus target over 70%)."
+            else work += "Glucose in range ${f0(g.inRangePct)}% of the time (consensus target over 70%)."
+            if (g.belowPct >= 4 || g.lowEpisodes >= 3) { work += "${g.lowEpisodes} low glucose episodes in the period."; ask += "I had ${g.lowEpisodes} lows in this period. Can we look at why and whether my hypo plan needs changing?" }
+            if (g.abovePct >= 25) ask += "My glucose was above 10.0 for ${f0(g.abovePct)}% of the time. What would you suggest?"
+            val spikes = d.meals.filter { it.after - it.before >= 3 }
+            if (spikes.size >= 2) { tips += "Meals that pushed glucose up most: ${spikes.take(3).joinToString(", ") { it.foods.take(28) }}. Try smaller portions, or pairing them with protein or fibre."; ask += "Some meals raise my glucose by 3 mmol/L or more. Is there anything I should change?" }
+        }
+
+        // Sleep
+        d.avgSleep?.let { h ->
+            keys += "Average sleep" to "${f1(h)} h"
+            if (h >= 7) good += "Sleep averaged ${f1(h)} hours (NHS guide 7–9)." else { work += "Sleep averaged ${f1(h)} hours (NHS guide 7–9)."; tips += "Keep the same bed and wake time every day, weekends too, and bring them earlier 15 minutes at a time." }
+        }
+        d.avgBedMin?.let { b -> val m = ((b % 1440) + 1440) % 1440; if (m in 60..360) tips += "Bedtime has been after 01:00 on average; screens off 30 minutes before bed helps the body wind down." }
+
+        // Fluids, bladder, bowel
+        d.avgFluidMl?.let { if (d.fluidDays >= 3) { if (it < 1500) { work += "Logged drinks averaged ${f1(it / 1000)} L a day."; tips += "Keep a water bottle in sight and have a glass with each meal (NHS guide 6–8 glasses a day)." } else good += "Drinking well: ${f1(it / 1000)} L a day logged." } }
+        d.avgEveningFluidMl?.let { e -> toiletStats(d.toilet)?.let { t -> if (t.nightPerNight >= 1 && e > 500) tips += "Front-load drinks earlier in the day and cut down in the 2 hours before bed." } }
+        toiletStats(d.toilet)?.let { t ->
+            if (t.nightPerNight >= 2) ask += "I get up to wee about ${f1(t.nightPerNight)} times a night. Is that worth looking into?"
+            if (t.urinePerDay > 8) ask += "I'm weeing about ${f1(t.urinePerDay)} times a day. Is that something to check?"
+            t.bristolPct(1..2)?.let { if (t.bristolRecorded >= 3 && it >= 25) { tips += "More fibre and fluids can help with harder stools."; ask += "My stools are often hard (Bristol 1–2). What would help?" } }
+            t.bristolPct(6..7)?.let { if (t.bristolRecorded >= 3 && it >= 25) ask += "My stools are often loose (Bristol 6–7). Should this be looked into?" }
+        }
+        if (d.waistCm != null && d.heightCm != null && d.waistCm / d.heightCm >= 0.5) ask += "My waist is half my height or more. What does that mean for my health risk?"
+        if (d.usesInsulin) ask += "Do my food and activity changes mean my insulin needs reviewing?"
+        if (ask.isEmpty()) ask += "Is there anything in these numbers you'd like me to keep an eye on?"
+        if (tips.isEmpty()) tips += "Keep doing what you're doing: log food, move every day and keep regular sleep."
+
+        val headline = when {
+            good.size >= work.size + 2 -> "A strong period${weightLine?.let { ", $it" } ?: ""}. Most habits are on track; a couple of small tweaks below."
+            work.size > good.size + 1 -> "Some good foundations and a few clear things to work on. Small, steady changes are the plan."
+            else -> "A mixed period with real progress${weightLine?.let { " ($it)" } ?: ""}. Here's what's working and what to try next."
+        }
+        return LemySummary(headline, keys, good.take(6), work.take(6), tips.distinct().take(6), ask.distinct().take(5))
+    }
+
+    /** Wraps text to lines no wider than [width]. */
+    private fun wrap(text: String, width: Float, paint: Paint): List<String> {
+        val out = mutableListOf<String>(); var line = ""
+        text.split(' ').forEach { w ->
+            val t = if (line.isEmpty()) w else "$line $w"
+            if (paint.measureText(t) <= width || line.isEmpty()) line = t else { out += line; line = w }
+        }
+        if (line.isNotEmpty()) out += line
+        return out
+    }
+
+    /** Lemy the leopard cub's face, drawn with shapes so it prints sharply. */
+    private fun drawLemyHead(c: Canvas, cx: Float, cy: Float, r: Float) {
+        val fur = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(236, 168, 72) }
+        val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(70, 45, 25) }
+        val pale = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(252, 236, 210) }
+        c.drawCircle(cx - r * 0.72f, cy - r * 0.72f, r * 0.34f, fur); c.drawCircle(cx + r * 0.72f, cy - r * 0.72f, r * 0.34f, fur)
+        c.drawCircle(cx - r * 0.72f, cy - r * 0.72f, r * 0.16f, dark); c.drawCircle(cx + r * 0.72f, cy - r * 0.72f, r * 0.16f, dark)
+        c.drawCircle(cx, cy, r, fur)
+        c.drawOval(RectF(cx - r * 0.5f, cy + r * 0.05f, cx + r * 0.5f, cy + r * 0.78f), pale)
+        listOf(-0.55f to -0.45f, 0.55f to -0.45f, -0.8f to 0.1f, 0.8f to 0.1f, 0f to -0.72f, -0.3f to -0.78f, 0.3f to -0.78f).forEach { (dx, dy) -> c.drawCircle(cx + dx * r, cy + dy * r, r * 0.08f, dark) }
+        c.drawCircle(cx - r * 0.36f, cy - r * 0.12f, r * 0.12f, dark); c.drawCircle(cx + r * 0.36f, cy - r * 0.12f, r * 0.12f, dark)
+        c.drawCircle(cx - r * 0.32f, cy - r * 0.16f, r * 0.04f, pale); c.drawCircle(cx + r * 0.4f, cy - r * 0.16f, r * 0.04f, pale)
+        val nose = Path().apply { moveTo(cx - r * 0.13f, cy + r * 0.18f); lineTo(cx + r * 0.13f, cy + r * 0.18f); lineTo(cx, cy + r * 0.32f); close() }
+        c.drawPath(nose, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(200, 90, 90) })
+        c.drawArc(RectF(cx - r * 0.22f, cy + r * 0.22f, cx, cy + r * 0.48f), 0f, 180f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(70, 45, 25); style = Paint.Style.STROKE; strokeWidth = r * 0.05f })
+        c.drawArc(RectF(cx, cy + r * 0.22f, cx + r * 0.22f, cy + r * 0.48f), 0f, 180f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(70, 45, 25); style = Paint.Style.STROKE; strokeWidth = r * 0.05f })
+    }
+
     /** Standard CGM ranges: 3.9–10.0 mmol/L in range, below 3.0 very low, above 13.9 very high. */
     fun glucoseStats(values: List<Pair<Long, Double>>, days: Int? = null, zone: java.time.ZoneId = Dates.zone): GlucoseStats? {
         if (values.size < 12) return null
@@ -367,7 +487,61 @@ object DoctorReport {
             } }
         } else { c.drawText("Not enough weigh-ins in this period.", M, y, p.text(9f, MUTED)); y += 14f }
 
-        // ======================= PAGE 2: glucose =======================
+        // ======================= PAGE 2: Lemy's one-page summary =======================
+        run {
+            pageTitle = "Lemy's summary and suggestions"
+            startPage()
+            val s = lemySummary(d)
+            // Lemy and his headline
+            drawLemyHead(c, M + 26f, y + 26f, 24f)
+            val head = p.text(12.5f, NAVY, bold = true)
+            var hy = y + 16f
+            wrap(s.headline, W - 2 * M - 70f, head).forEach { c.drawText(it, M + 62f, hy, head); hy += 16f }
+            c.drawText("Lemy is Leanline's coach. He sums up the numbers in this report and suggests everyday habits only.", M + 62f, hy + 2f, p.text(7.6f, MUTED))
+            y = maxOf(y + 62f, hy + 14f)
+            // Key numbers strip
+            val keys = s.keyNumbers.take(5)
+            if (keys.isNotEmpty()) {
+                val kw = (W - 2 * M) / keys.size
+                keys.forEachIndexed { i, (label, value) ->
+                    val x = M + i * kw
+                    c.drawRoundRect(RectF(x + 2f, y, x + kw - 2f, y + 44f), 6f, 6f, p.fill(PANEL))
+                    p.center(c, p.fit(value, kw - 10f, p.text(13f, NAVY, bold = true)), x + kw / 2, y + 21f, p.text(13f, NAVY, bold = true))
+                    p.center(c, p.fit(label, kw - 10f, p.text(7.2f, MUTED)), x + kw / 2, y + 35f, p.text(7.2f, MUTED))
+                }
+                y += 56f
+            }
+            fun box(title: String, items: List<String>, tint: Int, bg: Int, x: Float, width: Float, top: Float, maxBottom: Float): Float {
+                val tp = p.text(8.4f, INK)
+                var yy = top + 22f
+                val lines = items.ifEmpty { listOf("Nothing to add from this period.") }.map { wrap(it, width - 26f, tp) }
+                val needed = 30f + lines.sumOf { it.size * 11.5 + 4.0 }.toFloat()
+                val bottom = minOf(maxBottom, top + needed)
+                c.drawRoundRect(RectF(x, top, x + width, bottom), 6f, 6f, p.fill(bg))
+                c.drawRect(x, top, x + width, top + 16f, p.fill(tint))
+                c.drawText(title.uppercase(Locale.UK), x + 8f, top + 11.5f, p.text(8f, Color.WHITE, bold = true, spacing = 0.06f))
+                for (ls in lines) {
+                    if (yy + ls.size * 11.5f > bottom - 4f) break
+                    c.drawCircle(x + 10f, yy - 3f, 2.1f, p.fill(tint))
+                    ls.forEach { l -> c.drawText(l, x + 18f, yy, tp); yy += 11.5f }
+                    yy += 4f
+                }
+                return bottom
+            }
+            val half = (W - 2 * M - 10f) / 2
+            val limit = H - 56f
+            val rowTop = y
+            val b1 = box("Going well", s.goingWell, GREEN, Color.rgb(237, 248, 241), M, half, rowTop, rowTop + 220f)
+            val b2 = box("To work on", s.workOn, AMBER, Color.rgb(255, 247, 232), M + half + 10f, half, rowTop, rowTop + 220f)
+            y = maxOf(b1, b2) + 10f
+            val b3 = box("Lemy's suggestions for the next 4 weeks", s.suggestions, BLUE, Color.rgb(236, 243, 253), M, W - 2 * M, y, minOf(limit - 120f, y + 190f))
+            y = b3 + 10f
+            val b4 = box("Questions you might ask your GP or diabetes team", s.questions, NAVY, PANEL, M, W - 2 * M, y, limit - 14f)
+            y = b4 + 10f
+            c.drawText("Suggestions are general healthy-lifestyle habits, not medical advice. Diabetes treatment and insulin stay with your care team.", M, minOf(y, limit - 2f), p.text(7f, MUTED))
+        }
+
+        // ======================= PAGE 3: glucose =======================
         if (g != null) {
             pageTitle = "Glucose (continuous glucose monitoring)"
             startPage()
@@ -518,7 +692,7 @@ object DoctorReport {
             return yy
         }
         /** Daily bar chart with an optional reference line. */
-        fun bars(title: String, unit: String, values: List<Pair<Long, Double?>>, colour: Int, ref: Double? = null, refLabel: String? = null, h: Float = 110f) {
+        fun bars(title: String, unit: String, values: List<Pair<Long, Double?>>, colour: Int, ref: Double? = null, refLabel: String? = null, h: Float = 92f) {
             need(h + 46f)
             c.drawText("$title ($unit)", M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 12f
             val left = M + 30f; val top = y; val w = W - M - left
@@ -551,7 +725,7 @@ object DoctorReport {
             section("Day by day")
             bars("Energy intake", "kcal", dailyRows.map { it.day to it.kcal }, BLUE, d.targetKcal, "Plan ${f0(d.targetKcal)}")
             if (dailyRows.any { it.steps != null }) bars("Steps", "steps", dailyRows.map { it.day to it.steps?.toDouble() }, GREEN, 10000.0, "10,000")
-            if (dailyRows.any { it.glucoseMean != null }) bars("Mean glucose", "mmol/L", dailyRows.map { it.day to it.glucoseMean }, Color.rgb(120, 90, 200), 10.0, "10.0", 90f)
+            if (dailyRows.any { it.glucoseMean != null }) bars("Mean glucose", "mmol/L", dailyRows.map { it.day to it.glucoseMean }, Color.rgb(120, 90, 200), 10.0, "10.0", 80f)
         }
 
         section("Nutrition (averages over ${d.loggedDays} logged days)")
@@ -584,12 +758,13 @@ object DoctorReport {
                 d.avgSatFat?.let { "of which saturates" to "${f0(it)} g" },
                 d.avgSalt?.let { "Salt (max 6 g)" to "${f1(it)} g" })
             val tb = table(M + 300f, y, W - M - (M + 300f), "DAILY AVERAGE", rows)
-            y = maxOf(y + 136f, tb + 10f)
+            // Meal timing sits under the donut, beside the averages, so it never spills onto a page of its own.
             val timing = listOfNotNull(
                 d.firstMealMin?.let { "Usual first food or drink" to Dates.time(it) },
                 d.lastMealMin?.let { "Usual last food or drink" to Dates.time(it) },
                 d.lateEnergyPct?.let { "Energy eaten after 20:00" to "${f0(it)}%" })
-            if (timing.isNotEmpty()) { need(80f); y = table(M, y, (W - 2 * M) / 2 - 6f, "MEAL TIMING", timing) + 10f }
+            val left = if (timing.isNotEmpty()) table(M, y + 134f, 270f, "MEAL TIMING", timing) else y + 130f
+            y = maxOf(left, tb) + 10f
             c.drawText("Logged days = 800 kcal or more recorded. Takeaway items from delivery apps carry calories only.", M, y, p.text(7f, MUTED)); y += 6f
         } else { c.drawText("No complete days of food logging in this period.", M, y, p.text(9f, MUTED)); y += 14f }
 

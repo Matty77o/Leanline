@@ -92,6 +92,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val nav = LocalNav.current
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
+    val ctxSetup = androidx.compose.ui.platform.LocalContext.current
     val syncing by vm.syncing.collectAsState()
     Box(Modifier.fillMaxSize()) {
         TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" },
@@ -104,7 +105,13 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
         }) {
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
             if ("hero" in hidden && (m.profile.usesInsulin || m.alerts.isNotEmpty())) item { Banners(m) }
-            order.filter { it !in hidden }.forEach { key ->
+            // Sugar-and-sleep focus: glucose straight under the rings, then the sleep coach. Weight focus keeps your own order.
+            val shown = order.filter { it !in hidden }.let { o ->
+                val withSleep = if (uk.matty77o.leanline.setup.AppSetup.sleepFirst(ctxSetup) && "sleep" !in hidden) o.toMutableList().apply { add(indexOf("hero") + 1, "sleep") } else o
+                if (uk.matty77o.leanline.setup.AppSetup.glucoseFirst(ctxSetup) && "glucose" in withSleep)
+                    withSleep.toMutableList().apply { remove("glucose"); add(indexOf("hero") + 1, "glucose") } else withSleep
+            }
+            shown.forEach { key ->
                 when (key) {
                     "hero" -> item(key = key) {
                         val haptic = LocalHapticFeedback.current
@@ -118,11 +125,13 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
                     "glucose" -> if (m.glucose != null) item(key = key) { GlucoseCard(m) }
+                    "sleep" -> item(key = key) { SleepCoachCard() }
                     "journey" -> item(key = key) { Journey(m) }
                     "nutrients" -> item(key = key) { Nutrients(m) }
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
+            item(key = "lemy_tip") { LemyTipCard() }
             item {
                 AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -261,7 +270,8 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
 private fun GlucoseCard(m: DashboardModel) {
     val g = m.glucose ?: return
     AppCard {
-        CardTitle("Glucose", "Nightscout · display only", Icons.Rounded.Bloodtype, OneUi.Red)
+        val src = if (g.latest.externalId.startsWith("camaps:")) "CamAPS FX" else "Nightscout"
+        CardTitle("Glucose", "$src · display only", Icons.Rounded.Bloodtype, OneUi.Red)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(f1(g.latest.mmol), style = MaterialTheme.typography.displaySmall)
             Text(" mmol/L ${Glucose.arrow(g.latest.direction)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))

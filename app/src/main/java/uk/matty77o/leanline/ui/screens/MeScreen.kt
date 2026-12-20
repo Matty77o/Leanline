@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Description
@@ -116,10 +118,12 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         },
         nightscout = if (ns != null) "Connected" else "Optional",
         lemyOn = lemyOn,
-        version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}")
+        version = "${uk.matty77o.leanline.BuildConfig.VERSION_NAME} · build ${Updater.installedBuild}",
+        focus = if (uk.matty77o.leanline.setup.AppSetup.done(ctx)) uk.matty77o.leanline.setup.AppSetup.focus(ctx).title else "Choose your focus")
     MeContent(d, onName = { editName = true }, onGoals = { nav.push(Route.Goals) }, onLemy = { nav.push(Route.Lemy) },
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
-        onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) })
+        onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) },
+        onSetup = { nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) })
     if (editName) {
         var t by remember { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
@@ -132,12 +136,14 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
 /** What the profile page shows, so it can be drawn (and screenshot-tested) without the database. */
 data class MeData(
     val name: String, val nowKg: Double, val goalKg: Double, val lostKg: Double, val daysIn: Int, val budget: Double, val goalDate: String?,
-    val healthConnect: String, val nightscout: String, val lemyOn: Boolean, val version: String
+    val healthConnect: String, val nightscout: String, val lemyOn: Boolean, val version: String,
+    val focus: String = "Choose your focus"
 )
 
 @Composable
 fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
-              onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {}) {
+              onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {},
+              onSetup: () -> Unit = {}, onPantry: () -> Unit = {}) {
     TabPage("Me", compact = true) {
         item {
             // Profile header: avatar, name and where you're at.
@@ -166,6 +172,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
         }
         item {
             androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                TilePair({ MeTile(Icons.Rounded.Tune, OneUi.Purple, "Focus and setup", d.focus, it, onSetup) },
+                    { MeTile(Icons.Rounded.Kitchen, OneUi.Green, "What have I got", "Fridge, freezer, cupboard", it, onPantry) })
                 TilePair({ MeTile(Icons.Rounded.Pets, OneUi.Orange, "Lemy", if (d.lemyOn) "On" else "Off", it, onLemy) },
                     { MeTile(Icons.Rounded.WaterDrop, OneUi.Teal, "Reminders", "Water, alarms, pep talk", it, onReminders) })
                 TilePair({ MeTile(Icons.Rounded.Flag, OneUi.Green, "Goals and plan", "${f0(d.budget)} kcal a day", it, onGoals) },
@@ -494,6 +502,7 @@ fun RemindersScreen(vm: AppViewModel) {
     SubPage("Water and reminders", { nav.pop() }) {
         item { HourlyStepsCard() }
         item { PepTalkCard() }
+        item { LemyTipsSettingsCard() }
         item { SnackAlertsCard() }
         item {
             AppCard {

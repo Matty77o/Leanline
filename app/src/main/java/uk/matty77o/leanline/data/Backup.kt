@@ -82,6 +82,11 @@ object Backup {
             JSONObject().put("id", m.id).put("epochDay", m.epochDay).put("meal", m.meal).put("name", m.name).putN("grams", m.grams).putN("kcal", m.kcal)
                 .putN("protein", m.protein).putN("carbs", m.carbs).putN("fat", m.fat).put("note", m.note).put("source", m.source)
         }))
+        root.put("pantry", JSONArray(d.pantryNow().map { i ->
+            JSONObject().put("id", i.id).put("place", i.place).put("name", i.name).put("brand", i.brand).putN("barcode", i.barcode).putN("portionG", i.portionG)
+                .putN("packG", i.packG).put("count", i.count).put("kcal", i.kcal).put("protein", i.protein).put("fat", i.fat).put("carbs", i.carbs)
+                .put("sugars", i.sugars).put("fibre", i.fibre).put("salt", i.salt).put("isSnack", i.isSnack).put("addedMs", i.addedMs)
+        }))
         return root.toString(1)
     }
 
@@ -152,7 +157,13 @@ object Backup {
             MealPlanEntity(o.getLong("id"), o.getLong("epochDay"), o.getString("meal"), o.getString("name"), o.optD("grams"), o.optD("kcal"),
                 o.optD("protein"), o.optD("carbs"), o.optD("fat"), o.optString("note"), o.optString("source", "Manual"))
         }
+        val pantry = r.optJSONArray("pantry")?.mapObj { o ->
+            PantryItemEntity(o.getLong("id"), o.getString("place"), o.getString("name"), o.optString("brand"), o.optS("barcode"), o.optD("portionG"),
+                o.optD("packG"), o.optInt("count", 1), o.getDouble("kcal"), o.optDouble("protein", 0.0), o.optDouble("fat", 0.0), o.optDouble("carbs", 0.0),
+                o.optDouble("sugars", 0.0), o.optDouble("fibre", 0.0), o.optDouble("salt", 0.0), o.optBoolean("isSnack"), o.optLong("addedMs", 0L))
+        }
         db.withTransaction {
+            pantry?.let { d.clearPantry(); d.putPantry(it) }
             // Older backups don't have these: leave what's on the phone alone rather than wiping it.
             measurements?.let { d.clearMeasurements(); d.putMeasurements(it) }
             plan?.let { d.clearPlan(); d.putPlan(it) }
