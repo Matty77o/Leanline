@@ -281,6 +281,11 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     }
 }
 
+/** v11 → v12: what you told us about each weigh-in (empty stomach, toilet, clothes). */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE `weight` ADD COLUMN `context` TEXT") }
+}
+
 data class RecipeName(val id: Long, val name: String)
 
 /**
@@ -290,7 +295,7 @@ data class RecipeName(val id: Long, val name: String)
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
         MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -299,7 +304,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12).build().also { inst = it }
         }
     }
 }

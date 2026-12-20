@@ -132,7 +132,7 @@ object Calc {
         borrows: List<uk.matty77o.leanline.engine.CalorieBorrow.Borrow> = emptyList()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
-        val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, if (it.morningKg != null) 0.5 else 1.0) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
+        val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
         val trend = Trend.smooth(weighIns)
         val latest = trend.last()
         val bodyFat = weights.lastOrNull { it.bodyFatPct != null }?.bodyFatPct
@@ -260,7 +260,7 @@ object Calc {
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.satFat } }.average() > targets.satFat * 1.2)
             alerts += "Saturated fat has been consistently above target this week."
 
-        val mornings = weights.filter { it.morningKg == null && it.minuteOfDay < 12 * 60 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+        val mornings = weights.filter { uk.matty77o.leanline.engine.WeighContext.decode(it.context).let { c -> c.clean || (it.morningKg == null && c.emptyStomach != false && it.minuteOfDay < 12 * 60) } }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
         val scaleChange = if (mornings.size >= 2 && mornings.last().epochDay > mornings.first().epochDay)
             Triple(mornings.first().kg - mornings.last().kg, mornings.first().epochDay, mornings.last().epochDay) else null
         return DashboardModel(
@@ -277,7 +277,9 @@ object Calc {
             borrows.filter { it.day == today }.sumOf { it.kcal },
             borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
             scaleChange = scaleChange,
-            actualLostKg = p.startWeightKg - (weights.filter { it.morningKg == null }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
+            // Your latest clean weigh-in if you've done one in the last 4 days, else your latest normal one.
+            actualLostKg = p.startWeightKg - (weights.filter { uk.matty77o.leanline.engine.WeighContext.decode(it.context).clean && it.epochDay >= today - 3 }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
+                ?: weights.filter { it.morningKg == null && uk.matty77o.leanline.engine.WeighContext.decode(it.context).emptyStomach != false }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
                 ?: weights.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.let { it.morningKg ?: it.kg } ?: p.startWeightKg)
         )
     }

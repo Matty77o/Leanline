@@ -273,8 +273,8 @@ private fun Root(vm: AppViewModel) {
                     }
                 }
                 if (quickAdd) QuickAddSheet(vm, nav, onDismiss = { quickAdd = false }, onWeight = { quickAdd = false; logWeight = true })
-                if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, minute ->
-                    vm.addWeight(kg, bf, Dates.today(), minute); logWeight = false; vm.message.value = "Weigh-in saved"
+                if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, minute, c ->
+                    vm.addWeight(kg, bf, Dates.today(), minute, c); logWeight = false
                 }
             }
             update?.let { UpdatePrompt(it) { vm.update.value = null } }

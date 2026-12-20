@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -210,6 +211,11 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                             Text("${f2(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)} % fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                             Text("${Dates.uk(w.epochDay)} ${Dates.time(w.minuteOfDay)} · ${w.source}", style = MaterialTheme.typography.bodyMedium, color = Muted)
                             w.morningKg?.let { mk -> Text("After eating: counted as ${f2(mk)} kg (about ${f1(w.kg - mk)} kg was food and drink)", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
+                            val wc = uk.matty77o.leanline.engine.WeighContext.decode(w.context)
+                            if (wc.clean) Text("✓ Clean weigh-in", style = MaterialTheme.typography.bodySmall, color = OneUi.Green)
+                            else if (wc.answered) Text(wc.describe(), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            else if (w.source == "Manual" && w.epochDay >= Dates.today() - 14)
+                                Text("Tap to say if you'd eaten, been to the toilet and what you wore", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue)
                         }
                         if (confirm) TextButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
                         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
@@ -219,8 +225,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             }
         }
     }
-    if (logOpen) LogWeightDialog(vm, today, onDismiss = { logOpen = false }) { kg, bf, min -> vm.addWeight(kg, bf, today, min); logOpen = false }
-    editing?.let { w -> LogWeightDialog(vm, w.epochDay, w, onDismiss = { editing = null }) { kg, bf, min -> vm.editWeight(w, kg, bf, min); editing = null } }
+    if (logOpen) LogWeightDialog(vm, today, onDismiss = { logOpen = false }) { kg, bf, min, c -> vm.addWeight(kg, bf, today, min, c); logOpen = false }
+    editing?.let { w -> LogWeightDialog(vm, w.epochDay, w, onDismiss = { editing = null }) { kg, bf, min, c -> vm.editWeight(w, kg, bf, min, c); editing = null } }
 }
 
 /**
@@ -229,16 +235,21 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
  */
 @Composable
 fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.data.WeightEntity? = null, onDismiss: () -> Unit,
-                    onSave: (kg: Double, bodyFat: Double?, minute: Int) -> Unit) {
+                    onSave: (kg: Double, bodyFat: Double?, minute: Int, ctx: uk.matty77o.leanline.engine.WeighContext) -> Unit) {
     val haptic = LocalHapticFeedback.current
     var kg by remember { mutableStateOf(existing?.kg?.let { f2(it) } ?: "") }
     var bf by remember { mutableStateOf(existing?.bodyFatPct?.let { f1(it) } ?: "") }
     var minute by remember { mutableStateOf(existing?.minuteOfDay ?: Dates.nowMinute()) }
+    val startCtx = remember { uk.matty77o.leanline.engine.WeighContext.decode(existing?.context) }
+    var empty by remember { mutableStateOf(startCtx.emptyStomach) }
+    var toilet by remember { mutableStateOf(startCtx.toilet) }
+    var clothes by remember { mutableStateOf(startCtx.clothes) }
     val transit by androidx.compose.runtime.produceState<Double?>(null, minute) {
         value = runCatching { vm.temporaryWeight(0.0, existing?.epochDay ?: day, minute).temporaryKg }.getOrNull()
     }
     val v = kg.toDoubleUk(); val bfv = bf.toDoubleUk()
-    val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0))
+    // The empty-stomach answer decides whether food and drink are estimated, so it's needed.
+    val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0)) && empty != null
     AlertDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "Log weigh-in" else "Edit weigh-in") },
         text = {
             Column {
@@ -248,14 +259,27 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
                     Text("Weighed at", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     uk.matty77o.leanline.ui.TimeChip(minute, "Weighed at") { minute = it }
                 }
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 330.dp)) { item {
+                Text("Had anything to eat or drink yet?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("No, empty", "Yes"), when (empty) { true -> 0; false -> 1; null -> -1 }) { empty = it == 0 }
+                Text("Been to the toilet first?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("Yes", "No"), when (toilet) { true -> 0; false -> 1; null -> -1 }) { toilet = it == 0 }
+                Text("Wearing?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+                uk.matty77o.leanline.ui.PillRow(listOf("Nothing", "Light", "Dressed"), clothes?.ordinal ?: -1) { clothes = uk.matty77o.leanline.engine.WeighContext.Clothes.entries[it] }
+                val c = uk.matty77o.leanline.engine.WeighContext(empty, toilet, clothes)
                 val t = transit
-                if (t != null && t >= 0.1) {
-                    Note("At that time about ${f1(t)} kg of the day's food and drink was still in your body. " +
-                        "The app takes that off for your trend" + (v?.let { " (this reading counts as ${f2(it - t)} kg)" } ?: "") + ".")
-                } else Note("Before eating or drinking at that time, so it counts as it is. For comparable readings, weigh first thing after the toilet.")
+                when {
+                    c.clean -> Note("Clean weigh-in: the most accurate kind. It counts fully, and it's what \"lost\" is measured from.")
+                    empty == true -> Note("Empty stomach, so nothing is taken off. " + (if (toilet == false || clothes == uk.matty77o.leanline.engine.WeighContext.Clothes.DRESSED) "Before the toilet or dressed counts a bit less towards your trend." else ""))
+                    empty == false && t != null && t >= 0.1 -> Note("About ${f1(t)} kg of today's logged food and drink was still in you then, so it counts as " +
+                        (v?.let { "${f2(it - t)} kg" } ?: "less") + " and only half as much towards your trend.")
+                    empty == false -> Note("Nothing logged yet today, so I can't estimate the food and drink. It counts half as much towards your trend.")
+                    else -> Note("Answer the first question so I know whether to allow for food and drink.")
+                }
+                } }
             }
         },
-        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute) }, enabled = valid) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute, uk.matty77o.leanline.engine.WeighContext(empty, toilet, clothes)) }, enabled = valid) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 

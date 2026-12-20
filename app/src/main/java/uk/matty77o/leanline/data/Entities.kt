@@ -88,7 +88,9 @@ data class WeightEntity(
     val waterKg: Double? = null,
     val bmrKcal: Double? = null,
     /** For a weigh-in after eating or drinking: the reading minus food and drink still in the body (estimate). */
-    val morningKg: Double? = null
+    val morningKg: Double? = null,
+    /** What you told us when weighing, e.g. "empty=1;toilet=1;clothes=LIGHT". Null for older or synced readings. */
+    val context: String? = null
 )
 
 /** Per-day activity context. */

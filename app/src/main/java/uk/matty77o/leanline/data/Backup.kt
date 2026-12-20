@@ -41,7 +41,7 @@ object Backup {
         root.put("weights", JSONArray(d.allWeights().map { w ->
             JSONObject().put("id", w.id).put("epochDay", w.epochDay).put("minuteOfDay", w.minuteOfDay).put("kg", w.kg)
                 .putN("bodyFatPct", w.bodyFatPct).put("source", w.source).putN("externalId", w.externalId)
-                .putN("leanKg", w.leanKg).putN("boneKg", w.boneKg).putN("waterKg", w.waterKg).putN("bmrKcal", w.bmrKcal)
+                .putN("leanKg", w.leanKg).putN("boneKg", w.boneKg).putN("waterKg", w.waterKg).putN("bmrKcal", w.bmrKcal).putN("morningKg", w.morningKg).putN("context", w.context)
         }))
         root.put("days", JSONArray(d.allDays().map { x ->
             JSONObject().put("epochDay", x.epochDay).putN("steps", x.steps).putN("sleepHours", x.sleepHours).put("waterMl", x.waterMl)
@@ -120,7 +120,7 @@ object Backup {
         }
         val weights = r.optJSONArray("weights").mapObj { o ->
             WeightEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getDouble("kg"), o.optD("bodyFatPct"), o.optString("source", "Manual"), o.optS("externalId"),
-                o.optD("leanKg"), o.optD("boneKg"), o.optD("waterKg"), o.optD("bmrKcal"))
+                o.optD("leanKg"), o.optD("boneKg"), o.optD("waterKg"), o.optD("bmrKcal"), o.optD("morningKg"), o.optS("context"))
         }
         val days = r.optJSONArray("days").mapObj { o -> DayEntity(o.getLong("epochDay"), o.optI("steps"), o.optD("sleepHours"), o.optInt("waterMl", 0),
             o.optS("stepsSource"), o.optS("sleepSource"), o.optD("distanceKm"), o.optInt("hcWaterMl", 0), o.optD("hcActiveKcal"), o.optD("hcTotalKcal"),

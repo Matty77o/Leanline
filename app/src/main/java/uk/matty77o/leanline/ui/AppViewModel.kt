@@ -380,22 +380,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Change a weigh-in's weight or time; the empty-stomach equivalent is worked out again for the new time. */
-    fun editWeight(w: WeightEntity, kg: Double, bodyFat: Double?, minute: Int) = viewModelScope.launch {
+    fun editWeight(w: WeightEntity, kg: Double, bodyFat: Double?, minute: Int, ctx: uk.matty77o.leanline.engine.WeighContext = uk.matty77o.leanline.engine.WeighContext.decode(w.context)) = viewModelScope.launch {
         val temp = temporaryWeight(kg, w.epochDay, minute)
+        // You said your stomach was empty: believe you, and don't take anything off.
+        val correct = ctx.emptyStomach != true && temp.temporaryKg >= 0.1
         dao.updateWeight(w.copy(kg = kg, bodyFatPct = bodyFat, minuteOfDay = minute,
-            morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))
-        message.value = if (temp.temporaryKg >= 0.1) "Updated. That reading counts as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg after taking off food and drink."
+            morningKg = if (correct) temp.morningEquivalentKg else null, context = ctx.encode()))
+        message.value = if (ctx.clean) "Updated. Clean weigh-in, so it counts fully." else if (correct) "Updated. That reading counts as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg after taking off food and drink."
             else "Updated. Before eating or drinking at that time, so it counts as ${"%.2f".format(java.util.Locale.UK, kg)} kg."
         refreshWidget()
     }
 
-    fun addWeight(kg: Double, bodyFat: Double?, day: Long, minute: Int = Dates.nowMinute()) = viewModelScope.launch {
+    fun addWeight(kg: Double, bodyFat: Double?, day: Long, minute: Int = Dates.nowMinute(), ctx: uk.matty77o.leanline.engine.WeighContext = uk.matty77o.leanline.engine.WeighContext()) = viewModelScope.launch {
         val min = minute
         val temp = temporaryWeight(kg, day, min)
+        val correct = ctx.emptyStomach != true && temp.temporaryKg >= 0.1
         val id = dao.insertWeight(WeightEntity(epochDay = day, minuteOfDay = min, kg = kg, bodyFatPct = bodyFat,
-            morningKg = if (temp.temporaryKg >= 0.1) temp.morningEquivalentKg else null))
-        if (temp.temporaryKg >= 0.1) uk.matty77o.leanline.remind.CleanWeighIn.askFor(getApplication(), day + 1)
-        if (temp.temporaryKg >= 0.1) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. About ${"%.1f".format(java.util.Locale.UK, temp.temporaryKg)} kg of that is today's food and drink, so your trend counts it as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg. I'll remind you at 9am tomorrow to weigh before breakfast."
+            morningKg = if (correct) temp.morningEquivalentKg else null, context = ctx.encode()))
+        if (correct || ctx.emptyStomach == false) uk.matty77o.leanline.remind.CleanWeighIn.askFor(getApplication(), day + 1)
+        if (ctx.clean) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. Clean weigh-in: empty stomach, after the toilet. This one counts fully."
+        else if (correct) message.value = "Saved ${"%.2f".format(java.util.Locale.UK, kg)} kg. About ${"%.1f".format(java.util.Locale.UK, temp.temporaryKg)} kg of that is today's food and drink, so your trend counts it as ${"%.2f".format(java.util.Locale.UK, temp.morningEquivalentKg)} kg. I'll remind you at 9am tomorrow to weigh before breakfast."
+        else message.value = "Weigh-in saved: ${"%.2f".format(java.util.Locale.UK, kg)} kg."
         uk.matty77o.leanline.health.HealthSync.writeWeight(getApplication(), day, min, kg, id)
         refreshWidget()
     }

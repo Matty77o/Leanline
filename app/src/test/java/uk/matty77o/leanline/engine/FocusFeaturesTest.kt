@@ -82,4 +82,14 @@ class FocusFeaturesTest {
         assertEquals(MoodCoach.Slot.EVENING, MoodCoach.slotFor(22 * 60))
         assertTrue(MoodCoach.GIVE_UP.contains("avoid the snacks") && MoodCoach.GIVE_UP.contains("out loud"))
     }
+
+    @Test fun weighContextRoundTripsAndWeightsTheTrend() {
+        val clean = WeighContext(true, true, WeighContext.Clothes.NONE)
+        assertTrue(clean.clean); assertEquals(1.0, clean.trendWeight(false), 1e-9)
+        assertEquals(clean, WeighContext.decode(clean.encode()))
+        assertEquals(0.5, WeighContext(false, true, WeighContext.Clothes.LIGHT).trendWeight(true), 1e-9)
+        assertEquals(0.75, WeighContext(true, false, WeighContext.Clothes.DRESSED).trendWeight(false), 1e-9)
+        assertEquals(1.0, WeighContext.decode(null).trendWeight(false), 1e-9)   // older readings unchanged
+        assertNull(WeighContext().encode())
+    }
 }

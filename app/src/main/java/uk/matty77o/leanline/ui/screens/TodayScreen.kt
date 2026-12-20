@@ -221,8 +221,8 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     var editDay by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
     if (editDay) StepsSleepDialog(vm, m.day, Dates.today()) { editDay = false }
-    if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, min ->
-        vm.message.value = "Weigh-in saved"; vm.addWeight(kg, bf, Dates.today(), min); logWeight = false }
+    if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, min, c ->
+        vm.addWeight(kg, bf, Dates.today(), min, c); logWeight = false }
     TileRow {
         Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f1(m.trendKg)} kg",
             "${signedKg(-m.lostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
