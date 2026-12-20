@@ -29,6 +29,23 @@ object PlanImport {
         }
     }
 
+    /** Text from a screenshot or photo (an order, a receipt), read on the phone. Rows keep their order; cells are tab-separated. */
+    fun imageText(ctx: Context, uri: Uri): String {
+        val recogniser = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        val result = runCatching { Tasks.await(recogniser.process(InputImage.fromFilePath(ctx, uri))) }.getOrNull()
+        recogniser.close()
+        val lines = result?.textBlocks?.flatMap { it.lines }.orEmpty()
+        if (lines.isEmpty()) return ""
+        val h = lines.mapNotNull { it.boundingBox?.height() }.average().takeIf { !it.isNaN() }?.toInt()?.coerceAtLeast(8) ?: 30
+        val out = StringBuilder(); var lastRow = Int.MIN_VALUE
+        lines.sortedWith(compareBy({ (it.boundingBox?.centerY() ?: 0) / h }, { it.boundingBox?.left ?: 0 })).forEach { l ->
+            val row = (l.boundingBox?.centerY() ?: 0) / h
+            if (lastRow != Int.MIN_VALUE) out.append(if (row != lastRow) '\n' else '\t')
+            out.append(l.text); lastRow = row
+        }
+        return out.toString()
+    }
+
     private fun pdfText(ctx: Context, uri: Uri): String {
         val pfd = ctx.contentResolver.openFileDescriptor(uri, "r") ?: return ""
         val recogniser = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)

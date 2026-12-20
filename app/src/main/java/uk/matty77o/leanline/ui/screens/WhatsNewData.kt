@@ -22,6 +22,11 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Sounds made by the app itself: Jingle Bells with sleigh bells, chimes, a fanfare and fireworks. Starts muted if your phone is on silent; tap the speaker to switch",
         "Available from 1 December to 15 January as a festive circle on Today. It plays by itself once from Christmas Eve, with a Merry Christmas or Happy New Year notification",
         "Save it as a PDF or share it")),
+    Triple("🧾", "Takeaways without calories", listOf(
+        "Takeaway order: pick a screenshot of your order (or receipt) and Lemy reads the items on the phone, e.g. \"1 × Spicy pizza, 12\\\"\" and \"2 × Yaprak Dulmasi\"",
+        "Each item is matched to UK food data (pizza by its toppings, stuffed vine leaves, chips, naan, shish and more) with a typical portion for its size, which you can change before logging",
+        "On a menu with no calories, Lemy's bubble now offers Estimate it, using the dish, its size and its description",
+        "Find it in Ask Lemy, or the Takeaway order button at the top of the Diary")),
     Triple("🎬", "Lemy's stories", listOf(
         "Story circles at the top of Today, like Snapchat: Morning, Evening and Your week. A coloured ring means you haven't watched it yet",
         "Morning: how yesterday went, last night's sleep, your scales, a pattern Lemy found, and one thing to focus on today",

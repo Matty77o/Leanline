@@ -26,6 +26,13 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 - Available from 1 December to 15 January as a festive circle on Today. It plays by itself once from Christmas Eve, with a Merry Christmas or Happy New Year notification
 - Save it as a PDF or share it
 
+## 🧾 Takeaways without calories
+
+- Takeaway order: pick a screenshot of your order (or receipt) and Lemy reads the items on the phone, e.g. "1 × Spicy pizza, 12\"" and "2 × Yaprak Dulmasi"
+- Each item is matched to UK food data (pizza by its toppings, stuffed vine leaves, chips, naan, shish and more) with a typical portion for its size, which you can change before logging
+- On a menu with no calories, Lemy's bubble now offers Estimate it, using the dish, its size and its description
+- Find it in Ask Lemy, or the Takeaway order button at the top of the Diary
+
 ## 🎬 Lemy's stories
 
 - Story circles at the top of Today, like Snapchat: Morning, Evening and Your week. A coloured ring means you haven't watched it yet

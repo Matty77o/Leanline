@@ -220,7 +220,7 @@ object LemyBrain {
     fun itemLine(page: ItemPage, s: DaySnapshot?, seen: Collection<MenuItem> = emptyList()): Line {
         val left = s?.takeIf { it.isToday }?.kcalLeft
         if (page.options.isEmpty() && page.kcal == null)
-            return Line("${page.title}: no calories shown, so I won't guess a number. " +
+            return Line("${page.title}: no calories shown. Tap Estimate it and I'll work it out from UK food data with a typical portion you can change. " +
                 (sizeTip(page.title, null, null) ?: idea(page.title).tip), Mood.WORRIED)
         val choices = page.options.sortedBy { it.kcal }
         val lightest = choices.firstOrNull()?.kcal ?: page.kcal!!

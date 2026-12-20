@@ -78,16 +78,30 @@ class PhotoMealActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val menu = intent.getBooleanExtra(EXTRA_MENU, false)
-        setContent { LeanTheme { PhotoFlow(vm, menu) { finish() } } }
+        val mode = intent.getStringExtra(EXTRA_MODE)
+        val dish = intent.getStringExtra(EXTRA_DISH); val desc = intent.getStringExtra(EXTRA_DESC)
+        setContent { LeanTheme {
+            when (mode) {
+                MODE_RECEIPT -> TakeawayFlow(vm, null, null) { finish() }
+                MODE_DISH -> TakeawayFlow(vm, dish, desc) { finish() }
+                else -> PhotoFlow(vm, menu) { finish() }
+            }
+        } }
     }
     companion object {
         const val EXTRA_MENU = "menu"
+        const val EXTRA_MODE = "mode"; const val EXTRA_DISH = "dish"; const val EXTRA_DESC = "desc"
+        const val MODE_RECEIPT = "receipt"; const val MODE_DISH = "dish"
+        /** A takeaway with no calories shown: from a screenshot of the order, or one dish Lemy saw on the menu. */
+        fun takeaway(ctx: Context, dish: String? = null, description: String? = null) = ctx.startActivity(Intent(ctx, PhotoMealActivity::class.java)
+            .putExtra(EXTRA_MODE, if (dish != null) MODE_DISH else MODE_RECEIPT).putExtra(EXTRA_DISH, dish).putExtra(EXTRA_DESC, description)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         fun start(ctx: Context, menu: Boolean) = ctx.startActivity(Intent(ctx, PhotoMealActivity::class.java).putExtra(EXTRA_MENU, menu).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 
 /** One food from the photo, as you're checking it. */
-private class PhotoRow(val aiName: String, val aiGrams: Double?, val confidence: String) {
+private class PhotoRow(val aiName: String, val aiGrams: Double?, val confidence: String, val label: String? = null, val note: String? = null) {
     var options by mutableStateOf<List<FoodEntity>>(emptyList())
     var chosen by mutableStateOf<FoodEntity?>(null)
     var grams by mutableStateOf(aiGrams?.let { f0(it).replace(",", "") } ?: "")
@@ -165,12 +179,12 @@ private fun PhotoThumb(photo: java.io.File, heightDp: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<PhotoRow>, close: () -> Unit) {
+private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<PhotoRow>, close: () -> Unit, takeaway: String? = null) {
     val scope = rememberCoroutineScope()
     val profile by vm.profile.collectAsState()
     val diabetic = profile?.healthProfile()?.diabetes.let { it == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1 || it == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 }
     var mealIx by remember { mutableStateOf(Meal.entries.indexOf(mealForNow())) }
-    var name by remember { mutableStateOf("Photo meal " + Dates.uk(Dates.today()).substring(0, 5) + " " + Dates.time(Dates.nowMinute())) }
+    var name by remember { mutableStateOf(takeaway ?: ("Photo meal " + Dates.uk(Dates.today()).substring(0, 5) + " " + Dates.time(Dates.nowMinute()))) }
     var saving by remember { mutableStateOf(false) }
     val ready = rows.isNotEmpty() && rows.all { it.chosen != null && (it.grams.toDoubleUk() ?: 0.0) > 0 }
     val total = rows.sumOf { r -> r.chosen?.let { f -> (r.grams.toDoubleUk() ?: 0.0) / 100 * f.kcal } ?: 0.0 }
@@ -179,19 +193,21 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item { Spacer(Modifier.height(8.dp)); PhotoThumb(photo, 180) }
         item {
-            Text(if (rows.isEmpty()) "🐆 I couldn't spot any food in that one" else "🐆 Here's what I think I can see",
+            Text(if (takeaway != null) (if (rows.isEmpty()) "🐆 I couldn't find any items in that" else "🐆 Your takeaway") else if (rows.isEmpty()) "🐆 I couldn't spot any food in that one" else "🐆 Here's what I think I can see",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
-            Note("Weights are Lemy's guesses from the photo: please check them. Calories come from UK food data, not the photo.", Modifier.padding(horizontal = 20.dp))
+            Note(if (takeaway != null) "No calories on the menu, so each item is matched to UK food data with a typical portion weight. The weights are assumptions: change them to what you actually ate."
+                else "Weights are Lemy's guesses from the photo: please check them. Calories come from UK food data, not the photo.", Modifier.padding(horizontal = 20.dp))
         }
         rows.forEachIndexed { i, r ->
             item(key = "row$i") {
                 AppCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(r.aiName.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(when (r.confidence) { "high" -> "Sure"; "medium" -> "Fairly sure"; else -> "Not sure" }, style = MaterialTheme.typography.labelMedium,
+                        Text((r.label ?: r.aiName).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        if (r.label == null) Text(when (r.confidence) { "high" -> "Sure"; "medium" -> "Fairly sure"; else -> "Not sure" }, style = MaterialTheme.typography.labelMedium,
                             color = when (r.confidence) { "high" -> OneUi.Green; "medium" -> OneUi.Orange; else -> OneUi.Red })
                         TextButton(onClick = { rows.removeAt(i) }) { Text("✕", color = Muted) }
                     }
+                    r.note?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                     if (r.loading) Text("Finding it in UK food data…", color = Muted, style = MaterialTheme.typography.bodySmall)
                     else {
                         if (r.options.isEmpty()) Text("No match found. Type what it is below.", color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -234,7 +250,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                 Button(enabled = ready && !saving && name.isNotBlank(), onClick = {
                     saving = true
                     scope.launch {
-                        vm.savePhotoMeal(name.trim(), rows.map { it.chosen!! to it.grams.toDoubleUk()!! }, Meal.entries[mealIx], photo)
+                        vm.savePhotoMeal(name.trim(), rows.map { it.chosen!! to it.grams.toDoubleUk()!! }, Meal.entries[mealIx], photo.takeIf { it.exists() && it.length() > 0 })
                         close()
                     }
                 }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { ButtonText(if (saving) "Saving…" else "Save and log") }
@@ -295,5 +311,51 @@ private fun MenuPicks(vm: AppViewModel, photo: java.io.File, menu: FoodPhoto.Men
             }
         }
         item { TextButton(onClick = close, modifier = Modifier.padding(16.dp)) { ButtonText("Close") } }
+    }
+}
+
+
+/** A takeaway with no calories: read the order from a screenshot (or take one dish from the menu), then check and log. */
+@Composable
+private fun TakeawayFlow(vm: AppViewModel, dish: String?, description: String?, close: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val photo = remember { java.io.File(FoodPhoto.photoDir(ctx), "order-${System.currentTimeMillis()}.jpg") }
+    var stage by remember { mutableStateOf(if (dish != null) "check" else "pick") }
+    val rows = remember { mutableStateListOf<PhotoRow>() }
+    fun fill(lines: List<uk.matty77o.leanline.engine.TakeawayOrder.Line>, desc: String?) {
+        rows.clear()
+        lines.forEach { l ->
+            val g = uk.matty77o.leanline.engine.TakeawayOrder.guess(l.name, desc)
+            rows += PhotoRow(g.search, g.gramsEach?.let { it * l.qty }, "medium", label = (if (l.qty > 1) "${l.qty} × " else "") + l.name, note = g.note +
+                if (l.qty > 1 && g.gramsEach != null) " ${l.qty} portions." else "")
+        }
+        rows.forEach { r -> scope.launch {
+            r.options = runCatching { vm.photoCandidates(r.aiName) }.getOrDefault(emptyList())
+            r.chosen = r.options.firstOrNull(); r.loading = false
+        } }
+        stage = "check"
+    }
+    LaunchedEffect(Unit) { if (dish != null) fill(listOf(uk.matty77o.leanline.engine.TakeawayOrder.Line(1, dish)), description) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) { close(); return@rememberLauncherForActivityResult }
+        stage = "reading"
+        scope.launch {
+            val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { ctx.contentResolver.openInputStream(uri)?.use { i -> photo.outputStream().use { i.copyTo(it) } } }
+                runCatching { uk.matty77o.leanline.plan.PlanImport.imageText(ctx, uri) }.getOrDefault("")
+            }
+            fill(uk.matty77o.leanline.engine.TakeawayOrder.parse(text), null)
+        }
+    }
+    LaunchedEffect(Unit) { if (dish == null) pick.launch("image/*") }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding()) {
+        when (stage) {
+            "pick" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            "reading" -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                CircularProgressIndicator(); Text("🐆 Reading your order…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+            }
+            else -> CheckMeal(vm, photo, rows, { photo.delete(); close() }, takeaway = "Takeaway " + (dish ?: Dates.uk(Dates.today()).substring(0, 5)))
+        }
     }
 }

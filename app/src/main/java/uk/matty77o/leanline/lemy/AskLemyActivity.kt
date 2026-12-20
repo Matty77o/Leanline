@@ -75,6 +75,8 @@ class AskLemyActivity : ComponentActivity() {
             addView(chip("📷 Snap a meal") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.start(this@AskLemyActivity, menu = false); finish() })
             addView(chip("📋 Snap a menu") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.start(this@AskLemyActivity, menu = true); finish() },
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            addView(chip("🧾 Takeaway order") { uk.matty77o.leanline.ui.screens.PhotoMealActivity.takeaway(this@AskLemyActivity); finish() },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
         }
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         column.addView(photos, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); gravity = Gravity.END })

@@ -250,6 +250,14 @@ class LemyService : AccessibilityService() {
     private fun logButtons(page: LemyBrain.ItemPage): List<Pair<String, () -> Unit>> {
         val app = LemyBrain.apps[currentApp] ?: "takeaway"
         val choices = LemyBrain.logChoices(page)
+        if (choices.isEmpty()) {
+            // No calories on the menu: estimate from UK food data instead (dish name, any size like 12", and the description).
+            val texts = runCatching { collect().map { it.text.trim() } }.getOrDefault(emptyList())
+            val desc = texts.firstOrNull { t -> t != page.title && !t.contains("£") && t.count { it == ',' } >= 1 && t.split(' ').size >= 4 }
+            val size = texts.firstOrNull { Regex("""^\d{1,2}\s*(?:"|”|inch)""").containsMatchIn(it) }
+            val dish = page.title + (size?.let { ", ${it.trim()}" } ?: "")
+            return listOf("Estimate it" to { uk.matty77o.leanline.ui.screens.PhotoMealActivity.takeaway(this, dish, desc) })
+        }
         return choices.map { c -> "Log ${c.label} (${String.format(java.util.Locale.UK, "%,d", c.kcal)})" to { logTakeaway(c.name, c.kcal, app) } }
     }
 
