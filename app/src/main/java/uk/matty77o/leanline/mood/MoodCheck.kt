@@ -43,7 +43,9 @@ object MoodCheck {
         val base = LocalDate.ofEpochDay(Dates.today()).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
         val now = System.currentTimeMillis()
         val next = MoodCoach.Slot.entries.flatMap { listOf(base + it.minute * 60_000L, base + 86_400_000L + it.minute * 60_000L) }.filter { it > now + 30_000L }.min()
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        // Exact when allowed, so it arrives on the dot (Samsung can otherwise delay or drop inexact alarms).
+        if (uk.matty77o.leanline.move.MoveReminder.canExact(ctx)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
     }
 
     private fun channel(ctx: Context) {

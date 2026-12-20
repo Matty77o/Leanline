@@ -166,7 +166,7 @@ object LemyStory {
         }
         val protein = c.proteinTarget?.let { p -> if (d.protein >= p * 0.9) " Protein was great at ${f0(d.protein)} g." else " Protein was ${f0(d.protein)} g of ${f0(p)} g." } ?: ""
         val late = if (d.lateKcal >= 300) " About ${f0(d.lateKcal)} kcal came after 8pm." else ""
-        return Page(Tone.FOOD, "🍽️", label, head, (tgt?.let { "${f0(d.kcal)} of ${f0(it)} kcal." } ?: "") + protein + late,
+        return Page(Tone.FOOD, "🍽️", label, head, (protein + late).trim().ifEmpty { if (tgt != null && d.kcal <= tgt) "${f0(tgt - d.kcal)} kcal to spare." else "" },
             stat = f0(d.kcal), statLabel = tgt?.let { "of ${f0(it)} kcal" } ?: "kcal")
     }
 

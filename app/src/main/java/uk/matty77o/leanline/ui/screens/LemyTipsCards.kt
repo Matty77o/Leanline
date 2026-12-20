@@ -125,7 +125,30 @@ fun MoodSettingsCard() {
             }
             androidx.compose.material3.Switch(on, { on = it; uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, it) })
         }
-        TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
+        // Anything stopping the check-ins from arriving on time?
+        var tick by remember { mutableIntStateOf(0) }
+        val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        androidx.compose.runtime.DisposableEffect(owner) {
+            val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++; uk.matty77o.leanline.mood.MoodCheck.schedule(ctx) } }
+            owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
+        }
+        val notifOk = remember(tick) { androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+        val exactOk = remember(tick) { uk.matty77o.leanline.move.MoveReminder.canExact(ctx) }
+        if (on && !notifOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Text("⚠️ Notifications are off for Leanline, so check-ins can't reach you.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }) { ButtonText("Turn on") }
+        }
+        if (on && !exactOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Text("⏰ Allow alarms so check-ins arrive exactly on time.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName))) } }) { ButtonText("Allow") }
+        }
+        Row {
+            TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
+            TextButton(onClick = { uk.matty77o.leanline.mood.MoodCheck.ask(ctx) }) { ButtonText("Send a test notification") }
+        }
+        Text("Next: " + uk.matty77o.leanline.engine.MoodCoach.Slot.entries.map { it.minute }.let { ms ->
+            val now = uk.matty77o.leanline.data.Dates.nowMinute(); val n = ms.firstOrNull { it > now } ?: ms.first()
+            "%02d:%02d".format(n / 60, n % 60) + if (n <= now) " tomorrow" else " today" }, color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

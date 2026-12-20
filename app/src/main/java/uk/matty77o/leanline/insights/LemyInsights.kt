@@ -117,7 +117,9 @@ object LemyInsights {
         val base = LocalDate.ofEpochDay(Dates.today()).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
         val times = listOf(morningTime(ctx), eveningTime(ctx)).flatMap { m -> listOf(base + m * 60_000L, base + 86_400_000L + m * 60_000L) } +
             (0..7).map { base + it * 86_400_000L + 19 * 3_600_000L }.filter { LocalDate.ofEpochDay(Dates.today() + (it - base) / 86_400_000L).dayOfWeek == DayOfWeek.SUNDAY }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, times.filter { it > now + 30_000L }.min(), pending(ctx))
+        val at = times.filter { it > now + 30_000L }.min()
+        if (uk.matty77o.leanline.move.MoveReminder.canExact(ctx)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(ctx))
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(ctx))
     }
 
     fun kindForNow(): LemyStory.Kind {
