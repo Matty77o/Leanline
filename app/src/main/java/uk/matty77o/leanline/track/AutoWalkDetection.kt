@@ -35,6 +35,12 @@ object AutoWalkDetection {
     private const val HOME_RADIUS_M = 150f
 
     fun hasHome(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(LAT)
+    /** Where home is (saved on the GPS walk page), or null. */
+    fun home(ctx: Context): Pair<Double, Double>? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).takeIf { it.contains(LAT) }
+        ?.let { it.getFloat(LAT, 0f).toDouble() to it.getFloat(LNG, 0f).toDouble() }
+    /** What the home geofence last said: true after leaving the home zone, false after coming back. */
+    fun awayFlag(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(AWAY, false)
+    const val HOME_ZONE_M = 150f
     fun enabled(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ENABLED, false)
 
     fun saveHomeAndEnable(ctx: Context, latitude: Double, longitude: Double) {
