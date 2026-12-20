@@ -136,6 +136,9 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 }
             }
         }
+        // ---------------- CamAPS FX, and Lemy's glucose alerts ----------------
+        item { if (uk.matty77o.leanline.setup.AppSetup.source(androidx.compose.ui.platform.LocalContext.current) == uk.matty77o.leanline.setup.AppSetup.GlucoseSource.CAMAPS) CamApsAccessCard() }
+        item { HypoPlanCard() }
         // ---------------- Nightscout ----------------
         item {
             var url by remember(ns) { mutableStateOf(ns?.url ?: "") }

@@ -924,7 +924,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 if (HealthSync.isAvailable(ctx) && HealthSync.granted(ctx).isNotEmpty())
                     out += kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HealthSync.sync(ctx, dao) }
-                if (Nightscout.config(ctx) != null) out += Nightscout.sync(ctx, dao)
+                if (Nightscout.config(ctx) != null) { out += Nightscout.sync(ctx, dao); uk.matty77o.leanline.glucose.GlucoseLemy.react(ctx) }
             } catch (e: Exception) { out += "Sync failed: ${e.message}" }
             hcStatus.value = HealthSync.status(ctx)
             // Health Connect can import a new weigh-in or today's food/activity context.

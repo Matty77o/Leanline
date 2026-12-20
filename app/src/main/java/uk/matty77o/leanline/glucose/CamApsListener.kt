@@ -28,26 +28,68 @@ import uk.matty77o.leanline.setup.AppSetup
 class CamApsListener : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
+    override fun onListenerConnected() {
+        super.onListenerConnected(); instance = this
+        CamApsStatus.connected(this, true)
+        // Pick up CamAPS FX's notification straight away if it's already showing.
+        runCatching { activeNotifications?.filter { isCamAps(it.packageName) }?.forEach { handle(it) } }
+        CamApsStatus.setActive(this, runCatching { activeNotifications?.any { isCamAps(it.packageName) } }.getOrNull())
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected(); instance = null
+        CamApsStatus.connected(this, false)
+        runCatching { requestRebind(ComponentName(this, CamApsListener::class.java)) }
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) { if (isCamAps(sbn.packageName)) handle(sbn) }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (!isCamAps(sbn.packageName)) return
+        CamApsStatus.setActive(this, runCatching { activeNotifications?.any { isCamAps(it.packageName) } }.getOrNull() ?: false)
+    }
+
+    private fun handle(sbn: StatusBarNotification) {
+        CamApsStatus.seen(this)
+        CamApsStatus.setActive(this, true)
         if (AppSetup.source(this) != AppSetup.GlucoseSource.CAMAPS) return
         val ex = sbn.notification.extras
-        val reading = GlucoseWatch.parse(ex.getCharSequence("android.title")?.toString(), ex.getCharSequence("android.text")?.toString(),
+        val parts = arrayOf(ex.getCharSequence("android.title")?.toString(), ex.getCharSequence("android.text")?.toString(),
             ex.getCharSequence("android.subText")?.toString(), ex.getCharSequence("android.bigText")?.toString(), sbn.notification.tickerText?.toString())
-            ?: return
+        val reading = GlucoseWatch.parse(*parts)
+        if (reading == null) { CamApsStatus.unreadable(this, parts.filterNotNull().joinToString(" · ").take(120)); return }
+        CamApsStatus.parsed(this)
         val minute = System.currentTimeMillis() / 60_000L
         scope.launch {
             val dao = LeanDb.get(this@CamApsListener).dao()
-            dao.insertGlucose(listOf(GlucoseEntity(epochMs = minute * 60_000L, mmol = reading.mmol, direction = reading.arrow, externalId = "camaps:$minute")))
+            dao.insertGlucose(listOf(GlucoseEntity(epochMs = minute * 60_000L, mmol = reading.mmol, direction = reading.arrow ?: derivedArrow(dao, reading.mmol), externalId = "camaps:$minute")))
             lastValue = reading
-            checkFalling(this@CamApsListener)
+            GlucoseLemy.react(this@CamApsListener)
+            uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this@CamApsListener)
         }
+    }
+
+    /** CamAPS FX shows its arrow as a picture, so when there's no arrow in the text, work it out from the last 15 minutes. */
+    private suspend fun derivedArrow(dao: uk.matty77o.leanline.data.LeanDao, mmol: Double): String? {
+        val now = System.currentTimeMillis()
+        val pts = dao.glucoseSince(now - 20 * 60_000L).map { it.epochMs to it.mmol } + (now to mmol)
+        val t = GlucoseWatch.trend(pts) ?: return null
+        return when { t.perMin >= 0.14 -> "DoubleUp"; t.perMin >= 0.085 -> "SingleUp"; t.perMin >= 0.04 -> "FortyFiveUp"
+            t.perMin <= -0.14 -> "DoubleDown"; t.perMin <= -0.085 -> "SingleDown"; t.perMin <= -0.04 -> "FortyFiveDown"; else -> "Flat" }
     }
 
     override fun onDestroy() { super.onDestroy(); scope.coroutineContext[kotlinx.coroutines.Job]?.cancel() }
 
     companion object {
         @Volatile var lastValue: GlucoseWatch.Reading? = null
+        @Volatile var instance: CamApsListener? = null
+
+        /** Ask the running listener to look again (or Android to restart it). */
+        fun recheck(ctx: Context) {
+            val i = instance
+            if (i != null) runCatching { i.activeNotifications?.filter { isCamAps(it.packageName) }?.also { l -> CamApsStatus.setActive(ctx, l.isNotEmpty()) }?.forEach { i.handle(it) } }
+            else runCatching { requestRebind(ComponentName(ctx, CamApsListener::class.java)) }
+        }
         fun isCamAps(pkg: String) = pkg.startsWith("com.camdiab")
 
         fun accessGranted(ctx: Context): Boolean {
@@ -57,7 +99,9 @@ class CamApsListener : NotificationListenerService() {
         fun settingsIntent() = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 
         /** If sugar is dropping towards a low, Lemy says so (at most every 20 minutes), with your own hypo plan. */
-        suspend fun checkFalling(ctx: Context) {
+        suspend fun checkFalling(ctx: Context) = GlucoseLemy.react(ctx)
+
+        @Suppress("unused") private suspend fun oldCheckFalling(ctx: Context) {
             if (!AppSetup.fallingAlerts(ctx)) return
             val dao = LeanDb.get(ctx).dao()
             val now = System.currentTimeMillis()

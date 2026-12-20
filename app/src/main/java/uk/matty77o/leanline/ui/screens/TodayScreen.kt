@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import uk.matty77o.leanline.setup.AppSetup
+
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -132,7 +136,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     }
                     "tiles" -> item(key = key) { Tiles(m, vm) }
                     "meals" -> item(key = key) { Meals(m, vm) }
-                    "glucose" -> if (m.glucose != null && m.profile.glucoseRelevant()) item(key = key) { GlucoseCard(m) }
+                    "glucose" -> if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))
+                        item(key = key) { GlucoseCard(m, vm) }
                     "sleep" -> item(key = key) { SleepCoachCard() }
                     "journey" -> item(key = key) { Journey(m) }
                     "nutrients" -> item(key = key) { Nutrients(m) }
@@ -282,28 +287,48 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
 }
 
 @Composable
-private fun GlucoseCard(m: DashboardModel) {
-    val g = m.glucose ?: return
+private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val g = m.glucose
+    var hours by remember { mutableIntStateOf(6) }
+    var points by remember { mutableStateOf<List<GPoint>>(emptyList()) }
+    var meals by remember { mutableStateOf<List<GMeal>>(emptyList()) }
+    var advice by remember { mutableStateOf<uk.matty77o.leanline.engine.GlucoseCoach.Advice?>(null) }
+    val latestMs = g?.latest?.epochMs
+    val now = remember(latestMs, m.eaten.kcal) { System.currentTimeMillis() }
+    LaunchedEffect(latestMs, m.eaten.kcal) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dao = uk.matty77o.leanline.data.LeanDb.get(ctx).dao()
+            points = dao.glucoseSince(now - 24 * 3_600_000L).map { GPoint(it.epochMs, it.mmol) }
+            val today = Dates.today()
+            meals = dao.logsRange(today - 1, today).groupBy { it.epochDay to it.meal }.map { (k, l) ->
+                GMeal(java.time.LocalDate.ofEpochDay(k.first).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + l.minOf { it.minuteOfDay } * 60_000L, l.sumOf { it.carbs }) }
+        }
+        advice = runCatching { uk.matty77o.leanline.glucose.GlucoseLemy.advice(ctx) }.getOrNull()
+    }
     AppCard {
-        val src = if (g.latest.externalId.startsWith("camaps:")) "CamAPS FX" else "Nightscout"
-        CardTitle("Glucose", "$src · display only", Icons.Rounded.Bloodtype, OneUi.Red)
+        val src = if (AppSetup.source(ctx) == AppSetup.GlucoseSource.CAMAPS) "CamAPS FX" else "Nightscout"
+        CardTitle("Glucose", src, Icons.Rounded.Bloodtype, OneUi.Red)
+        GlucoseSourceBanner(latestMs) { vm.syncAll(true) }
+        if (g == null) { Text("No readings yet.", color = Muted); return@AppCard }
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(f1(g.latest.mmol), style = MaterialTheme.typography.displaySmall)
+            Text(f1(g.latest.mmol), style = MaterialTheme.typography.displaySmall, color = glucoseColour(g.latest.mmol).let { if (it == androidx.compose.ui.graphics.Color(0xFF4CD964)) MaterialTheme.colorScheme.onSurface else it })
             Text(" mmol/L ${Glucose.arrow(g.latest.direction)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+            val prev = points.filter { it.ms < g.latest.epochMs - 3 * 60_000L && it.ms >= g.latest.epochMs - 12 * 60_000L }.maxByOrNull { it.ms }
+            prev?.let { val d = g.latest.mmol - it.mmol; Text("  ${if (d >= 0) "+" else "−"}${f1(kotlin.math.abs(d))}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp)) }
             Spacer(Modifier.weight(1f))
             Text("${g.minutesAgo} min ago", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
         }
+        advice?.let { LemyGlucoseLine(it.text, "LEMY") }
+        Spacer(Modifier.height(12.dp))
+        ChartRangePills(hours) { hours = it }
+        Spacer(Modifier.height(8.dp))
+        NightscoutChart(points, meals, hours, now)
         Row(Modifier.padding(top = 12.dp)) {
             Stat("Today's average", g.avgToday?.let { "${f1(it)} mmol/L" } ?: "-", Modifier.weight(1f))
             Stat("Time in range (3.9-10)", g.tirPct?.let { "${f0(it)} %" } ?: "-", Modifier.weight(1f))
         }
-        if (g.today.size > 1) {
-            val start = g.today.first().epochMs
-            Spacer(Modifier.height(12.dp))
-            LineChart(listOf(ChartSeries(g.today.map { (it.epochMs - start) / 3_600_000.0 to it.mmol }, OneUi.Red)), null,
-                height = 140.dp, band = Glucose.LOW to Glucose.HIGH, unit = "mmol/L")
-        }
-        Note("Shown alongside your meals for context only. Leanline doesn't give insulin or treatment advice.")
+        Note("Orange lines are meals (carbs logged). For context only: Leanline never gives insulin or treatment advice.")
     }
 }
 

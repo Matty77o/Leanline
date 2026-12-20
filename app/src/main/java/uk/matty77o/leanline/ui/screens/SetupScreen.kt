@@ -608,6 +608,18 @@ fun HypoPlanCard() {
             Text("Warn me when sugar's falling", Modifier.weight(1f))
             Switch(alerts, { alerts = it; AppSetup.setFallingAlerts(ctx, it) })
         }
+        var tips by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.tipsOn(ctx)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Lemy's glucose tips (rises after meals, steady readings)", Modifier.weight(1f))
+            Switch(tips, { tips = it; uk.matty77o.leanline.glucose.GlucoseLemy.setTipsOn(ctx, it) })
+        }
+        if (uk.matty77o.leanline.net.Nightscout.config(ctx) != null && AppSetup.source(ctx) != AppSetup.GlucoseSource.CAMAPS) {
+            var follow by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.followNs(ctx)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Check Nightscout every 5 minutes in the background", Modifier.weight(1f))
+                Switch(follow, { follow = it; uk.matty77o.leanline.glucose.GlucoseLemy.setFollowNs(ctx, it) })
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { AppSetup.saveHypoPlan(ctx, fast, slow); saved = true }) { ButtonText("Save plan") }
             if (saved) Text("Saved", color = OneUi.Green)

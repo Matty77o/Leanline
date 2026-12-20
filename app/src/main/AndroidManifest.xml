@@ -41,6 +41,8 @@
 
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- To open CamAPS FX from the glucose banner (its package name varies by region and units). -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
 
     <application
@@ -175,6 +177,12 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".remind.LemyTipsReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".glucose.NightscoutFollowReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
