@@ -13,11 +13,16 @@ import kotlin.math.roundToInt
  * Nothing here gives insulin, medication or treatment advice.
  */
 object LemyStory {
-    enum class Tone { WELCOME, FOOD, MOVE, SLEEP, DRINK, MOOD, WEIGHT, GLUCOSE, PATTERN, WIN, FOCUS, OUTRO }
+    enum class Tone { WELCOME, FOOD, MOVE, SLEEP, DRINK, MOOD, WEIGHT, GLUCOSE, PATTERN, WIN, FOCUS, OUTRO, CHRISTMAS, NEW_YEAR, PERSONA }
+    /** Moving decorations drawn over a page. */
+    enum class Effect { NONE, SNOW, CONFETTI, FIREWORKS, SPARKLE }
+    /** Sounds the app makes itself (no recordings): a soft chime, a rising sparkle, sleigh bells with Jingle Bells, a fanfare, fireworks. */
+    enum class Sound { NONE, CHIME, SPARKLE, JINGLE, FANFARE, FIREWORKS }
     data class Page(val tone: Tone, val emoji: String, val kicker: String, val headline: String, val body: String,
-                    val stat: String? = null, val statLabel: String? = null, val bullets: List<String> = emptyList())
+                    val stat: String? = null, val statLabel: String? = null, val bullets: List<String> = emptyList(),
+                    val effect: Effect = Effect.NONE, val sound: Sound = Sound.NONE)
     data class Story(val kind: Kind, val title: String, val subtitle: String, val pages: List<Page>)
-    enum class Kind { MORNING, EVENING, WEEK }
+    enum class Kind { MORNING, EVENING, WEEK, YEAR }
 
     private val dm = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
     private fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)

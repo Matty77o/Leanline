@@ -145,6 +145,19 @@ class V2ScreenshotTest {
             uk.matty77o.leanline.engine.LemyStory.Page(uk.matty77o.leanline.engine.LemyStory.Tone.OUTRO, "🐆", "That's your day", "Night, Sam", "See you in the morning.")))
         uk.matty77o.leanline.insights.StoryPlayer(st, {}, startPage = page, autoplay = false, still = true)
     }
+    private fun wrapped(page: Int) = shot("v2-wrapped-$page") {
+        val d = { m: Int, day: Int -> java.time.LocalDate.of(2030, m, day).toEpochDay() }
+        val st = uk.matty77o.leanline.engine.LemyYear.story(uk.matty77o.leanline.engine.LemyYear.Input(
+            2030, "Sam", d(11, 1), d(12, 20), 40, 310, 72_000.0, listOf("Example porridge" to 30, "Example chicken salad" to 18, "Example apple" to 12),
+            "Breakfast", 1800.0, 28, 110.0, 120.0, 22.0, 0.1, 400_000L, 50, d(11, 14) to 15_200, 290.0, 20, 600.0, "Walking", 40,
+            d(11, 1) to 80.0, d(12, 20) to 76.5, 7.1, d(11, 9) to 8.6, 90, "🙂" to "Good", 18, 85.0, false, null, null, "Have an egg at breakfast."))
+        val i = when (page) { 0 -> 0; 1 -> st.pages.indexOfFirst { it.tone == uk.matty77o.leanline.engine.LemyStory.Tone.PERSONA }
+            else -> st.pages.indexOfFirst { it.tone == uk.matty77o.leanline.engine.LemyStory.Tone.NEW_YEAR } }
+        uk.matty77o.leanline.insights.StoryPlayer(st, {}, startPage = i, autoplay = false, still = true)
+    }
+    @Test fun wrappedStart() = wrapped(0)
+    @Test fun wrappedTitle() = wrapped(1)
+    @Test fun wrappedNewYear() = wrapped(2)
     @Test fun storyFood() = story(1)
     @Test fun storyWins() = story(2)
     @Test fun storyEnd() = story(3)

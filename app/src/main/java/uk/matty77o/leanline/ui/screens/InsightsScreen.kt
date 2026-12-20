@@ -61,7 +61,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 Text("🎬 Lemy's stories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Short tours of your data: one in the morning, one in the evening, and a detailed one every Sunday that you can save as a PDF.", color = Muted, style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week").forEach { (k, l) ->
+                    listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week") .plus(listOfNotNull(uk.matty77o.leanline.insights.LemyInsights.wrappedYear()?.let { uk.matty77o.leanline.engine.LemyStory.Kind.YEAR to "🎁 $it Wrapped" })).forEach { (k, l) ->
                         androidx.compose.material3.FilledTonalButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
                     }
                 }

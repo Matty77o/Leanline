@@ -63,6 +63,7 @@ object LemyInsights {
         return when (kind) {
             LemyStory.Kind.MORNING -> LemyStory.morning(s.days, today, s.ctx)
             LemyStory.Kind.EVENING -> LemyStory.evening(s.days, today, s.ctx)
+            LemyStory.Kind.YEAR -> uk.matty77o.leanline.engine.LemyYear.story(YearData.input(ctx, wrappedYear() ?: LocalDate.ofEpochDay(today).year))
             LemyStory.Kind.WEEK -> {
                 // The last full 7 days, ending yesterday (or today on Sunday evening).
                 val end = if (LocalDate.ofEpochDay(today).dayOfWeek == DayOfWeek.SUNDAY && Dates.nowMinute() >= 17 * 60) today else today - 1
@@ -87,16 +88,20 @@ object LemyInsights {
         return ((bed - 90) % 1440 + 1440) % 1440
     }
     private fun seenKey(kind: LemyStory.Kind) = "seen_${kind.name}"
-    fun markSeen(ctx: Context, kind: LemyStory.Kind) = p(ctx).edit().putLong(seenKey(kind), if (kind == LemyStory.Kind.WEEK) weekKey() else Dates.today()).apply()
+    private fun keyFor(kind: LemyStory.Kind) = when (kind) { LemyStory.Kind.WEEK -> weekKey(); LemyStory.Kind.YEAR -> (wrappedYear() ?: 0).toLong(); else -> Dates.today() }
+    fun markSeen(ctx: Context, kind: LemyStory.Kind) = p(ctx).edit().putLong(seenKey(kind), keyFor(kind)).apply()
+    /** The year Lemy Wrapped is for right now (1 Dec to 15 Jan), or null outside that time. */
+    fun wrappedYear(): Int? = uk.matty77o.leanline.engine.LemyYear.yearFor(LocalDate.ofEpochDay(Dates.today()))
     private fun weekKey() = Dates.today() - (LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value % 7)   // the most recent Sunday
 
-    fun seen(ctx: Context, kind: LemyStory.Kind) = p(ctx).getLong(seenKey(kind), -1) == (if (kind == LemyStory.Kind.WEEK) weekKey() else Dates.today())
+    fun seen(ctx: Context, kind: LemyStory.Kind) = p(ctx).getLong(seenKey(kind), -1) == keyFor(kind)
 
     /** Which story (if any) to open automatically when the app opens now. */
     fun dueNow(ctx: Context): LemyStory.Kind? {
         if (!autoShow(ctx)) return null
         val now = Dates.nowMinute(); val today = Dates.today()
         val dow = LocalDate.ofEpochDay(today).dayOfWeek
+        if (festive(today) && !seen(ctx, LemyStory.Kind.YEAR)) return LemyStory.Kind.YEAR
         if (dow == DayOfWeek.SUNDAY && now >= 19 * 60 && p(ctx).getLong(seenKey(LemyStory.Kind.WEEK), -1) != weekKey()) return LemyStory.Kind.WEEK
         val eve = eveningTime(ctx)
         val evening = if (eve >= 12 * 60) now >= eve else now >= eve && now < 12 * 60
@@ -104,6 +109,9 @@ object LemyInsights {
         if (now in 5 * 60 until 12 * 60 && now >= morningTime(ctx) - 120 && p(ctx).getLong(seenKey(LemyStory.Kind.MORNING), -1) != today) return LemyStory.Kind.MORNING
         return null
     }
+
+    /** Christmas Eve to New Year's Day: when Wrapped plays by itself and the morning notification wishes you well. */
+    fun festive(day: Long): Boolean { val d = LocalDate.ofEpochDay(day); return (d.monthValue == 12 && d.dayOfMonth >= 24) || (d.monthValue == 1 && d.dayOfMonth == 1) }
 
     // ---------- Notifications ----------
     private const val CHANNEL = "lemy_insights_v1"
@@ -125,6 +133,7 @@ object LemyInsights {
     fun kindForNow(): LemyStory.Kind {
         val now = Dates.nowMinute()
         val sunday = LocalDate.ofEpochDay(Dates.today()).dayOfWeek == DayOfWeek.SUNDAY
+        if (now in 4 * 60 until 12 * 60 && festive(Dates.today()) && wrappedYear() != null) return LemyStory.Kind.YEAR
         return when { sunday && now in (18 * 60 + 55)..(19 * 60 + 30) -> LemyStory.Kind.WEEK; now in 4 * 60 until 12 * 60 -> LemyStory.Kind.MORNING; else -> LemyStory.Kind.EVENING }
     }
 
@@ -136,6 +145,14 @@ object LemyInsights {
             LemyStory.Kind.MORNING -> "Lemy's morning insights" to "How yesterday went and one thing to focus on today. Tap to watch."
             LemyStory.Kind.EVENING -> "Lemy's evening insights" to "Your day in numbers, your wins and a plan for tomorrow. Tap to watch."
             LemyStory.Kind.WEEK -> "Lemy's week is ready" to "A detailed look back at your week. Watch it or save it as a PDF."
+            LemyStory.Kind.YEAR -> {
+                val d = LocalDate.ofEpochDay(Dates.today())
+                when {
+                    d.monthValue == 12 && d.dayOfMonth == 25 -> "🎄 Merry Christmas from Lemy!" to "Your Lemy Wrapped is ready: your whole year in one story. Sound on!"
+                    d.monthValue == 1 -> "🎆 Happy New Year from Lemy!" to "Before we start the new year, here's a look back at the last one. Sound on!"
+                    else -> "🎁 Your Lemy Wrapped is ready" to "Your year with Leanline: top foods, steps, streaks and your title for the year."
+                }
+            }
         }
         val open = PendingIntent.getActivity(ctx, 7802 + kind.ordinal, StoryActivity.intent(ctx, kind), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(7810 + kind.ordinal, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
@@ -150,7 +167,7 @@ class LemyInsightsReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED && LemyInsights.notify(ctx))
-                    LemyInsights.post(ctx, LemyInsights.kindForNow())
+                    LemyInsights.kindForNow().let { k -> LemyInsights.post(ctx, if (k == LemyStory.Kind.YEAR && LemyInsights.seen(ctx, k)) LemyStory.Kind.MORNING else k) }
                 LemyInsights.schedule(ctx)
             } finally { r.finish() }
         }

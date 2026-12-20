@@ -40,17 +40,19 @@ fun StoryCircles() {
             if (now >= 5 * 60) add(Triple(LemyStory.Kind.MORNING, "🌅", "Morning"))
             if (now >= 17 * 60 || now < 4 * 60) add(Triple(LemyStory.Kind.EVENING, "🌙", "Evening"))
             add(Triple(LemyStory.Kind.WEEK, "📅", "Your week"))
-        }.sortedBy { LemyInsights.seen(ctx, it.first) }   // unwatched first, like stories
+            LemyInsights.wrappedYear()?.let { add(0, Triple(LemyStory.Kind.YEAR, "🎁", "$it Wrapped")) }
+        }.sortedBy { (if (it.first == LemyStory.Kind.YEAR) -1 else 0) + if (LemyInsights.seen(ctx, it.first)) 2 else 0 }   // unwatched first, like stories
     }
     val unseen = Brush.sweepGradient(listOf(Color(0xFFCD781E), Color(0xFFE24B4A), Color(0xFFD4537E), Color(0xFFCD781E)))
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items.forEach { (kind, emoji, label) ->
             val seen = LemyInsights.seen(ctx, kind)
+            val ring = if (kind == LemyStory.Kind.YEAR) Brush.sweepGradient(listOf(Color(0xFF1D9E75), Color(0xFFE24B4A), Color(0xFFFAC775), Color(0xFF1D9E75))) else unseen
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(76.dp).clip(MaterialTheme.shapes.medium)
                 .clickable { ctx.startActivity(StoryActivity.intent(ctx, kind)) }.padding(vertical = 2.dp)) {
-                Box(Modifier.size(70.dp).then(if (seen) Modifier.border(BorderStroke(2.dp, Color.Gray.copy(alpha = 0.5f)), CircleShape) else Modifier.border(BorderStroke(3.dp, unseen), CircleShape))
+                Box(Modifier.size(70.dp).then(if (seen) Modifier.border(BorderStroke(2.dp, Color.Gray.copy(alpha = 0.5f)), CircleShape) else Modifier.border(BorderStroke(3.dp, ring), CircleShape))
                     .padding(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                    val mood = when (kind) { LemyStory.Kind.MORNING -> uk.matty77o.leanline.lemy.Mood.HAPPY; LemyStory.Kind.EVENING -> uk.matty77o.leanline.lemy.Mood.SLEEPY; LemyStory.Kind.WEEK -> uk.matty77o.leanline.lemy.Mood.PROUD }
+                    val mood = when (kind) { LemyStory.Kind.MORNING -> uk.matty77o.leanline.lemy.Mood.HAPPY; LemyStory.Kind.EVENING -> uk.matty77o.leanline.lemy.Mood.SLEEPY; LemyStory.Kind.WEEK -> uk.matty77o.leanline.lemy.Mood.PROUD; LemyStory.Kind.YEAR -> uk.matty77o.leanline.lemy.Mood.HAPPY }
                     androidx.compose.ui.viewinterop.AndroidView(factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; this.mood = mood; showInstantly() } },
                         update = { it.mood = mood }, modifier = Modifier.size(50.dp))
                     Text(emoji, fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomEnd))

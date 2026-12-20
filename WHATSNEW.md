@@ -2,6 +2,15 @@
 
 Install Leanline.apk over the previous version: your diary, weigh-ins and history are all kept.
 
+## 🎁 Lemy Wrapped
+
+- Your year with Leanline, like a music app's year in review: days logged, your top 5 foods, days on target, protein, total steps (and marathons walked), workouts, your real weight change, sleep, moods, drinks, your longest streak and a pattern Lemy noticed
+- Your title for the year, from how it actually went: The Steady Logger, The Protein Pro, The Mover, The Wanderer, The Early Bird, The Night Owl or The Fresh Starter
+- Merry Christmas and Happy New Year pages with snow, confetti and fireworks, and Lemy celebrating with you
+- Sounds made by the app itself: Jingle Bells with sleigh bells, chimes, a fanfare and fireworks. Starts muted if your phone is on silent; tap the speaker to switch
+- Available from 1 December to 15 January as a festive circle on Today. It plays by itself once from Christmas Eve, with a Merry Christmas or Happy New Year notification
+- Save it as a PDF or share it
+
 ## 🎬 Lemy's stories
 
 - Story circles at the top of Today, like Snapchat: Morning, Evening and Your week. A coloured ring means you haven't watched it yet
@@ -36,5 +45,6 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## ✨ Tidier Today
 
+- Mood check-ins now arrive exactly on time, with a test notification button and a warning if anything is blocking them
 - Insights moved off Today into Lemy's insights and the stories
 - The insulin note now appears once during setup instead of on Today

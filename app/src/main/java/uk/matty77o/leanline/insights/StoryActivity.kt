@@ -58,6 +58,7 @@ fun toneColour(t: LemyStory.Tone): Color = when (t) {
     LemyStory.Tone.SLEEP -> Color(0xFF26215C); LemyStory.Tone.DRINK -> Color(0xFF0C447C); LemyStory.Tone.MOOD -> Color(0xFF72243E)
     LemyStory.Tone.WEIGHT -> Color(0xFF27500A); LemyStory.Tone.GLUCOSE -> Color(0xFF791F1F); LemyStory.Tone.PATTERN -> Color(0xFF712B13)
     LemyStory.Tone.WIN -> Color(0xFF633806); LemyStory.Tone.FOCUS -> Color(0xFF0C447C); LemyStory.Tone.OUTRO -> Color(0xFF444444)
+    LemyStory.Tone.CHRISTMAS -> Color(0xFF0E5A3A); LemyStory.Tone.NEW_YEAR -> Color(0xFF1B1446); LemyStory.Tone.PERSONA -> Color(0xFF72243E)
 }
 
 /** Lemy's mood for each page. */
@@ -70,6 +71,8 @@ fun lemyMood(p: LemyStory.Page, kind: LemyStory.Kind): uk.matty77o.leanline.lemy
     LemyStory.Tone.MOOD -> if (p.headline.contains("tougher")) uk.matty77o.leanline.lemy.Mood.SAD else uk.matty77o.leanline.lemy.Mood.HAPPY
     LemyStory.Tone.PATTERN -> uk.matty77o.leanline.lemy.Mood.SURPRISED
     LemyStory.Tone.FOCUS -> uk.matty77o.leanline.lemy.Mood.CHEEKY
+    LemyStory.Tone.CHRISTMAS, LemyStory.Tone.NEW_YEAR -> uk.matty77o.leanline.lemy.Mood.HAPPY
+    LemyStory.Tone.PERSONA -> uk.matty77o.leanline.lemy.Mood.PROUD
     LemyStory.Tone.OUTRO -> if (kind == LemyStory.Kind.EVENING) uk.matty77o.leanline.lemy.Mood.SLEEPY else uk.matty77o.leanline.lemy.Mood.PROUD
 }
 
@@ -96,6 +99,12 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
     val page = s.pages[index]
     val bg by animateColorAsState(toneColour(page.tone), tween(450), label = "bg")
 
+    // Sounds (Wrapped and anything with sounds): start muted if the phone is on silent; the speaker button toggles.
+    val hasSound = s.pages.any { it.sound != LemyStory.Sound.NONE }
+    var soundOn by remember { mutableStateOf(hasSound && !still && !StorySound.startsMuted(ctx)) }
+    LaunchedEffect(index, soundOn) { if (soundOn) StorySound.play(page.sound) else StorySound.stop() }
+    DisposableEffect(Unit) { onDispose { StorySound.stop() } }
+
     LaunchedEffect(index, paused) {
         if (paused) { progress.stop(); return@LaunchedEffect }
         val readMs = (pageMs + (page.body.length + page.bullets.sumOf { it.length }) * 25).coerceAtMost(14_000)
@@ -109,6 +118,7 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
             onPress = { paused = true; val released = tryAwaitRelease(); if (released && index < s.pages.lastIndex) paused = false },
             onTap = { o -> if (o.x < size.width * 0.33f) go(-1) else go(1) })
     }) {
+        StoryEffect(page.effect, still = still || uk.matty77o.leanline.ui.LocalReducedMotion.current)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 22.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 s.pages.indices.forEach { i ->
@@ -122,6 +132,9 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
                 Column(Modifier.weight(1f)) {
                     Text(s.title, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     Text(s.subtitle, color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+                }
+                if (hasSound) IconButton(onClick = { soundOn = !soundOn; StorySound.remember(ctx, soundOn) }) {
+                    Text(if (soundOn) "🔊" else "🔇", fontSize = 20.sp)
                 }
                 IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
             }
