@@ -40,6 +40,12 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Keeping weight off: how steady your weight has been",
         "Choose whether medication and health background are included",
         "Earlier reports are saved so you can share them again")),
+    Triple("📷", "Photo logging", listOf(
+        "Snap a meal from Ask Lemy: Lemy names each food and guesses the amount, you check it, and it's saved as a recipe and logged, with the photo kept",
+        "Calories always come from UK food data, never from the photo; unsure items give you three options or let you type it",
+        "People with Type 1 or Type 2 diabetes see the meal's total carbs (information only)",
+        "Snap a menu: lightest dishes first, using the chain's official calories or those printed on the menu",
+        "Uses your own Cloudflare Worker, set up in Connections; photos are only sent when you take one")),
     Triple("🆕", "Since 2.0", listOf(
         "Setup wizard with Lemy: your details, goals, health, glucose, sleep, reminders and permissions, step by step, picking up where you left off",
         "Reads CamAPS FX's glucose notification (with your permission) and warns when sugar's dropping, with your own hypo plan",
@@ -49,7 +55,8 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Lemy Tips: over 100 tips at the right times of day, as a banner on Today",
         "Mood check-ins at 10am, 3pm and 10pm, with movement Lemy checks you really did (GPS for anything outside)",
         "Weigh-ins ask about an empty stomach, the toilet and clothes; your real weight lost is the main number",
-        "Compact food pop-up with UK traffic lights")),
+        "Compact food pop-up with UK traffic lights",
+        "Exercise circuits no longer finish early when you move to the next exercise, and there's a short countdown to get into position")),
     Triple("✨", "The look (from 2.0)", listOf(
         "One UI 9.5 design with a Material 3 Expressive feel: rounder shapes, bolder type and springy, bouncy taps",
         "Floating glass navigation pill with a new Move tab: Today, Diary, Move, Progress and Me",

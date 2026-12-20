@@ -94,6 +94,11 @@ private fun LockScreen(onDone: () -> Unit) {
     var hint by remember { mutableStateOf<String?>(null) }
     var next by remember { mutableStateOf<String?>(null) }
     var firstRepAt by remember { mutableStateOf(0L) }
+    // A few seconds to get into position between exercises; movement during it is never counted.
+    var readyUntil by remember { mutableStateOf(0L) }
+    var nowTick by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
+    androidx.compose.runtime.LaunchedEffect(readyUntil) { while (SystemClock.elapsedRealtime() < readyUntil) { nowTick = SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(250) }; nowTick = SystemClock.elapsedRealtime() }
+    val readyLeft = ((readyUntil - nowTick) / 1000.0).let { if (it > 0) kotlin.math.ceil(it).toInt() else 0 }
     var finishedSeconds by remember { mutableStateOf<Double?>(null) }
     var camOk by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var showCode by remember { mutableStateOf(false) }
@@ -111,16 +116,18 @@ private fun LockScreen(onDone: () -> Unit) {
     }
     val after = steps.getOrNull(stepIx + 1)
     LockContent(
-        move = move, target = target, reps = reps, hint = hint, next = next,
+        move = move, target = target, reps = reps, hint = if (readyLeft > 0) null else hint,
+        next = if (readyLeft > 0) "Get into position for ${move.label.lowercase()}: starting in $readyLeft" else next,
         step = if (steps.size > 1) "Move ${stepIx + 1} of ${steps.size}" + (after?.let { " · then ${it.reps} ${it.move.label}" } ?: " · last one!") else null,
         doneKcal = finishedSeconds?.let { steps.sumOf { it.kcal(kg) } },
         camera = {
             if (camOk) PoseCamera { body ->
+                if (SystemClock.elapsedRealtime() < readyUntil) { hint = null; return@PoseCamera }
                 if (counter.feed(body)) {
                     if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
                     reps = counter.reps
                     if (reps >= target) {
-                        if (stepIx < steps.size - 1) { stepIx++; reps = 0 }
+                        if (stepIx < steps.size - 1) { stepIx++; reps = 0; readyUntil = SystemClock.elapsedRealtime() + 5_000 }
                         else finishedSeconds = ((SystemClock.elapsedRealtime() - firstRepAt) / 1000.0).coerceAtLeast(steps.sumOf { it.reps * it.move.repSeconds })
                     }
                 }
@@ -218,6 +225,9 @@ fun LockContent(
 internal fun PoseCamera(onBody: (Body) -> Unit) {
     val ctx = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    // The camera is set up once, but the move being counted changes between exercises. Always call the latest
+    // callback, otherwise frames keep going to the first exercise's counter (which ended circuits early).
+    val latest = androidx.compose.runtime.rememberUpdatedState(onBody)
     val executor = remember { Executors.newSingleThreadExecutor() }
     val detector = remember { PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()) }
     DisposableEffect(Unit) { onDispose { detector.close(); executor.shutdown() } }
@@ -234,7 +244,7 @@ internal fun PoseCamera(onBody: (Body) -> Unit) {
                 val img = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
                 detector.process(img).addOnSuccessListener { pose ->
                     fun pt(type: Int) = pose.getPoseLandmark(type)?.let { Pt(it.position.x, it.position.y, it.inFrameLikelihood) }
-                    if (pose.allPoseLandmarks.isNotEmpty()) onBody(Body(
+                    if (pose.allPoseLandmarks.isNotEmpty()) latest.value(Body(
                         pt(PoseLandmark.LEFT_SHOULDER), pt(PoseLandmark.RIGHT_SHOULDER), pt(PoseLandmark.LEFT_HIP), pt(PoseLandmark.RIGHT_HIP),
                         pt(PoseLandmark.LEFT_KNEE), pt(PoseLandmark.RIGHT_KNEE), pt(PoseLandmark.LEFT_ANKLE), pt(PoseLandmark.RIGHT_ANKLE),
                         pt(PoseLandmark.LEFT_WRIST), pt(PoseLandmark.RIGHT_WRIST)))

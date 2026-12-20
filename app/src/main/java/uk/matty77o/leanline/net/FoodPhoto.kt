@@ -1,0 +1,105 @@
+package uk.matty77o.leanline.net
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.util.Base64
+import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Photo logging through the person's own Cloudflare Worker. A photo is only sent when they tap to take one.
+ * The Worker returns food names and rough weights (or a menu's dishes); nutrition always comes from UK food data in
+ * the app, and nothing is logged until the person confirms it. The Worker password is stored encrypted on the phone.
+ */
+object FoodPhoto {
+    data class Item(val name: String, val grams: Double?, val confidence: String)
+    data class Dish(val name: String, val printedKcal: Int?)
+    data class Menu(val restaurant: String?, val dishes: List<Dish>)
+
+    private fun p(ctx: Context) = ctx.getSharedPreferences("food_photo", Context.MODE_PRIVATE)
+    fun url(ctx: Context) = p(ctx).getString("url", "").orEmpty()
+    fun hasKey(ctx: Context) = !SecureStore.get(ctx, "food_photo_key").isNullOrBlank()
+    fun configured(ctx: Context) = url(ctx).startsWith("https://") && hasKey(ctx)
+    fun save(ctx: Context, url: String, key: String?) {
+        p(ctx).edit().putString("url", url.trim().trimEnd('/')).apply()
+        if (key != null) SecureStore.put(ctx, "food_photo_key", key.trim().ifBlank { null })
+    }
+
+    private suspend fun call(ctx: Context, path: String, body: JSONObject? = null, timeoutMs: Int = 60_000): JSONObject = withContext(Dispatchers.IO) {
+        val base = url(ctx); val key = SecureStore.get(ctx, "food_photo_key").orEmpty()
+        require(base.startsWith("https://")) { "Add your Worker address in Connections first." }
+        require(key.isNotBlank()) { "Add your Worker password in Connections first." }
+        val c = URL(base + path).openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 15_000; c.readTimeout = timeoutMs
+            c.setRequestProperty("x-leanline-key", key)
+            if (body != null || path == "/setup") {
+                c.requestMethod = "POST"; c.doOutput = true
+                c.setRequestProperty("content-type", "application/json")
+                c.outputStream.use { it.write((body ?: JSONObject()).toString().toByteArray()) }
+            }
+            val code = c.responseCode
+            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val json = runCatching { JSONObject(text) }.getOrElse { JSONObject().put("ok", false).put("error", "Unexpected reply (HTTP $code)") }
+            if (code == 403) throw IllegalStateException("The Worker refused the password. Check it matches APP_KEY in Cloudflare.")
+            if (code !in 200..299 || !json.optBoolean("ok")) throw IllegalStateException(json.optString("error", "HTTP $code"))
+            json
+        } finally { c.disconnect() }
+    }
+
+    /** "Test" in Connections: is the address right and the password accepted? */
+    suspend fun ping(ctx: Context): String = call(ctx, "/ping", timeoutMs = 20_000).optString("model")
+
+    /** One-off acceptance of Meta's licence for the vision model. */
+    suspend fun setup(ctx: Context): String = call(ctx, "/setup").optString("message")
+
+    suspend fun analyse(ctx: Context, photo: File): Pair<List<Item>, String> {
+        val r = call(ctx, "/analyse", JSONObject().put("image", dataUrl(photo)))
+        val arr = r.optJSONArray("items")
+        val items = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
+            arr!!.optJSONObject(i)?.let { o -> Item(o.optString("name"), if (o.isNull("grams")) null else o.optDouble("grams").takeIf { it > 0 }, o.optString("confidence", "low")) }
+        }.filter { it.name.isNotBlank() }
+        return items to r.optString("notes")
+    }
+
+    suspend fun menu(ctx: Context, photo: File): Menu {
+        val r = call(ctx, "/menu", JSONObject().put("image", dataUrl(photo)), timeoutMs = 90_000)
+        val arr = r.optJSONArray("dishes")
+        val dishes = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
+            arr!!.optJSONObject(i)?.let { o -> Dish(o.optString("name"), if (o.isNull("printedKcal")) null else o.optInt("printedKcal").takeIf { it > 0 }) }
+        }.filter { it.name.isNotBlank() }
+        return Menu(if (r.isNull("restaurant")) null else r.optString("restaurant").takeIf { it.isNotBlank() }, dishes)
+    }
+
+    /** Shrinks the photo (longest side 1024 px, upright) and encodes it; the original stays on the phone. */
+    suspend fun dataUrl(photo: File): String = withContext(Dispatchers.IO) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(photo.absolutePath, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1024) sample *= 2
+        var bmp = BitmapFactory.decodeFile(photo.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: throw IllegalStateException("Couldn't read the photo")
+        val rotation = runCatching { ExifInterface(photo.absolutePath).rotationDegrees }.getOrDefault(0)
+        val scale = 1024f / maxOf(bmp.width, bmp.height)
+        if (scale < 1f || rotation != 0) {
+            val m = Matrix().apply { if (scale < 1f) postScale(scale, scale); if (rotation != 0) postRotate(rotation.toFloat()) }
+            bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        }
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    // ---- photos kept with the logged meal ----
+    fun photoDir(ctx: Context) = File(ctx.filesDir, "meal-photos").apply { mkdirs() }
+    fun attach(ctx: Context, foodId: Long, photo: File) = p(ctx).edit().putString("photo_$foodId", photo.absolutePath).apply()
+    fun photoFor(ctx: Context, foodId: Long?): File? = foodId?.let { p(ctx).getString("photo_$it", null) }?.let(::File)?.takeIf { it.exists() }
+}

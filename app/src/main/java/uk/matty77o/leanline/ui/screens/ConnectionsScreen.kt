@@ -177,5 +177,42 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 }
             }
         }
+        // ---------------- Food photos (your Cloudflare Worker) ----------------
+        item {
+            var url by remember { mutableStateOf(uk.matty77o.leanline.net.FoodPhoto.url(ctx)) }
+            var key by remember { mutableStateOf("") }
+            var busy by remember { mutableStateOf(false) }
+            var result by remember { mutableStateOf<String?>(null) }
+            val hasKey = uk.matty77o.leanline.net.FoodPhoto.hasKey(ctx)
+            AppCard {
+                CardTitle("📷 Food photos")
+                Text("Snap a meal or a menu from Ask Lemy. Photos go only to your own Cloudflare Worker, and only when you take one. It names the foods; calories always come from UK food data and you check everything before it's logged.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
+                TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())
+                Note("The password is stored encrypted on this phone and never leaves it except to your Worker.")
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = {
+                        uk.matty77o.leanline.net.FoodPhoto.save(ctx, url, key.takeIf { it.isNotBlank() }); key = ""
+                        busy = true; result = null
+                        scope.launch {
+                            result = try { "Works. Model: " + uk.matty77o.leanline.net.FoodPhoto.ping(ctx) } catch (e: Exception) { "Couldn't connect: ${e.message}" }
+                            busy = false
+                        }
+                    }, enabled = url.startsWith("https://") && (hasKey || key.isNotBlank()) && !busy, shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f).height(52.dp)) { Text(if (busy) "Checking…" else "Save and test") }
+                    Button(onClick = {
+                        busy = true; result = null
+                        scope.launch {
+                            result = try { uk.matty77o.leanline.net.FoodPhoto.setup(ctx) } catch (e: Exception) { "Couldn't set up: ${e.message}" }
+                            busy = false
+                        }
+                    }, enabled = uk.matty77o.leanline.net.FoodPhoto.configured(ctx) && !busy, shape = RoundedCornerShape(50),
+                        modifier = Modifier.weight(1f).height(52.dp)) { Text("Set up photo logging") }
+                }
+                Note("Tap \"Set up photo logging\" once: it accepts Meta's licence for the vision model on your Cloudflare account.")
+                result?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Works") || it.startsWith("Licence")) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 10.dp)) }
+            }
+        }
     }
 }

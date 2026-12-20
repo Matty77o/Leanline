@@ -168,6 +168,11 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     val stepTarget = steps.getOrNull(stepIx)?.reps ?: 0
     var counter by remember { mutableStateOf(RepCounter(steps.first().move)) }
     var stepReps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // A few seconds to get into position for the next move; movement then isn't counted.
+    var readyUntil by remember { mutableStateOf(0L) }
+    var nowTick by remember { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(readyUntil) { while (android.os.SystemClock.elapsedRealtime() < readyUntil) { nowTick = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(250) }; nowTick = android.os.SystemClock.elapsedRealtime() }
+    val readyLeft = ((readyUntil - nowTick) / 1000.0).let { if (it > 0) kotlin.math.ceil(it).toInt() else 0 }
     val reps = remember { mutableStateMapOf<Move, Int>() }
     var earned by remember { mutableDoubleStateOf(0.0) }
     var hint by remember { mutableStateOf<String?>(null) }
@@ -200,22 +205,24 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp).clip(RoundedCornerShape(50)))
         if (!finished && !reached) {
             Text("Set ${stepIx + 1} of ${steps.size}: $stepReps / $stepTarget ${move.label}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Text(move.how, color = Color(0xFFE8DCCB), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
+            Text(if (readyLeft > 0) "Get into position: starting in $readyLeft" else move.how, color = if (readyLeft > 0) Color(0xFFFFC56B) else Color(0xFFE8DCCB),
+                fontSize = if (readyLeft > 0) 18.sp else 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
             steps.getOrNull(stepIx + 1)?.let { n -> Text("Next: ${n.reps} ${n.move.label}", color = Color(0xFFB9A98F), fontSize = 13.sp) }
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (camOk) PoseCamera { body ->
+                    if (android.os.SystemClock.elapsedRealtime() < readyUntil) return@PoseCamera
                     val c = counter
                     if (c.feed(body)) {
                         val mv = c.move
                         stepReps = c.reps
                         reps[mv] = (reps[mv] ?: 0) + 1
                         earned += mv.kcalPerRep(kg)
-                        if (stepReps >= stepTarget) {
+                        if (stepReps >= (steps.getOrNull(stepIx)?.reps ?: 0)) {
                             // On to the next set. If the plan runs out before the target, add another set.
                             if (stepIx >= steps.size - 1 && earned < goal)
                                 steps += uk.matty77o.leanline.lock.Circuit.plan(kotlin.random.Random.Default, kg, goal - earned, 12.0..22.0,
                                     (if (r.quick) uk.matty77o.leanline.lock.Circuit.QUICK else Move.entries).filter { it != mv })
-                            if (stepIx < steps.size - 1) { stepIx++; stepReps = 0; counter = RepCounter(steps[stepIx].move) }
+                            if (stepIx < steps.size - 1) { stepIx++; stepReps = 0; counter = RepCounter(steps[stepIx].move); readyUntil = android.os.SystemClock.elapsedRealtime() + 5_000 }
                         }
                     }
                     hint = c.hint

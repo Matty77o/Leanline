@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -305,7 +306,15 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
         title = null,
         text = {
             val prof by vm.profile.collectAsState()
-            FoodNutritionContent(l, targets, prof?.healthProfile())
+            val ctxP = androidx.compose.ui.platform.LocalContext.current
+            Column {
+                // The photo kept from photo logging, if this was logged that way.
+                val photo = remember(l.foodId) { uk.matty77o.leanline.net.FoodPhoto.photoFor(ctxP, l.foodId) }
+                photo?.let { f -> remember(f) { runCatching { android.graphics.BitmapFactory.decodeFile(f.absolutePath, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }.getOrNull() }
+                    ?.let { androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(18.dp))); Spacer(Modifier.height(10.dp)) } }
+                FoodNutritionContent(l, targets, prof?.healthProfile())
+            }
             if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
         },
         confirmButton = {

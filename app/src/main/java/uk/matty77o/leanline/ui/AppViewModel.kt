@@ -802,6 +802,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             days.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.average(), p.typicalSteps, p.usesInsulin))
     }
 
+    // ---------- photo logging ----------
+    /** Up to 3 foods that match a name from a photo: what you've got in, your saved foods, then UK food data (CoFID). */
+    suspend fun photoCandidates(name: String): List<FoodEntity> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val q = name.lowercase().trim()
+        val words = q.split(Regex("[^a-z]+")).filter { it.length >= 3 }
+        val out = mutableListOf<FoodEntity>()
+        dao.pantryNow().filter { p -> words.isNotEmpty() && words.all { w -> (p.name + " " + p.brand).lowercase().contains(w) } }.take(1).forEach { out += pantryFood(it) }
+        runCatching { dao.searchLocal(q) }.getOrDefault(emptyList()).filter { it.source != "RECIPE" }.take(2).forEach { f -> if (out.none { it.name == f.name }) out += f }
+        val tries = listOf(q) + words.sortedByDescending { it.length }
+        for (t in tries) {
+            if (out.size >= 3) break
+            runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(getApplication(), t, 5) }.getOrDefault(emptyList())
+                .map { it.toFood() }.forEach { f -> if (out.size < 3 && out.none { it.name == f.name }) out += f }
+        }
+        out.take(3)
+    }
+
+    /** Saves the confirmed photo meal as a recipe (so it can be reused and edited), logs it, and keeps the photo with it. */
+    suspend fun savePhotoMeal(name: String, items: List<Pair<FoodEntity, Double>>, meal: uk.matty77o.leanline.engine.Meal, photo: java.io.File?): Long {
+        val id = newRecipe(name, 1)
+        items.forEach { (f, g) ->
+            val n = f.per100()
+            dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = id, name = displayName(f), grams = g, kcal = n.kcal, protein = n.protein,
+                fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+        }
+        recalcRecipe(id)
+        photo?.let { uk.matty77o.leanline.net.FoodPhoto.attach(getApplication(), id, it) }
+        dao.foodById(id)?.let { logFood(it, items.sumOf { it.second }, meal, Dates.today()) }
+        message.value = "Logged $name"
+        return id
+    }
+
+    /** Logs a chain dish by its official (or printed) calories only, like Lemy's takeaway logging. */
+    fun logMenuDish(name: String, kcal: Int) = viewModelScope.launch {
+        dao.insertLog(FoodLogEntity(epochDay = Dates.today(), minuteOfDay = Dates.nowMinute(), meal = uk.matty77o.leanline.ui.mealForNow().name, foodId = null,
+            name = "$name (takeaway)", grams = 1.0, kcal = kcal.toDouble(), protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0))
+        message.value = "Logged $name ($kcal kcal, calories only)"
+        refreshWidget()
+    }
+
     // ---------- strength ----------
     fun strengthLog() = dao.strengthSince(Dates.today() - 56)
     fun addStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}" }

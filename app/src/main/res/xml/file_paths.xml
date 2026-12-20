@@ -5,4 +5,5 @@
     <cache-path name="reports" path="reports/" />
     <files-path name="progress" path="progress/" />
     <files-path name="saved-reports" path="reports/" />
+    <files-path name="meal-photos" path="meal-photos/" />
 </paths>

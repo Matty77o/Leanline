@@ -180,6 +180,8 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <activity android:name=".ui.screens.PhotoMealActivity" android:exported="false"
+            android:theme="@style/Theme.Leanline" android:taskAffinity="uk.matty77o.leanline.photo" android:excludeFromRecents="true" />
         <activity android:name=".mood.MoodActivity" android:exported="false"
             android:theme="@style/Theme.Leanline.Popup" android:taskAffinity="uk.matty77o.leanline.mood"
             android:excludeFromRecents="true" android:launchMode="singleTask" />

@@ -50,6 +50,14 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 - Choose whether medication and health background are included
 - Earlier reports are saved so you can share them again
 
+## 📷 Photo logging
+
+- Snap a meal from Ask Lemy: Lemy names each food and guesses the amount, you check it, and it's saved as a recipe and logged, with the photo kept
+- Calories always come from UK food data, never from the photo; unsure items give you three options or let you type it
+- People with Type 1 or Type 2 diabetes see the meal's total carbs (information only)
+- Snap a menu: lightest dishes first, using the chain's official calories or those printed on the menu
+- Uses your own Cloudflare Worker, set up in Connections; photos are only sent when you take one
+
 ## 🆕 Since 2.0
 
 - Setup wizard with Lemy: your details, goals, health, glucose, sleep, reminders and permissions, step by step, picking up where you left off
@@ -61,6 +69,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 - Mood check-ins at 10am, 3pm and 10pm, with movement Lemy checks you really did (GPS for anything outside)
 - Weigh-ins ask about an empty stomach, the toilet and clothes; your real weight lost is the main number
 - Compact food pop-up with UK traffic lights
+- Exercise circuits no longer finish early when you move to the next exercise, and there's a short countdown to get into position
 
 ## ✨ The look (from 2.0)
 
