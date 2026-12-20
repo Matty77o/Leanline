@@ -314,6 +314,9 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            // A high-sugar snack logged while glucose was under 3.9.
+            val hypo by vm.hypoIds.collectAsState()
+            if (l.id in hypo) Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.Tag("HYPO TREATMENT", OneUi.Red) }
         }
         Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
         if (confirm) TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }

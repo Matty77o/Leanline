@@ -46,6 +46,8 @@ data class ReportData(
     val moods: List<MoodRow> = emptyList(),
     /** Goals and health answers (null for reports from before 2.5). */
     val health: uk.matty77o.leanline.engine.HealthProfile? = null,
+    /** High-sugar snacks logged while glucose was under 3.9 (type 1 and type 2 diabetes only). */
+    val hypos: uk.matty77o.leanline.engine.HypoTreatment.Summary? = null,
     val modeLabel: String? = null,
     val targetProtein: Double? = null,
     val targetFibre: Double? = null,
@@ -162,6 +164,11 @@ object DoctorReport {
             if (g.cv > 36) out += "Glucose variability (CV) ${f0(g.cv)}% (target 36% or less)."
             d.meals.filter { it.after - it.before >= 3 }.takeIf { it.size >= 2 }?.let { out += "${it.size} meals followed by a rise of 3 mmol/L or more within about 2 hours." }
         }
+        d.hypos?.takeIf { it.count > 0 }?.let { h ->
+            out += "${h.count} hypo treatment${if (h.count == 1) "" else "s"} logged on ${h.daysWithTreatment} day${if (h.daysWithTreatment == 1) "" else "s"} (up to ${h.maxPerDay} in a day)."
+            if (h.repeated > 0) out += "${h.repeated} repeat low${if (h.repeated == 1) "" else "s"} within 2 hours of recovering from a treated hypo."
+            if (h.rebounds > 0) out += "${h.rebounds} treated hypo${if (h.rebounds == 1) "" else "s"} followed by glucose above 10.0 mmol/L within 3 hours."
+        }
         val t = toiletStats(d.toilet)
         if (t != null) {
             if (t.nightPerNight >= 2) out += "Night-time urination ${f1(t.nightPerNight)} times a night on average (2 or more is commonly considered significant)."
@@ -265,6 +272,11 @@ object DoctorReport {
             else work += "Glucose in range ${f0(g.inRangePct)}% of the time (consensus target over 70%)."
             if (g.belowPct >= 4 || g.lowEpisodes >= 3) { work += "${g.lowEpisodes} low glucose episodes in the period."; ask += "I had ${g.lowEpisodes} lows in this period. Can we look at why and whether my hypo plan needs changing?" }
             if (g.abovePct >= 25) ask += "My glucose was above 10.0 for ${f0(g.abovePct)}% of the time. What would you suggest?"
+            d.hypos?.takeIf { it.count > 0 }?.let { h ->
+                work += "${h.count} hypo treatments logged (${f1(h.perDay)} a day on average, up to ${h.maxPerDay} in one day)."
+                if (h.repeated > 0) ask += "I had ${h.repeated} repeat lows within 2 hours of treating one. Can we look at why?"
+                if (h.rebounds > 0) ask += "After ${h.rebounds} of my hypo treatments I went above 10.0 within 3 hours. Is my treatment amount right for me?"
+            }
             val spikes = d.meals.filter { it.after - it.before >= 3 }
             if (spikes.size >= 2) { tips += "Meals that pushed glucose up most: ${spikes.map { it.foods.split(',').first().trim() }.distinct().take(3).joinToString(", ")}. Try smaller portions, or pairing them with protein or fibre."; ask += "Some meals raise my glucose by 3 mmol/L or more. Is there anything I should change?" }
         }
@@ -424,7 +436,7 @@ object DoctorReport {
 
     /** Drops glucose data for people it isn't relevant to, so no page, tile or observation mentions it. */
     fun personalise(d: ReportData): ReportData = if (showsGlucose(d)) d else
-        d.copy(glucose = null, meals = emptyList(), daily = d.daily.map { it.copy(glucoseMean = null, tirPct = null) })
+        d.copy(glucose = null, meals = emptyList(), hypos = null, daily = d.daily.map { it.copy(glucoseMean = null, tirPct = null) })
 
     fun render(d0: ReportData, newPage: (Int) -> Canvas): Int {
         val d = personalise(d0)
@@ -770,6 +782,44 @@ object DoctorReport {
                 c.drawText("Reading at the meal and about 2 hours later. Dot: rise under 1.5 (green), 1.5–3 (amber), 3 or more mmol/L (red). For discussion only.",
                     M, y, p.text(7.4f, MUTED))
             }
+        }
+        // ======================= HYPO TREATMENTS =======================
+        d.hypos?.takeIf { it.count > 0 }?.let { h ->
+            if (y + 150f > H - 56f) startPage()
+            section("Hypo treatments")
+            val rows = listOf(
+                "Treated hypos" to "${h.count} in ${h.days} days",
+                "Days with a treated hypo" to "${h.daysWithTreatment}",
+                "Average per day" to f1(h.perDay),
+                "Most in one day" to "${h.maxPerDay}",
+                "Repeat low within 2 h of recovering" to "${h.repeated}",
+                "Above 10.0 within 3 h (rebound)" to "${h.rebounds}",
+                "Average sugar per treatment" to (h.avgSugar?.let { "${f0(it)} g" } ?: "-"))
+            val tableW = 330f
+            var yy = y
+            rows.forEachIndexed { i, (k, v) ->
+                if (i % 2 == 0) c.drawRect(M, yy, M + tableW, yy + 17f, p.fill(PANEL))
+                c.drawText(k, M + 8f, yy + 11.5f, p.text(8.3f, INK))
+                c.drawText(v, M + 230f, yy + 11.5f, p.text(8.3f, if ((k.startsWith("Repeat") || k.startsWith("Above")) && v != "0") RED else NAVY, bold = true))
+                yy += 17f
+            }
+            c.drawRect(M, y, M + tableW, yy, p.stroke(LINE, 0.8f))
+            // Most recent treatments on the right.
+            var ry = y
+            c.drawText("MOST RECENT", M + tableW + 20f, ry + 9f, p.text(7.2f, MUTED, bold = true, spacing = 0.06f)); ry += 16f
+            h.treatments.takeLast(7).reversed().forEach { t ->
+                val z = java.time.Instant.ofEpochMilli(t.epochMs).atZone(Dates.zone)
+                val flags = listOfNotNull("repeat".takeIf { t.repeated }, t.peakAfter?.takeIf { t.reboundHigh }?.let { "then ${f1(it)}" }).joinToString(", ")
+                c.drawText(p.fit("${Dates.uk(t.day)} ${Dates.time(z.hour * 60 + z.minute)} · low ${f1(t.lowMmol)} · ${f0(t.sugarG)} g sugar" + (if (flags.isNotEmpty()) " · $flags" else ""),
+                    W - M - (M + tableW + 20f), p.text(7.8f, INK)), M + tableW + 20f, ry + 9f, p.text(7.8f, if (flags.isNotEmpty()) RED else INK))
+                ry += 15f
+            }
+            y = maxOf(yy, ry) + 12f
+            c.drawText("A treatment is a snack with 10 g or more sugar logged while glucose was under 3.9 mmol/L (several items within 20 minutes count once).",
+                M, y, p.text(7.4f, MUTED))
+            y += 10f
+            c.drawText("Patient-logged; for discussion only.", M, y, p.text(7.4f, MUTED))
+            y += 8f
         }
         // ======================= DAY BY DAY, NUTRITION, ACTIVITY, BLADDER AND BOWEL =======================
         fun need(h: Float) { if (y + h > H - 56f) startPage() }

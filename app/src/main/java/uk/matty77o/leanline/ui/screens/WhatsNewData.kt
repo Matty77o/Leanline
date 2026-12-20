@@ -2,6 +2,12 @@ package uk.matty77o.leanline.ui.screens
 
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
+    Triple("🔗", "Health Connect and hypos", listOf(
+        "Food you log is now written to Health Connect (calories, protein, carbs, sugar, fat, fibre, salt, by meal), so Google Fit, Samsung Health, Nothing Health and others can show it. Edits and deletions are copied too",
+        "Workouts done in Leanline (Lemy's lock, workouts you add, GPS walks) are written to Health Connect as sessions, without calories so nothing is counted twice",
+        "Allow the new Write permissions in Connections, Health Connect. Water and weigh-ins were already written",
+        "Type 1 and type 2: a snack with 10 g or more sugar logged while glucose is under 3.9 gets a red HYPO TREATMENT pill in the Diary",
+        "The doctor's report now has a Hypo treatments section: how many, per day, most in one day, repeat lows within 2 hours, and highs over 10.0 within 3 hours after treating")),
     Triple("🏷️", "Label photos and walks", listOf(
         "The label photo now finds the \"per 100 g\" column, so it won't take numbers from the per-serving or %RI columns",
         "If a label only has a per-serving column with its weight (e.g. \"per 30 g\"), it's scaled to 100 g and says so",

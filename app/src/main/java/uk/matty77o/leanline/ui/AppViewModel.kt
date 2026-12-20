@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -42,7 +43,7 @@ sealed interface SearchState {
     data class Error(val message: String) : SearchState
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val db = LeanDb.get(app)
     private val dao = db.dao()
@@ -62,6 +63,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val dayLogs = selectedDay.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val dayEntity = selectedDay.flatMapLatest { dao.day(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val dayExercises = selectedDay.flatMapLatest { dao.exercisesFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Diary entries on the selected day that look like hypo treatments (type 1 and type 2 diabetes only). */
+    val hypoIds: StateFlow<Set<Long>> = selectedDay.flatMapLatest { d ->
+        val start = java.time.LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+        combine(dao.logsFor(d), dao.glucoseBetween(start - 30 * 60_000L, start + 25 * 3_600_000L), profile) { logs, g, p ->
+            if (!hypoRelevant(p)) emptySet() else uk.matty77o.leanline.engine.HypoTreatment.ids(
+                logs.map { uk.matty77o.leanline.engine.HypoTreatment.Food(it.id, start + it.minuteOfDay * 60_000L, it.meal, it.name, it.sugars) },
+                g.map { uk.matty77o.leanline.engine.HypoTreatment.Reading(it.epochMs, it.mmol) })
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    fun hypoRelevant(p: uk.matty77o.leanline.data.ProfileEntity?): Boolean {
+        val dia = p?.healthProfile()?.diabetes ?: return false
+        return dia == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1 || dia == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 ||
+            (dia == uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET && p.usesInsulin)
+    }
 
     private val todayLogs = today.flatMapLatest { dao.logsFor(it) }
     private val todayDay = today.flatMapLatest { dao.day(it) }
@@ -121,6 +137,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val update = MutableStateFlow<UpdateInfo?>(null)
 
     init {
+        // Food and workouts logged in Leanline are copied to Health Connect (if allowed) a few seconds after they change.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            today.flatMapLatest { t -> combine(dao.logsBetween(t - 2, t), dao.exercisesBetween(t - 2, t)) { a, b -> a to b } }
+                .debounce(4000L)
+                .collect { runCatching { uk.matty77o.leanline.health.HealthWrite.mirror(getApplication(), dao) } }
+        }
         viewModelScope.launch { dao.profileNow(); profileLoaded.value = true }
         // Keep Lemy up to date with today's numbers so he can talk sense in other apps.
         viewModelScope.launch { dashboard.collect { m -> if (m != null) uk.matty77o.leanline.lemy.LemyPrefs.save(getApplication(), m) } }
@@ -284,6 +306,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             moods = dao.moodsSince(java.time.LocalDate.ofEpochDay(fromDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli())
                 .filter { java.time.Instant.ofEpochMilli(it.epochMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay }
                 .map { uk.matty77o.leanline.report.MoodRow(it.epochMs, it.slot, it.mood, it.suggestion, it.promised, it.done) },
+            hypos = if (!hypoRelevant(m?.profile) || cgm.isEmpty()) null else uk.matty77o.leanline.engine.HypoTreatment.summarise(
+                dao.logsRange(fromDay, toDay).map { f -> uk.matty77o.leanline.engine.HypoTreatment.Food(f.id,
+                    java.time.LocalDate.ofEpochDay(f.epochDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + f.minuteOfDay * 60_000L, f.meal, f.name, f.sugars) },
+                cgm.map { uk.matty77o.leanline.engine.HypoTreatment.Reading(it.epochMs, it.mmol) }, (toDay - fromDay + 1).toInt()),
             health = m?.profile?.healthProfile(), modeLabel = m?.targets?.mode?.label,
             targetProtein = m?.targets?.protein, targetFibre = m?.targets?.fibre, targetWaterMl = m?.targets?.waterMl,
             strengthSessions = strengthNow.map { it.epochDay }.distinct().size,

@@ -48,7 +48,7 @@ data class HcStatus(
 )
 
 object HealthSync {
-    /** Reads activity, sleep and body data; writes back only water and weigh-ins you enter in Leanline. */
+    /** Reads activity, sleep and body data; writes back water, weigh-ins, food and workouts you enter in Leanline. */
     val PERMISSIONS: Map<String, String> = linkedMapOf(
         HealthPermission.getReadPermission(StepsRecord::class) to "Steps",
         HealthPermission.getReadPermission(DistanceRecord::class) to "Distance",
@@ -66,7 +66,7 @@ object HealthSync {
         HealthPermission.getReadPermission(BasalMetabolicRateRecord::class) to "BMR (scale)",
         HealthPermission.getWritePermission(HydrationRecord::class) to "Write: water you log in Leanline",
         HealthPermission.getWritePermission(WeightRecord::class) to "Write: weigh-ins you type in Leanline"
-    )
+    ) + HealthWrite.PERMISSIONS
 
     private val KNOWN_APPS = mapOf(
         "com.sec.android.app.shealth" to "Samsung Health",
@@ -261,6 +261,7 @@ object HealthSync {
         // ---- workouts ----
         if (has(ExerciseSessionRecord::class)) try {
             for (s in client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, all)).records) {
+                if (s.metadata.dataOrigin.packageName == ctx.packageName) continue   // Leanline's own write-back
                 val range = TimeRangeFilter.between(s.startTime, s.endTime)
                 val kcal = if (has(ActiveCaloriesBurnedRecord::class)) runCatching {
                     client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
@@ -297,7 +298,8 @@ object HealthSync {
             }
         }
 
-        val summary = "Updated $dayCount days, $weights new weigh-ins, $workouts new workouts"
+        val wrote = runCatching { HealthWrite.mirror(ctx, dao) }.onFailure { errors += "Writing to Health Connect: ${it.message}" }.getOrNull()
+        val summary = "Updated $dayCount days, $weights new weigh-ins, $workouts new workouts" + (wrote?.let { ". $it" } ?: "")
         prefs.edit().putLong("last", System.currentTimeMillis()).putStringSet("sources", sources)
             .putString("error", errors.takeIf { it.isNotEmpty() }?.joinToString("\n")).putString("summary", summary).apply()
         return if (errors.isEmpty()) summary else "$summary (some data couldn't be read)"
