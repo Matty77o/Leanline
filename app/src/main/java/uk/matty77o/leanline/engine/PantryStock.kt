@@ -60,9 +60,9 @@ object PantryStock {
         .filter { it.length >= 3 && it !in SKIP }.map(::one).filter { it !in SKIP }
 
     /**
-     * A stocked item that is the same thing as a shopping line. One name's main words must all be in the other's, and
-     * either both end in the same word ("milk" and "semi skimmed milk") or the shorter name says enough on its own
-     * ("chicken breasts" and "chicken breast fillets"), so plain "chicken" never matches chicken stock cubes.
+     * A stocked item that is the same thing as a shopping line: both end in the same word and share enough words, or the
+     * shorter name (two words or more) sits wholly inside the longer ("chicken breasts" and "chicken breast fillets").
+     * Plain "chicken" never matches chicken stock cubes.
      */
     fun <T> have(items: List<T>, item: (T) -> Item, name: String): T? {
         val nl = coreList(name); val n = nl.toSet(); if (n.isEmpty()) return null
@@ -70,7 +70,11 @@ object PantryStock {
             val wl = coreList(item(t).name); val w = wl.toSet()
             if (w.isEmpty()) return@mapNotNull null
             val small = if (n.size <= w.size) n else w
-            val ok = (n.containsAll(w) || w.containsAll(n)) && (nl.last() == wl.last() || small.size >= 2)
+            val shared = (n intersect w).size
+            // Same kind of thing (same last word) sharing enough words: "basmati rice" ↔ "easy cook basmati rice",
+            // "milk" ↔ "semi skimmed milk", but not "white rice" ↔ "brown rice".
+            val sameThing = nl.last() == wl.last() && shared >= minOf(2, small.size)
+            val ok = sameThing || ((n.containsAll(w) || w.containsAll(n)) && small.size >= 2)
             if (ok) t to (n intersect w).size else null
         }.maxByOrNull { it.second }?.first
     }
