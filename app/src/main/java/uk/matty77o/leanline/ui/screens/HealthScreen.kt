@@ -81,6 +81,9 @@ fun HealthScreen(vm: AppViewModel) {
                     Text("${seizureEvents.size} user-reported event(s). These are not medically verified diagnoses.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     seizureEvents.sortedByDescending { it.recordedAtMs }.take(10).forEach { event -> SeizureRow(vm, event) }
                 }
+                var recordSeizure by remember { mutableStateOf(false) }
+                if (recordSeizure) SeizureDialog(vm, null) { recordSeizure = false }
+                androidx.compose.material3.TextButton(onClick = { recordSeizure = true }) { Text("Record a seizure") }
                 if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
             }
         }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bloodtype
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -263,6 +264,7 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
     val weights by vm.weights.collectAsState()
     val glucose by vm.glucose.collectAsState()
     val de by vm.dayEntity.collectAsState()
+    val seizures by vm.seizureEvents.collectAsState()
     val body = m.metabolic.body(m.trendKg)
     val startMs = java.time.LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
     val items = buildList {
@@ -277,6 +279,13 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
         }
         toilet.forEach { t -> add(TimelineItem(t.minuteOfDay, Icons.Rounded.Wc, OneUi.Blue, listOfNotNull(if (t.urine) "Wee" else null, if (t.bowel) "Poo" else null, if (t.other) "Other" else null).joinToString(" + "),
             listOfNotNull(t.urineMl?.let { "$it ml" }, t.bristol?.let { "type $it" }).joinToString(" · ")) { nav.push(Route.ToiletEdit(day, t.id, t.urine, t.bowel)) }) }
+        // Seizures you recorded: the time it started, how long it lasted (if known) and any notes.
+        seizures.filter { it.recordedAtMs in startMs until startMs + 86_400_000L }.forEach { s ->
+            val min = ((s.recordedAtMs - startMs) / 60_000L).toInt()
+            add(TimelineItem(min, Icons.Rounded.Bolt, OneUi.Red, "Seizure",
+                listOfNotNull(if (s.durationSec != null) "Lasted " + uk.matty77o.leanline.engine.SeizureEnergy.duration(s.durationSec) else "How long: not known",
+                    when (s.convulsive) { true -> "shaking or jerking"; false -> "no shaking"; null -> null }, s.notes.takeIf { it.isNotBlank() }).joinToString(" · ")))
+        }
         weights.filter { it.epochDay == day }.forEach { w -> add(TimelineItem(w.minuteOfDay, Icons.Rounded.MonitorWeight, OneUi.Blue, "Weighed ${f1(w.kg)} kg", w.source)) }
         // Glucose: one point per hour to keep it readable
         glucose.filter { it.epochMs in startMs until startMs + 86_400_000L }.groupBy { ((it.epochMs - startMs) / 3_600_000L).toInt() }
