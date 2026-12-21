@@ -259,7 +259,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
     fun logUsual(template: FoodLogEntity, day: Long) = viewModelScope.launch {
         dao.insertLog(template.copy(id = 0, epochDay = day, minuteOfDay = if (day == Dates.today()) Dates.nowMinute() else template.minuteOfDay))
-        message.value = "Logged ${template.name}"
+        // Logged again: take it off What have I got too (not recipes; their ingredients came off the first time).
+        val f = template.foodId?.let { dao.foodById(it) }
+        val note = if (day >= Dates.today() - 1 && f?.source != "RECIPE") useFromPantry(template.name, f?.barcode, template.grams) else null
+        message.value = "Logged ${template.name}" + (note?.let { ". $it" } ?: "")
         refreshWidget()
     }
 
@@ -449,6 +452,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------- food ----------
+    /** A logged food that isn't in What have I got: the app asks where it came from and how much is left. */
+    data class StockAsk(val food: FoodEntity, val gramsEaten: Double)
+    val askStock = kotlinx.coroutines.flow.MutableStateFlow<StockAsk?>(null)
+    private val stockPrefs get() = getApplication<Application>().getSharedPreferences("stock_ask", Context.MODE_PRIVATE)
+    private fun stockNeverAsk(): Set<Long> = stockPrefs.getStringSet("never", emptySet())!!.mapNotNull { it.toLongOrNull() }.toSet()
+    /** Eaten out, a takeaway, or just not something you keep in: don't ask about this food again. */
+    fun neverAskStock(foodId: Long) { stockPrefs.edit().putStringSet("never", stockNeverAsk().map { it.toString() }.toSet() + foodId.toString()).apply(); askStock.value = null }
+    /** Puts the food in What have I got with what's left after this portion (count 0 = it's gone, so it shows under Used up). */
+    fun addAskedToPantry(a: StockAsk, place: String, packG: Double?, packs: Int, leftG: Double?) = viewModelScope.launch {
+        val base = pantryFrom(a.food, place, null, uk.matty77o.leanline.engine.SnackAdvisor.looksLikeSnack(a.food.name))
+        val pack = packG?.takeIf { it > 0 } ?: base.packG
+        val left = leftG?.coerceAtLeast(0.0)
+        val count = when { left != null && left <= 0.5 -> 0; left != null && pack != null -> kotlin.math.ceil(left / pack - 1e-6).toInt().coerceAtLeast(1); else -> packs.coerceAtLeast(1) }
+        dao.savePantry(base.copy(packG = pack, count = count, gramsLeft = left))
+        uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+        askStock.value = null
+        message.value = if (count == 0) "${a.food.name} noted as used up" else "Added ${a.food.name} to What have I got" + (left?.let { ", ${gramsText(it)} left" } ?: "")
+    }
+
     fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value, minute: Int = Dates.nowMinute()) = viewModelScope.launch {
         val existing = food.barcode?.let { dao.foodByBarcode(it) }
         val id = when {
@@ -471,7 +493,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
                 dao.recipeItemsNow(id).mapNotNull { useFromPantry(it.name, null, it.grams) }
             }
-        } else listOfNotNull(useFromPantry(food.name, food.barcode, grams))
+        } else listOfNotNull(useFromPantry(food.name, food.barcode, grams).also { note ->
+            // Not in What have I got: ask where it came from, so it can go in (unless it's never asked for this food).
+            if (note == null && day >= Dates.today() - 1 && food.source != "PANTRY" && id !in stockNeverAsk())
+                askStock.value = StockAsk(food.copy(id = id), grams)
+        })
         message.value = "Added ${displayName(food)}" + (if (notes.isNotEmpty()) ". " + notes.take(2).joinToString("; ") else "")
         if (day == Dates.today()) refreshWidget()
     }
@@ -1046,7 +1072,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun useFromPantry(name: String, barcode: String?, grams: Double): String? {
         if (grams <= 0) return null
         val items = dao.pantryNow()
-        val hit = uk.matty77o.leanline.engine.PantryStock.match(items, ::stockOf, name, barcode) ?: return null
+        val hit = uk.matty77o.leanline.engine.PantryStock.match(items, ::stockOf, name, barcode)
+            ?: uk.matty77o.leanline.engine.PantryStock.have(items, ::stockOf, name) ?: return null
         val (left, count) = uk.matty77o.leanline.engine.PantryStock.deduct(stockOf(hit), grams)
         dao.savePantry(hit.copy(gramsLeft = left, count = count, updatedMs = System.currentTimeMillis()))
         uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())

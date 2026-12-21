@@ -202,6 +202,8 @@ private fun Root(vm: AppViewModel) {
     var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
+    val stockAsk by vm.askStock.collectAsState()
+    stockAsk?.let { uk.matty77o.leanline.ui.screens.StockAskDialog(vm, it) }
     val wantQuickAdd by OpenRequest.quickAdd.collectAsState()
     LaunchedEffect(wantQuickAdd) { if (wantQuickAdd) { quickAdd = true; OpenRequest.quickAdd.value = false } }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
