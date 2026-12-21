@@ -318,7 +318,11 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 Spacer(Modifier.height(18.dp))
                 Text("Meal", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Meal.entries.forEach { m -> Pill(m.label, m == meal, Modifier.weight(1f)) { meal = m } } }
+                Meal.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                        pair.forEach { m -> Pill(m.label, m == meal, Modifier.weight(1f)) { meal = m } }
+                    }
+                }
             }
         }
         item {

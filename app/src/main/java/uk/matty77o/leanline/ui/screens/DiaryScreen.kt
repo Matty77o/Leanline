@@ -519,7 +519,12 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 uk.matty77o.leanline.ui.TimeChip(minute, "Eaten at") { minute = it }
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Meal.entries.forEach { m -> uk.matty77o.leanline.ui.Pill(m.label.take(5), m == meal, Modifier.weight(1f)) { meal = m } } }
+                // Two rows of two so every meal name fits in full.
+                Meal.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                        pair.forEach { m -> uk.matty77o.leanline.ui.Pill(m.label, m == meal, Modifier.weight(1f)) { meal = m } }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { vm.editLog(l, g!!, minute, meal); onDismiss() }, enabled = g != null && g > 0) { Text("Save") } },

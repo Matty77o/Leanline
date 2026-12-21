@@ -62,7 +62,7 @@ object GlucoseCoach {
         // 4. High and rising after a meal
         if (g > 10 && perMin > 0.02 && lastMeal != null && lastMeal.minutesAgo <= 150)
             return Advice(Kind.HIGH_AFTER_MEAL, "Lemy: rising after ${lastMeal.mealLabel.lowercase()} ($now)",
-                "${f1(g)} and rising, ${ago(lastMeal.minutesAgo)} after ${lastMeal.name} (${lastMeal.carbs.toInt()} g carbs). Rises after carb-heavy meals are common. " +
+                "${f1(g)} and rising, ${ago(lastMeal.minutesAgo)} after ${lastMeal.name} (${lastMeal.carbs.toInt()} g carbs across that ${lastMeal.mealLabel.lowercase().removeSuffix("s")}). Rises after carb-heavy meals are common. " +
                     "Next time, eating the veg or protein first, or a short walk after eating, can soften the rise. If it keeps climbing, follow your diabetes team's plan for highs.")
         // 5. Rising fast with nothing logged
         if (perMin >= 0.1 && g > 7 && meals.none { it.minutesAgo <= 120 })

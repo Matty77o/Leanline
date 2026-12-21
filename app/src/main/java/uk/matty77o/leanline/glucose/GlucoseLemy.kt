@@ -55,8 +55,9 @@ object GlucoseLemy {
             .filter { (_, ms) -> nowMs - ms in 0..(4 * 3_600_000L) }
             .groupBy { (l, _) -> l.epochDay to l.meal }
             .map { (k, items) ->
-                val names = items.sortedByDescending { it.first.carbs }.map { it.first.name.trim() }.distinct()
-                GlucoseCoach.Meal(names.take(2).joinToString(" and ") + if (names.size > 2) " and more" else "", items.sumOf { it.first.carbs },
+                // Name just the last thing eaten (the biggest carbs if several were logged at that time), not a list.
+                val last = items.maxWith(compareBy<Pair<uk.matty77o.leanline.data.FoodLogEntity, Long>>({ it.second }, { it.first.carbs })).first
+                GlucoseCoach.Meal(last.name.trim(), items.sumOf { it.first.carbs },
                     ((nowMs - items.maxOf { it.second }) / 60_000L).toInt(), k.second.lowercase().replaceFirstChar { it.uppercase() })
             }
     }
