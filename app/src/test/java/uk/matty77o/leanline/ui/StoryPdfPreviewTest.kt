@@ -26,7 +26,7 @@ class StoryPdfPreviewTest {
             targetKcal = 2000.0, dayOfWeek = ((i + 3) % 7) + 1, waterMl = 1600, exerciseMin = 20.0) }
         val w = WeekSummary.build(days, start + 7, start + 13, 120.0, days.take(7))
         val s = LemyStory.week(days, w, LemyStory.Context("Sam", 120.0, 2000, glucose = false, patterns = emptyList(), tips = emptyList(), focus = "SUGARS", focusTarget = 30.0))
-        val pages = StoryPdf.preview(s, days.drop(7), "Sam", TodayRings.Metric.SUGARS)
+        val pages = StoryPdf.preview(s, days.drop(7), "Sam", TodayRings.Metric.SUGARS, 30.0)
         assertTrue(pages.isNotEmpty())
         val dir = File("build/lemy-preview").apply { mkdirs() }
         pages.forEachIndexed { i, b -> File(dir, "v2-story-pdf-${i + 1}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }

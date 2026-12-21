@@ -64,7 +64,8 @@ object StoryPdf {
         val days = runCatching { PersonalData.days(ctx, from, to) }.getOrDefault(emptyList())
         val name = ctx.getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", "")?.trim()?.split(' ')?.firstOrNull().orEmpty()
         val focus = runCatching { uk.matty77o.leanline.ui.RingPrefs.focus(ctx) }.getOrNull()
-        return withContext(Dispatchers.Default) { draw(ctx, s, days, name, focus) }
+        val focusTarget = ctx.getSharedPreferences("lemy", Context.MODE_PRIVATE).getFloat("focus_target", 0f).toDouble().takeIf { it > 0 }
+        return withContext(Dispatchers.Default) { draw(ctx, s, days, name, focus, focusTarget) }
     }
 
     /** Draws pages into a PDF, or into pictures (for previews and tests) when [doc] is null. */
@@ -97,10 +98,10 @@ object StoryPdf {
         val l = layout(t, p, w); room(l.height.toFloat()); c.save(); c.translate(x, y); l.draw(c); c.restore(); y += l.height + after; return l.height.toFloat()
     }
 
-    private fun draw(ctx: Context, s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?): File {
+    private fun draw(ctx: Context, s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?, focusTarget: Double?): File {
         val doc = PdfDocument()
         val pen = Pen(doc); pen.next()
-        paint(pen, s, days, name, focus)
+        paint(pen, s, days, name, focus, focusTarget)
         pen.finish()
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HHmm"))
         val file = File(dir(ctx), "${s.title.replace("'", "")} ${s.subtitle.replace("–", "to").replace(Regex("[^A-Za-z0-9 ]"), "")} (made $stamp).pdf".replace(Regex(" +"), " "))
@@ -110,11 +111,11 @@ object StoryPdf {
     }
 
     /** The same pages as pictures (2× scale), for previews and tests. */
-    fun preview(s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?): List<android.graphics.Bitmap> {
-        val pen = Pen(null); pen.next(); paint(pen, s, days, name, focus); return pen.bitmaps
+    fun preview(s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?, focusTarget: Double? = null): List<android.graphics.Bitmap> {
+        val pen = Pen(null); pen.next(); paint(pen, s, days, name, focus, focusTarget); return pen.bitmaps
     }
 
-    private fun paint(pen: Pen, s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?) {
+    private fun paint(pen: Pen, s: LemyStory.Story, days: List<DayData>, name: String, focus: TodayRings.Metric?, focusTarget: Double?) {
         val c = { pen.c }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val logged = days.filter { it.kcal != null }
@@ -122,7 +123,7 @@ object StoryPdf {
         // ---------- Cover band ----------
         fill.shader = LinearGradient(0f, 0f, W.toFloat(), 150f, AMBER, DEEP, Shader.TileMode.CLAMP)
         c().drawRect(0f, 0f, W.toFloat(), 150f, fill); fill.shader = null
-        drawLemy(c(), W - M - 70f, 38f, 74f)
+        drawLemy(c(), W - M - 56f, 80f, 78f)
         c().drawText("A NOTE FROM LEMY", M, 50f, tp(9f, 0xE6FFFFFF.toInt(), true).apply { letterSpacing = 0.12f })
         c().drawText(s.title, M, 84f, tp(26f, 0xFFFFFFFF.toInt(), true))
         c().drawText(s.subtitle, M, 106f, tp(12f, 0xF2FFFFFF.toInt()))
@@ -133,7 +134,8 @@ object StoryPdf {
         val pages = s.pages.filter { it.tone != LemyStory.Tone.OUTRO }
         val intro = pages.firstOrNull()
         pen.text("Hi${if (name.isNotBlank()) " $name" else ""},", tp(15f, INK, true), after = 8f)
-        val opening = listOfNotNull(intro?.headline?.trimEnd('.', '!')?.plus("."), intro?.body?.takeIf { it.isNotBlank() }).joinToString(" ")
+        // The first page's headline is a title ("Lemy's week, Sam"), so the letter opens with its words instead.
+        val opening = intro?.body?.takeIf { it.isNotBlank() }.orEmpty()
         if (opening.isNotBlank()) pen.text(opening, tp(11.5f, INK), after = 10f)
         pen.text(summarySentence(s, logged, days, focus), tp(11.5f, INK), after = 16f)
 
@@ -150,7 +152,8 @@ object StoryPdf {
         if (focus != null && TodayRings.foodValue(focus, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0) != null && logged.isNotEmpty()) {
             val avg = logged.mapNotNull { it.amount(focus.name) }.average()
             section(pen, "Your ${focus.label.lowercase()}", "You're focusing on ${focus.label.lowercase()}. You averaged ${TodayRings.foodText(focus, avg)} a day on the days you logged.")
-            bars(pen, series.map { (d, l) -> l to d.kcal?.let { d.amount(focus.name) } }, PINK, unit = "g")
+            bars(pen, series.map { (d, l) -> l to d.kcal?.let { d.amount(focus.name) } }, PINK, target = focusTarget?.takeIf { it > 0 }, unit = "g",
+                overIsBad = focus.kind == TodayRings.Kind.LIMIT)
         }
         val stepDays = days.filter { (it.steps ?: 0) > 0 }
         if (stepDays.isNotEmpty()) {
@@ -187,7 +190,8 @@ object StoryPdf {
             rest.forEach { p ->
                 val para = buildString {
                     append(p.headline.trimEnd('.', '!')).append(". ")
-                    if (p.stat != null) append("${p.stat}${p.statLabel?.let { " $it" } ?: ""}. ")
+                    // The stat usually repeats a number already in the headline; only add it when it's new.
+                    if (p.stat != null && !p.headline.any { it.isDigit() }) append("${p.stat}${p.statLabel?.let { " $it" } ?: ""}. ")
                     if (p.body.isNotBlank()) append(p.body.trim()).append(' ')
                     // Turn any list into a sentence.
                     if (p.bullets.isNotEmpty()) append(sentenceOf(p.bullets))
@@ -272,7 +276,7 @@ object StoryPdf {
         pen.text(caption, tp(10f, MUTED), after = 8f)
     }
 
-    private fun bars(pen: Pen, values: List<Pair<String, Double?>>, colour: Int, target: Double? = null, unit: String, max: Double? = null) {
+    private fun bars(pen: Pen, values: List<Pair<String, Double?>>, colour: Int, target: Double? = null, unit: String, max: Double? = null, overIsBad: Boolean = unit == "kcal") {
         val h = 110f; pen.room(h + 26f)
         val c = pen.c; val top = pen.y; val bottom = top + h; val left = M + 30f; val right = W - M.toFloat()
         val present = values.mapNotNull { it.second }
@@ -288,7 +292,7 @@ object StoryPdf {
             val cx = left + slot * i + slot / 2
             if (v != null && v > 0) {
                 val bh = (v / hi * h).toFloat().coerceAtLeast(2f)
-                fill.color = if (target != null && unit != "steps" && unit != "h" && unit != "%" && v > target) DEEP else colour
+                fill.color = if (target != null && overIsBad && v > target) DEEP else colour
                 c.drawRoundRect(RectF(cx - bw / 2, bottom - bh, cx + bw / 2, bottom), 4f, 4f, fill)
             } else {
                 fill.color = LINE; c.drawCircle(cx, bottom - 3f, 2f, fill)
