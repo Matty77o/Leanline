@@ -102,7 +102,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           touch build.log
-          { echo '### Build failed'; echo '```'; grep -E '^e: |error:|What went wrong|FAILED|Exception|expected|Unresolved|> ' build.log | head -60; grep -A 40 'issues were found' build.log | head -60; echo '```'; echo '### Failing tests'; echo '```'; for f in app/build/test-results/testDebugUnitTest/*.xml; do python3 - "$f" <<'PY' || true
+          { echo '### Build failed'; echo '```'; grep -E '^e: |error:|ERROR|What went wrong|FAILED|Exception|expected|Unresolved|Missing class|> ' build.log | grep -v '^> Task' | head -60; grep -A 40 'issues were found' build.log | head -60; echo '```'; echo '### Failing tests'; echo '```'; for f in app/build/test-results/testDebugUnitTest/*.xml; do python3 - "$f" <<'PY' || true
           import sys, xml.etree.ElementTree as ET
           for tc in ET.parse(sys.argv[1]).getroot().iter('testcase'):
               for fl in list(tc.findall('failure')) + list(tc.findall('error')):
