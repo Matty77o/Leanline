@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -73,6 +74,7 @@ fun PantryScreen(vm: AppViewModel) {
     var typing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
+    var snacksOnly by remember { mutableStateOf(false) }
 
     fun scan() = scanBarcode(ctx, onCode = { code ->
         status = "Looking up $code…"
@@ -96,7 +98,14 @@ fun PantryScreen(vm: AppViewModel) {
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } },
                     modifier = Modifier.fillMaxWidth())
-                if (query.isBlank()) PillRow(PLACES.map { it.second }, place) { place = it }
+                if (query.isBlank() && !snacksOnly) PillRow(PLACES.map { it.second }, place) { place = it }
+                // Tick to see only snacks (everywhere), the ones Lemy can suggest.
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable { snacksOnly = !snacksOnly }) {
+                    androidx.compose.material3.Checkbox(snacksOnly, { snacksOnly = it })
+                    Text("Only show snacks", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    val n = items.count { it.isSnack && uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) }
+                    Text("$n in", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(end = 12.dp))
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(48.dp)) {
                         Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
@@ -117,12 +126,13 @@ fun PantryScreen(vm: AppViewModel) {
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
         val searching = words.isNotEmpty()
-        val all = if (searching) items.filter { i -> val t = (i.name + " " + i.brand).lowercase(); words.all { it in t } }
-            else items.filter { it.place == PLACES[place].first }
+        val everywhere = searching || snacksOnly
+        val all = (if (searching) items.filter { i -> val t = (i.name + " " + i.brand).lowercase(); words.all { it in t } }
+            else if (snacksOnly) items else items.filter { it.place == PLACES[place].first }).filter { !snacksOnly || it.isSnack }
         val here = all.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         val usedUp = all.filterNot { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         if (here.isEmpty()) item {
-            AppCard { Text(if (searching) "Nothing in stock matches \"${query.trim()}\"." else "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
+            AppCard { Text(if (snacksOnly) "No snacks in stock${if (searching) " match \"${query.trim()}\"" else ""}. Tick \"It's a snack\" on an item to add it." else if (searching) "Nothing in stock matches \"${query.trim()}\"." else "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
         }
         here.forEach { i ->
             item(key = i.id) {
@@ -131,9 +141,10 @@ fun PantryScreen(vm: AppViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(listOf(i.brand, i.name).filter { it.isNotBlank() }.distinct().joinToString(" · "), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            if (searching) Text(PLACES.firstOrNull { it.first == i.place }?.second ?: i.place, style = MaterialTheme.typography.labelMedium, color = OneUi.Blue)
+                            if (everywhere) Text(PLACES.firstOrNull { it.first == i.place }?.second ?: i.place, style = MaterialTheme.typography.labelMedium, color = OneUi.Blue)
                             Text("${if (i.portionG != null) "Per ${f0(g)} g" else "Per 100 g"}: ${f0(i.kcal * k)} kcal · ${"%.1f".format(i.carbs * k)} g carbs · ${"%.1f".format(i.sugars * k)} g sugar",
                                 color = Muted, style = MaterialTheme.typography.bodyMedium)
+                            if (i.isSnack) androidx.compose.foundation.layout.Box(Modifier.padding(top = 6.dp)) { uk.matty77o.leanline.ui.Tag("Snack", OneUi.Green) }
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text("×${i.count}", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)

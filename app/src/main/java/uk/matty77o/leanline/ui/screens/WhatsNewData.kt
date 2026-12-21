@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "What have I got: tick Only show snacks to see every snack you've got in, across fridge, freezer and cupboard. Snacks also get a green Snack pill",
         "Recipes: the ingredients you put in are what was used to cook it, so the whole lot comes off What have I got the first time either of you logs it, however much you ate, and not again when the other person logs theirs",
         "Recipes now sync between your phones with household sync, ingredients and all. Every recipe shows a pill with who made it (from the name in setup), so two \"Takeaway 20/12\" recipes are easy to tell apart",
         "Search in What have I got: type to find anything across the fridge, freezer and cupboard at once",
