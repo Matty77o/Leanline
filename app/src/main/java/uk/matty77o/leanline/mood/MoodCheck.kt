@@ -76,6 +76,10 @@ object MoodCheck {
 
     suspend fun check(ctx: Context, moodId: Long) {
         val dao = LeanDb.get(ctx).dao()
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) {
+            dao.mood(moodId)?.takeIf { it.done == null }?.let { dao.updateMood(it.copy(done = false, checkedMs = System.currentTimeMillis())) }
+            return
+        }
         val m = dao.mood(moodId) ?: return
         if (m.done != null) return
         val move = MoodCoach.ALL.firstOrNull { it.id == p(ctx).getString("move_$moodId", null) } ?: return
@@ -93,6 +97,7 @@ object MoodCheck {
     }
 
     suspend fun answer(ctx: Context, moodId: Long, yes: Boolean) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
         val dao = LeanDb.get(ctx).dao()
         val m = dao.mood(moodId) ?: return
         dao.updateMood(m.copy(done = yes, checkedMs = System.currentTimeMillis()))
