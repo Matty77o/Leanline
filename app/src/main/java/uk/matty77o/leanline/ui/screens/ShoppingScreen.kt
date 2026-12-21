@@ -70,8 +70,10 @@ fun ShoppingScreen(vm: AppViewModel) {
                 Text("How many batches?", style = MaterialTheme.typography.labelLarge, color = Muted)
                 PillRow(listOf("1", "2", "3"), batches) { batches = it }
                 recipes.forEach { r ->
-                    Text(r.name, style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.fillMaxWidth().clickable { vm.addRecipeToShopping(r.id, r.name, batches + 1) }.padding(vertical = 12.dp))
+                    Column(Modifier.fillMaxWidth().clickable { vm.addRecipeToShopping(r.id, r.name, batches + 1) }.padding(vertical = 10.dp)) {
+                        Text(r.name, style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.PersonTag(vm.ownerOf(r)) }
+                    }
                 }
                 Note("Ingredients with the same name are merged. Anything you've already got in What have I got is left off, or just the extra you need is added.")
             }

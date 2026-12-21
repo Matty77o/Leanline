@@ -126,6 +126,7 @@ private fun ActionButton(icon: ImageVector, label: String, tint: Color, modifier
 
 @Composable
 fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
+    val owners by vm.recipeOwners.collectAsState()
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -207,7 +208,7 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                     local.forEachIndexed { i, f ->
                         FoodRow(AppViewModel.displayName(f), (if (f.source == "RECIPE") "Recipe · ${f.packageSize ?: ""} · " else "") +
                             (fx?.let { m -> uk.matty77o.leanline.engine.TodayRings.foodValue(m, f.carbs, f.sugars, f.fat, f.satFat, f.salt, f.protein, f.fibre)?.let { uk.matty77o.leanline.engine.TodayRings.foodText(m, it) + " · " } } ?: "") + "${f0(f.kcal)} kcal per 100${if (f.isLiquid) " ml" else " g"}" + (f.servingG?.let { " · serving ${f0(it)} g" } ?: ""),
-                            f.ukConfirmed, f.source == "MANUAL" || f.source == "RECIPE", f.reliability.startsWith("Manufacturer"), f.favourite, { vm.toggleFavourite(f) }) {
+                            f.ukConfirmed, f.source == "MANUAL" || f.source == "RECIPE", f.reliability.startsWith("Manufacturer"), f.favourite, { vm.toggleFavourite(f) }, owners[f.id]) {
                             nav.push(Route.Portion(f, r.meal, r.day, r.recipeId))
                         }
                         if (i < local.size - 1) RowDivider(20.dp)
@@ -232,13 +233,13 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
 }
 
 @Composable
-private fun FoodRow(title: String, sub: String, uk: Boolean, mine: Boolean, mfr: Boolean, fav: Boolean?, onFav: () -> Unit, onClick: () -> Unit) {
+private fun FoodRow(title: String, sub: String, uk: Boolean, mine: Boolean, mfr: Boolean, fav: Boolean?, onFav: () -> Unit, owner: String? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (sub.startsWith("Recipe")) Tag("Recipe", OneUi.Green)
+                if (sub.startsWith("Recipe")) { Tag("Recipe", OneUi.Green); owner?.let { uk.matty77o.leanline.ui.PersonTag(it) } }
                 else if (mine) Tag("Your entry", OneUi.Purple)
                 else { if (uk) Tag("UK", OneUi.Blue); Tag(if (mfr) "Manufacturer" else "Community", if (mfr) OneUi.Green else OneUi.Orange) }
             }

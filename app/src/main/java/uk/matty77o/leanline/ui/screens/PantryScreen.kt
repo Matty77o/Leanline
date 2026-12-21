@@ -245,7 +245,8 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 NumField("Amount", grams, { grams = it }, suffix = "g")
                 recipes.take(8).forEach { r ->
-                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }) { Text(r.name) }
+                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(r.name); uk.matty77o.leanline.ui.PersonTag(vm.ownerOf(r)) } }
                 }
                 Spacer(Modifier.height(4.dp))
                 TextFieldRow("Or start a new recipe", newName, { newName = it })

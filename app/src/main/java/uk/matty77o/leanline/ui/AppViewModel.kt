@@ -221,6 +221,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             label to (by[key] ?: emptyList()).map(::stockOf) }, uk.matty77o.leanline.data.Dates.uk(uk.matty77o.leanline.data.Dates.today()))
     }
     suspend fun recipeNames() = dao.recipeNames()
+    /** Recipe food id → who made it (your own name for recipes made on this phone). */
+    val recipeOwners = dao.recipesFlow().map { l -> val me = uk.matty77o.leanline.sync.HouseholdSync.myName(getApplication())
+        l.associate { it.foodId to (it.owner ?: me) } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    fun ownerOf(r: uk.matty77o.leanline.data.RecipeName) = r.owner ?: uk.matty77o.leanline.sync.HouseholdSync.myName(getApplication())
     /** Add a recipe's ingredients, scaled for the number of batches; items already on the list are merged by name. */
     fun addRecipeToShopping(recipeId: Long, recipeName: String, batches: Int = 1) = viewModelScope.launch {
         val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
@@ -626,11 +630,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.saveRecipeItem(i); recalcRecipe(i.recipeFoodId) }
     fun deleteIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.deleteRecipeItem(i); recalcRecipe(i.recipeFoodId) }
     fun saveRecipeMeta(id: Long, name: String, portions: Int, cooked: Double?) = viewModelScope.launch {
-        dao.saveRecipe(uk.matty77o.leanline.data.RecipeEntity(id, portions.coerceAtLeast(1), cooked)); dao.foodById(id)?.let { dao.insertFood(it.copy(name = name)) }
+        val old = dao.recipe(id)
+        dao.saveRecipe(old?.copy(portions = portions.coerceAtLeast(1), cookedWeightG = cooked) ?: uk.matty77o.leanline.data.RecipeEntity(id, portions.coerceAtLeast(1), cooked)); dao.foodById(id)?.let { dao.insertFood(it.copy(name = name)) }
         recalcRecipe(id)
     }
     /** Ingredient totals ÷ cooked (or raw) weight → per 100 g; one portion = weight ÷ portions. */
     private suspend fun recalcRecipe(id: Long) {
+        uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
         val items = dao.recipeItemsNow(id); val meta = dao.recipe(id) ?: return; val food = dao.foodById(id) ?: return
         val total = uk.matty77o.leanline.engine.Recipes.total(items.map { it.per100() to it.grams })
         val weight = meta.cookedWeightG?.takeIf { it > 0 } ?: items.sumOf { it.grams }

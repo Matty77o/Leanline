@@ -206,7 +206,11 @@ data class WaterLogEntity(
 data class RecipeEntity(
     @PrimaryKey val foodId: Long,
     val portions: Int,
-    val cookedWeightG: Double? = null
+    val cookedWeightG: Double? = null,
+    /** For household sync: the same recipe on both phones. */
+    val uid: String = java.util.UUID.randomUUID().toString(),
+    /** Who made it, when it came from the other phone through household sync. Null = made on this phone. */
+    val owner: String? = null
 )
 
 /** An ingredient. Nutrients are per 100 g of the ingredient (snapshot). */

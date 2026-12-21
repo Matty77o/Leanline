@@ -245,7 +245,7 @@ private fun HouseholdSyncCard() {
     fun cfg() = uk.matty77o.leanline.sync.HouseholdSync.Config(host, port.toInt(), db, user, pass, code)
     AppCard {
         CardTitle("Household sync")
-        Text("Share What have I got and the shopping list between phones with the same household code. Diaries, weights and health stay on each phone.",
+        Text("Share What have I got, the shopping list and recipes between phones with the same household code. Recipes show who made them. Diaries, weights and health stay on each phone.",
             style = MaterialTheme.typography.bodySmall, color = Muted)
         if (!editing && saved != null) {
             KeyValue("Household code", saved.code, "Type this on the other phone")

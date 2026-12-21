@@ -77,6 +77,12 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
     SubPage(name.ifBlank { "Recipe" }, { if (loaded) vm.saveRecipeMeta(r.id, name.ifBlank { "My recipe" }, p, cooked.toDoubleUk()); nav.pop() }, "Changing any amount recalculates everything") {
         item {
             AppCard {
+                val owners by vm.recipeOwners.collectAsState()
+                owners[r.id]?.let { who ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                        Text("Made by  ", style = MaterialTheme.typography.bodyMedium, color = uk.matty77o.leanline.ui.Muted); uk.matty77o.leanline.ui.PersonTag(who)
+                    }
+                }
                 TextFieldRow("Recipe name", name, { name = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumField("Portions", portions, { portions = it.filter(Char::isDigit) }, Modifier.weight(1f), decimal = false)

@@ -357,6 +357,13 @@ fun MacroMini(label: String, consumed: Double, target: Double, color: Color, onC
     }
 }
 
+/** A pill with a person's name (who made a recipe). Each name keeps its own colour, so Matt and Sev are easy to tell apart. */
+@Composable
+fun PersonTag(name: String) {
+    val palette = listOf(OneUi.Blue, OneUi.Pink, OneUi.Teal, OneUi.Purple, OneUi.Orange)
+    Tag(name, palette[Math.floorMod(name.trim().lowercase().hashCode(), palette.size)])
+}
+
 @Composable
 fun Tag(text: String, color: Color) {
     Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1,
