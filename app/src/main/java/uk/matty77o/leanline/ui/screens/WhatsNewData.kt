@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Lemy's exercise lock: standing cross crunches are gone, replaced by toe touches (reach one hand down towards the opposite foot, then stand tall), with its own demo and counting",
         "Lemy's story PDFs are now a letter to you: a personal note, your numbers at a glance, charts of your days (calories against target, your focus nutrient, steps, sleep, weight and glucose where you have them), then what Lemy noticed and what to try next, written as sentences instead of a list",
         "Burn it off: tick foods from today's diary and the amount to burn fills in from them (sugar, fat or calories, whichever is your focus). The diary itself isn't changed",
         "A design pass on narrow phones and large text: numbers shrink to fit instead of wrapping (Today, Progress, rings, stats), a tidier week strip, meal cards with calories on one line and macros underneath, workout rows with the name on top, Me tiles that never clip, chart legends that wrap, mood chips that flow, a proper header on Dance, shorter reminder descriptions and percentages without stray spaces",

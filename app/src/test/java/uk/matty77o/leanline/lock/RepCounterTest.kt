@@ -167,18 +167,18 @@ class RepCounterTest {
         assertEquals(8, c.reps)
     }
 
-    @Test fun countsCrossCrunches() {
-        val c = RepCounter(Move.CROSS_CRUNCHES)
+    @Test fun countsToeTouches() {
+        val c = RepCounter(Move.TOE_TOUCHES)
         repeat(3) {
-            c.hold(stand.copy(lKnee = Pt(280f, 440f), rWrist = Pt(300f, 420f)), 6); c.hold(stand, 6)
-            c.hold(stand.copy(rKnee = Pt(320f, 440f), lWrist = Pt(300f, 420f)), 6); c.hold(stand, 6)
+            c.hold(stand.copy(rWrist = Pt(270f, 560f)), 6); c.hold(stand, 6)
+            c.hold(stand.copy(lWrist = Pt(330f, 560f)), 6); c.hold(stand, 6)
         }
         assertEquals(6, c.reps)
     }
 
-    @Test fun kneeUpWithoutTheElbowIsNotACrossCrunch() {
-        val c = RepCounter(Move.CROSS_CRUNCHES)
-        repeat(4) { c.hold(stand.copy(lKnee = Pt(280f, 440f)), 6); c.hold(stand, 6) }
+    @Test fun reachingDownOnTheSameSideIsNotAToeTouch() {
+        val c = RepCounter(Move.TOE_TOUCHES)
+        repeat(4) { c.hold(stand.copy(rWrist = Pt(stand.rWrist!!.x, 560f)), 6); c.hold(stand, 6) }
         assertEquals(0, c.reps)
     }
 
@@ -266,7 +266,7 @@ class RepCounterTest {
         val gentle = Circuit.forLock(Random(5), 70.0, gentle = true)
         assertTrue(gentle.isNotEmpty() && gentle.all { it.move.gentle })
         assertTrue(Circuit.forLock(Random(5), 70.0).none { it.move.gentle })
-        assertTrue(Circuit.GENTLE.none { it in setOf(Move.JUMPING_JACKS, Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.CROSS_CRUNCHES, Move.SKATERS, Move.SKY_PUNCHES) })
+        assertTrue(Circuit.GENTLE.none { it in setOf(Move.JUMPING_JACKS, Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.TOE_TOUCHES, Move.SKATERS, Move.SKY_PUNCHES) })
     }
 
     @Test fun countsMarchingAndMiniSquats() {

@@ -23,7 +23,7 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     LUNGES("lunges", "Step forward and drop your back knee towards the floor, then stand up. Swap legs. Each one counts.", 4.0, 2.0, true),
     BUTT_KICKS("butt kicks", "Jog on the spot, kicking each heel up towards your bum. Every kick counts.", 8.0, 0.5, true),
     SKY_PUNCHES("sky punches", "Punch straight up above your head, one arm then the other. Every punch counts.", 5.0, 0.5, true),
-    CROSS_CRUNCHES("cross crunches", "Standing: bring one knee up and the opposite elbow down to meet it. Swap sides. Each one counts.", 4.0, 1.2, true),
+    TOE_TOUCHES("toe touches", "Feet wider than your hips. Reach one hand down towards the opposite foot, then stand tall. Swap sides. Each touch counts.", 4.0, 1.5, true),
     SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true),
     // Gentle, low-impact moves (C-section recovery): no jumping, no twisting, nothing overhead or stretching the tummy.
     MARCHING("marching on the spot", "March on the spot, lifting each knee a little. No jumping. Every step counts.", 3.5, 0.6, true, gentle = true),
@@ -62,7 +62,7 @@ class RepCounter(val move: Move) {
     private var standShoulderY: Float? = null
     private var crunchSide = 0
     private var tuckDone = false
-    private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES           // which knee did the last cross crunch
+    private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES
     private var skateBase: Float? = null
     private var skateSide = 0
     private var standTorso = 0f
@@ -192,19 +192,18 @@ class RepCounter(val move: Move) {
                 if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Punch the sky, then back to your chest"
             }
-            Move.CROSS_CRUNCHES -> {
-                if (!ok(b.lKnee) || !ok(b.rKnee) || !ok(b.lWrist) || !ok(b.rWrist)) { hint = "Step back so I can see your knees and hands."; return false }
-                val upLine = hipY + torso * 0.3f; val downLine = hipY + torso * 0.55f
-                // Left knee up to meet the right hand, or right knee to the left hand.
-                // The hand has to cross the body: closer to the raised knee than to its own hip, and down below the chest.
-                fun crosses(w: Pt, knee: Pt, ownHip: Pt) = w.y > shoulderY + torso * 0.3f && dist(w, knee) < torso * 0.7f &&
-                    abs(w.x - knee.x) < abs(w.x - ownHip.x)
-                val lHit = held("cc-l", b.lKnee!!.y < upLine && crosses(b.rWrist!!, b.lKnee, b.rHip))
-                val rHit = held("cc-r", b.rKnee!!.y < upLine && crosses(b.lWrist!!, b.rKnee, b.lHip))
-                val bothDown = held("cc-down", b.lKnee.y > downLine && b.rKnee.y > downLine)
-                if (!phaseOpen && (lHit || rHit)) { phaseOpen = true; crunchSide = if (lHit) -1 else 1 }
-                else if (phaseOpen && bothDown) { phaseOpen = false; rep(MIN_FRAMES_FAST) }
-                next = if (phaseOpen) "Back down, swap sides" else "Knee up, opposite elbow down"
+            Move.TOE_TOUCHES -> {
+                if (!ok(b.lKnee) || !ok(b.rKnee) || !ok(b.lWrist) || !ok(b.rWrist)) { hint = "Step back so I can see your hands and knees."; return false }
+                // A hand reaches down past knee height, on the other side of the body (towards the opposite foot).
+                val kneeY = (b.lKnee!!.y + b.rKnee!!.y) / 2
+                val cx = (b.lHip.x + b.rHip.x) / 2
+                fun reached(w: Pt, ownHip: Pt) = w.y > kneeY && abs(w.x - ownHip.x) > abs(w.x - (2 * cx - ownHip.x)) * 0.8f
+                val lHit = held("tt-l", reached(b.rWrist!!, b.rHip))
+                val rHit = held("tt-r", reached(b.lWrist!!, b.lHip))
+                val tall = held("tt-up", b.lWrist.y < hipY && b.rWrist.y < hipY)
+                if (!phaseOpen && (lHit || rHit)) phaseOpen = true
+                else if (phaseOpen && tall) { phaseOpen = false; rep(MIN_FRAMES_FAST) }
+                next = if (phaseOpen) "Stand tall, swap sides" else "Reach to the opposite foot"
             }
             Move.SKATERS -> {
                 val cx = (b.lHip.x + b.rHip.x) / 2
