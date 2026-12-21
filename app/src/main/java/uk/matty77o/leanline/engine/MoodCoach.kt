@@ -61,6 +61,17 @@ object MoodCoach {
         return "$read $ask" to move
     }
 
+    /** Non-exercise response while the post-seizure precaution is active. */
+    fun assessDuringExercisePause(mood: Mood): String = when (mood) {
+        Mood.GREAT, Mood.GOOD -> "Glad you're feeling good. Keep things gentle: have a drink, enjoy something calming, and take the time you need. No exercise suggestions during your safety pause."
+        Mood.OKAY -> "Okay is okay. Try a quiet activity, a drink of water or a few comfortable slow breaths. No movement target today."
+        Mood.BORED -> "Boredom can be awkward. Try a puzzle, music, a favourite programme or a call with someone. Keep exercise paused."
+        Mood.TIRED -> "Rest matters. Give yourself permission to rest, hydrate and keep things calm."
+        Mood.LOW -> "Sorry you're feeling low. You don't have to fix it all. Choose something comforting or speak to someone you trust."
+        Mood.STRESSED, Mood.ANXIOUS -> "That sounds difficult. Try slow, comfortable breathing or grounding by noticing five things around you. No exercise suggestion during this safety pause."
+        Mood.ANGRY -> "Take a little quiet space if you can. Slow breathing, music or talking it through may help; leave exercise until after the safety pause and medical advice."
+    }
+
     /** Low mood more than now and then: gently point towards people who can help. Never a diagnosis. */
     fun supportNote(recentLowCount: Int) =
         if (recentLowCount >= 5) "You've told me you're low quite a few times lately. Talking to someone you trust or your GP can really help." else null

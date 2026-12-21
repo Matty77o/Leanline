@@ -41,9 +41,11 @@ fun LemyTipCard() {
     var bump by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { LeanDb.get(ctx).dao().profileNow()?.let { insulin = it.insulin(); glucose = it.glucoseRelevant() } }
     val slot = LemyTips.slotAt(Dates.nowMinute(), LemyTipsReminder.bedNight(ctx))
-    val tip = remember(slot, insulin, bump) {
+    val exercisePaused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)
+    val tip = remember(slot, insulin, bump, exercisePaused) {
         // Same tip all through a time slot unless you ask for another; skips the ones you've just seen in notifications.
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose)
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose,
+            excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     } ?: return
     AppCard {
         CardTitle("🐆 Lemy tip", slot.label)
@@ -67,11 +69,13 @@ fun LemyTipBanner() {
     val prefs = remember { ctx.getSharedPreferences("lemy_tips", android.content.Context.MODE_PRIVATE) }
     var hidden by remember(slotKey) { mutableStateOf(prefs.getString("banner_hidden", null) == slotKey) }
     if (hidden) return
+    val exercisePaused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)
     // From your own data where Lemy has something to say; otherwise a general tip. Tapping alternates.
     var dataTip by remember { mutableStateOf<uk.matty77o.leanline.engine.DataTips.Tip?>(null) }
-    LaunchedEffect(slot, bump) { dataTip = uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, Dates.today() * 7 + slot.ordinal * 13 + bump / 2) }
-    val libTip = remember(slot, insulin, bump) {
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose)
+    LaunchedEffect(slot, bump, exercisePaused) { dataTip = if (exercisePaused) null else uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, Dates.today() * 7 + slot.ordinal * 13 + bump / 2) }
+    val libTip = remember(slot, insulin, bump, exercisePaused) {
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose,
+            excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     }
     val fromData = dataTip != null && bump % 2 == 0
     val tip = (if (fromData) dataTip?.let { TipShown(-1, it.text, it.id) } else null) ?: libTip?.let { TipShown(it.id, it.text, null) } ?: return

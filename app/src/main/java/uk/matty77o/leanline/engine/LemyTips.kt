@@ -131,13 +131,13 @@ object LemyTips {
     private val GLUCOSE_WORDS = Regex("(?i)hypo|diabetes|check your sugar|sugar trend|sugar levels|after-meal sugar|sugar steadier|cause lows|sugar dropping|sugars? down")
 
     /** [glucose]: diabetes or a glucose goal. Without it, tips about blood sugar, hypos and diabetes teams are left out. */
-    fun candidates(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, glucose: Boolean = usesInsulin): List<Tip> =
-        ALL.filter { (it.slot == slot || it.slot == Slot.ANY) && !(usesInsulin && it.notWithInsulin) && (glucose || !GLUCOSE_WORDS.containsMatchIn(it.text)) }
+    fun candidates(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, glucose: Boolean = usesInsulin, excludedTopics: Set<Topic> = emptySet()): List<Tip> =
+        ALL.filter { (it.slot == slot || it.slot == Slot.ANY) && !(usesInsulin && it.notWithInsulin) && (glucose || !GLUCOSE_WORDS.containsMatchIn(it.text)) && it.topics.intersect(excludedTopics).isEmpty() }
             .sortedByDescending { (it.topics intersect focus).size + if (it.slot == slot) 1 else 0 }
 
     /** Picks the next tip for this slot, avoiding the [recent] ids where possible. [seed] varies the choice day to day. */
-    fun pick(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, recent: Collection<Int>, seed: Long, glucose: Boolean = usesInsulin): Tip? {
-        val c = candidates(slot, focus, usesInsulin, glucose)
+    fun pick(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, recent: Collection<Int>, seed: Long, glucose: Boolean = usesInsulin, excludedTopics: Set<Topic> = emptySet()): Tip? {
+        val c = candidates(slot, focus, usesInsulin, glucose, excludedTopics)
         val fresh = c.filter { it.id !in recent }.ifEmpty { c }
         val relevant = fresh.filter { (it.topics intersect focus).isNotEmpty() }.ifEmpty { fresh }
         return relevant.getOrNull(((seed % relevant.size) + relevant.size).toInt() % relevant.size)

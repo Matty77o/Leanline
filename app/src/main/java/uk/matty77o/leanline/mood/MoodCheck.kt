@@ -67,6 +67,7 @@ object MoodCheck {
 
     /** Called when "I'll do it" is pressed: remember where steps were, and start GPS for anything outside. */
     fun promise(ctx: Context, moodId: Long, move: MoodCoach.Move, stepsNow: Long?) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
         p(ctx).edit().putLong("steps_$moodId", stepsNow ?: -1).putString("move_$moodId", move.id).apply()
         if (move.outside) runCatching { WalkTrackerService.start(ctx) }
         ctx.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,

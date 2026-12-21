@@ -74,13 +74,18 @@ class MoodActivity : ComponentActivity() {
             val dao = LeanDb.get(this@MoodActivity).dao()
             val recentLow = dao.moodsSince(System.currentTimeMillis() - 14 * 86_400_000L).count { it.mood in setOf("LOW", "ANXIOUS", "STRESSED") } +
                 if (m in setOf(MoodCoach.Mood.LOW, MoodCoach.Mood.ANXIOUS, MoodCoach.Mood.STRESSED)) 1 else 0
-            val (text, move) = MoodCoach.assess(m, slot, (System.currentTimeMillis() / 60_000L % 2).toInt())
-            val id = dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name, suggestion = move.text, promised = false))
+            val exercisePaused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(this@MoodActivity)
+            val assessed = if (exercisePaused) null else MoodCoach.assess(m, slot, (System.currentTimeMillis() / 60_000L % 2).toInt())
+            val text = assessed?.first ?: MoodCoach.assessDuringExercisePause(m)
+            val move = assessed?.second
+            val id = dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name,
+                suggestion = move?.text ?: "Non-exercise wellbeing suggestion during post-seizure safety pause", promised = false))
             val face = when (m) { MoodCoach.Mood.GREAT, MoodCoach.Mood.GOOD -> Mood.HAPPY; MoodCoach.Mood.LOW, MoodCoach.Mood.TIRED -> Mood.SAD
                 MoodCoach.Mood.STRESSED, MoodCoach.Mood.ANXIOUS -> Mood.WORRIED; MoodCoach.Mood.ANGRY -> Mood.SURPRISED; else -> Mood.CHEEKY }
             val note = MoodCoach.supportNote(recentLow)?.let { " $it" } ?: ""
-            stage.say(Line(text + note, face), listOf(
-                "I'll do it" to { promise(id, move) },
+            if (exercisePaused) stage.say(Line(text + note, face), listOf("Got it" to { goHome() }))
+            else stage.say(Line(text + note, face), listOf(
+                "I'll do it" to { promise(id, move!!) },
                 "Not today" to { declined(id) }))
         }
     }
