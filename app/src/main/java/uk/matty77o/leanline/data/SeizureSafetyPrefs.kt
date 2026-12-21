@@ -21,14 +21,17 @@ object SeizureSafetyPrefs {
                 val o = a.optJSONObject(i) ?: return@mapNotNull null
                 val at = o.optLong("recordedAtMs", 0L)
                 if (at <= 0L) null else SeizureEvent(at, o.optString("notes", ""),
-                    o.optInt("durationSec", 0).takeIf { it > 0 }, if (o.has("convulsive")) o.optBoolean("convulsive") else null)
+                    o.optInt("durationSec", 0).takeIf { it > 0 }, if (o.has("convulsive")) o.optBoolean("convulsive") else null,
+                    o.optLong("restrictionStartedAtMs", at))
             }.sortedBy { it.recordedAtMs }
         }.getOrDefault(emptyList())
     }
 
     /** Adds an event, or replaces [old] when it's being corrected. */
-    @Synchronized fun record(ctx: Context, event: SeizureEvent, old: SeizureEvent? = null): List<SeizureEvent> =
-        store(ctx, load(ctx).filter { it != old } + event.copy(notes = event.notes.trim()))
+    @Synchronized fun record(ctx: Context, event: SeizureEvent, old: SeizureEvent? = null): List<SeizureEvent> {
+        val pauseStart = old?.restrictionStartedAtMs ?: System.currentTimeMillis()
+        return store(ctx, load(ctx).filter { it != old } + event.copy(notes = event.notes.trim(), restrictionStartedAtMs = pauseStart))
+    }
 
     /** For an entry made by mistake. */
     @Synchronized fun remove(ctx: Context, event: SeizureEvent): List<SeizureEvent> = store(ctx, load(ctx).filter { it != event })
@@ -38,6 +41,7 @@ object SeizureSafetyPrefs {
         val a = JSONArray()
         events.forEach { e ->
             val o = JSONObject().put("recordedAtMs", e.recordedAtMs).put("notes", e.notes)
+                .put("restrictionStartedAtMs", e.restrictionStartedAtMs)
             e.durationSec?.let { o.put("durationSec", it) }
             e.convulsive?.let { o.put("convulsive", it) }
             a.put(o)
