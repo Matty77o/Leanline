@@ -149,10 +149,14 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                     style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = { picker.launch(arrayOf("application/pdf", "text/html", "text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel")) },
                     enabled = busy == null, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(busy ?: "Choose a file") }
+                Text("Making the plan somewhere else? Share what you've got first, so it only lists what you need to buy.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                PantryShareButtons(vm)
                 Note("Read on the phone: PDFs are read with on-device text recognition. Estimates use your own past portions first, then your saved foods, then UK food data (CoFID). Nothing is made up: anything it can't estimate is left for you to fill in.")
                 if (plan.any { it.source == "Imported" }) TextButton(onClick = { vm.clearImported(start) }) { uk.matty77o.leanline.ui.ButtonText("Remove imported meals from this week") }
                 result?.let { r ->
-                    Text("Found ${r.dishes} planned dishes (${r.estimated} estimated) and ${r.shopping} shopping items.", style = MaterialTheme.typography.bodyMedium,
+                    Text("Found ${r.dishes} planned dishes (${r.estimated} estimated) and ${r.shopping} shopping items" +
+                        (if (r.alreadyGot > 0) ". ${r.alreadyGot} left off the list because you've already got them." else "."), style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 8.dp))
                     if (r.dishes == 0 && r.shopping == 0) Note("Nothing recognised. Day names (Monday…) and meal names (Breakfast, Lunch, Dinner, Snacks) help me find the plan; a \"Shopping list\" heading helps with the list.")
                 }

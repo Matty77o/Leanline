@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- What have I got can be shared or copied as a list for whoever writes your meal plan. Imported plans and recipe ingredients now leave off what you've already got (or add just the extra you need), with an Add anyway list, and the shopping list flags things already in
 - BMI card on Progress: your BMI from your trend weight on a coloured NHS scale, the healthy weight range for your height, how far it's come down and what it'll be at your goal. Optional lower ranges for backgrounds where the NHS uses them
 - One walk, one entry: when Google Fit, Samsung Health and Leanline GPS all record the same walk, the diary and Move tab show it once. Its page lists the other recordings
 - GPS walks now show your route on a map (OpenStreetMap), with start and finish pins. Tap Hide maps to go back to the plain drawn route

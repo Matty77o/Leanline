@@ -39,4 +39,68 @@ object PantryStock {
             if (w.isNotEmpty() && w.all { it in n }) t to w.size else null
         }.maxByOrNull { it.second }?.first
     }
+
+    // ---------- shopping against what's in ----------
+
+    private val SKIP = setOf("fresh", "large", "small", "medium", "the", "and", "with", "pack", "packs", "bag", "bags", "tin", "tins", "jar",
+        "bottle", "loose", "british", "organic", "free", "range", "sainsbury", "sainsburys", "tesco", "asda", "aldi", "lidl", "morrisons",
+        "waitrose", "coop", "taste", "difference", "finest", "essential", "essentials", "basics", "value", "own", "brand", "approx", "each",
+        "kg", "ml", "litre", "litres", "pint", "pints", "x", "of", "for", "per", "pk", "g")
+
+    private fun one(w: String) = when {
+        w.endsWith("ies") && w.length > 4 -> w.dropLast(3) + "y"
+        w.endsWith("oes") && w.length > 4 -> w.dropLast(2)
+        w.endsWith("s") && !w.endsWith("ss") && w.length > 3 -> w.dropLast(1)
+        else -> w
+    }
+
+    /** The words that say what a thing is, without sizes, brands or shop names. "Sainsbury's Chicken Breasts 640g" → chicken, breast. */
+    fun core(name: String): Set<String> = coreList(name).toSet()
+    private fun coreList(name: String): List<String> = name.lowercase().replace("'", "").split(Regex("[^a-z]+"))
+        .filter { it.length >= 3 && it !in SKIP }.map(::one).filter { it !in SKIP }
+
+    /**
+     * A stocked item that is the same thing as a shopping line. One name's main words must all be in the other's, and
+     * either both end in the same word ("milk" and "semi skimmed milk") or the shorter name says enough on its own
+     * ("chicken breasts" and "chicken breast fillets"), so plain "chicken" never matches chicken stock cubes.
+     */
+    fun <T> have(items: List<T>, item: (T) -> Item, name: String): T? {
+        val nl = coreList(name); val n = nl.toSet(); if (n.isEmpty()) return null
+        return items.filter { inStock(item(it)) }.mapNotNull { t ->
+            val wl = coreList(item(t).name); val w = wl.toSet()
+            if (w.isEmpty()) return@mapNotNull null
+            val small = if (n.size <= w.size) n else w
+            val ok = (n.containsAll(w) || w.containsAll(n)) && (nl.last() == wl.last() || small.size >= 2)
+            if (ok) t to (n intersect w).size else null
+        }.maxByOrNull { it.second }?.first
+    }
+
+    sealed class Cover { object Enough : Cover(); data class Short(val grams: Double) : Cover(); object Unknown : Cover() }
+
+    /** Whether what's in covers what's needed, when both amounts are known. */
+    fun cover(i: Item, needG: Double?): Cover {
+        val l = left(i)
+        if (needG == null || needG <= 0 || l == null) return Cover.Unknown
+        return if (l + 0.5 >= needG) Cover.Enough else Cover.Short(needG - l)
+    }
+
+    /** What have I got as plain text, to share with whoever (or whatever) writes the meal plan. */
+    fun exportText(places: List<Pair<String, List<Item>>>, dateUk: String): String = buildString {
+        append("What I've already got (").append(dateUk).append(")\n")
+        append("Please plan meals that use these up first, and only put things I still need on the shopping list.\n")
+        places.forEach { (place, list) ->
+            val got = list.filter(::inStock)
+            if (got.isEmpty()) return@forEach
+            append("\n").append(place).append(":\n")
+            got.sortedBy { it.name.lowercase() }.forEach { i ->
+                append("- ").append(listOf(i.brand, i.name).filter { it.isNotBlank() && !i.name.contains(i.brand, true) }.joinToString(" ").ifBlank { i.name })
+                val l = left(i)
+                when {
+                    l != null -> append(", about ").append(if (l >= 1000) String.format(java.util.Locale.UK, "%.1f kg", l / 1000) else "${l.toInt()} g").append(" left")
+                    i.count > 1 -> append(" ×").append(i.count)
+                }
+                append("\n")
+            }
+        }
+    }
 }

@@ -48,6 +48,9 @@ fun ShoppingScreen(vm: AppViewModel) {
     var batches by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { recipes = vm.recipeNames() }
 
+    val skipped by vm.skipped.collectAsState()
+    val pantry by vm.pantry.collectAsState()
+    val stockOf = { p: uk.matty77o.leanline.data.PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(p.name, p.brand, p.barcode, p.portionG, p.packG, p.count, p.gramsLeft) }
     val left = items.count { !it.done }
     SubPage("Shopping list", { nav.pop() }, if (items.isEmpty()) "Add items or a recipe's ingredients" else "$left to get · ${items.size - left} done") {
         item {
@@ -70,7 +73,24 @@ fun ShoppingScreen(vm: AppViewModel) {
                     Text(r.name, style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.fillMaxWidth().clickable { vm.addRecipeToShopping(r.id, r.name, batches + 1) }.padding(vertical = 12.dp))
                 }
-                Note("Ingredients with the same name are merged. Amounts are what the recipe uses, so check what's already in the cupboard.")
+                Note("Ingredients with the same name are merged. Anything you've already got in What have I got is left off, or just the extra you need is added.")
+            }
+        }
+        if (skipped.isNotEmpty()) item {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Already got, so not added", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.clearSkipped() }) { Text("Clear") }
+                }
+                skipped.forEach { k ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(k.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(k.why, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        TextButton(onClick = { vm.addSkippedAnyway(k) }) { Text("Add anyway") }
+                    }
+                }
             }
         }
         if (items.isNotEmpty()) item {
@@ -88,6 +108,12 @@ fun ShoppingScreen(vm: AppViewModel) {
                                 color = if (i.done) Muted else MaterialTheme.colorScheme.onSurface)
                             val sub = listOfNotNull(i.amount.takeIf { it.isNotBlank() }, i.fromRecipe?.let { "for $it" }).joinToString(" · ")
                             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
+                            // Added by hand or before stock was known: flag it if What have I got already has some.
+                            if (!i.done && i.fromRecipe != "added anyway") uk.matty77o.leanline.engine.PantryStock.have(pantry, stockOf, i.name)?.let { h ->
+                                val l = uk.matty77o.leanline.engine.PantryStock.left(stockOf(h))
+                                Text("You've got ${h.name} in the ${h.place.lowercase()}" + (l?.let { ", ${if (it >= 1000) String.format(java.util.Locale.UK, "%.1f kg", it / 1000) else "${it.toInt()} g"} left" } ?: ""),
+                                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Green)
+                            }
                         }
                         IconButton(onClick = { vm.deleteShopping(i) }) { Icon(Icons.Rounded.Close, "Remove ${i.name}", tint = Muted) }
                     }

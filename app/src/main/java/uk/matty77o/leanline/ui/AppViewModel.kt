@@ -162,19 +162,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.saveShopping(i.copy(done = !i.done)) }
     fun deleteShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.deleteShopping(i) }
     fun clearDoneShopping() = viewModelScope.launch { dao.clearDoneShopping() }
+
+    /** Shopping lines left off because What have I got already covers them. "Add anyway" puts one back. */
+    data class Skipped(val name: String, val amount: String, val why: String)
+    private val skipPrefs get() = getApplication<Application>().getSharedPreferences("shopping_skipped", Context.MODE_PRIVATE)
+    val skipped = kotlinx.coroutines.flow.MutableStateFlow(
+        (skipPrefs.getString("list", "") ?: "").split('\u001e').filter { it.isNotBlank() }.mapNotNull { l ->
+            l.split('\u001f').takeIf { it.size == 3 }?.let { Skipped(it[0], it[1], it[2]) } })
+    private fun setSkipped(l: List<Skipped>) {
+        skipped.value = l.takeLast(60)
+        skipPrefs.edit().putString("list", skipped.value.joinToString("\u001e") { "${it.name}\u001f${it.amount}\u001f${it.why}" }).apply()
+    }
+    fun clearSkipped() = setSkipped(emptyList())
+    fun addSkippedAnyway(k: Skipped) = viewModelScope.launch {
+        dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = k.name, amount = k.amount, fromRecipe = "added anyway"))
+        setSkipped(skipped.value - k)
+    }
+
+    private fun placeWord(p: String) = when (p) { "FRIDGE" -> "the fridge"; "FREEZER" -> "the freezer"; else -> "the cupboard" }
+    private fun gramsText(g: Double) = if (g >= 1000) String.format(java.util.Locale.UK, "%.1f kg", g / 1000) else "${g.toInt()} g"
+
+    /**
+     * Checks a shopping line against What have I got. Returns the amount still to buy (null = don't buy it), and records
+     * anything left off so the shopping list can show it with "Add anyway".
+     */
+    private suspend fun stillNeed(name: String, amount: String, needG: Double?, found: MutableList<Skipped>): String? {
+        val hit = uk.matty77o.leanline.engine.PantryStock.have(dao.pantryNow(), ::stockOf, name) ?: return amount
+        val l = uk.matty77o.leanline.engine.PantryStock.left(stockOf(hit))
+        val where = placeWord(hit.place) + (l?.let { ", ${gramsText(it)} left" } ?: "")
+        return when (val c = uk.matty77o.leanline.engine.PantryStock.cover(stockOf(hit), needG)) {
+            is uk.matty77o.leanline.engine.PantryStock.Cover.Short -> "${gramsText(c.grams)} more (got ${gramsText(l ?: 0.0)} in ${placeWord(hit.place)})"
+            else -> { found += Skipped(name, amount, if (c is uk.matty77o.leanline.engine.PantryStock.Cover.Enough) "Got enough in $where" else "Got ${hit.name} in $where"); null }
+        }
+    }
+
+    /** What have I got, as text to share with whoever writes the meal plan. */
+    fun pantryExport(): String {
+        val by = pantry.value.groupBy { it.place }
+        return uk.matty77o.leanline.engine.PantryStock.exportText(listOf("Fridge" to "FRIDGE", "Freezer" to "FREEZER", "Cupboard" to "CUPBOARD").map { (label, key) ->
+            label to (by[key] ?: emptyList()).map(::stockOf) }, uk.matty77o.leanline.data.Dates.uk(uk.matty77o.leanline.data.Dates.today()))
+    }
     suspend fun recipeNames() = dao.recipeNames()
     /** Add a recipe's ingredients, scaled for the number of batches; items already on the list are merged by name. */
     fun addRecipeToShopping(recipeId: Long, recipeName: String, batches: Int = 1) = viewModelScope.launch {
         val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
+        val found = mutableListOf<Skipped>()
         dao.recipeItemsNow(recipeId).groupBy { it.name }.forEach { (name, items) ->
             val grams = items.sumOf { it.grams } * batches
-            val amount = if (grams >= 1000) String.format(java.util.Locale.UK, "%.1f kg", grams / 1000) else "${grams.toInt()} g"
+            val amount = stillNeed(name, gramsText(grams), grams, found) ?: return@forEach
             val old = existing[name.lowercase()]
             if (old != null) dao.saveShopping(old.copy(amount = listOf(old.amount, amount).filter { it.isNotBlank() }.joinToString(" + "),
                 fromRecipe = listOfNotNull(old.fromRecipe, recipeName).distinct().joinToString(", ")))
             else dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = name, amount = amount, fromRecipe = recipeName))
         }
-        message.value = "Added $recipeName to your shopping list"
+        setSkipped(skipped.value + found)
+        message.value = "Added $recipeName to your shopping list" + if (found.isNotEmpty()) ". Left off ${found.size} you've already got" else ""
     }
 
     // ---------- usual foods ----------
@@ -815,7 +857,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message.value = "Removed the imported meals from this week"
     }
 
-    data class PlanImportResult(val dishes: Int, val estimated: Int, val shopping: Int, val basketKcal: Double, val basketMatched: Int, val unread: List<String>)
+    data class PlanImportResult(val dishes: Int, val estimated: Int, val shopping: Int, val basketKcal: Double, val basketMatched: Int, val unread: List<String>, val alreadyGot: Int = 0)
 
     /**
      * Imports a meal plan and/or shopping list into the week starting [weekStart]: planned dishes go on their days with
@@ -853,9 +895,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
         var basket = 0.0; var matched = 0
+        val found = mutableListOf<Skipped>()
         parsed.shopping.forEach { s ->
             val amount = (if (s.qty > 1) "${s.qty} ×" else "").trim()
-            if (s.name.lowercase() !in existing) dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = s.name, amount = amount, fromRecipe = "Imported plan"))
+            val need = stillNeed(s.name, amount, s.packGrams?.times(s.qty), found)
+            if (need != null && s.name.lowercase() !in existing) dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = s.name, amount = need, fromRecipe = "Imported plan"))
             val pack = s.packGrams ?: return@forEach
             val words = uk.matty77o.leanline.engine.PlanParse.searchWords(s.name)
             val w = words.split(' ')
@@ -867,7 +911,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val prefs = getApplication<Application>().getSharedPreferences("meal_plan", Context.MODE_PRIVATE)
         prefs.edit().putLong("basket_week", weekStart).putFloat("basket_kcal", basket.toFloat()).putInt("basket_matched", matched)
             .putInt("basket_items", parsed.shopping.size).apply()
-        PlanImportResult(parsed.dishes.size, estimated, parsed.shopping.size, basket, matched, parsed.ignored.take(10))
+        setSkipped(skipped.value + found)
+        PlanImportResult(parsed.dishes.size, estimated, parsed.shopping.size, basket, matched, parsed.ignored.take(10), found.size)
     }
 
     fun basketFor(weekStart: Long): Triple<Double, Int, Int>? {

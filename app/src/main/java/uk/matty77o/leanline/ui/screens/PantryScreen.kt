@@ -92,6 +92,11 @@ fun PantryScreen(vm: AppViewModel) {
                 }
             }
         }
+        if (items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) }) item {
+            PantryShareButtons(vm, Modifier.padding(horizontal = 16.dp))
+            Text("Give this to whoever writes your meal plan, so it uses what's in and only lists what you need. Imported plans and recipes also leave off anything you've already got.",
+                style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+        }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
         val all = items.filter { it.place == PLACES[place].first }

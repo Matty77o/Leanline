@@ -40,3 +40,34 @@ class PantrySyncTest {
         assertNull(SpoonGuide.grams(SpoonGuide.ALL.first { it.name == "Salt" }, SpoonGuide.Spoon.TSP, 1.0, true))
     }
 }
+
+class PantryShoppingTest {
+    private val P = PantryStock
+    private val items = listOf(
+        PantryStock.Item("Example chicken breast fillets", "", null, null, 640.0, 1, 300.0),
+        PantryStock.Item("Example basmati rice", "", null, null, 1000.0, 1, null),
+        PantryStock.Item("Example chicken stock cubes", "", null, null, null, 1, null),
+        PantryStock.Item("Example semi skimmed milk", "", null, null, null, 1, null),
+        PantryStock.Item("Example eggs", "", null, 60.0, null, 0, null))
+
+    @org.junit.Test fun matchesShoppingNames() {
+        org.junit.Assert.assertEquals("Example chicken breast fillets", P.have(items, { it }, "Sainsbury's Chicken Breasts 640g")?.name)
+        org.junit.Assert.assertEquals("Example basmati rice", P.have(items, { it }, "Easy cook basmati rice 1kg")?.name)
+        org.junit.Assert.assertEquals("Example semi skimmed milk", P.have(items, { it }, "Milk")?.name)
+        org.junit.Assert.assertNull(P.have(items, { it }, "Chicken"))          // not the stock cubes
+        org.junit.Assert.assertNull(P.have(items, { it }, "Free range eggs x6")) // used up
+        org.junit.Assert.assertNull(P.have(items, { it }, "Red onions"))
+    }
+
+    @org.junit.Test fun coverWorksOutTheShortfall() {
+        org.junit.Assert.assertEquals(PantryStock.Cover.Short(340.0), P.cover(items[0], 640.0))
+        org.junit.Assert.assertEquals(PantryStock.Cover.Enough, P.cover(items[1], 500.0))
+        org.junit.Assert.assertEquals(PantryStock.Cover.Unknown, P.cover(items[3], 500.0))
+    }
+
+    @org.junit.Test fun exportListsOnlyWhatsIn() {
+        val t = P.exportText(listOf("Fridge" to items.take(1), "Cupboard" to items.drop(1)), "01/01/2030")
+        org.junit.Assert.assertTrue(t.contains("chicken breast fillets, about 300 g left"))
+        org.junit.Assert.assertFalse(t.contains("eggs"))
+    }
+}
