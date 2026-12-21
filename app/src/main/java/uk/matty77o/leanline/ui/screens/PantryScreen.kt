@@ -28,6 +28,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -70,6 +72,7 @@ fun PantryScreen(vm: AppViewModel) {
     var recipeFor by remember { mutableStateOf<PantryItemEntity?>(null) }
     var typing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
 
     fun scan() = scanBarcode(ctx, onCode = { code ->
         status = "Looking up $code…"
@@ -106,11 +109,23 @@ fun PantryScreen(vm: AppViewModel) {
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
-        val all = items.filter { it.place == PLACES[place].first }
+        // Search looks in all three places at once; otherwise show the chosen place.
+        item {
+            androidx.compose.material3.OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(50),
+                placeholder = { Text("Search fridge, freezer and cupboard") },
+                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Rounded.Search, null) },
+                trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Clear search") } },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        }
+        val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val searching = words.isNotEmpty()
+        val all = if (searching) items.filter { i -> val t = (i.name + " " + i.brand).lowercase(); words.all { it in t } }
+            else items.filter { it.place == PLACES[place].first }
         val here = all.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         val usedUp = all.filterNot { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         if (here.isEmpty()) item {
-            AppCard { Text("Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
+            AppCard { Text(if (searching) "Nothing in stock matches \"${query.trim()}\"." else "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
         }
         here.forEach { i ->
             item(key = i.id) {
@@ -119,6 +134,7 @@ fun PantryScreen(vm: AppViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(listOf(i.brand, i.name).filter { it.isNotBlank() }.distinct().joinToString(" · "), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            if (searching) Text(PLACES.firstOrNull { it.first == i.place }?.second ?: i.place, style = MaterialTheme.typography.labelMedium, color = OneUi.Blue)
                             Text("${if (i.portionG != null) "Per ${f0(g)} g" else "Per 100 g"}: ${f0(i.kcal * k)} kcal · ${"%.1f".format(i.carbs * k)} g carbs · ${"%.1f".format(i.sugars * k)} g sugar",
                                 color = Muted, style = MaterialTheme.typography.bodyMedium)
                         }

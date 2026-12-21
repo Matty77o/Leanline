@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Search in What have I got: type to find anything across the fridge, freezer and cupboard at once
 - Lemy's snacks only include things ticked as snacks in What have I got, so ingredients like grated cheese, lemon juice or ham aren't suggested. New items are only pre-ticked when they're clearly a snack
 - What have I got exports as a spreadsheet (CSV) or text from the share button, and the top of the page is tidier: places, then Scan, Type it in and Share on one line
 - What have I got can be shared or copied as a list for whoever writes your meal plan. Imported plans and recipe ingredients now leave off what you've already got (or add just the extra you need), with an Add anyway list, and the shopping list flags things already in
