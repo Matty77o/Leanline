@@ -179,7 +179,8 @@ fun LockContent(
         }
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
-        Text(if (done) "That was about ${String.format(Locale.UK, "%.0f", doneKcal)} kcal, and it's in your diary as a workout. You got up and moved, which is the whole point."
+        val fx = uk.matty77o.leanline.ui.focusNutrient()
+        Text(if (done) "That burnt about ${uk.matty77o.leanline.engine.FuelBurn.label(fx, doneKcal ?: 0.0)}, and it's in your diary as a workout. You got up and moved, which is the whole point."
             else "Do $target ${move.label} to get it back. ${move.how}",
             color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
         if (!done && step != null) Text(step, color = Color(0xFFFFC56B), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

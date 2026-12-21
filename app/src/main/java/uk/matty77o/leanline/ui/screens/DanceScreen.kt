@@ -84,6 +84,7 @@ fun DanceScreen(vm: AppViewModel) {
     var startSteps by remember { mutableStateOf<Long?>(null) }
     var routine by remember { mutableStateOf<uk.matty77o.leanline.lock.DanceRoutines.Routine?>(null) }
     val gentleOnly = remember { uk.matty77o.leanline.lock.CSection.on(ctx) }
+    val focusD = uk.matty77o.leanline.ui.focusNutrient()
 
     routine?.let { rt ->
         RoutinePlayer(rt, kg, camOk) { secs, tracked ->
@@ -103,7 +104,7 @@ fun DanceScreen(vm: AppViewModel) {
                         notes = "Dance: ${rt.name} (${secs / 60} min ${secs % 60} s)", source = "Lemy",
                         verifiedBy = if (useTracked) "Movement tracked by camera" else "Routine estimate"))
                 }
-                vm.message.value = "Saved: ${rt.name}, ${f0(kcal)} kcal"
+                vm.message.value = "Saved: ${rt.name}, " + uk.matty77o.leanline.engine.FuelBurn.label(focusD, kcal)
             }
         }
         return
@@ -149,7 +150,7 @@ fun DanceScreen(vm: AppViewModel) {
                     notes = "Dance: ${secs / 60} min ${secs % 60} s" + (if (pocket) " (phone in pocket)" else ""), source = "Lemy",
                     verifiedBy = if (pocket) "Movement tracked by phone" else "Movement tracked by camera"))
             }
-            vm.message.value = "Saved: ${secs / 60} min of dancing, ${f0(kcal)} kcal"
+            vm.message.value = "Saved: ${secs / 60} min of dancing, " + uk.matty77o.leanline.engine.FuelBurn.label(focusD, kcal)
             nav.pop()
         }
     }
@@ -171,7 +172,7 @@ fun DanceScreen(vm: AppViewModel) {
                     uk.matty77o.leanline.lock.PoseFigure(rt.parts.first().step.frames(), rt.parts.first().step.beatMs, modifier = Modifier.size(56.dp), stillIn = true)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(rt.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Text("${rt.seconds / 60} min · ${rt.level.label} · ≈${f0(rt.kcal(kg))} kcal", color = Color(0xFFFFC56B), fontSize = 13.sp)
+                        Text("${rt.seconds / 60} min · ${rt.level.label} · ≈" + uk.matty77o.leanline.engine.FuelBurn.label(focusD, rt.kcal(kg)).removePrefix("≈"), color = Color(0xFFFFC56B), fontSize = 13.sp)
                         Text(rt.about, color = Color(0xFFB9A98F), fontSize = 13.sp)
                     }
                 }
@@ -201,7 +202,10 @@ fun DanceScreen(vm: AppViewModel) {
             Text("dancing", color = Color(0xFFE8DCCB))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.padding(vertical = 10.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(f0(tracker.kcal(kg)), color = Color(0xFFFFC56B), fontSize = 26.sp, fontWeight = FontWeight.Bold); Text("kcal", color = Color(0xFFB9A98F)) }
+                    val share = uk.matty77o.leanline.engine.FuelBurn.fatShare(when (tracker.main()) { DanceTracker.Level.VIGOROUS -> Intensity.VIGOROUS; DanceTracker.Level.MODERATE -> Intensity.MODERATE; else -> Intensity.LOW })
+                    val g = uk.matty77o.leanline.engine.FuelBurn.grams(focusD, tracker.kcal(kg), share)
+                    Text(g?.let { f0(it) + " g" } ?: f0(tracker.kcal(kg)), color = Color(0xFFFFC56B), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text(if (g != null) "${uk.matty77o.leanline.engine.FuelBurn.word(focusD)} · ${f0(tracker.kcal(kg))} kcal" else "kcal", color = Color(0xFFB9A98F)) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(tracker.current.label, color = when (tracker.current) {
                         DanceTracker.Level.VIGOROUS -> Color(0xFFFF7A59); DanceTracker.Level.MODERATE -> Color(0xFF2EB872)
@@ -263,7 +267,8 @@ private fun RoutinePlayer(rt: uk.matty77o.leanline.lock.DanceRoutines.Routine, k
         rt.parts.getOrNull(ix + 1)?.let { Text("Next: ${it.step.label}", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
         LinearProgressIndicator(progress = { elapsed.toFloat() / rt.seconds }, color = Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).height(8.dp).clip(RoundedCornerShape(50)))
-        Text("${mmss(elapsed)} of ${mmss(rt.seconds)} · ≈${f0(rt.kcalUpTo(kg, elapsed))} kcal", color = Color.White, fontSize = 14.sp)
+        Text("${mmss(elapsed)} of ${mmss(rt.seconds)} · ≈" + uk.matty77o.leanline.engine.FuelBurn.label(uk.matty77o.leanline.ui.focusNutrient(), rt.kcalUpTo(kg, elapsed)).removePrefix("≈"),
+            color = Color.White, fontSize = 14.sp)
         if (camOk) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Track me with the camera", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.weight(1f))
             Switch(useCam, { useCam = it })

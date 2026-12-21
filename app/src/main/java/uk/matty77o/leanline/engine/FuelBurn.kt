@@ -48,6 +48,12 @@ object FuelBurn {
         val g = grams(focus, kcal, share) ?: return null
         return "≈" + (if (g < 10) String.format(Locale.UK, "%.1f", g) else String.format(Locale.UK, "%,.0f", g)) + " g " + word(focus)
     }
+    /** "≈12 g sugar (90 kcal)" when the big ring is fat, carbs or sugar, otherwise "90 kcal". */
+    fun label(focus: TodayRings.Metric?, kcal: Double, share: Double = CIRCUIT_SHARE): String {
+        val k = String.format(Locale.UK, "%,.0f kcal", kcal)
+        return text(focus, kcal, share)?.let { "$it ($k)" } ?: k
+    }
+
     fun note(focus: TodayRings.Metric?): String? = when (word(focus)) {
         "fat" -> "Fat burnt is an estimate of the fat used as fuel while moving (more at an easy pace). Losing body fat still depends on the whole day's calories."
         "sugar" -> "Sugar burnt is an estimate of the glucose and stored glycogen used as fuel while moving (more when it's harder). It's the same fuel as the carbs and sugar you eat."

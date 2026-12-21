@@ -267,10 +267,12 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         if (r.burnGrams != null && burnWord != null) Text("≈${f0(uk.matty77o.leanline.engine.FuelBurn.grams(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) ?: 0.0)} of ${f0(r.burnGrams)} g $burnWord", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2),
             fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = if (r.burnGrams != null) 18.sp else 34.sp, fontWeight = FontWeight.Bold,
+        // The big ring leads: grams of sugar, carbs or fat burnt first, calories underneath.
+        val fuelNow = if (r.burnGrams == null) uk.matty77o.leanline.engine.FuelBurn.text(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) else null
+        if (fuelNow != null) Text("$fuelNow burnt", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = 34.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp))
-        if (r.burnGrams == null) uk.matty77o.leanline.engine.FuelBurn.text(uk.matty77o.leanline.ui.focusNutrient(), earned, uk.matty77o.leanline.engine.FuelBurn.fatShare(uk.matty77o.leanline.engine.Intensity.MODERATE))?.let {
-            Text("$it burnt so far", color = Color(0xFFFFE7C2), fontSize = 16.sp) }
+        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2),
+            fontSize = if (r.burnGrams != null || fuelNow != null) 18.sp else 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         LinearProgressIndicator(progress = { (earned / goal).coerceIn(0.0, 1.0).toFloat() },
             color = if (reached) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp).clip(RoundedCornerShape(50)))
