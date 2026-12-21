@@ -13,8 +13,8 @@ object SeizureGlucose {
     data class Insulin(val epochMs: Long, val units: Double)
 
     enum class Finding(val label: String) {
-        LOW_AT_START("Low glucose when it started"),
-        NOT_LOW_AT_START("Glucose not low when it started"),
+        LOW_AT_START("Possibly Diabetes Induced"),
+        NOT_LOW_AT_START("Possibly Epilepsy Induced"),
         NO_READING("No glucose reading when it started")
     }
 

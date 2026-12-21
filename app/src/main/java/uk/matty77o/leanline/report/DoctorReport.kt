@@ -1119,7 +1119,8 @@ object DoctorReport {
                 val history = d.seizureHistory.ifEmpty { d.seizureEvents }
                 need(150f)
                 c.drawText("By glucose when the seizure started", M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 12f
-                c.drawText("Low = below 3.9 mmol/L at the start (a low only afterwards counts as not low). From readings only, not a diagnosis.", M, y, p.text(7f, MUTED)); y += 11f
+                c.drawText("Possibly Diabetes Induced = glucose below 3.9 mmol/L when it started. Possibly Epilepsy Induced = not low when it started", M, y, p.text(7f, MUTED)); y += 10f
+                c.drawText("(a low only afterwards doesn't count). Based on glucose readings only, not a diagnosis.", M, y, p.text(7f, MUTED)); y += 11f
                 var lx = M
                 F.forEach { f ->
                     val n = history.count { d.seizureFinding[it.recordedAtMs] == f }
