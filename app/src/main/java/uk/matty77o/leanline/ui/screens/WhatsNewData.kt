@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Doctor's report: a seizures-per-month line graph (up to the last 12 months) above the list of seizures, each with its date, time and how long it lasted",
         "Seizures you record show on the diary timeline at the time they started, with how long they lasted (or that it isn't known). The I had a seizure button on Today shows when epilepsy or seizures are in your other health conditions (or you've recorded one before), and anyone can record one from Health profile",
         "I had a seizure (Today) now asks how long it lasted, when it was and whether there was shaking, or whoever's with you can time it live with a Call 999 button. For a shaking seizure it shows a rough range for the calories, carbs and fat used, plus your glucose before and after. The estimate is never added to your diary or calories, and isn't for working out insulin. Tap a past entry to correct or delete it; the length goes in the doctor's report",
         "Logging food takes it off What have I got (also when you log a usual food again), with better name matching. If it isn't in there, Lemy asks where it's from (fridge, freezer or cupboard), the pack size and how much is left, and adds it. Eaten out or a takeaway? Tap that and it won't ask for that food again",

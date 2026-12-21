@@ -69,8 +69,16 @@ class ReportRenderTest {
                 6.4 + (dd % 4) * 0.4, 1200 + (dd % 5) * 120, null, 6.6 + (dd % 5) * 0.3, 78.0 - (dd % 6) * 3) },
             avgSalt = 7.2, avgSatFat = 29.0, firstMealMin = 455, lastMealMin = 1270, lateEnergyPct = 22.0,
             exerciseTypes = listOf(Triple("Walking", 6, 210.0), Triple("Home workout / HIIT", 3, 45.0)),
-            moods = sampleMoods())
+            moods = sampleMoods(),
+            // Made-up seizure events across earlier months (for the per-month line) and one in this period.
+            seizureEvents = listOf(seizureAt(to - 3, 14 * 60 + 20, 95)),
+            seizureHistory = listOf(seizureAt(to - 150, 9 * 60, 60), seizureAt(to - 120, 20 * 60, null), seizureAt(to - 118, 7 * 60, 40),
+                seizureAt(to - 60, 13 * 60, 120), seizureAt(to - 3, 14 * 60 + 20, 95)))
     }
+
+    private fun seizureAt(day: Long, minute: Int, sec: Int?) = uk.matty77o.leanline.engine.SeizureEvent(
+        java.time.LocalDate.ofEpochDay(day).atStartOfDay(uk.matty77o.leanline.data.Dates.zone).toInstant().toEpochMilli() + minute * 60_000L,
+        durationSec = sec, convulsive = true)
 
     /** Made-up mood check-ins: three a day, mostly fine, some low afternoons. */
     private fun sampleMoods(): List<MoodRow> {

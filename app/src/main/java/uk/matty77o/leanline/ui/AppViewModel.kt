@@ -442,7 +442,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             seizureEvents = seizureEvents.value.filter { event ->
                 val eventDay = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay()
                 eventDay in fromDay..toDay
-            })
+            },
+            seizureHistory = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay })
         // Saved in the app's own files so earlier reports stay available to reopen and share.
         uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, data)
     }

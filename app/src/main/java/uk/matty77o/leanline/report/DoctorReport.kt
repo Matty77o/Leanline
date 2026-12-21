@@ -59,7 +59,9 @@ data class ReportData(
     val strengthProgress: List<Triple<String, Double, Double?>> = emptyList(),
     val previous: PeriodSummary? = null,
     /** Patient-entered events; not medically verified diagnoses. */
-    val seizureEvents: List<SeizureEvent> = emptyList()
+    val seizureEvents: List<SeizureEvent> = emptyList(),
+    /** Every recorded seizure (not just this period), for the month-by-month trend. */
+    val seizureHistory: List<SeizureEvent> = emptyList()
 )
 
 /** The same measures for the period before, for comparison. */
@@ -1072,9 +1074,35 @@ object DoctorReport {
         val e1 = table(M, y, half, "ACTIVITY", act)
         val e2 = table(M + half + 12f, y, half, "SLEEP", sleep)
         y = maxOf(e1, e2) + 14f
-        if (d.seizureEvents.isNotEmpty()) {
-            if (y > H - 125f) startPage()
+        if (d.seizureEvents.isNotEmpty() || d.seizureHistory.isNotEmpty()) {
+            if (y > H - 240f) startPage()
             section("Seizure events (user-reported)")
+            // Trend: seizures per month as a line, with the count on each point.
+            run {
+                val months = uk.matty77o.leanline.engine.SeizureTrend.monthly(d.seizureHistory.ifEmpty { d.seizureEvents }, d.toDay, Dates.zone)
+                c.drawText("Seizures per month", M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 12f
+                val h = 78f; val left = M + 24f; val top = y + 6f; val w = W - M - left
+                val max = (months.maxOf { it.second }).coerceAtLeast(1).let { kotlin.math.ceil(it * 1.25).toInt().coerceAtLeast(2) }
+                val steps = minOf(max, 4)
+                for (i in 0..steps) {
+                    val v = max.toDouble() * i / steps; val yy = top + h - (v / max).toFloat() * h
+                    c.drawLine(left, yy, left + w, yy, p.stroke(LINE, 0.6f))
+                    p.right(c, if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.UK, "%.1f", v), left - 5f, yy + 3f, p.text(7f, MUTED))
+                }
+                val slot = w / months.size
+                val pts = months.mapIndexed { i, (_, n) -> (left + slot * i + slot / 2) to (top + h - n.toFloat() / max * h) }
+                val path = android.graphics.Path().apply { pts.forEachIndexed { i, (x, yy) -> if (i == 0) moveTo(x, yy) else lineTo(x, yy) } }
+                c.drawPath(path, p.stroke(RED, 1.6f))
+                pts.forEachIndexed { i, (x, yy) ->
+                    val n = months[i].second
+                    c.drawCircle(x, yy, 2.6f, p.fill(if (n > 0) RED else MUTED))
+                    if (n > 0) p.center(c, n.toString(), x, yy - 5f, p.text(7.2f, RED, bold = true))
+                    p.center(c, months[i].first.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.UK) + " " + (months[i].first.year % 100).toString().padStart(2, '0'),
+                        x, top + h + 11f, p.text(6.6f, MUTED))
+                }
+                c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
+                y = top + h + 24f
+            }
             c.drawText("These are events entered by the patient, not medically verified diagnoses.", M, y, p.text(7.5f, MUTED)); y += 12f
             c.drawText("${d.seizureEvents.size} event(s) in this report period; a 48-hour precautionary exercise pause was applied after each event.", M, y, p.text(7.5f, INK)); y += 13f
             d.seizureEvents.sortedBy { it.recordedAtMs }.forEach { event ->
