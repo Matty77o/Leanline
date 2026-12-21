@@ -79,10 +79,7 @@ fun HealthScreen(vm: AppViewModel) {
                 if (seizureEvents.isEmpty()) Text("No seizure events have been recorded in Leanline.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 else {
                     Text("${seizureEvents.size} user-reported event(s). These are not medically verified diagnoses.", color = Muted, style = MaterialTheme.typography.bodySmall)
-                    seizureEvents.sortedByDescending { it.recordedAtMs }.take(10).forEach { event ->
-                        val stamp = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK))
-                        Text(stamp + if (event.notes.isBlank()) " · 48-hour exercise pause" else " · " + event.notes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                    }
+                    seizureEvents.sortedByDescending { it.recordedAtMs }.take(10).forEach { event -> SeizureRow(vm, event) }
                 }
                 if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
             }

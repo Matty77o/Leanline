@@ -77,15 +77,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val remaining = (seizureRestrictionEndMs.value - System.currentTimeMillis()).coerceAtLeast(0L)
             uk.matty77o.leanline.move.MoveReminder.schedule(ctx, kotlin.math.ceil(remaining / 60000.0).toInt().coerceAtLeast(1))
         }
-        return recordedAt
     }
-    fun updateSeizureNote(recordedAtMs: Long, notes: String) {
-        seizureEvents.value = SeizureSafetyPrefs.updateNotes(getApplication(), recordedAtMs, notes)
-    }
-    fun recordSeizure(notes: String = ""): Long {
+    fun recordSeizure(event: uk.matty77o.leanline.engine.SeizureEvent, old: uk.matty77o.leanline.engine.SeizureEvent? = null) {
         val ctx = getApplication<Application>()
-        val recordedAt = System.currentTimeMillis()
-        seizureEvents.value = SeizureSafetyPrefs.record(ctx, recordedAt, notes)
+        seizureEvents.value = SeizureSafetyPrefs.record(ctx, event, old)
         seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
@@ -98,6 +93,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val remaining = uk.matty77o.leanline.engine.SeizureSafety.remainingMs(seizureEvents.value, System.currentTimeMillis())
             uk.matty77o.leanline.move.MoveReminder.schedule(ctx, kotlin.math.ceil(remaining / 60000.0).toInt().coerceAtLeast(1))
         }
+    }
+    /** Takes out an entry made by mistake, and with it the exercise pause it started. */
+    fun removeSeizure(event: uk.matty77o.leanline.engine.SeizureEvent) {
+        val ctx = getApplication<Application>()
+        SeizureSafetyPrefs.remove(ctx, event)
+        refreshSeizureSafety()
+        // The move reminder was put off until the pause ended: bring it back if there's no pause any more.
+        if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
+    }
+    suspend fun glucoseAroundSeizure(atMs: Long): uk.matty77o.leanline.engine.SeizureEnergy.GlucoseAround = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        uk.matty77o.leanline.engine.SeizureEnergy.glucoseAround(atMs, dao.glucoseSince(atMs - 2 * 3_600_000L)
+            .map { uk.matty77o.leanline.engine.SeizureEnergy.Reading(it.epochMs, it.mmol) })
     }
     val weights = dao.weights().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val library = dao.library().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

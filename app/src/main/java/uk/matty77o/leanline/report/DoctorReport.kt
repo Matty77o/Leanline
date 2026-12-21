@@ -1080,8 +1080,9 @@ object DoctorReport {
             d.seizureEvents.sortedBy { it.recordedAtMs }.forEach { event ->
                 if (y > H - 55f) startPage()
                 val stamp = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.UK))
+                val kind = when (event.convulsive) { true -> " · shaking or jerking"; false -> " · no shaking"; null -> "" }
                 val note = if (event.notes.isBlank()) "" else " · " + event.notes
-                c.drawText(p.fit(stamp + " · 48-hour exercise restriction applied" + note, W - 2 * M, p.text(7.5f, INK)), M, y, p.text(7.5f, INK)); y += 11f
+                c.drawText(p.fit(stamp + " · " + uk.matty77o.leanline.engine.SeizureEnergy.duration(event.durationSec) + kind + note, W - 2 * M, p.text(7.5f, INK)), M, y, p.text(7.5f, INK)); y += 11f
             }
             y += 5f
         }

@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- I had a seizure (Today) now asks how long it lasted, when it was and whether there was shaking, or whoever's with you can time it live with a Call 999 button. For a shaking seizure it shows a rough range for the calories, carbs and fat used, plus your glucose before and after. The estimate is never added to your diary or calories, and isn't for working out insulin. Tap a past entry to correct or delete it; the length goes in the doctor's report
 - Logging food takes it off What have I got (also when you log a usual food again), with better name matching. If it isn't in there, Lemy asks where it's from (fridge, freezer or cupboard), the pack size and how much is left, and adds it. Eaten out or a takeaway? Tap that and it won't ask for that food again
 - What have I got: tick Only show snacks to see every snack you've got in, across fridge, freezer and cupboard. Snacks also get a green Snack pill
 - Recipes: the ingredients you put in are what was used to cook it, so the whole lot comes off What have I got the first time either of you logs it, however much you ate, and not again when the other person logs theirs
