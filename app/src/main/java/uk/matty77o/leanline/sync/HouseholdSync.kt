@@ -150,14 +150,14 @@ object HouseholdSync {
 
     /**
      * Opens the database. Tries an encrypted connection first; if the server doesn't offer one, connects without
-     * (the lists themselves are still encrypted with the household code). The MariaDB driver talks to MySQL 5 and 8.
+     * (the lists themselves are still encrypted with the household code).
      */
     private fun connect(c: Config): Pair<java.sql.Connection, Boolean> {
-        Class.forName("org.mariadb.jdbc.Driver")
+        Class.forName("com.mysql.jdbc.Driver")
         DriverManager.setLoginTimeout(20)
-        val base = "jdbc:mariadb://${c.host.trim()}:${c.port}/${c.db.trim()}?connectTimeout=20000&socketTimeout=30000"
-        return runCatching { DriverManager.getConnection("$base&useSsl=true&trustServerCertificate=true", c.user.trim(), c.password) to true }
-            .getOrElse { DriverManager.getConnection("$base&useSsl=false&allowPublicKeyRetrieval=true", c.user.trim(), c.password) to false }
+        val base = "jdbc:mysql://${c.host.trim()}:${c.port}/${c.db.trim()}?connectTimeout=20000&socketTimeout=30000&useUnicode=true&characterEncoding=utf8"
+        return runCatching { DriverManager.getConnection("$base&useSSL=true&requireSSL=true&verifyServerCertificate=false", c.user.trim(), c.password) to true }
+            .getOrElse { DriverManager.getConnection("$base&useSSL=false&allowPublicKeyRetrieval=true", c.user.trim(), c.password) to false }
     }
 
     private suspend fun run(ctx: Context, c: Config): String {
