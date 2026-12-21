@@ -269,7 +269,8 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
         de?.sleepHours?.let { add(TimelineItem(0, Icons.Rounded.Bedtime, OneUi.Purple, "Sleep ${uk.matty77o.leanline.engine.Hm.of(it)}", de?.sleepSource ?: "")) }
         logs.forEach { l -> add(TimelineItem(l.minuteOfDay, Icons.Rounded.Restaurant, OneUi.Amber, l.name, "${f0(l.grams)} g · ${f0(l.kcal)} kcal · ${l.meal.lowercase()}")) }
         drinks.forEach { w -> add(TimelineItem(w.minuteOfDay, Icons.Rounded.WaterDrop, OneUi.Teal, "${w.ml} ml water", "")) }
-        ex.forEach { e ->
+        val hiddenWalks = uk.matty77o.leanline.engine.WalkGroups.hidden(walkGroups(ex))
+        ex.filter { it.id !in hiddenWalks }.forEach { e ->
             val r = Exercise.evaluate(body, e.toInput())
             add(TimelineItem(e.minuteOfDay, Icons.Rounded.FitnessCenter, OneUi.Orange, (runCatching { ExerciseType.valueOf(e.type).label }.getOrDefault(e.type)) + " ${f0(e.minutes)} min",
                 "${f0(r.netKcal)} kcal${if (!r.counted) " (in steps)" else ""} · ${e.source}") { nav.push(Route.ExerciseDetail(e.id)) })

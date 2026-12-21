@@ -252,7 +252,9 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
     }
     fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     val sameDay = (vm.recentExercises.collectAsState().value + vm.todayExercises.collectAsState().value).filter { it.epochDay == ex.epochDay }.distinctBy { it.id }
-    val gpsInside = walkGroups(sameDay)[ex.id].orEmpty().mapNotNull { id -> sameDay.firstOrNull { it.id == id } }.sortedBy { it.minuteOfDay }
+    val others = walkGroups(sameDay)[ex.id].orEmpty().mapNotNull { id -> sameDay.firstOrNull { it.id == id } }.sortedBy { it.minuteOfDay }
+    val gpsInside = others.filter { it.source == "Leanline GPS" }
+    val appPieces = others.filter { it.source != "Leanline GPS" }
 
     SubPage("${type.label} · ${f0(ex.minutes)} min", { nav.pop() }, "${Dates.friendly(ex.epochDay)} at ${Dates.time(ex.minuteOfDay)} · ${ex.source}") {
         if (r.askScreenshot && ex.verifiedBy == null && scan == null) item {
@@ -295,12 +297,28 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 c.reasons.forEach { Note("• $it") }
             }
         } }
+        if (appPieces.isNotEmpty()) item {
+            AppCard {
+                CardTitle("Also recorded", icon = Icons.Rounded.MyLocation)
+                Note("These are other apps' copies of the same walk. They're merged into this one, so nothing is counted twice.")
+                appPieces.forEach { o ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Route.ExerciseDetail(o.id)) }.padding(vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${Dates.time(o.minuteOfDay)} · ${f0(o.minutes)} min", style = MaterialTheme.typography.bodyLarge)
+                            Text(o.source, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        o.sessionSteps?.let { Text("${f0(it.toDouble())} steps", style = MaterialTheme.typography.bodyMedium, color = Muted) }
+                    }
+                }
+            }
+        }
         if (gpsInside.isNotEmpty()) item {
             AppCard {
                 CardTitle("GPS during this walk", icon = Icons.Rounded.MyLocation)
                 val km = gpsInside.sumOf { it.distanceKm ?: 0.0 }
                 val mins = gpsInside.sumOf { it.minutes }
-                Note("Leanline tracked ${gpsInside.size} ${if (gpsInside.size == 1) "stretch" else "stretches"} of this ${ex.source} walk with GPS. They're shown here instead of as separate walks, so nothing is counted twice.")
+                Note("Leanline tracked ${gpsInside.size} ${if (gpsInside.size == 1) "stretch" else "stretches"} of this walk with GPS. They're shown here instead of as separate walks, so nothing is counted twice.")
                 KeyValue("GPS distance", "${f2(km)} km", "Over ${f0(mins)} of the ${f0(ex.minutes)} min")
                 if (mins > 0 && km > 0) KeyValue("Average pace while tracked", "${f1(km / (mins / 60.0))} km/h",
                     "≈ ${f1(Gait.met(km / (mins / 60.0)))} MET: ${Gait.intensity(km / (mins / 60.0)).label.lowercase()} effort")

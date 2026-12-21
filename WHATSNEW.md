@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- One walk, one entry: when Google Fit, Samsung Health and Leanline GPS all record the same walk, the diary and Move tab show it once. Its page lists the other recordings
 - GPS walks now show your route on a map (OpenStreetMap), with start and finish pins. Tap Hide maps to go back to the plain drawn route
 - Exercises show your big ring: with sugar, carbs or fat as your focus, Lemy's lock, Earn calories, Quick burn and dancing show grams burnt first (e.g. ≈22 g sugar) with calories underneath
 - Intensity on Lemy's exercises, Earn calories and Burn it off: your pace on each move is tracked (Easy, Steady, Hard, Flat out) and calories follow it, more for faster reps and less for slower ones (capped so a few rushed reps can't inflate it). Pauses don't count as working time

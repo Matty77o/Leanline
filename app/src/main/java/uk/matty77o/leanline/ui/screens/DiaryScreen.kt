@@ -531,7 +531,10 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
 private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: List<ExerciseEntity>) {
     val nav = LocalNav.current
     val body = m.metabolic.body(m.trendKg)
-    val results = ex.map { it to Exercise.evaluate(body, it.toInput()) }
+    // One outing recorded by Google Fit, Samsung Health and GPS shows once; its page lists the other recordings.
+    val groups = walkGroups(ex)
+    val hidden = uk.matty77o.leanline.engine.WalkGroups.hidden(groups)
+    val results = ex.filter { it.id !in hidden }.map { it to Exercise.evaluate(body, it.toInput()) }
     AppCard(padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Rounded.FitnessCenter, OneUi.Orange, 46.dp)
@@ -565,6 +568,7 @@ private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: Lis
                         r.check?.let { Tag(it.verdict.label, if (it.verdict.name == "PLAUSIBLE") OneUi.Green else OneUi.Orange) }
                         if (e.verifiedBy != null) Tag("Verified", OneUi.Green)
                         if (!r.counted) Tag("in steps", Muted)
+                        groups[e.id]?.size?.let { n -> Tag("+$n merged", Muted) }
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
