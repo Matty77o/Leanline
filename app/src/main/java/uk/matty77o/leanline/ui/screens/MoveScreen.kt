@@ -194,7 +194,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 uk.matty77o.leanline.engine.FuelBurn.note(d.focus)?.let { if (d.today.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if (d.today.any { it.inStepsKcal != null }) Text("Walks count through your steps, so their calories show in grey and aren't added again here.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                if (d.today.isEmpty()) Text("Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                if (d.today.isEmpty()) Text(if (d.exercisePaused) "No new workouts can be started during this safety pause. Your previous workout records remain available." else "Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 d.today.forEach { w ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -231,13 +231,13 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 }
             }
         }
-        item {
+        if (!d.exercisePaused) item {
             AppCard(padding = 8.dp) {
-                Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly 100 steps alarm", if (d.hourlyOn) "On: from your first steps until 10pm" else "Off", onHourly)
+                Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly 100 steps alarm", if (d.hourlyOn) "On: resumes after the safety pause" else "Off", onHourly)
                 Toggle(Icons.Rounded.Lock, OneUi.Purple, "Lemy's exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
             }
         }
-        item { uk.matty77o.leanline.ui.screens.HomeOnlyCard(onSetHome = onWalk) }
+        if (!d.exercisePaused) item { uk.matty77o.leanline.ui.screens.HomeOnlyCard(onSetHome = onWalk) }
         item { Note("Workout calories count towards today's target automatically. Steps come from Health Connect, or tap the ring to enter them.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
     }
 }

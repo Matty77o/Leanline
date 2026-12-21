@@ -5,6 +5,7 @@ import java.security.SecureRandom
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import uk.matty77o.leanline.data.SeizureSafetyPrefs
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import kotlin.random.Random
@@ -42,6 +43,7 @@ object LockPrefs {
         p(ctx).edit().putLong("emergency_until", System.currentTimeMillis() + minutes * 60_000L).apply()
 
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
+        if (SeizureSafetyPrefs.isRestricted(ctx)) return
         val kg = uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
         p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg, CSection.on(ctx))))
             .putLong("locked_at", System.currentTimeMillis()).apply()
@@ -59,7 +61,9 @@ object LockPrefs {
         p(ctx).edit().putLong("next_at", System.currentTimeMillis() + minutes * 60_000L).apply()
 
     fun scheduleNext(ctx: Context, nowMs: Long, rnd: Random = Random.Default) {
-        p(ctx).edit().putLong("next_at", nextLockTime(nowMs, perDay(ctx), ZoneId.systemDefault(), rnd)).apply()
+        val safetyEnd = SeizureSafetyPrefs.restrictionEndMs(ctx)
+        val next = if (nowMs < safetyEnd) safetyEnd else nextLockTime(nowMs, perDay(ctx), ZoneId.systemDefault(), rnd)
+        p(ctx).edit().putLong("next_at", next).apply()
     }
 
     /**

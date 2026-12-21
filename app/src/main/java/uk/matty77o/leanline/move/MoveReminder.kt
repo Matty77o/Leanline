@@ -236,7 +236,7 @@ class MoveAlarmService : Service(), SensorEventListener {
             .addAction(0, "Not now", stop).build()
     }
 
-    private fun finish(message: String) {
+    private fun finish(message: String, notify: Boolean = true) {
         handler.removeCallbacks(giveUp)
         // Put the 100 steps into today's step count straight away, without waiting for Google Fit or Health Connect.
         lastTotal?.let { t -> val app = applicationContext
@@ -247,13 +247,16 @@ class MoveAlarmService : Service(), SensorEventListener {
         restoreVolume = null
         getSystemService(SensorManager::class.java).unregisterListener(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        getSystemService(NotificationManager::class.java).notify(NOTIF + 1,
+        if (notify) getSystemService(NotificationManager::class.java).notify(NOTIF + 1,
             NotificationCompat.Builder(this, MoveReminder.CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("100 steps").setContentText(message).setAutoCancel(true).setTimeoutAfter(10 * 60_000L).build())
         stopSelf()
     }
 
-    override fun onDestroy() { if (player != null) finish("Stopped."); super.onDestroy() }
+    override fun onDestroy() {
+        if (player != null) finish("Stopped.", notify = !uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(this))
+        super.onDestroy()
+    }
 
     companion object {
         const val NOTIF = 7101
