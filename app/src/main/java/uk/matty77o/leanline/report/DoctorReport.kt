@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.engine.SeizureEvent
 import java.io.File
 import java.util.Locale
 import kotlin.math.sqrt
@@ -56,7 +57,9 @@ data class ReportData(
     val strengthSets: Map<String, Int> = emptyMap(),
     /** Exercise, best estimated 1RM this period, best before the period (if logged). */
     val strengthProgress: List<Triple<String, Double, Double?>> = emptyList(),
-    val previous: PeriodSummary? = null
+    val previous: PeriodSummary? = null,
+    /** Patient-entered events; not medically verified diagnoses. */
+    val seizureEvents: List<SeizureEvent> = emptyList()
 )
 
 /** The same measures for the period before, for comparison. */
@@ -1069,6 +1072,19 @@ object DoctorReport {
         val e1 = table(M, y, half, "ACTIVITY", act)
         val e2 = table(M + half + 12f, y, half, "SLEEP", sleep)
         y = maxOf(e1, e2) + 14f
+        if (d.seizureEvents.isNotEmpty()) {
+            if (y > H - 125f) startPage()
+            section("Seizure events (user-reported)")
+            c.drawText("These are events entered by the patient, not medically verified diagnoses.", M, y, p.text(7.5f, MUTED)); y += 12f
+            c.drawText("${d.seizureEvents.size} event(s) in this report period; a 48-hour precautionary exercise pause was applied after each event.", M, y, p.text(7.5f, INK)); y += 13f
+            d.seizureEvents.sortedBy { it.recordedAtMs }.forEach { event ->
+                if (y > H - 55f) startPage()
+                val stamp = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.UK))
+                val note = if (event.notes.isBlank()) "" else " · " + event.notes
+                c.drawText(p.fit(stamp + " · 48-hour exercise restriction applied" + note, W - 2 * M, p.text(7.5f, INK)), M, y, p.text(7.5f, INK)); y += 11f
+            }
+            y += 5f
+        }
 
         val t = toiletStats(d.toilet)
         section("Bladder and fluids")

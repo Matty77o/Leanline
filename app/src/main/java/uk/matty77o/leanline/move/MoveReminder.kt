@@ -129,6 +129,16 @@ object MoveReminder {
 class MoveCheckReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (!MoveReminder.enabled(ctx)) return
+        val safetyEnd = uk.matty77o.leanline.data.SeizureSafetyPrefs.restrictionEndMs(ctx)
+        val nowMs = System.currentTimeMillis()
+        if (nowMs < safetyEnd) {
+            MoveReminder.cancel(ctx)
+            ctx.stopService(Intent(ctx, MoveAlarmService::class.java))
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            nm.cancel(MoveAlarmService.NOTIF); nm.cancel(MoveAlarmService.NOTIF + 1); nm.cancel(7102)
+            MoveReminder.schedule(ctx, kotlin.math.ceil((safetyEnd - nowMs) / 60000.0).toInt().coerceAtLeast(1))
+            return
+        }
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) { MoveReminder.schedule(ctx, 1); return }
         val result = goAsync()
         CoroutineScope(Dispatchers.Default).launch {

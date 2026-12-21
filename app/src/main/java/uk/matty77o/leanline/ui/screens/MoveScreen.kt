@@ -70,7 +70,9 @@ data class MoveData(
     val planHeadline: String? = null, val planToday: String? = null,
     /** The big ring's metric: fat, carbs or sugar show grams burnt instead of calories. */
     val focus: uk.matty77o.leanline.engine.TodayRings.Metric? = null,
-    val weekFatShare: Double = 0.4
+    val weekFatShare: Double = 0.4,
+    val exercisePaused: Boolean = false,
+    val suspensionEndsAtMs: Long? = null
 )
 
 /** GPS walks folded into the Google Fit / Health Connect walk they sit inside (see WalkGroups). */
@@ -86,6 +88,9 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     val ctx = LocalContext.current
     val todayEx by vm.todayExercises.collectAsState()
     val recent by vm.recentExercises.collectAsState()
+    val seizureEvents by vm.seizureEvents.collectAsState()
+    val seizureEnd = uk.matty77o.leanline.engine.SeizureSafety.restrictionEndMs(seizureEvents)
+    val exercisePaused = System.currentTimeMillis() < seizureEnd
     var editSteps by remember { mutableStateOf(false) }
     if (editSteps) StepsSleepDialog(vm, m.day, Dates.today()) { editSteps = false }
     val body = m.metabolic.body(m.trendKg)
@@ -97,8 +102,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         val z = java.time.Instant.ofEpochMilli(it).atZone(Dates.zone)
         (if (z.toLocalDate().toEpochDay() == Dates.today()) "today " else "tomorrow ") + Dates.time(z.hour * 60 + z.minute)
     }
-    val plan = androidx.compose.runtime.remember(m.profile.health, m.profile.typicalSteps) {
-        uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
+    val plan = androidx.compose.runtime.remember(m.profile.health, m.profile.typicalSteps, exercisePaused) {
+        if (exercisePaused) null else uk.matty77o.leanline.engine.ExercisePlanner.plan(m.profile.healthProfile(), m.profile.usesInsulin, m.profile.typicalSteps) }
     val d = MoveData(
         m.day?.steps, 10_000, m.day?.stepsSource, m.day?.distanceKm, m.activeKcal,
         todayEx.filter { it.id !in uk.matty77o.leanline.engine.WalkGroups.hidden(todayGroups) }.map { e ->
@@ -116,12 +121,12 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         },
         week.map { it.epochDay }.toSet().size, week.sumOf { it.minutes },
         week.map { Exercise.evaluate(body, it.toInput()) }.filter { it.counted }.sumOf { it.netKcal },
-        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext, planHeadline = plan.headline,
+        uk.matty77o.leanline.move.MoveReminder.enabled(ctx), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), lockNext, planHeadline = plan?.headline,
         focus = uk.matty77o.leanline.ui.RingPrefs.load(ctx).collectAsState().value.hero,
         weekFatShare = week.map { Exercise.evaluate(body, it.toInput()) to it }.filter { it.first.counted }.let { l ->
             val tot = l.sumOf { it.first.netKcal }; if (tot <= 0) 0.4 else l.sumOf { it.first.netKcal * uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(it.second.intensity) }.getOrNull()) } / tot },
-        planToday = plan.days.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
-    MoveContent(d,
+        planToday = plan?.days?.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
+    MoveContent(d.copy(exercisePaused = exercisePaused, suspensionEndsAtMs = seizureEnd.takeIf { exercisePaused }),
         onSteps = { editSteps = true },
         onAdd = { nav.push(Route.AddExercise(Dates.today())) },
         onWalk = { nav.push(Route.Track) },
@@ -137,7 +142,14 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
                 onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}, onDance: () -> Unit = {}) {
     TabPage("Move", "Steps, workouts and Lemy's challenges") {
-        if (d.planHeadline != null) item(key = "plan") {
+        if (d.exercisePaused) item(key = "exercise_paused") {
+            AppCard(padding = 16.dp) {
+                Text("Exercise and programmes are paused", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
+                Text("Your reported seizure triggered a full 48-hour precaution. The restriction ends at " + (d.suspensionEndsAtMs?.let { java.time.Instant.ofEpochMilli(it).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) } ?: "the recorded expiry time") + ".", style = MaterialTheme.typography.bodyMedium)
+                Text("This is not medical clearance. Seek medical advice before returning to exercise.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        if (!d.exercisePaused && d.planHeadline != null) item(key = "plan") {
             AppCard(onClick = onPlan) {
                 Text("🏋️ ${d.planHeadline}", style = MaterialTheme.typography.titleMedium)
                 d.planToday?.let { Text("Today: $it", style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2) }
@@ -161,14 +173,14 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 }
             }
         }
-        item {
+        if (!d.exercisePaused) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Action(Icons.Rounded.FitnessCenter, OneUi.Blue, "Log a\nworkout", Modifier.weight(1f), onAdd)
                 Action(Icons.Rounded.MyLocation, OneUi.Green, "GPS\nwalk", Modifier.weight(1f), onWalk)
                 Action(Icons.Rounded.Bolt, OneUi.Red, "Earn\ncalories", Modifier.weight(1f), onEarn)
             }
         }
-        item(key = "dance") {
+        if (!d.exercisePaused) item(key = "dance") {
             AppCard(onClick = onDance) {
                 Text("💃 Dance workout", style = MaterialTheme.typography.titleMedium)
                 Text("Lemy times your dancing with the camera or the phone in your pocket, and works out the calories", style = MaterialTheme.typography.bodySmall, color = Muted)

@@ -158,8 +158,18 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
             claimedType = if (kcal.isNotBlank()) (if (kcalTotal) "TOTAL" else "ACTIVE") else null)
     }
     val result = entity?.let { Exercise.evaluate(m.metabolic.body(m.trendKg), it.toInput()) }
+    val seizureEvents by vm.seizureEvents.collectAsState()
+    val restrictionEnd = uk.matty77o.leanline.engine.SeizureSafety.restrictionEndMs(seizureEvents)
+    val exercisePaused = System.currentTimeMillis() < restrictionEnd
 
     SubPage("Add exercise", { nav.pop() }, Dates.friendly(r.day)) {
+        if (exercisePaused) item {
+            AppCard(padding = 16.dp) {
+                Text("Workout logging is paused", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
+                Text("Following your reported seizure, exercise is suspended until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium)
+                Text("The 48-hour pause is a precaution, not medical clearance. Seek medical advice before returning to exercise.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
         item {
             AppCard(padding = 16.dp) {
                 Text("What did you do?", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
@@ -218,7 +228,7 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
                     val ask = result?.check?.verdict?.let { it != ClaimVerdict.PLAUSIBLE } == true
                     nav.replace(Route.ExerciseDetail(id, askScreenshot = ask))
                 }
-            }, enabled = entity != null, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
+            }, enabled = entity != null && !exercisePaused, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text("Save", style = MaterialTheme.typography.titleMedium)
             }
         }

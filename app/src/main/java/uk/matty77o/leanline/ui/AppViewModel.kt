@@ -411,7 +411,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             strengthProgress = strengthNow.filter { it.weightKg > 0 }.groupBy { it.exercise }.map { (ex, l) ->
                 Triple(ex, l.maxOf { uk.matty77o.leanline.engine.ExercisePlanner.e1rm(it.weightKg, it.reps) },
                     strengthBefore.filter { it.exercise == ex && it.weightKg > 0 }.maxOfOrNull { uk.matty77o.leanline.engine.ExercisePlanner.e1rm(it.weightKg, it.reps) }) },
-            previous = previousPeriod(fromDay, toDay, trendAll))
+            previous = previousPeriod(fromDay, toDay, trendAll),
+            seizureEvents = seizureEvents.value.filter { event ->
+                val eventDay = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay()
+                eventDay in fromDay..toDay
+            })
         // Saved in the app's own files so earlier reports stay available to reopen and share.
         uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, data)
     }
