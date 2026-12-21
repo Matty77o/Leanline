@@ -132,7 +132,8 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                             Text(uk.matty77o.leanline.data.Dates.time(l.minuteOfDay) + " · " + l.meal.lowercase().replaceFirstChar { it.uppercase() },
                                 style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        Text(if (fxB != null && v != null) uk.matty77o.leanline.engine.TodayRings.foodText(fxB, v) else "${f0(l.kcal)} kcal", style = MaterialTheme.typography.titleSmall)
+                        Text(if (fxB != null && v != null) uk.matty77o.leanline.engine.TodayRings.foodText(fxB, v) else "${f0(l.kcal)} kcal", style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(start = 10.dp))
                     }
                 }
                 if (picked.isNotEmpty()) TextButton(onClick = { picked.clear(); text = ""; gramsText = "" }) { Text("Clear") }
