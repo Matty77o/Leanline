@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.foundation.clickable
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -77,6 +78,15 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
     val kcal = if (fxB != null && grams != null) uk.matty77o.leanline.engine.FuelBurn.kcalFor(fxB, grams, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE)?.toInt()?.takeIf { it in 1..3000 }
         else text.toIntOrNull()?.takeIf { it in 1..3000 }
     val left = m.targets.kcal - m.eaten.kcal
+    val logs by vm.todayLogsState.collectAsState()
+    val picked = remember { androidx.compose.runtime.mutableStateListOf<Long>() }
+    fun applyPicked() {
+        val chosen = logs.filter { it.id in picked }
+        if (chosen.isEmpty()) { text = ""; gramsText = ""; return }
+        if (fxB != null) gramsText = f0(chosen.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(fxB, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 }).let { g -> if (g == "0") "" else g }
+        else { text = f0(chosen.sumOf { it.kcal }); gramsText = "" }
+    }
+    fun applyToggle(id: Long) { if (id in picked) picked.remove(id) else picked.add(id); applyPicked() }
     SubPage(if (fxB != null) "Burn it off" else "I need more calories", { nav.pop() },
         if (fxB != null) "Burn off ${uk.matty77o.leanline.engine.FuelBurn.word(fxB)} or calories with Lemy's moves" else "Earn them now, or move some from tomorrow") {
         item {
@@ -101,6 +111,31 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                 NumField("Calories needed", text, { text = it.filter(Char::isDigit).take(4); gramsText = "" }, suffix = "kcal", decimal = false,
                     modifier = Modifier.padding(top = 8.dp))
                 if (left < 0 && text.isBlank()) TextButton(onClick = { text = f0(-left) }) { Text("Use ${f0(-left)} (what I'm over by)") }
+   
+            }
+        }
+        // Pick foods from today's diary: the amount to burn becomes what those foods had. The diary isn't changed.
+        if (logs.isNotEmpty()) item {
+            AppCard {
+                CardTitle("Or pick foods to burn off")
+                Text("Tick what you'd like to burn off and the amount fills in. Your diary stays exactly as it is.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                logs.forEach { l ->
+                    val v = fxB?.let { f -> uk.matty77o.leanline.engine.TodayRings.foodValue(f, l.carbs, l.sugars, l.fat, l.satFat, l.salt, l.protein, l.fibre) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
+                        if (l.id in picked) picked.remove(l.id) else picked.add(l.id)
+                        applyPicked()
+                    }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(l.id in picked, { applyToggle(l.id) })
+                        Column(Modifier.weight(1f)) {
+                            Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(uk.matty77o.leanline.data.Dates.time(l.minuteOfDay) + " · " + l.meal.lowercase().replaceFirstChar { it.uppercase() },
+                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        Text(if (fxB != null && v != null) uk.matty77o.leanline.engine.TodayRings.foodText(fxB, v) else "${f0(l.kcal)} kcal", style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+                if (picked.isNotEmpty()) TextButton(onClick = { picked.clear(); text = ""; gramsText = "" }) { Text("Clear") }
             }
         }
         if (m.borrowedToday > 0 || m.repayingToday > 0) item {
