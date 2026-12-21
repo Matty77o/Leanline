@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "BMI card on Progress: your BMI from your trend weight on a coloured NHS scale, the healthy weight range for your height, how far it's come down and what it'll be at your goal. Optional lower ranges for backgrounds where the NHS uses them",
         "One walk, one entry: when Google Fit, Samsung Health and Leanline GPS all record the same walk, the diary and Move tab show it once. Its page lists the other recordings",
         "GPS walks now show your route on a map (OpenStreetMap), with start and finish pins. Tap Hide maps to go back to the plain drawn route",
         "Exercises show your big ring: with sugar, carbs or fat as your focus, Lemy's lock, Earn calories, Quick burn and dancing show grams burnt first (e.g. ≈22 g sugar) with calories underneath",

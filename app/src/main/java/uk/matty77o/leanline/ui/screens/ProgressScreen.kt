@@ -136,6 +136,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 }
             }
         }
+        if (showBmi(m)) item { BmiCard(m) }
         change?.let { (title, factors) -> item {
             AppCard {
                 CardTitle("Why the scales moved")
