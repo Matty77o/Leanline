@@ -309,7 +309,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { nav.push(Route.ExerciseDetail(g.id)) }.padding(vertical = 8.dp)) {
                         Text("${Dates.time(g.minuteOfDay)} · ${f0(g.minutes)} min" + (g.distanceKm?.let { " · ${f2(it)} km" } ?: "") +
                             (g.avgSpeedKmh?.let { " · ${f1(it)} km/h" } ?: ""), style = MaterialTheme.typography.bodyLarge)
-                        g.route?.let { RouteSketch(it) }
+                        g.route?.let { RouteMap(it) }
                     }
                 }
             }
@@ -323,7 +323,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                     KeyValue("Steps in Health Connect", f0(st.toDouble()), "Cadence ${f0(st / ex.minutes)} steps/min")
                     ex.distanceKm?.let { d -> KeyValue("Your measured stride", "${f2(d * 1000 / st)} m", "Used to make every day's step distance and calories more accurate") }
                 }
-                ex.route?.let { RouteSketch(it) }
+                ex.route?.let { RouteMap(it) }
             }
         }
         item {
@@ -407,28 +407,6 @@ private fun Bar3(value: Double, low: Double, high: Double) {
         Text("App: ${f0(value)} kcal", style = MaterialTheme.typography.labelMedium, color = dot, modifier = Modifier.weight(1f))
         Text("Expected ${f0(low)}-${f0(high)}", style = MaterialTheme.typography.labelMedium, color = Muted)
     }
-}
-
-@Composable
-private fun RouteSketch(encoded: String) {
-    val pts = encoded.split(';').mapNotNull { p -> p.split(',').takeIf { it.size == 2 }?.let { (a, b) -> a.toDoubleOrNull()?.let { la -> b.toDoubleOrNull()?.let { lo -> la to lo } } } }
-    if (pts.size < 2) return
-    val minLa = pts.minOf { it.first }; val maxLa = pts.maxOf { it.first }; val minLo = pts.minOf { it.second }; val maxLo = pts.maxOf { it.second }
-    val color = MaterialTheme.colorScheme.primary
-    Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(180.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        Canvas(Modifier.fillMaxWidth().height(180.dp).padding(16.dp)) {
-            val k = kotlin.math.cos(Math.toRadians((minLa + maxLa) / 2))
-            val w = ((maxLo - minLo) * k).coerceAtLeast(1e-6); val h = (maxLa - minLa).coerceAtLeast(1e-6)
-            val sc = minOf(size.width / w, size.height / h)
-            val path = Path()
-            pts.forEachIndexed { i, (la, lo) ->
-                val x = ((lo - minLo) * k * sc).toFloat(); val yy = (size.height - (la - minLa) * sc).toFloat()
-                if (i == 0) path.moveTo(x, yy) else path.lineTo(x, yy)
-            }
-            drawPath(path, color, style = Stroke(6f, cap = StrokeCap.Round))
-        }
-    }
-    Note("Route drawn from your GPS points (no map tiles, nothing uploaded).")
 }
 
 @Composable
