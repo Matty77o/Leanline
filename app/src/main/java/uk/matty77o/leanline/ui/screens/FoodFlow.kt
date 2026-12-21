@@ -77,6 +77,7 @@ import uk.matty77o.leanline.engine.NutritionLabelOcr
 import uk.matty77o.leanline.net.FoundProduct
 import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.AppViewModel
+import uk.matty77o.leanline.ui.PersonTag
 import uk.matty77o.leanline.ui.CardTitle
 import uk.matty77o.leanline.ui.GroupCard
 import uk.matty77o.leanline.ui.KeyValue
@@ -239,7 +240,7 @@ private fun FoodRow(title: String, sub: String, uk: Boolean, mine: Boolean, mfr:
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(sub, style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 2.dp))
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (sub.startsWith("Recipe")) { Tag("Recipe", OneUi.Green); owner?.let { uk.matty77o.leanline.ui.PersonTag(it) } }
+                if (sub.startsWith("Recipe")) { Tag("Recipe", OneUi.Green); owner?.let { PersonTag(it) } }
                 else if (mine) Tag("Your entry", OneUi.Purple)
                 else { if (uk) Tag("UK", OneUi.Blue); Tag(if (mfr) "Manufacturer" else "Community", if (mfr) OneUi.Green else OneUi.Orange) }
             }

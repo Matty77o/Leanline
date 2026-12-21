@@ -148,7 +148,7 @@ object Backup {
                 if (o.has("straining") && !o.isNull("straining")) o.getBoolean("straining") else null, o.optString("notes"))
         }
         val drinks = r.optJSONArray("drinks").mapObj { o -> WaterLogEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getInt("ml"), o.optString("kind", "WATER")) }
-        val recipes = r.optJSONArray("recipes").mapObj { o -> RecipeEntity(o.getLong("foodId"), o.getInt("portions"), o.optD("cookedWeightG")).let { e -> o.optString("uid").takeIf { it.isNotBlank() }?.let { e.copy(uid = it) } ?: e }.map { it.copy(stockTaken = true) } }
+        val recipes = r.optJSONArray("recipes").mapObj { o -> RecipeEntity(o.getLong("foodId"), o.getInt("portions"), o.optD("cookedWeightG"), stockTaken = true).let { e: RecipeEntity -> o.optString("uid").takeIf { u -> u.isNotBlank() }?.let { u -> e.copy(uid = u) } ?: e } }
         val items = r.optJSONArray("recipeItems").mapObj { o ->
             RecipeItemEntity(o.getLong("id"), o.getLong("recipeFoodId"), o.getString("name"), o.getDouble("grams"), o.getDouble("kcal"), o.getDouble("protein"),
                 o.getDouble("fat"), o.getDouble("satFat"), o.getDouble("carbs"), o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0))
