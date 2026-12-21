@@ -133,7 +133,7 @@ object HouseholdSync {
         val items = org.json.JSONArray(dao.recipeItemsNow(r.foodId).sortedBy { it.id }.map { i -> JSONObject().put("name", i.name).put("grams", i.grams)
             .put("kcal", i.kcal).put("protein", i.protein).put("fat", i.fat).put("satFat", i.satFat).put("carbs", i.carbs).put("sugars", i.sugars)
             .put("fibre", i.fibre).put("salt", i.salt).put("polyols", i.polyols) })
-        r.uid to JSONObject().put("owner", r.owner ?: myName(ctx)).put("name", f.name).put("brand", f.brand).put("portions", r.portions).put("cooked", r.cookedWeightG ?: JSONObject.NULL)
+        r.uid to JSONObject().put("owner", r.owner ?: myName(ctx)).put("stockTaken", r.stockTaken).put("name", f.name).put("brand", f.brand).put("portions", r.portions).put("cooked", r.cookedWeightG ?: JSONObject.NULL)
             .put("servingG", f.servingG ?: JSONObject.NULL).put("servingLabel", f.servingLabel ?: JSONObject.NULL)
             .put("kcal", f.kcal).put("protein", f.protein).put("fat", f.fat).put("satFat", f.satFat).put("carbs", f.carbs).put("sugars", f.sugars)
             .put("fibre", f.fibre).put("salt", f.salt).put("polyols", f.polyols).put("items", items).toString()
@@ -153,7 +153,9 @@ object HouseholdSync {
             sugars = j.getDouble("sugars"), fibre = j.optDouble("fibre", 0.0), salt = j.optDouble("salt", 0.0), polyols = j.optDouble("polyols", 0.0))
         val id = dao.insertFood(food)
         dao.saveRecipe(uk.matty77o.leanline.data.RecipeEntity(id, j.getInt("portions"), dbl(j, "cooked"), uid,
-            owner = j.optString("owner").takeIf { it.isNotBlank() && it != myName(ctx) }))
+            owner = j.optString("owner").takeIf { it.isNotBlank() && it != myName(ctx) },
+            // Once either phone has taken the ingredients off, it stays taken.
+            stockTaken = j.optBoolean("stockTaken") || existing?.stockTaken == true))
         dao.deleteRecipeItemsOf(id)
         val a = j.getJSONArray("items")
         dao.putRecipeItems((0 until a.length()).map { k -> val o = a.getJSONObject(k)

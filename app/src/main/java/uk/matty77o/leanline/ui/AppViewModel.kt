@@ -463,9 +463,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             fibre = n.fibre, salt = n.salt, polyols = n.polyols))
         // Take it off What have I got: the food itself, or for a recipe each ingredient in proportion to what you had.
         val notes = if (day < Dates.today() - 1) emptyList() else if (food.source == "RECIPE") {
-            val items = dao.recipeItemsNow(id)
-            val total = items.sumOf { it.grams }.takeIf { it > 0 }
-            if (total == null) emptyList() else items.mapNotNull { useFromPantry(it.name, null, it.grams * (grams / total).coerceAtMost(1.0)) }
+            // A recipe's ingredients are what was used to cook it: the whole lot comes off What have I got the first
+            // time anyone logs it, however much they ate, and never again (also not when the other phone logs it).
+            val meta = dao.recipe(id)
+            if (meta == null || meta.stockTaken) emptyList() else {
+                dao.saveRecipe(meta.copy(stockTaken = true))
+                uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+                dao.recipeItemsNow(id).mapNotNull { useFromPantry(it.name, null, it.grams) }
+            }
         } else listOfNotNull(useFromPantry(food.name, food.barcode, grams))
         message.value = "Added ${displayName(food)}" + (if (notes.isNotEmpty()) ". " + notes.take(2).joinToString("; ") else "")
         if (day == Dates.today()) refreshWidget()

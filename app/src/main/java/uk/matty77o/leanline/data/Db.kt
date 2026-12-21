@@ -306,6 +306,15 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
 
 /** v12 → v13: goals and health profile, strength log. Profiles made before keep balancing over-eating across the week, as they had it. */
 /** 14: amounts left in What have I got, and ids for household sync. Existing rows get a unique id each. */
+/** v15 → v16: whether a recipe's ingredients have already come off What have I got. */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `recipe` ADD COLUMN `stockTaken` INTEGER NOT NULL DEFAULT 0")
+        // Recipes already logged before this change had their ingredients taken off then.
+        db.execSQL("UPDATE `recipe` SET `stockTaken` = 1 WHERE `foodId` IN (SELECT DISTINCT `foodId` FROM `food_log` WHERE `foodId` IS NOT NULL)")
+    }
+}
+
 /** v14 → v15: recipes get a sync id so they can be shared through household sync. */
 val MIGRATION_14_15 = object : Migration(14, 15) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -344,7 +353,7 @@ data class RecipeName(val id: Long, val name: String, val owner: String? = null)
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
         MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class, StrengthEntity::class],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -353,7 +362,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16).build().also { inst = it }
         }
     }
 }

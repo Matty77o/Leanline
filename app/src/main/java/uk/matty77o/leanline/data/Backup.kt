@@ -68,7 +68,7 @@ object Backup {
             JSONObject().put("id", g.id).put("epochMs", g.epochMs).put("mmol", g.mmol)
                 .putN("direction", g.direction).put("externalId", g.externalId)
         }))
-        root.put("recipes", JSONArray(d.allRecipes().map { r -> JSONObject().put("foodId", r.foodId).put("portions", r.portions).putN("cookedWeightG", r.cookedWeightG).put("uid", r.uid) }))
+        root.put("recipes", JSONArray(d.allRecipes().map { r -> JSONObject().put("foodId", r.foodId).put("portions", r.portions).putN("cookedWeightG", r.cookedWeightG).put("uid", r.uid).put("stockTaken", r.stockTaken) }))
         root.put("recipeItems", JSONArray(d.allRecipeItems().map { i ->
             JSONObject().put("id", i.id).put("recipeFoodId", i.recipeFoodId).put("name", i.name).put("grams", i.grams).put("kcal", i.kcal)
                 .put("protein", i.protein).put("fat", i.fat).put("satFat", i.satFat).put("carbs", i.carbs).put("sugars", i.sugars)
@@ -148,7 +148,7 @@ object Backup {
                 if (o.has("straining") && !o.isNull("straining")) o.getBoolean("straining") else null, o.optString("notes"))
         }
         val drinks = r.optJSONArray("drinks").mapObj { o -> WaterLogEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getInt("ml"), o.optString("kind", "WATER")) }
-        val recipes = r.optJSONArray("recipes").mapObj { o -> RecipeEntity(o.getLong("foodId"), o.getInt("portions"), o.optD("cookedWeightG")).let { e -> o.optString("uid").takeIf { it.isNotBlank() }?.let { e.copy(uid = it) } ?: e } }
+        val recipes = r.optJSONArray("recipes").mapObj { o -> RecipeEntity(o.getLong("foodId"), o.getInt("portions"), o.optD("cookedWeightG")).let { e -> o.optString("uid").takeIf { it.isNotBlank() }?.let { e.copy(uid = it) } ?: e }.map { it.copy(stockTaken = true) } }
         val items = r.optJSONArray("recipeItems").mapObj { o ->
             RecipeItemEntity(o.getLong("id"), o.getLong("recipeFoodId"), o.getString("name"), o.getDouble("grams"), o.getDouble("kcal"), o.getDouble("protein"),
                 o.getDouble("fat"), o.getDouble("satFat"), o.getDouble("carbs"), o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0))

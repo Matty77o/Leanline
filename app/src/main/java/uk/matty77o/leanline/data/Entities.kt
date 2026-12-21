@@ -210,7 +210,12 @@ data class RecipeEntity(
     /** For household sync: the same recipe on both phones. */
     val uid: String = java.util.UUID.randomUUID().toString(),
     /** Who made it, when it came from the other phone through household sync. Null = made on this phone. */
-    val owner: String? = null
+    val owner: String? = null,
+    /**
+     * The recipe's ingredients (the amounts used to make it) have come off What have I got. That happens once, the first
+     * time anyone logs it, and travels with household sync so the other phone doesn't take them off again.
+     */
+    val stockTaken: Boolean = false
 )
 
 /** An ingredient. Nutrients are per 100 g of the ingredient (snapshot). */

@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Recipes: the ingredients you put in are what was used to cook it, so the whole lot comes off What have I got the first time either of you logs it, however much you ate, and not again when the other person logs theirs
 - Recipes now sync between your phones with household sync, ingredients and all. Every recipe shows a pill with who made it (from the name in setup), so two "Takeaway 20/12" recipes are easy to tell apart
 - Search in What have I got: type to find anything across the fridge, freezer and cupboard at once
 - Lemy's snacks only include things ticked as snacks in What have I got, so ingredients like grated cheese, lemon juice or ham aren't suggested. New items are only pre-ticked when they're clearly a snack
