@@ -26,6 +26,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -81,21 +83,26 @@ fun PantryScreen(vm: AppViewModel) {
     }, onError = { status = it })
 
     SubPage("What have I got", { nav.pop() }, "Fridge, freezer and cupboard, so Lemy can suggest from what's in") {
-        item { PillRow(PLACES.map { it.second }, place) { place = it } }
+        // Top bar: where, then add (scan / type) and share, all within the page margins.
+        item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp)) { PillRow(PLACES.map { it.second }, place) { place = it } } }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            var shareOpen by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); ButtonText("Scan barcode")
+                    Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
                 }
                 FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
                 }
+                if (items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) })
+                    androidx.compose.foundation.layout.Box {
+                        androidx.compose.material3.FilledTonalIconButton(onClick = { shareOpen = true }, modifier = Modifier.size(48.dp)) {
+                            Icon(androidx.compose.material.icons.Icons.Rounded.Share, "Share or export what you've got")
+                        }
+                        PantryShareMenu(vm, shareOpen) { shareOpen = false }
+                    }
             }
-        }
-        if (items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) }) item {
-            PantryShareButtons(vm, Modifier.padding(horizontal = 16.dp))
-            Text("Give this to whoever writes your meal plan, so it uses what's in and only lists what you need. Imported plans and recipes also leave off anything you've already got.",
-                style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }

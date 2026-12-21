@@ -196,6 +196,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** What have I got as a spreadsheet (CSV, opens in Excel or Google Sheets), saved for sharing. Only what's in. */
+    fun pantryCsv(): java.io.File {
+        val order = listOf("FRIDGE", "FREEZER", "CUPBOARD")
+        val rows = pantry.value.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) }.sortedWith(compareBy({ order.indexOf(it.place) }, { it.name.lowercase() }))
+        val text = buildString {
+            append('\uFEFF') // so Excel reads £ and accents correctly
+            append(uk.matty77o.leanline.engine.PantryStock.csvLine(listOf("Place", "Item", "Brand", "Amount left (g)", "Packs", "Pack size (g)", "kcal per 100 g", "Carbs per 100 g", "Sugars per 100 g",
+                "Protein per 100 g", "Fat per 100 g", "Snack"))).append("\r\n")
+            rows.forEach { i ->
+                append(uk.matty77o.leanline.engine.PantryStock.csvLine(listOf(i.place.lowercase().replaceFirstChar { it.uppercase() }, i.name, i.brand, uk.matty77o.leanline.engine.PantryStock.left(stockOf(i))?.let { Math.round(it).toDouble() },
+                    i.count, i.packG, i.kcal, i.carbs, i.sugars, i.protein, i.fat, if (i.isSnack) "Yes" else ""))).append("\r\n")
+            }
+        }
+        val dir = java.io.File(getApplication<Application>().cacheDir, "exports").apply { mkdirs() }
+        val day = java.time.LocalDate.ofEpochDay(uk.matty77o.leanline.data.Dates.today())
+        return java.io.File(dir, "What I have got $day.csv").apply { writeText(text) }
+    }
+
     /** What have I got, as text to share with whoever writes the meal plan. */
     fun pantryExport(): String {
         val by = pantry.value.groupBy { it.place }

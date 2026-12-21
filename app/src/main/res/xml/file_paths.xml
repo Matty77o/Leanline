@@ -3,6 +3,7 @@
     <cache-path name="updates" path="updates/" />
     <cache-path name="nutrition-labels" path="nutrition-labels/" />
     <cache-path name="reports" path="reports/" />
+    <cache-path name="exports" path="exports/" />
     <files-path name="progress" path="progress/" />
     <files-path name="saved-reports" path="reports/" />
     <files-path name="meal-photos" path="meal-photos/" />

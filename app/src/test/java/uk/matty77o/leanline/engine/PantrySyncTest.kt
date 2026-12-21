@@ -71,3 +71,10 @@ class PantryShoppingTest {
         org.junit.Assert.assertFalse(t.contains("eggs"))
     }
 }
+
+class PantryCsvTest {
+    @org.junit.Test fun quotesOnlyWhenNeeded() {
+        org.junit.Assert.assertEquals("Fridge,\"Example sauce, smoky\",\"Example \"\"Best\"\" Co\",300,1,12.5,",
+            PantryStock.csvLine(listOf("Fridge", "Example sauce, smoky", "Example \"Best\" Co", 300.0, 1, 12.5, null)))
+    }
+}

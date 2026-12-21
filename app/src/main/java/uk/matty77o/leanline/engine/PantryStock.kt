@@ -107,4 +107,10 @@ object PantryStock {
             }
         }
     }
+
+    /** One CSV line (RFC 4180 quoting), for the spreadsheet export. */
+    fun csvLine(cells: List<Any?>): String = cells.joinToString(",") { c ->
+        val t = when (c) { null -> ""; is Double -> if (c == Math.floor(c)) c.toLong().toString() else String.format(java.util.Locale.UK, "%.1f", c); else -> c.toString() }
+        if (t.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + t.replace("\"", "\"\"") + "\"" else t
+    }
 }
