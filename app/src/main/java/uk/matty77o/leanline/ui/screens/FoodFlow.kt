@@ -561,18 +561,17 @@ private fun FoodGlucoseCard(vm: AppViewModel, foodId: Long?, name: String) {
 /** Spoons to grams: pick what it is, which spoon, level or heaped, and how many. "Use" puts the grams in. */
 @Composable
 fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
-    val G = uk.matty77o.leanline.engine.SpoonGuide
-    var ing by remember { mutableStateOf(G.ALL.first()) }
-    var spoon by remember { mutableStateOf(G.Spoon.TSP) }
+    var ing by remember { mutableStateOf(uk.matty77o.leanline.engine.SpoonGuide.ALL.first()) }
+    var spoon by remember { mutableStateOf(uk.matty77o.leanline.engine.SpoonGuide.Spoon.TSP) }
     var heaped by remember { mutableStateOf(false) }
     var count by remember { mutableStateOf("1") }
     val n = count.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= 50 }
-    val g = n?.let { G.grams(ing, spoon, it, heaped) }
+    val g = n?.let { uk.matty77o.leanline.engine.SpoonGuide.grams(ing, spoon, it, heaped) }
     androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text("Spoons to grams") },
         text = {
             androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                item { uk.matty77o.leanline.ui.PillRow(G.Spoon.entries.map { it.label.replace("spoon", " sp.").replace("Tea sp.", "Tsp").replace("Table sp.", "Tbsp").replace("Dessert sp.", "Dsp") },
-                    G.Spoon.entries.indexOf(spoon)) { spoon = G.Spoon.entries[it] } }
+                item { uk.matty77o.leanline.ui.PillRow(uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries.map { it.label.replace("spoon", " sp.").replace("Tea sp.", "Tsp").replace("Table sp.", "Tbsp").replace("Dessert sp.", "Dsp") },
+                    uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries.indexOf(spoon)) { spoon = uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries[it] } }
                 item { uk.matty77o.leanline.ui.PillRow(listOf("Level", "Heaped"), if (heaped) 1 else 0) { heaped = it == 1 } }
                 item { NumField("How many", count, { count = it }) }
                 item {
@@ -582,7 +581,7 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
                         else -> "≈ ${uk.matty77o.leanline.ui.f0(g)} g" + (if (g < 10) " (${String.format(java.util.Locale.UK, "%.1f", g)} g)" else "")
                     }, style = MaterialTheme.typography.titleLarge, color = OneUi.Blue, modifier = Modifier.padding(vertical = 6.dp))
                 }
-                G.ALL.forEach { i -> item {
+                uk.matty77o.leanline.engine.SpoonGuide.ALL.forEach { i -> item {
                     Row(Modifier.fillMaxWidth().clickable { ing = i }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.RadioButton(i == ing, { ing = i })
                         Text(i.name, Modifier.weight(1f))

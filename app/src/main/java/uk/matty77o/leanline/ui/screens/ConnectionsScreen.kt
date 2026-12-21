@@ -242,7 +242,7 @@ private fun HouseholdSyncCard() {
     var status by remember { mutableStateOf(S.status(ctx)) }
     var busy by remember { mutableStateOf(false) }
     val ok = host.isNotBlank() && port.toIntOrNull() != null && db.isNotBlank() && user.isNotBlank() && pass.isNotBlank() && code.filter { it.isLetterOrDigit() }.length >= 8
-    fun cfg() = S.Config(host, port.toInt(), db, user, pass, code)
+    fun cfg() = uk.matty77o.leanline.sync.HouseholdSync.Config(host, port.toInt(), db, user, pass, code)
     AppCard {
         CardTitle("Household sync")
         Text("Share What have I got and the shopping list between phones with the same household code. Diaries, weights and health stay on each phone.",
