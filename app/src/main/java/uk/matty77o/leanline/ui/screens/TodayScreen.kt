@@ -102,7 +102,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val seizureEvents by vm.seizureEvents.collectAsState()
     var safetyNow by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { vm.refreshSeizureSafety(); safetyNow = System.currentTimeMillis(); kotlinx.coroutines.delay(30_000L) } }
-    val seizureEnd = uk.matty77o.leanline.engine.SeizureSafety.restrictionEndMs(seizureEvents)
+    val seizureEnd by vm.seizureRestrictionEndMs.collectAsState()
     val exercisePaused = safetyNow < seizureEnd
     Box(Modifier.fillMaxSize()) {
         TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" },

@@ -61,13 +61,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val profileLoaded = MutableStateFlow(false)
     val seizureEvents = MutableStateFlow(SeizureSafetyPrefs.load(app))
-    fun refreshSeizureSafety() { seizureEvents.value = SeizureSafetyPrefs.load(getApplication()) }
+    val seizureRestrictionEndMs = MutableStateFlow(SeizureSafetyPrefs.restrictionEndMs(app))
+    fun refreshSeizureSafety() {
+        val ctx = getApplication<Application>()
+        seizureEvents.value = SeizureSafetyPrefs.load(ctx)
+        seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
+    }
     fun isExerciseSuspended(nowMs: Long = System.currentTimeMillis()): Boolean = SeizureSafetyPrefs.isRestricted(getApplication(), nowMs)
     fun seizureRestrictionEndsAtMs(): Long = SeizureSafetyPrefs.restrictionEndMs(getApplication())
-    fun extendSeizureRestriction() { recordSeizure("Exercise pause extended by user") }
+    fun extendSeizureRestriction() {
+        val ctx = getApplication<Application>()
+        seizureRestrictionEndMs.value = SeizureSafetyPrefs.extend(ctx)
+        uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
+        if (uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) {
+            val remaining = (seizureRestrictionEndMs.value - System.currentTimeMillis()).coerceAtLeast(0L)
+            uk.matty77o.leanline.move.MoveReminder.schedule(ctx, kotlin.math.ceil(remaining / 60000.0).toInt().coerceAtLeast(1))
+        }
+    }
     fun recordSeizure(notes: String = "") {
         val ctx = getApplication<Application>()
         seizureEvents.value = SeizureSafetyPrefs.record(ctx, System.currentTimeMillis(), notes)
+        seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)

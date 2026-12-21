@@ -159,7 +159,7 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
     }
     val result = entity?.let { Exercise.evaluate(m.metabolic.body(m.trendKg), it.toInput()) }
     val seizureEvents by vm.seizureEvents.collectAsState()
-    val restrictionEnd = uk.matty77o.leanline.engine.SeizureSafety.restrictionEndMs(seizureEvents)
+    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
     val exercisePaused = System.currentTimeMillis() < restrictionEnd
 
     SubPage("Add exercise", { nav.pop() }, Dates.friendly(r.day)) {

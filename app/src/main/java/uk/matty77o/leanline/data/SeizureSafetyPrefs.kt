@@ -10,6 +10,7 @@ import uk.matty77o.leanline.engine.SeizureSafety
 object SeizureSafetyPrefs {
     private const val PREFS = "seizure_safety"
     private const val KEY_EVENTS = "events"
+    private const val KEY_EXTENDED_END = "extended_end_ms"
 
     @Synchronized fun load(ctx: Context): List<SeizureEvent> {
         val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EVENTS, "[]") ?: "[]"
@@ -31,6 +32,15 @@ object SeizureSafetyPrefs {
         return events
     }
 
-    fun restrictionEndMs(ctx: Context): Long = SeizureSafety.restrictionEndMs(load(ctx))
+    @Synchronized fun extend(ctx: Context, nowMs: Long = System.currentTimeMillis()): Long {
+        val end = maxOf(restrictionEndMs(ctx), nowMs + SeizureSafety.RESTRICTION_MS)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_EXTENDED_END, end).commit()
+        return end
+    }
+
+    fun restrictionEndMs(ctx: Context): Long = maxOf(
+        SeizureSafety.restrictionEndMs(load(ctx)),
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_EXTENDED_END, 0L)
+    )
     fun isRestricted(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean = nowMs < restrictionEndMs(ctx)
 }

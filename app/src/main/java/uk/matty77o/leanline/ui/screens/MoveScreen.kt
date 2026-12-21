@@ -89,7 +89,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     val todayEx by vm.todayExercises.collectAsState()
     val recent by vm.recentExercises.collectAsState()
     val seizureEvents by vm.seizureEvents.collectAsState()
-    val seizureEnd = uk.matty77o.leanline.engine.SeizureSafety.restrictionEndMs(seizureEvents)
+    val seizureEnd by vm.seizureRestrictionEndMs.collectAsState()
     val exercisePaused = System.currentTimeMillis() < seizureEnd
     var editSteps by remember { mutableStateOf(false) }
     if (editSteps) StepsSleepDialog(vm, m.day, Dates.today()) { editSteps = false }
