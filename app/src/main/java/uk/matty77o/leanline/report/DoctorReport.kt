@@ -479,6 +479,8 @@ object DoctorReport {
             y = 84f
         }
         fun section(title: String) {
+            // Never leave a heading at the foot of a page with nothing under it.
+            if (y + 90f > H - 56f) startPage()
             y += 10f
             c.drawRect(M, y - 9f, M + 3f, y + 3f, p.fill(BLUE))
             c.drawText(title.uppercase(Locale.UK), M + 9f, y + 1f, p.text(9.5f, NAVY, bold = true, spacing = 0.08f))
@@ -1101,7 +1103,7 @@ object DoctorReport {
                     val n = months[i].second
                     c.drawCircle(x, yy, 2.6f, p.fill(if (n > 0) RED else MUTED))
                     if (n > 0) p.center(c, n.toString(), x, yy - 5f, p.text(7.2f, RED, bold = true))
-                    p.center(c, months[i].first.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.UK) + " " + (months[i].first.year % 100).toString().padStart(2, '0'),
+                    p.center(c, months[i].first.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.UK)).replace("Sept", "Sep"),
                         x, top + h + 11f, p.text(6.6f, MUTED))
                 }
                 c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
@@ -1146,7 +1148,7 @@ object DoctorReport {
                             p.center(c, n.toString(), bx + bw / 2, top + h - n.toFloat() / max * h - 3f, p.text(6.6f, colour(f), bold = true))
                         }
                     }
-                    p.center(c, m.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.UK) + " " + (m.year % 100).toString().padStart(2, '0'),
+                    p.center(c, m.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.UK)).replace("Sept", "Sep"),
                         left + slot * i + slot / 2, top + h + 11f, p.text(6.6f, MUTED))
                 }
                 c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
