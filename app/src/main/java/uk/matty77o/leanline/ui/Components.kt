@@ -298,9 +298,25 @@ fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor
 @Composable
 fun KeyValue(label: String, value: String, note: String? = null, valueColor: Color = Color.Unspecified) {
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        // Side by side when both fit on one line; otherwise the value goes underneath the label at full width,
+        // so a long value never squeezes the label into one letter per line.
+        androidx.compose.ui.layout.Layout(content = {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
             Text(value, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = valueColor)
+        }) { ms, c ->
+            val gap = 12.dp.roundToPx()
+            val w = if (c.hasBoundedWidth) c.maxWidth else (ms[0].maxIntrinsicWidth(0) + gap + ms[1].maxIntrinsicWidth(0))
+            val lw = ms[0].maxIntrinsicWidth(0); val vw = ms[1].maxIntrinsicWidth(0)
+            val free = c.copy(minWidth = 0, minHeight = 0)
+            if (lw + gap + vw <= w) {
+                val l = ms[0].measure(free.copy(maxWidth = w - vw - gap)); val v = ms[1].measure(free.copy(maxWidth = vw))
+                val h = maxOf(l.height, v.height)
+                layout(w, h) { l.place(0, (h - l.height) / 2); v.place(w - v.width, (h - v.height) / 2) }
+            } else {
+                val l = ms[0].measure(free.copy(maxWidth = w)); val v = ms[1].measure(free.copy(maxWidth = w))
+                val top = 2.dp.roundToPx()
+                layout(w, l.height + top + v.height) { l.place(0, 0); v.place(0, l.height + top) }
+            }
         }
         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 2.dp))
     }
