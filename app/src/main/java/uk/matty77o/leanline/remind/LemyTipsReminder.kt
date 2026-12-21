@@ -67,11 +67,17 @@ object LemyTipsReminder {
         val slot = LemyTips.slotAt(Dates.nowMinute(), bedNight(ctx))
         // Lemy's own read of your data comes first; the general tips fill in when there's nothing personal to say.
         val seed = System.currentTimeMillis() / 60_000L
-        val data = uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, seed)
+        val paused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)
+        val data = if (paused) null else uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, seed)
         val text: String
         if (data != null) { uk.matty77o.leanline.insights.LemyInsights.rememberTip(ctx, data.id); text = data.text }
         else {
-            val tip = LemyTips.pick(slot, focus(ctx), insulin, recent(ctx), seed, glucose) ?: return
+            // During a post-seizure pause, continue food, hydration, sleep and wellbeing tips but exclude every MOVE tip.
+            val candidates = LemyTips.candidates(slot, focus(ctx), insulin, glucose).let { all ->
+                if (paused) all.filter { LemyTips.Topic.MOVE !in it.topics } else all
+            }
+            val fresh = candidates.filter { it.id !in recent(ctx) }.ifEmpty { candidates }
+            val tip = fresh.getOrNull(((seed % fresh.size.coerceAtLeast(1)).toInt()).coerceAtLeast(0)) ?: return
             remember(ctx, tip.id); p(ctx).edit().putInt("last_id", tip.id).apply(); text = tip.text
         }
         val nm = ctx.getSystemService(NotificationManager::class.java)
