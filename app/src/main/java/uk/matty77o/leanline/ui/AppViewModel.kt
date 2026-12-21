@@ -24,6 +24,8 @@ import uk.matty77o.leanline.data.FoodEntity
 import uk.matty77o.leanline.data.FoodLogEntity
 import uk.matty77o.leanline.data.LeanDb
 import uk.matty77o.leanline.data.ProfileEntity
+import uk.matty77o.leanline.data.SeizureSafetyPrefs
+import uk.matty77o.leanline.engine.SeizureSafety
 import uk.matty77o.leanline.data.WeightEntity
 import uk.matty77o.leanline.engine.Meal
 import uk.matty77o.leanline.health.HcStatus
@@ -58,6 +60,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val profileLoaded = MutableStateFlow(false)
+    val seizureEvents = MutableStateFlow(SeizureSafetyPrefs.load(app))
+    fun refreshSeizureSafety() { seizureEvents.value = SeizureSafetyPrefs.load(getApplication()) }
+    fun isExerciseSuspended(nowMs: Long = System.currentTimeMillis()): Boolean = SeizureSafetyPrefs.isRestricted(getApplication(), nowMs)
+    fun seizureRestrictionEndsAtMs(): Long = SeizureSafetyPrefs.restrictionEndMs(getApplication())
+    fun extendSeizureRestriction() { recordSeizure("Exercise pause extended by user") }
+    fun recordSeizure(notes: String = "") {
+        val ctx = getApplication<Application>()
+        seizureEvents.value = SeizureSafetyPrefs.record(ctx, System.currentTimeMillis(), notes)
+        uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
+        ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        nm.cancel(uk.matty77o.leanline.move.MoveAlarmService.NOTIF)
+        nm.cancel(uk.matty77o.leanline.move.MoveAlarmService.NOTIF + 1)
+        nm.cancel(7102)
+        if (uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) {
+            val remaining = uk.matty77o.leanline.engine.SeizureSafety.remainingMs(seizureEvents.value, System.currentTimeMillis())
+            uk.matty77o.leanline.move.MoveReminder.schedule(ctx, kotlin.math.ceil(remaining / 60000.0).toInt().coerceAtLeast(1))
+        }
+    }
     val weights = dao.weights().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val library = dao.library().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -584,8 +605,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.saveDay(f(dao.dayNow(day) ?: DayEntity(day)))
         if (day == Dates.today()) refreshWidget()
     }
-    fun addExercise(e: ExerciseEntity) = viewModelScope.launch { dao.insertExercise(e) }
-    suspend fun addExerciseNow(e: ExerciseEntity): Long = dao.insertExercise(e)
+    fun addExercise(e: ExerciseEntity) = viewModelScope.launch {
+        if (isExerciseSuspended()) { message.value = "Exercise is paused following your reported seizure."; return@launch }
+        dao.insertExercise(e)
+    }
+    suspend fun addExerciseNow(e: ExerciseEntity): Long {
+        check(!isExerciseSuspended()) { "Exercise is paused following your reported seizure. You cannot start or save a workout until the restriction ends." }
+        return dao.insertExercise(e)
+    }
     fun updateExercise(e: ExerciseEntity) = viewModelScope.launch { dao.updateExercise(e) }
     fun exercise(id: Long) = dao.exercise(id)
 
@@ -1055,7 +1082,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- strength ----------
     fun strengthLog() = dao.strengthSince(Dates.today() - 56)
-    fun addStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}" }
+    fun addStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch {
+        if (isExerciseSuspended()) { message.value = "Strength training is paused following your reported seizure."; return@launch }
+        dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}"
+    }
     fun deleteStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.deleteStrength(s) }
 
     // ---------- what have I got ----------

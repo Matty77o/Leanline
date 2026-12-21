@@ -1,0 +1,36 @@
+package uk.matty77o.leanline.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import uk.matty77o.leanline.engine.SeizureEvent
+import uk.matty77o.leanline.engine.SeizureSafety
+
+/** Local event history survives app restarts and sign-out; independent of diabetes/profile mode. */
+object SeizureSafetyPrefs {
+    private const val PREFS = "seizure_safety"
+    private const val KEY_EVENTS = "events"
+
+    @Synchronized fun load(ctx: Context): List<SeizureEvent> {
+        val raw = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EVENTS, "[]") ?: "[]"
+        return runCatching {
+            val a = JSONArray(raw)
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.optJSONObject(i) ?: return@mapNotNull null
+                val at = o.optLong("recordedAtMs", 0L)
+                if (at <= 0L) null else SeizureEvent(at, o.optString("notes", ""))
+            }.sortedBy { it.recordedAtMs }
+        }.getOrDefault(emptyList())
+    }
+
+    @Synchronized fun record(ctx: Context, atMs: Long = System.currentTimeMillis(), notes: String = ""): List<SeizureEvent> {
+        val events = (load(ctx) + SeizureEvent(atMs, notes.trim())).sortedBy { it.recordedAtMs }
+        val a = JSONArray()
+        events.forEach { e -> a.put(JSONObject().put("recordedAtMs", e.recordedAtMs).put("notes", e.notes)) }
+        check(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EVENTS, a.toString()).commit())
+        return events
+    }
+
+    fun restrictionEndMs(ctx: Context): Long = SeizureSafety.restrictionEndMs(load(ctx))
+    fun isRestricted(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean = nowMs < restrictionEndMs(ctx)
+}
