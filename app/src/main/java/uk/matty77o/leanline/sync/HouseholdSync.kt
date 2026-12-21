@@ -1,0 +1,233 @@
+package uk.matty77o.leanline.sync
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.data.PantryItemEntity
+import uk.matty77o.leanline.data.ShoppingItemEntity
+import uk.matty77o.leanline.engine.SyncMerge
+import java.io.ByteArrayOutputStream
+import java.security.KeyStore
+import java.security.SecureRandom
+import java.sql.DriverManager
+import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Household sync: two phones with the same household code share What have I got and the shopping list, through
+ * your own MySQL database. Diaries, weights and health stay on each phone.
+ *
+ * - The database login is typed into the app and kept encrypted on the phone (Android Keystore). It is never in
+ *   the app's code or on GitHub.
+ * - Everything sent is encrypted with a key made from the household code, so the database host can't read it.
+ *   The table only holds a hash of the code, the list name, a time and the encrypted, compressed list.
+ * - It stays far under 10 MB: compressed text, old deletions dropped, ticked-off shopping removed after 30 days,
+ *   and a sync is refused if a list would ever pass 2 MB.
+ */
+object HouseholdSync {
+    data class Config(val host: String, val port: Int, val db: String, val user: String, val password: String, val code: String)
+
+    private const val P = "household_sync"
+    private const val KEY = "leanline_household_sync"
+    private const val MAX_BYTES = 2_000_000
+    private const val TABLE = "leanline_household"
+
+    // ---------- keeping the login safe on the phone ----------
+    private fun key(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEY, null) as? SecretKey)?.let { return it }
+        val g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        g.init(KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+        return g.generateKey()
+    }
+    private fun seal(plain: String): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, key())
+        return Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
+    }
+    private fun open(sealed: String): String {
+        val b = Base64.decode(sealed, Base64.NO_WRAP)
+        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
+        return String(c.doFinal(b, 12, b.size - 12))
+    }
+
+    fun config(ctx: Context): Config? = runCatching {
+        val s = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("cfg", null) ?: return null
+        val j = JSONObject(open(s))
+        Config(j.getString("host"), j.getInt("port"), j.getString("db"), j.getString("user"), j.getString("password"), j.getString("code"))
+    }.getOrNull()
+
+    fun save(ctx: Context, c: Config) {
+        val j = JSONObject().put("host", c.host.trim()).put("port", c.port).put("db", c.db.trim()).put("user", c.user.trim()).put("password", c.password).put("code", c.code.trim())
+        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("cfg", seal(j.toString())).apply()
+        schedule(ctx)
+    }
+
+    fun turnOff(ctx: Context) {
+        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().clear().apply()
+        WorkManager.getInstance(ctx).cancelUniqueWork("household_sync"); WorkManager.getInstance(ctx).cancelUniqueWork("household_sync_soon")
+    }
+
+    fun status(ctx: Context): String? = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("status", null)
+    private fun setStatus(ctx: Context, s: String) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("status", s).apply()
+
+    /** A new household code to type on the other phone: 12 letters and numbers, easy to read (no 0/O or 1/l). */
+    fun newCode(): String { val a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; val r = SecureRandom(); return (1..12).map { a[r.nextInt(a.length)] }.joinToString("").chunked(4).joinToString("-") }
+
+    // ---------- encrypting what's sent ----------
+    private fun codeKey(code: String): SecretKeySpec {
+        val norm = code.uppercase().filter { it.isLetterOrDigit() }
+        val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val k = f.generateSecret(PBEKeySpec(norm.toCharArray(), "leanline-household".toByteArray(), 60_000, 256)).encoded
+        return SecretKeySpec(k, "AES")
+    }
+    private fun householdId(code: String) = SyncMerge.hash("household:" + code.uppercase().filter { it.isLetterOrDigit() }) +
+        SyncMerge.hash("id2:" + code.uppercase().filter { it.isLetterOrDigit() })
+    private fun pack(text: String, k: SecretKeySpec): ByteArray {
+        val bo = ByteArrayOutputStream(); GZIPOutputStream(bo).use { it.write(text.toByteArray()) }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, k, GCMParameterSpec(128, iv))
+        return iv + c.doFinal(bo.toByteArray())
+    }
+    private fun unpack(b: ByteArray, k: SecretKeySpec): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, b, 0, 12))
+        return GZIPInputStream(c.doFinal(b, 12, b.size - 12).inputStream()).bufferedReader().use { it.readText() }
+    }
+
+    // ---------- the lists ----------
+    private fun pantryBody(p: PantryItemEntity) = JSONObject().put("place", p.place).put("name", p.name).put("brand", p.brand).put("barcode", p.barcode ?: JSONObject.NULL)
+        .put("portionG", p.portionG ?: JSONObject.NULL).put("packG", p.packG ?: JSONObject.NULL).put("count", p.count).put("kcal", p.kcal).put("protein", p.protein)
+        .put("fat", p.fat).put("carbs", p.carbs).put("sugars", p.sugars).put("fibre", p.fibre).put("salt", p.salt).put("isSnack", p.isSnack)
+        .put("addedMs", p.addedMs).put("gramsLeft", p.gramsLeft ?: JSONObject.NULL).toString()
+    private fun dbl(j: JSONObject, k: String) = if (j.isNull(k)) null else j.optDouble(k)
+    private fun pantryFrom(uid: String, body: String, id: Long, updated: Long): PantryItemEntity { val j = JSONObject(body)
+        return PantryItemEntity(id = id, place = j.getString("place"), name = j.getString("name"), brand = j.optString("brand"), barcode = if (j.isNull("barcode")) null else j.getString("barcode"),
+            portionG = dbl(j, "portionG"), packG = dbl(j, "packG"), count = j.getInt("count"), kcal = j.getDouble("kcal"), protein = j.getDouble("protein"), fat = j.getDouble("fat"),
+            carbs = j.getDouble("carbs"), sugars = j.getDouble("sugars"), fibre = j.optDouble("fibre", 0.0), salt = j.optDouble("salt", 0.0), isSnack = j.optBoolean("isSnack"),
+            addedMs = j.optLong("addedMs"), gramsLeft = dbl(j, "gramsLeft"), uid = uid, updatedMs = updated) }
+    private fun shopBody(s: ShoppingItemEntity) = JSONObject().put("name", s.name).put("amount", s.amount).put("done", s.done)
+        .put("fromRecipe", s.fromRecipe ?: JSONObject.NULL).put("addedMs", s.addedMs).toString()
+    private fun shopFrom(uid: String, body: String, id: Long, updated: Long): ShoppingItemEntity { val j = JSONObject(body)
+        return ShoppingItemEntity(id = id, name = j.getString("name"), amount = j.optString("amount"), done = j.optBoolean("done"),
+            fromRecipe = if (j.isNull("fromRecipe")) null else j.getString("fromRecipe"), addedMs = j.optLong("addedMs"), uid = uid, updatedMs = updated) }
+
+    private fun seen(ctx: Context, kind: String): Map<String, SyncMerge.Seen> =
+        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("seen_$kind", null)?.let { s -> runCatching { JSONObject(s).let { j ->
+            j.keys().asSequence().associateWith { k -> j.getString(k).split('|').let { SyncMerge.Seen(it[0], it[1].toLong()) } } } }.getOrNull() } ?: emptyMap()
+    private fun setSeen(ctx: Context, kind: String, l: List<SyncMerge.Rec>) {
+        val j = JSONObject(); l.filter { !it.deleted }.forEach { j.put(it.uid, SyncMerge.hash(it.body) + "|" + it.updated) }
+        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("seen_$kind", j.toString()).apply()
+    }
+
+    /** Sync now. Returns a short status for the screen. */
+    suspend fun syncNow(ctx: Context): String = withContext(Dispatchers.IO) {
+        val c = config(ctx) ?: return@withContext "Household sync isn't set up."
+        val msg = runCatching { run(ctx, c) }.getOrElse { "Couldn't sync: ${it.message ?: it.javaClass.simpleName}" }
+        setStatus(ctx, msg); msg
+    }
+
+    /**
+     * Opens the database. Tries an encrypted connection first; if the server doesn't offer one, connects without
+     * (the lists themselves are still encrypted with the household code). The MariaDB driver talks to MySQL 5 and 8.
+     */
+    private fun connect(c: Config): Pair<java.sql.Connection, Boolean> {
+        Class.forName("org.mariadb.jdbc.Driver")
+        DriverManager.setLoginTimeout(20)
+        val base = "jdbc:mariadb://${c.host.trim()}:${c.port}/${c.db.trim()}?connectTimeout=20000&socketTimeout=30000"
+        return runCatching { DriverManager.getConnection("$base&useSsl=true&trustServerCertificate=true", c.user.trim(), c.password) to true }
+            .getOrElse { DriverManager.getConnection("$base&useSsl=false&allowPublicKeyRetrieval=true", c.user.trim(), c.password) to false }
+    }
+
+    private suspend fun run(ctx: Context, c: Config): String {
+        val dao = LeanDb.get(ctx).dao()
+        val hh = householdId(c.code); val k = codeKey(c.code); val now = System.currentTimeMillis()
+        val (conn0, tls) = connect(c)
+        conn0.use { conn ->
+            conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
+            var changed = 0
+            for (kind in listOf("pantry", "shopping")) {
+                val current: Map<String, String> = if (kind == "pantry") dao.pantryNow().associate { it.uid to pantryBody(it) }
+                    else dao.shoppingNow().filter { !(it.done && now - it.addedMs > 30L * 86_400_000) }.associate { it.uid to shopBody(it) }
+                val mine = SyncMerge.local(current, seen(ctx, kind), now)
+                val remote = conn.prepareStatement("SELECT data FROM $TABLE WHERE hh = ? AND kind = ?").use { st ->
+                    st.setString(1, hh); st.setString(2, kind)
+                    st.executeQuery().use { rs -> if (rs.next()) SyncMerge.decode(unpack(rs.getBytes(1), k)) else emptyList() }
+                }
+                val merged = SyncMerge.prune(SyncMerge.merge(mine, remote), now)
+                // Bring this phone up to date with anything newer from the other phone.
+                val mineBy = mine.associateBy { it.uid }
+                for (r in merged) {
+                    val m = mineBy[r.uid]
+                    if (m != null && m.updated == r.updated && m.deleted == r.deleted && m.body == r.body) continue
+                    changed++
+                    if (kind == "pantry") {
+                        if (r.deleted) dao.deletePantryUid(r.uid) else dao.savePantry(pantryFrom(r.uid, r.body, dao.pantryByUid(r.uid)?.id ?: 0, r.updated))
+                    } else {
+                        if (r.deleted) dao.deleteShoppingUid(r.uid) else dao.saveShopping(shopFrom(r.uid, r.body, dao.shoppingByUid(r.uid)?.id ?: 0, r.updated))
+                    }
+                }
+                val bytes = pack(SyncMerge.encode(merged), k)
+                if (bytes.size > MAX_BYTES) return "Not synced: the ${if (kind == "pantry") "cupboard" else "shopping"} list is too big (over 2 MB)."
+                conn.prepareStatement("INSERT INTO $TABLE (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
+                    st.setString(1, hh); st.setString(2, kind); st.setLong(3, now); st.setBytes(4, bytes); st.executeUpdate()
+                }
+                setSeen(ctx, kind, merged)
+            }
+            val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+            return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone)" else "") +
+                (if (!tls) ". The server has no encrypted connection, so only your lists are encrypted." else "")
+        }
+    }
+
+    /** Tries the login and creates the table, without syncing anything. */
+    suspend fun test(c: Config): String = withContext(Dispatchers.IO) {
+        runCatching {
+            val (conn, tls) = connect(c)
+            conn.use { it.createStatement().use { st -> st.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") } }
+            if (tls) "Connected (encrypted connection)" else "Connected, but the server has no encrypted connection. Your lists are still encrypted with the household code."
+        }.getOrElse { "Couldn't connect: ${it.message ?: it.javaClass.simpleName}" }
+    }
+
+    // ---------- when it runs ----------
+    private val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    fun schedule(ctx: Context) {
+        if (config(ctx) == null) return
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("household_sync", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<HouseholdSyncWorker>(1, TimeUnit.HOURS).setConstraints(net).build())
+        soon(ctx)
+    }
+    /** After a change: sync about 20 seconds later (several quick changes go together). */
+    fun soon(ctx: Context) {
+        if (ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("cfg", null) == null) return
+        WorkManager.getInstance(ctx).enqueueUniqueWork("household_sync_soon", ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<HouseholdSyncWorker>().setInitialDelay(20, TimeUnit.SECONDS).setConstraints(net).build())
+    }
+    /** Deletions are found by difference at the next sync; this just makes it happen soon. */
+    fun deleted(ctx: Context, kind: String, uid: String) = soon(ctx)
+}
+
+class HouseholdSyncWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork(): Result { HouseholdSync.syncNow(applicationContext); return Result.success() }
+}

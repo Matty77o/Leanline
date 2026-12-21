@@ -198,7 +198,29 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
             "Your pillow has requested your presence. Screens down, lights low — a regular bedtime helps appetite as well as energy.")
         if (minute in (9 * 60)..(9 * 60 + 44)) followUpWeighIn(ctx, day)
         if (s.weeklyWeighIn && minute in (9 * 60 + 15)..(10 * 60 + 15)) weeklyWeighIn(ctx, day)
+        if (minute in (17 * 60)..(17 * 60 + 44)) pantryCheck(ctx, day)
         return Result.success()
+    }
+
+    /** At 5pm, at most every 3 days: What have I got is empty, or things have just been used up. */
+    private suspend fun pantryCheck(ctx: Context, day: Long) {
+        val p = ctx.getSharedPreferences("pantry_nudge", Context.MODE_PRIVATE)
+        if (!p.getBoolean("on", true) || day - p.getLong("last", 0) < 3) return
+        val items = uk.matty77o.leanline.data.LeanDb.get(ctx).dao().pantryNow()
+        val stock = items.map { uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft) }
+        val inStock = stock.count { uk.matty77o.leanline.engine.PantryStock.inStock(it) }
+        // Only things that have run out since the last nudge.
+        val told = p.getStringSet("told", emptySet()) ?: emptySet()
+        val allUsed = items.filterIndexed { i, _ -> !uk.matty77o.leanline.engine.PantryStock.inStock(stock[i]) }.map { it.uid }.toSet()
+        val usedUp = items.filter { it.uid in allUsed && it.uid !in told }.map { it.name }
+        val sent = when {
+            inStock == 0 -> post(ctx, 27, "What have I got is empty",
+                "Scan or add what's in your fridge, freezer and cupboard so Lemy can suggest snacks and meals from it.")
+            usedUp.isNotEmpty() -> post(ctx, 27, "Used up: " + usedUp.take(3).joinToString(", ") + (if (usedUp.size > 3) " and more" else ""),
+                "Restock them in What have I got when you buy more, or remove them.")
+            else -> false
+        }
+        if (sent) p.edit().putLong("last", day).putStringSet("told", allUsed).apply()
     }
 
     private fun due(ctx: Context, key: String, day: Long, minute: Int, at: Int, window: Int, id: Int, vararg messages: String) {

@@ -162,6 +162,11 @@ interface LeanDao {
     @Upsert suspend fun saveShopping(i: ShoppingItemEntity)
     @Delete suspend fun deleteShopping(i: ShoppingItemEntity)
     @Query("DELETE FROM shopping WHERE done = 1") suspend fun clearDoneShopping()
+    @Query("SELECT * FROM shopping") suspend fun shoppingNow(): List<ShoppingItemEntity>
+    @Query("SELECT * FROM shopping WHERE uid = :uid LIMIT 1") suspend fun shoppingByUid(uid: String): ShoppingItemEntity?
+    @Query("DELETE FROM shopping WHERE uid = :uid") suspend fun deleteShoppingUid(uid: String)
+    @Query("SELECT * FROM pantry WHERE uid = :uid LIMIT 1") suspend fun pantryByUid(uid: String): PantryItemEntity?
+    @Query("DELETE FROM pantry WHERE uid = :uid") suspend fun deletePantryUid(uid: String)
     @Query("SELECT f.id AS id, f.name AS name FROM food f INNER JOIN recipe r ON r.foodId = f.id ORDER BY f.name") suspend fun recipeNames(): List<RecipeName>
 
     // ---- recipes ----
@@ -296,6 +301,18 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
 }
 
 /** v12 → v13: goals and health profile, strength log. Profiles made before keep balancing over-eating across the week, as they had it. */
+/** 14: amounts left in What have I got, and ids for household sync. Existing rows get a unique id each. */
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `pantry` ADD COLUMN `gramsLeft` REAL")
+        for (t in listOf("pantry", "shopping", "meal_plan")) {
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `uid` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE `$t` ADD COLUMN `updatedMs` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("UPDATE `$t` SET `uid` = lower(hex(randomblob(16))) WHERE `uid` = ''")
+        }
+    }
+}
+
 val MIGRATION_12_13 = object : Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `profile` ADD COLUMN `health` TEXT")
@@ -314,7 +331,7 @@ data class RecipeName(val id: Long, val name: String)
 @Database(
     entities = [ProfileEntity::class, FoodEntity::class, FoodLogEntity::class, WeightEntity::class, DayEntity::class, ExerciseEntity::class, GlucoseEntity::class, ToiletEntity::class, WaterLogEntity::class, RecipeEntity::class, RecipeItemEntity::class, ShoppingItemEntity::class,
         MeasurementEntity::class, ProgressPhotoEntity::class, MealPlanEntity::class, PantryItemEntity::class, MoodEntity::class, StrengthEntity::class],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class LeanDb : RoomDatabase() {
@@ -323,7 +340,7 @@ abstract class LeanDb : RoomDatabase() {
     companion object {
         @Volatile private var inst: LeanDb? = null
         fun get(ctx: Context): LeanDb = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13).build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, LeanDb::class.java, "leanline.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14).build().also { inst = it }
         }
     }
 }

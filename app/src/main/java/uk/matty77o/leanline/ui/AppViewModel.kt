@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -137,6 +138,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val update = MutableStateFlow<UpdateInfo?>(null)
 
     init {
+        // Household sync: any change to What have I got or the shopping list syncs shortly after (if set up).
+        viewModelScope.launch {
+            combine(dao.pantry(), dao.shopping()) { a, b -> a.hashCode() * 31 + b.hashCode() }.drop(1).debounce(3000L)
+                .collect { uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication()) }
+        }
         // Food and workouts logged in Leanline are copied to Health Connect (if allowed) a few seconds after they change.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             today.flatMapLatest { t -> combine(dao.logsBetween(t - 2, t), dao.exercisesBetween(t - 2, t)) { a, b -> a to b } }
@@ -391,7 +397,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
             fibre = n.fibre, salt = n.salt, polyols = n.polyols))
-        message.value = "Added ${displayName(food)}"
+        // Take it off What have I got: the food itself, or for a recipe each ingredient in proportion to what you had.
+        val notes = if (day < Dates.today() - 1) emptyList() else if (food.source == "RECIPE") {
+            val items = dao.recipeItemsNow(id)
+            val total = items.sumOf { it.grams }.takeIf { it > 0 }
+            if (total == null) emptyList() else items.mapNotNull { useFromPantry(it.name, null, it.grams * (grams / total).coerceAtMost(1.0)) }
+        } else listOfNotNull(useFromPantry(food.name, food.barcode, grams))
+        message.value = "Added ${displayName(food)}" + (if (notes.isNotEmpty()) ". " + notes.take(2).joinToString("; ") else "")
         if (day == Dates.today()) refreshWidget()
     }
 
@@ -907,7 +919,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val q = name.lowercase().trim()
         val words = q.split(Regex("[^a-z]+")).filter { it.length >= 3 }
         val out = mutableListOf<FoodEntity>()
-        dao.pantryNow().filter { p -> words.isNotEmpty() && words.all { w -> (p.name + " " + p.brand).lowercase().contains(w) } }.take(1).forEach { out += pantryFood(it) }
+        dao.pantryNow().filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) }.filter { p -> words.isNotEmpty() && words.all { w -> (p.name + " " + p.brand).lowercase().contains(w) } }.take(1).forEach { out += pantryFood(it) }
         runCatching { dao.searchLocal(q) }.getOrDefault(emptyList()).filter { it.source != "RECIPE" }.take(2).forEach { f -> if (out.none { it.name == f.name }) out += f }
         val tries = listOf(q) + words.sortedByDescending { it.length }
         for (t in tries) {
@@ -948,8 +960,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- what have I got ----------
     val pantry = dao.pantry().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-    fun savePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch { dao.savePantry(i) }
-    fun deletePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch { dao.deletePantry(i) }
+    fun savePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch {
+        // A hand edit: the amount left follows the count unless it was typed in.
+        dao.savePantry(i.copy(updatedMs = System.currentTimeMillis())); uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+    }
+
+    private fun stockOf(p: uk.matty77o.leanline.data.PantryItemEntity) =
+        uk.matty77o.leanline.engine.PantryStock.Item(p.name, p.brand, p.barcode, p.portionG, p.packG, p.count, p.gramsLeft)
+
+    /** Takes [grams] of a matching item off What have I got (eaten, cooked or put in a recipe). Returns a short note, or null. */
+    private suspend fun useFromPantry(name: String, barcode: String?, grams: Double): String? {
+        if (grams <= 0) return null
+        val items = dao.pantryNow()
+        val hit = uk.matty77o.leanline.engine.PantryStock.match(items, ::stockOf, name, barcode) ?: return null
+        val (left, count) = uk.matty77o.leanline.engine.PantryStock.deduct(stockOf(hit), grams)
+        dao.savePantry(hit.copy(gramsLeft = left, count = count, updatedMs = System.currentTimeMillis()))
+        uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+        return if (count == 0) "${hit.name} is used up" else left?.let { "${String.format(java.util.Locale.UK, "%.0f", it)} g of ${hit.name} left" } ?: "${hit.name}: $count left"
+    }
+    fun deletePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch {
+        dao.deletePantry(i); uk.matty77o.leanline.sync.HouseholdSync.deleted(getApplication(), "pantry", i.uid) }
 
     /** A pantry item from a saved, scanned or UK-data food (nutrition per 100 g). */
     fun pantryFrom(f: FoodEntity, place: String, portionG: Double?, snack: Boolean) = uk.matty77o.leanline.data.PantryItemEntity(
@@ -968,8 +998,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Your snacks in stock (items marked as snacks, or that look like snacks). */
-    suspend fun snacksInStockNow() = dao.pantryNow().filter { it.count > 0 && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
-    fun snacksInStock() = pantry.value.filter { it.count > 0 && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
+    suspend fun snacksInStockNow() = dao.pantryNow().filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
+    fun snacksInStock() = pantry.value.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
 
     /** Typical single portions by kind, used only when the food named has no portion size (shown as an estimate). */
     private val TYPICAL_PORTION = mapOf("chocolate" to 45.0, "crisps" to 25.0, "biscuit" to 30.0, "sweets" to 40.0, "cake" to 70.0, "ice cream" to 70.0,
@@ -981,7 +1011,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .replace(Regex("[^a-z0-9 &'-]"), " ").replace(Regex("\\s+"), " ").trim()
         if (q.length < 3) return@withContext null
         val words = q.split(' ').filter { it.length >= 3 }
-        dao.pantryNow().maxByOrNull { p -> words.count { w -> (p.name + " " + p.brand).lowercase().contains(w) } }
+        dao.pantryNow().filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) }.maxByOrNull { p -> words.count { w -> (p.name + " " + p.brand).lowercase().contains(w) } }
             ?.takeIf { p -> words.any { w -> (p.name + " " + p.brand).lowercase().contains(w) } }?.let { return@withContext snackOf(it) to null }
         dao.searchLocal(q).firstOrNull()?.let { f ->
             val g = f.servingG ?: TYPICAL_PORTION[uk.matty77o.leanline.engine.SnackAdvisor.kind(f.name)] ?: 50.0
@@ -1002,6 +1032,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = listOf(i.brand, i.name).filter { it.isNotBlank() }.joinToString(" "),
             grams = grams, kcal = i.kcal, protein = i.protein, fat = i.fat, satFat = 0.0, carbs = i.carbs, sugars = i.sugars, fibre = i.fibre, salt = i.salt))
         recalcRecipe(recipeId)
+        // Not taken off yet: a recipe is reused, so ingredients come off What have I got when you log eating it.
         message.value = "Added ${i.name} to the recipe"
     }
 

@@ -4,6 +4,10 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- What have I got now tracks how much is left (grams or packs). Eating it, logging food that matches it, and eating a recipe made with it take the amount off automatically; you can correct any amount by hand. Used-up items move to their own list and Lemy stops suggesting them
+- A 5pm reminder (at most every 3 days) if What have I got is empty, or when things have just been used up
+- Spoons to grams: on the amount screen, tap "Measured it in spoons?" for level or heaped teaspoons, dessertspoons and tablespoons of common ingredients, and use the grams
+- Household sync (Connections): with your own MySQL database and the same household code on both phones, What have I got and the shopping list are shared. The login is kept encrypted on the phone, and the lists are encrypted with the household code before they're sent
 - Standing cross crunches are gone everywhere: the exercise lock, Earn calories and Burn it off use toe touches instead (reach one hand down towards the opposite foot, then stand tall), and the dance routines' knee-to-elbow twist is now heel digs
 - Lemy's story PDFs are now a letter to you: a personal note, your numbers at a glance, charts of your days (calories against target, your focus nutrient, steps, sleep, weight and glucose where you have them), then what Lemy noticed and what to try next, written as sentences instead of a list
 - Burn it off: tick foods from today's diary and the amount to burn fills in from them (sugar, fat or calories, whichever is your focus). The diary itself isn't changed

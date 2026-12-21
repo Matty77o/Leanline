@@ -76,6 +76,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
     }
 
     SubPage("Connections", { nav.pop() }, "Choose what Leanline reads or writes through Health Connect. Your data stays under your control.") {
+        item { HouseholdSyncCard() }
         // ---------------- Health Connect ----------------
         item {
             AppCard {
@@ -217,5 +218,65 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 result?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Works") || it.startsWith("Licence")) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 10.dp)) }
             }
         }
+    }
+}
+
+
+/**
+ * Household sync set-up: your own MySQL/MariaDB login (kept encrypted on the phone) and a household code. Type the
+ * same code on the other phone to share What have I got and the shopping list.
+ */
+@Composable
+private fun HouseholdSyncCard() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val S = uk.matty77o.leanline.sync.HouseholdSync
+    val saved = remember { S.config(ctx) }
+    var editing by remember { mutableStateOf(saved == null) }
+    var host by remember { mutableStateOf(saved?.host ?: "") }
+    var port by remember { mutableStateOf(saved?.port?.toString() ?: "3306") }
+    var db by remember { mutableStateOf(saved?.db ?: "") }
+    var user by remember { mutableStateOf(saved?.user ?: "") }
+    var pass by remember { mutableStateOf(saved?.password ?: "") }
+    var code by remember { mutableStateOf(saved?.code ?: "") }
+    var status by remember { mutableStateOf(S.status(ctx)) }
+    var busy by remember { mutableStateOf(false) }
+    val ok = host.isNotBlank() && port.toIntOrNull() != null && db.isNotBlank() && user.isNotBlank() && pass.isNotBlank() && code.filter { it.isLetterOrDigit() }.length >= 8
+    fun cfg() = S.Config(host, port.toInt(), db, user, pass, code)
+    AppCard {
+        CardTitle("Household sync")
+        Text("Share What have I got and the shopping list between phones with the same household code. Diaries, weights and health stay on each phone.",
+            style = MaterialTheme.typography.bodySmall, color = Muted)
+        if (!editing && saved != null) {
+            KeyValue("Household code", saved.code, "Type this on the other phone")
+            KeyValue("Database", "${saved.db} on ${saved.host}", null)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                Button(enabled = !busy, onClick = { busy = true; scope.launch { status = S.syncNow(ctx); busy = false } }, modifier = Modifier.weight(1f)) {
+                    uk.matty77o.leanline.ui.ButtonText(if (busy) "Syncing…" else "Sync now") }
+                OutlinedButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Change") }
+            }
+            TextButton(onClick = { S.turnOff(ctx); editing = true; status = null }) { Text("Turn off on this phone", color = uk.matty77o.leanline.ui.OneUi.Red) }
+        } else {
+            TextFieldRow("Server (host)", host, { host = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextFieldRow("Port", port, { port = it.filter(Char::isDigit).take(5) }, Modifier.weight(0.4f))
+                TextFieldRow("Database name", db, { db = it }, Modifier.weight(0.6f))
+            }
+            TextFieldRow("User", user, { user = it })
+            androidx.compose.material3.OutlinedTextField(pass, { pass = it }, label = { Text("Password") }, singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextFieldRow("Household code", code, { code = it.uppercase() }, Modifier.weight(1f))
+                TextButton(onClick = { code = S.newCode() }) { Text("New code") }
+            }
+            Note("Make a code on the first phone, then type the same code on the other. The login is kept encrypted on this phone and is never in the app's code. Your lists are encrypted with the household code before they're sent, so the database host can't read them.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                OutlinedButton(enabled = ok && !busy, onClick = { busy = true; scope.launch { status = S.test(cfg()); busy = false } }, modifier = Modifier.weight(1f)) {
+                    uk.matty77o.leanline.ui.ButtonText("Test") }
+                Button(enabled = ok && !busy, onClick = { busy = true; S.save(ctx, cfg()); editing = false; scope.launch { status = S.syncNow(ctx); busy = false } },
+                    modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Save and sync") }
+            }
+        }
+        status?.let { Note(it) }
     }
 }

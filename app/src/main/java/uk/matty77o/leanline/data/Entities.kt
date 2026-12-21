@@ -231,7 +231,9 @@ data class ShoppingItemEntity(
     val amount: String = "",
     val done: Boolean = false,
     val fromRecipe: String? = null,
-    val addedMs: Long = System.currentTimeMillis()
+    val addedMs: Long = System.currentTimeMillis(),
+    val uid: String = java.util.UUID.randomUUID().toString(),
+    val updatedMs: Long = System.currentTimeMillis()
 )
 
 /** Tape-measure readings in cm. Any can be left blank. */
@@ -277,7 +279,9 @@ data class MealPlanEntity(
     val carbs: Double? = null,
     val fat: Double? = null,
     val note: String = "",
-    val source: String = "Manual"
+    val source: String = "Manual",
+    val uid: String = java.util.UUID.randomUUID().toString(),
+    val updatedMs: Long = System.currentTimeMillis()
 )
 
 /** Something you've got in: fridge, freezer or cupboard. Nutrition per 100 g, plus the size of one portion. */
@@ -293,7 +297,12 @@ data class PantryItemEntity(
     val count: Int = 1,
     val kcal: Double, val protein: Double, val fat: Double, val carbs: Double, val sugars: Double, val fibre: Double = 0.0, val salt: Double = 0.0,
     val isSnack: Boolean = false,
-    val addedMs: Long = System.currentTimeMillis()
+    val addedMs: Long = System.currentTimeMillis(),
+    /** How much is left in total, in g (or ml). Null when we don't know the size. */
+    val gramsLeft: Double? = null,
+    /** For household sync: the same item on both phones, and when it last changed. */
+    val uid: String = java.util.UUID.randomUUID().toString(),
+    val updatedMs: Long = System.currentTimeMillis()
 ) {
     /** Nutrition for one portion (or 100 g if no portion size is known). */
     fun portion(): Double = portionG ?: 100.0

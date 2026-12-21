@@ -300,6 +300,9 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
             AppCard {
                 CardTitle("Amount")
                 NumField("Amount", grams, { grams = it }, suffix = unit, error = g == null || g <= 0)
+                var spoons by remember { mutableStateOf(false) }
+                TextButton(onClick = { spoons = true }) { Text("🥄 Measured it in spoons?") }
+                if (spoons) SpoonGuideDialog(onDismiss = { spoons = false }) { grams = f0(it).replace(",", ""); spoons = false }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     food.servingG?.let { s ->
                         Pill("½ serving", false) { grams = f0(s / 2).replace(",", "") }
@@ -552,4 +555,45 @@ private fun FoodGlucoseCard(vm: AppViewModel, foodId: Long?, name: String) {
         }
         Note("From your CGM, for your information only. Other food, activity and insulin all play a part. Not treatment or insulin advice; talk to your diabetes team about patterns.")
     }
+}
+
+
+/** Spoons to grams: pick what it is, which spoon, level or heaped, and how many. "Use" puts the grams in. */
+@Composable
+fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
+    val G = uk.matty77o.leanline.engine.SpoonGuide
+    var ing by remember { mutableStateOf(G.ALL.first()) }
+    var spoon by remember { mutableStateOf(G.Spoon.TSP) }
+    var heaped by remember { mutableStateOf(false) }
+    var count by remember { mutableStateOf("1") }
+    val n = count.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= 50 }
+    val g = n?.let { G.grams(ing, spoon, it, heaped) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text("Spoons to grams") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item { uk.matty77o.leanline.ui.PillRow(G.Spoon.entries.map { it.label.replace("spoon", " sp.").replace("Tea sp.", "Tsp").replace("Table sp.", "Tbsp").replace("Dessert sp.", "Dsp") },
+                    G.Spoon.entries.indexOf(spoon)) { spoon = G.Spoon.entries[it] } }
+                item { uk.matty77o.leanline.ui.PillRow(listOf("Level", "Heaped"), if (heaped) 1 else 0) { heaped = it == 1 } }
+                item { NumField("How many", count, { count = it }) }
+                item {
+                    Text(when {
+                        n == null -> "Type how many spoons."
+                        g == null -> "There's no reliable figure for a heaped ${spoon.label.lowercase()} of ${ing.name.lowercase()}. Heaped can be nearly double level, so weigh it if it matters."
+                        else -> "≈ ${uk.matty77o.leanline.ui.f0(g)} g" + (if (g < 10) " (${String.format(java.util.Locale.UK, "%.1f", g)} g)" else "")
+                    }, style = MaterialTheme.typography.titleLarge, color = OneUi.Blue, modifier = Modifier.padding(vertical = 6.dp))
+                }
+                G.ALL.forEach { i -> item {
+                    Row(Modifier.fillMaxWidth().clickable { ing = i }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.RadioButton(i == ing, { ing = i })
+                        Text(i.name, Modifier.weight(1f))
+                        Text("${String.format(java.util.Locale.UK, "%.1f", i.levelTsp)} g/tsp", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                } }
+                item { Text("UK spoons: teaspoon 5 ml, dessertspoon 10 ml, tablespoon 15 ml, level unless heaped. Spoonfuls vary, so scales are best when it matters.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted) }
+            }
+        },
+        confirmButton = { if (onUse != null) TextButton(enabled = g != null, onClick = { g?.let(onUse) }) { Text("Use ${g?.let { uk.matty77o.leanline.ui.f0(it) } ?: ""} g") }
+            else TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { if (onUse != null) TextButton(onClick = onDismiss) { Text("Cancel") } })
 }

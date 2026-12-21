@@ -148,6 +148,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Household sync to your own MySQL/MariaDB database (works with MySQL 5 and 8 logins)
+    implementation("org.mariadb.jdbc:mariadb-java-client:2.7.12")
 
     // Google code scanner: camera barcode scanning without the app needing camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")

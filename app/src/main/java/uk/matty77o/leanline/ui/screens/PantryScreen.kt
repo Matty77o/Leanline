@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -92,7 +93,10 @@ fun PantryScreen(vm: AppViewModel) {
             }
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
-        val here = items.filter { it.place == PLACES[place].first }
+        val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
+        val all = items.filter { it.place == PLACES[place].first }
+        val here = all.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
+        val usedUp = all.filterNot { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         if (here.isEmpty()) item {
             AppCard { Text("Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
         }
@@ -106,11 +110,32 @@ fun PantryScreen(vm: AppViewModel) {
                             Text("${if (i.portionG != null) "Per ${f0(g)} g" else "Per 100 g"}: ${f0(i.kcal * k)} kcal · ${"%.1f".format(i.carbs * k)} g carbs · ${"%.1f".format(i.sugars * k)} g sugar",
                                 color = Muted, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text("×${i.count}", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("×${i.count}", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)
+                            uk.matty77o.leanline.engine.PantryStock.left(stock(i))?.let { Text("${f0(it)} g left", style = MaterialTheme.typography.labelMedium, color = Muted) }
+                        }
                     }
+                    // How full it is, when the size is known.
+                    val l = uk.matty77o.leanline.engine.PantryStock.left(stock(i)); val full = uk.matty77o.leanline.engine.PantryStock.unit(stock(i))?.times(maxOf(i.count, 1))
+                    if (l != null && full != null && i.gramsLeft != null) androidx.compose.material3.LinearProgressIndicator(progress = { (l / full).toFloat().coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(50)), color = OneUi.Blue)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()); vm.savePantry(i.copy(count = (i.count - 1).coerceAtLeast(0))) }) { ButtonText("Eat one") }
+                        // Logging takes the amount off automatically.
+                        TextButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()) }) { ButtonText("Eat one") }
                         TextButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
+                        TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
+                    }
+                }
+            }
+        }
+        if (usedUp.isNotEmpty()) item {
+            AppCard {
+                CardTitle("Used up")
+                Text("Lemy won't suggest these. Restock when you buy more, or remove them.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                usedUp.forEach { i ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(i.name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        TextButton(onClick = { vm.savePantry(i.copy(count = 1, gramsLeft = uk.matty77o.leanline.engine.PantryStock.unit(stock(i)))) }) { ButtonText("Restock") }
                         TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
                 }
@@ -140,6 +165,8 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
     var brand by remember { mutableStateOf(start.brand) }
     var portion by remember { mutableStateOf(start.portionG?.let { f0(it) } ?: "") }
     var count by remember { mutableStateOf(start.count.toString()) }
+    var pack by remember { mutableStateOf(start.packG?.let { f0(it) } ?: "") }
+    var left by remember { mutableStateOf(start.gramsLeft?.let { f0(it) } ?: "") }
     var kcal by remember { mutableStateOf(if (isNew && start.kcal == 0.0) "" else "%.1f".format(start.kcal)) }
     var carbs by remember { mutableStateOf(if (isNew && start.carbs == 0.0) "" else "%.1f".format(start.carbs)) }
     var sugars by remember { mutableStateOf(if (isNew && start.sugars == 0.0) "" else "%.1f".format(start.sugars)) }
@@ -161,13 +188,20 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NumField("Sugars g", sugars, { sugars = it }, Modifier.weight(1f)); NumField("Protein g", protein, { protein = it }, Modifier.weight(1f)) } }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { NumField("Fat g", fat, { fat = it }, Modifier.weight(1f)); NumField("How many", count, { count = it }, Modifier.weight(1f)) } }
                 item { NumField("One bar/bag/pot (g)", portion, { portion = it }, suffix = "g") }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NumField("Pack size", pack, { pack = it }, Modifier.weight(1f), suffix = "g")
+                    NumField("Amount left", left, { left = it }, Modifier.weight(1f), suffix = "g") } }
+                item { Text("Leave Amount left empty to go by the count. Logging food, and recipes you eat, take it off automatically.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted) }
                 item { Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(snack, { snack = it }); Text("It's a snack (Lemy can suggest it)") } }
             }
         },
         confirmButton = {
             TextButton(enabled = ok, onClick = {
                 onSave(start.copy(place = PLACES[place].first, name = name.trim(), brand = brand.trim(), portionG = portion.toDoubleUk()?.takeIf { it > 0 },
-                    count = count.toIntOrNull()?.coerceAtLeast(0) ?: 1, kcal = kcal.toDoubleUk() ?: 0.0, carbs = carbs.toDoubleUk() ?: 0.0,
+                    count = count.toIntOrNull()?.coerceAtLeast(0) ?: 1, packG = pack.toDoubleUk()?.takeIf { it > 0 }, gramsLeft = left.toDoubleUk()?.coerceAtLeast(0.0)
+                        ?: if (isNew) (pack.toDoubleUk() ?: portion.toDoubleUk())?.let { u -> u * (count.toIntOrNull() ?: 1) } else null,
+                    kcal = kcal.toDoubleUk() ?: 0.0, carbs = carbs.toDoubleUk() ?: 0.0,
                     sugars = sugars.toDoubleUk() ?: 0.0, protein = protein.toDoubleUk() ?: 0.0, fat = fat.toDoubleUk() ?: 0.0, isSnack = snack))
             }) { Text("Save") }
         },
