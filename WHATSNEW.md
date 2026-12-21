@@ -4,7 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
-- Lemy's exercise lock: standing cross crunches are gone, replaced by toe touches (reach one hand down towards the opposite foot, then stand tall), with its own demo and counting
+- Standing cross crunches are gone everywhere: the exercise lock, Earn calories and Burn it off use toe touches instead (reach one hand down towards the opposite foot, then stand tall), and the dance routines' knee-to-elbow twist is now heel digs
 - Lemy's story PDFs are now a letter to you: a personal note, your numbers at a glance, charts of your days (calories against target, your focus nutrient, steps, sleep, weight and glucose where you have them), then what Lemy noticed and what to try next, written as sentences instead of a list
 - Burn it off: tick foods from today's diary and the amount to burn fills in from them (sugar, fat or calories, whichever is your focus). The diary itself isn't changed
 - A design pass on narrow phones and large text: numbers shrink to fit instead of wrapping (Today, Progress, rings, stats), a tidier week strip, meal cards with calories on one line and macros underneath, workout rows with the name on top, Me tiles that never clip, chart legends that wrap, mood chips that flow, a proper header on Dance, shorter reminder descriptions and percentages without stray spaces

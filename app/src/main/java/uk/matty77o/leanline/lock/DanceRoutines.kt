@@ -15,7 +15,7 @@ object DanceRoutines {
         ARM_WAVES("Arm waves", "Stand tall and sweep your arms up and over to one side, then the other.", Level.LIGHT, 650f),
         GRAPEVINE("Grapevine", "Step to the side, cross the other foot behind, step to the side again, then tap. Back the other way.", Level.MODERATE, 450f),
         DISCO_POINT("Disco point", "Point up and across with one hand, then down to the opposite hip, stepping side to side.", Level.MODERATE, 480f),
-        KNEE_LIFT("Knee lift and twist", "Lift one knee and bring the opposite elbow down to meet it. Alternate sides.", Level.MODERATE, 480f),
+        HEEL_DIGS("Heel digs", "Tap one heel out in front, then the other, pushing both arms forward each time. Keep it bouncy.", Level.MODERATE, 430f),
         SALSA_BASIC("Salsa basic", "Rock forward on one foot, back to the middle, then back on the other. Let your hips follow.", Level.MODERATE, 430f),
         BOUNCE_ROLL("Bounce and roll", "Bounce from your knees and roll your arms over each other in front of you.", Level.MODERATE, 400f),
         STAR_JUMPS("Party jumps", "Jump out wide with your arms up, then back in. Step out instead to make it easier.", Level.VIGOROUS, 400f, noJump = false),
@@ -47,12 +47,12 @@ object DanceRoutines {
         Routine("gentle", "Gentle sway", "Low impact, no jumping or twisting hard. Fine after a C-section once you're cleared to exercise.",
             r(Step.MARCH_CLAP to 60, Step.HIP_SWAY to 60, Step.STEP_TOUCH to 60, Step.ARM_WAVES to 60, Step.STEP_TOUCH to 60, Step.MARCH_CLAP to 60), gentle = true),
         Routine("disco", "Disco night", "Point, step and grapevine. Steady moderate effort.",
-            r(Step.STEP_TOUCH to 60, Step.DISCO_POINT to 60, Step.GRAPEVINE to 60, Step.BOUNCE_ROLL to 45, Step.DISCO_POINT to 60, Step.GRAPEVINE to 60, Step.KNEE_LIFT to 45, Step.HIP_SWAY to 60)),
+            r(Step.STEP_TOUCH to 60, Step.DISCO_POINT to 60, Step.GRAPEVINE to 60, Step.BOUNCE_ROLL to 45, Step.DISCO_POINT to 60, Step.GRAPEVINE to 60, Step.HEEL_DIGS to 45, Step.HIP_SWAY to 60)),
         Routine("latin", "Latin party", "Salsa steps and hips, with a few livelier bits.",
-            r(Step.HIP_SWAY to 60, Step.SALSA_BASIC to 90, Step.STEP_TOUCH to 45, Step.SALSA_BASIC to 90, Step.KNEE_LIFT to 60, Step.SALSA_BASIC to 90, Step.BOUNCE_ROLL to 60, Step.HIP_SWAY to 60)),
+            r(Step.HIP_SWAY to 60, Step.SALSA_BASIC to 90, Step.STEP_TOUCH to 45, Step.SALSA_BASIC to 90, Step.HEEL_DIGS to 60, Step.SALSA_BASIC to 90, Step.BOUNCE_ROLL to 60, Step.HIP_SWAY to 60)),
         Routine("cardio", "Cardio dance blast", "Bursts of jumping and running between moderate steps. Sweaty.",
             r(Step.MARCH_CLAP to 60, Step.GRAPEVINE to 60, Step.STAR_JUMPS to 40, Step.BOUNCE_ROLL to 60, Step.RUN_PUMP to 40, Step.DISCO_POINT to 60,
-                Step.JUMP_TWIST to 40, Step.KNEE_LIFT to 60, Step.STAR_JUMPS to 40, Step.RUN_PUMP to 40, Step.STEP_TOUCH to 60, Step.HIP_SWAY to 60)),
+                Step.JUMP_TWIST to 40, Step.HEEL_DIGS to 60, Step.STAR_JUMPS to 40, Step.RUN_PUMP to 40, Step.STEP_TOUCH to 60, Step.HIP_SWAY to 60)),
         Routine("quick", "Five-minute boost", "Short and lively for when you've only got a few minutes.",
             r(Step.STEP_TOUCH to 40, Step.GRAPEVINE to 50, Step.BOUNCE_ROLL to 50, Step.STAR_JUMPS to 30, Step.DISCO_POINT to 50, Step.RUN_PUMP to 30, Step.HIP_SWAY to 50))
     )
@@ -88,8 +88,8 @@ object DanceRoutines {
         Step.DISCO_POINT -> { val up = body(-4f, arms = floatArrayOf(36f, 40f, 40f, 52f, 64f, 18f, 76f, 6f), legs = floatArrayOf(40f, 72f, 38f, 94f, 48f, 73f, 46f, 94f))
             val down = body(-2f, arms = floatArrayOf(36f, 40f, 40f, 52f, 58f, 38f, 44f, 54f), legs = WIDE)
             listOf(up, down, MoveDemos.mirror(up), MoveDemos.mirror(down)) }
-        Step.KNEE_LIFT -> { val a = body(dy = 2f, arms = floatArrayOf(40f, 40f, 46f, 58f, 60f, 18f, 58f, 8f), legs = floatArrayOf(46f, 62f, 48f, 78f, 54f, 74f, 55f, 94f))
-            val b = body(arms = UP, legs = LEGS)
+        Step.HEEL_DIGS -> { val a = body(dy = 2f, arms = floatArrayOf(40f, 34f, 44f, 30f, 60f, 34f, 56f, 30f), legs = floatArrayOf(44f, 74f, 38f, 92f, 55f, 73f, 56f, 94f))
+            val b = body(arms = floatArrayOf(39f, 38f, 36f, 48f, 61f, 38f, 64f, 48f), legs = LEGS)
             listOf(a, b, MoveDemos.mirror(a), b) }
         Step.SALSA_BASIC -> { val a = body(-3f, hip = -5f, arms = floatArrayOf(40f, 38f, 46f, 34f, 62f, 36f, 58f, 30f), legs = floatArrayOf(44f, 72f, 42f, 92f, 56f, 72f, 58f, 94f))
             val mid = body(arms = floatArrayOf(40f, 38f, 46f, 34f, 62f, 36f, 58f, 30f), legs = LEGS)

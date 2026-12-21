@@ -60,7 +60,6 @@ class RepCounter(val move: Move) {
         private set
     // Burpees/squats: where your shoulders sit when you're standing, and your standing torso size.
     private var standShoulderY: Float? = null
-    private var crunchSide = 0
     private var tuckDone = false
     private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES
     private var skateBase: Float? = null
