@@ -73,7 +73,13 @@ class ReportRenderTest {
             // Made-up seizure events across earlier months (for the per-month line) and one in this period.
             seizureEvents = listOf(seizureAt(to - 3, 14 * 60 + 20, 95)),
             seizureHistory = listOf(seizureAt(to - 150, 9 * 60, 60), seizureAt(to - 120, 20 * 60, null), seizureAt(to - 118, 7 * 60, 40),
-                seizureAt(to - 60, 13 * 60, 120), seizureAt(to - 3, 14 * 60 + 20, 95)))
+                seizureAt(to - 60, 13 * 60, 120), seizureAt(to - 3, 14 * 60 + 20, 95)),
+            seizureFinding = mapOf(seizureAt(to - 150, 9 * 60, 60).recordedAtMs to uk.matty77o.leanline.engine.SeizureGlucose.Finding.NOT_LOW_AT_START,
+                seizureAt(to - 120, 20 * 60, null).recordedAtMs to uk.matty77o.leanline.engine.SeizureGlucose.Finding.LOW_AT_START,
+                seizureAt(to - 118, 7 * 60, 40).recordedAtMs to uk.matty77o.leanline.engine.SeizureGlucose.Finding.NOT_LOW_AT_START,
+                seizureAt(to - 60, 13 * 60, 120).recordedAtMs to uk.matty77o.leanline.engine.SeizureGlucose.Finding.NO_READING,
+                seizureAt(to - 3, 14 * 60 + 20, 95).recordedAtMs to uk.matty77o.leanline.engine.SeizureGlucose.Finding.LOW_AT_START),
+            seizureGlucose = mapOf(seizureAt(to - 3, 14 * 60 + 20, 95).recordedAtMs to "Glucose was low when it started (2.8 mmol/L). Low glucose can bring on a seizure, so tell your diabetes team."))
     }
 
     private fun seizureAt(day: Long, minute: Int, sec: Int?) = uk.matty77o.leanline.engine.SeizureEvent(

@@ -112,6 +112,37 @@ object Nightscout {
         } finally { c.disconnect() }
     }
 
+    /**
+     * Insulin entries (treatments with an "insulin" amount) between two times, read only to show alongside a reported
+     * seizure. Never used for dosing advice.
+     */
+    suspend fun insulinBetween(cfg: NsConfig, fromMs: Long, toMs: Long): List<uk.matty77o.leanline.engine.SeizureGlucose.Insulin> = withContext(Dispatchers.IO) {
+        val iso = { ms: Long -> java.time.Instant.ofEpochMilli(ms).toString() }
+        val q = StringBuilder("${cfg.url}/api/v1/treatments.json?count=200")
+            .append("&").append(URLEncoder.encode("find[created_at][\$gte]", "UTF-8")).append("=").append(URLEncoder.encode(iso(fromMs), "UTF-8"))
+            .append("&").append(URLEncoder.encode("find[created_at][\$lte]", "UTF-8")).append("=").append(URLEncoder.encode(iso(toMs), "UTF-8"))
+        if (!cfg.isApiSecret && cfg.credential.isNotBlank()) q.append("&token=").append(URLEncoder.encode(cfg.credential, "UTF-8"))
+        val c = URL(q.toString()).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000; c.readTimeout = 20000
+        c.setRequestProperty("Accept", "application/json")
+        if (cfg.isApiSecret && cfg.credential.isNotBlank()) c.setRequestProperty("api-secret", sha1(cfg.credential))
+        try {
+            if (c.responseCode != 200) return@withContext emptyList()
+            parseInsulin(c.inputStream.bufferedReader().use { it.readText() })
+        } finally { c.disconnect() }
+    }
+
+    fun parseInsulin(json: String): List<uk.matty77o.leanline.engine.SeizureGlucose.Insulin> = runCatching {
+        val a = org.json.JSONArray(json)
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val units = o.optDouble("insulin", Double.NaN).takeIf { !it.isNaN() && it > 0 } ?: return@mapNotNull null
+            val ms = o.optLong("mills", 0L).takeIf { it > 0 } ?: runCatching { java.time.Instant.parse(o.getString("created_at")).toEpochMilli() }.getOrNull()
+                ?: return@mapNotNull null
+            uk.matty77o.leanline.engine.SeizureGlucose.Insulin(ms, units)
+        }
+    }.getOrDefault(emptyList())
+
     /** Fetches the latest reading only. Used by "Test connection". */
     suspend fun test(cfg: NsConfig): GlucoseEntity? = withContext(Dispatchers.IO) { parse(fetch(cfg, 0, 1)).firstOrNull() }
 

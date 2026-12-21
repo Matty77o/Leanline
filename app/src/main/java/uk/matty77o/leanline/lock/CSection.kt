@@ -50,7 +50,7 @@ object CSection {
     }
 
     fun remind(ctx: Context) {
-        if (!due(ctx)) return
+        if (!due(ctx) || uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("csection_v1") == null) nm.createNotificationChannel(
             NotificationChannel("csection_v1", "C-section recovery", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Every 6 months: keep the gentle exercises or turn them off" })

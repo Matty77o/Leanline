@@ -234,6 +234,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
 
     /** After a weigh-in on a full stomach, ask for a clean one at 9am the next day (unless you've already weighed). */
     private suspend fun followUpWeighIn(ctx: Context, today: Long) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return // after a seizure: only food, drinks and sugar prompts
         val prefs = ctx.getSharedPreferences("meal_reminders", Context.MODE_PRIVATE)
         if (prefs.getLong(CleanWeighIn.FOLLOW_UP_DAY, Long.MIN_VALUE) != today || MealReminderPrefs.wasSent(ctx, "followup_weigh", today)) return
         if (LeanDb.get(ctx).dao().allWeights().any { it.epochDay == today }) return
@@ -244,6 +245,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private suspend fun weeklyWeighIn(ctx: Context, today: Long) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
         val dao = LeanDb.get(ctx).dao()
         val profile = dao.profileNow() ?: return
         val weights = dao.allWeights()

@@ -69,6 +69,7 @@ object SleepCoachPrefs {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun notify(ctx: Context, title: String, text: String, wake: Int) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return // after a seizure: only food, drinks and sugar prompts
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Sleep coach", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Wind-down and bedtime reminders" })

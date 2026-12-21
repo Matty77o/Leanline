@@ -4,6 +4,8 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- After a seizure, while exercise is paused, Leanline only prompts for food, drinks and sugars: no weigh-in, sleep, pep talk, story or exercise reminders
+- Seizures with diabetes: each one is checked against your glucose when it started (low below 3.9, or not low, even if it went low afterwards), shown on the seizure, the timeline and the doctor's report, with insulin from Nightscout in the 4 hours before when you use it. The report shows the categories and a per-month bar graph split by them
 - Doctor's report: a seizures-per-month line graph (up to the last 12 months) above the list of seizures, each with its date, time and how long it lasted
 - Seizures you record show on the diary timeline at the time they started, with how long they lasted (or that it isn't known). The I had a seizure button on Today shows when epilepsy or seizures are in your other health conditions (or you've recorded one before), and anyone can record one from Health profile
 - I had a seizure (Today) now asks how long it lasted, when it was and whether there was shaking, or whoever's with you can time it live with a Call 999 button. For a shaking seizure it shows a rough range for the calories, carbs and fat used, plus your glucose before and after. The estimate is never added to your diary or calories, and isn't for working out insulin. Tap a past entry to correct or delete it; the length goes in the doctor's report

@@ -265,6 +265,9 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
     val glucose by vm.glucose.collectAsState()
     val de by vm.dayEntity.collectAsState()
     val seizures by vm.seizureEvents.collectAsState()
+    val seizureGlucose by androidx.compose.runtime.produceState(emptyMap<Long, uk.matty77o.leanline.engine.SeizureGlucose.Result>(), seizures, day) {
+        value = seizures.mapNotNull { e -> vm.seizureGlucose(e, withInsulin = false)?.let { e.recordedAtMs to it } }.toMap()
+    }
     val body = m.metabolic.body(m.trendKg)
     val startMs = java.time.LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
     val items = buildList {
@@ -284,7 +287,9 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
             val min = ((s.recordedAtMs - startMs) / 60_000L).toInt()
             add(TimelineItem(min, Icons.Rounded.Bolt, OneUi.Red, "Seizure",
                 listOfNotNull(if (s.durationSec != null) "Lasted " + uk.matty77o.leanline.engine.SeizureEnergy.duration(s.durationSec) else "How long: not known",
-                    when (s.convulsive) { true -> "shaking or jerking"; false -> "no shaking"; null -> null }, s.notes.takeIf { it.isNotBlank() }).joinToString(" · ")))
+                    when (s.convulsive) { true -> "shaking or jerking"; false -> "no shaking"; null -> null },
+                    seizureGlucose[s.recordedAtMs]?.let { r -> r.finding.label + (r.atStart?.let { " (" + String.format(java.util.Locale.UK, "%.1f", it) + " mmol/L)" } ?: "") },
+                    s.notes.takeIf { it.isNotBlank() }).joinToString(" · ")))
         }
         weights.filter { it.epochDay == day }.forEach { w -> add(TimelineItem(w.minuteOfDay, Icons.Rounded.MonitorWeight, OneUi.Blue, "Weighed ${f1(w.kg)} kg", w.source)) }
         // Glucose: one point per hour to keep it readable

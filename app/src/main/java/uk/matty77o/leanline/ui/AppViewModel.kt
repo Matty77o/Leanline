@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -102,6 +103,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // The move reminder was put off until the pause ended: bring it back if there's no pause any more.
         if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
     }
+    /** Glucose (and, when you use insulin and Nightscout, insulin) around when a seizure started. Null without diabetes. */
+    suspend fun seizureGlucose(e: uk.matty77o.leanline.engine.SeizureEvent, withInsulin: Boolean = true): uk.matty77o.leanline.engine.SeizureGlucose.Result? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val p = profile.value ?: return@withContext null
+            val h = p.healthProfile()
+            if (!hypoRelevant(p)) return@withContext null
+            val at = e.recordedAtMs
+            val readings = dao.glucoseBetween(at - 3_600_000L, at + 2 * 3_600_000L).first().map { uk.matty77o.leanline.engine.SeizureGlucose.Reading(it.epochMs, it.mmol) }
+            val ins = if (withInsulin && h.usesInsulin(p.usesInsulin)) uk.matty77o.leanline.net.Nightscout.config(getApplication())?.let { cfg ->
+                runCatching { uk.matty77o.leanline.net.Nightscout.insulinBetween(cfg, at - 4 * 3_600_000L, at) }.getOrDefault(emptyList()) } ?: emptyList() else emptyList()
+            uk.matty77o.leanline.engine.SeizureGlucose.check(at, readings, ins)
+        }
+
     suspend fun glucoseAroundSeizure(atMs: Long): uk.matty77o.leanline.engine.SeizureEnergy.GlucoseAround = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         uk.matty77o.leanline.engine.SeizureEnergy.glucoseAround(atMs, dao.glucoseSince(atMs - 2 * 3_600_000L)
             .map { uk.matty77o.leanline.engine.SeizureEnergy.Reading(it.epochMs, it.mmol) })
@@ -443,7 +457,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val eventDay = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay()
                 eventDay in fromDay..toDay
             },
-            seizureHistory = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay })
+            seizureHistory = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay },
+            seizureGlucose = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() in fromDay..toDay }
+                .mapNotNull { e -> seizureGlucose(e)?.let { e.recordedAtMs to it.text() } }.toMap(),
+            seizureFinding = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay }
+                .mapNotNull { e -> seizureGlucose(e, withInsulin = false)?.let { e.recordedAtMs to it.finding } }.toMap())
         // Saved in the app's own files so earlier reports stay available to reopen and share.
         uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, data)
     }

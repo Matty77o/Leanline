@@ -61,7 +61,11 @@ data class ReportData(
     /** Patient-entered events; not medically verified diagnoses. */
     val seizureEvents: List<SeizureEvent> = emptyList(),
     /** Every recorded seizure (not just this period), for the month-by-month trend. */
-    val seizureHistory: List<SeizureEvent> = emptyList()
+    val seizureHistory: List<SeizureEvent> = emptyList(),
+    /** Seizure start time → what glucose (and recorded insulin) showed when it started. Diabetes only. */
+    val seizureGlucose: Map<Long, String> = emptyMap(),
+    /** Seizure start time → glucose category when it started (every seizure in the history; missing = not checked). */
+    val seizureFinding: Map<Long, uk.matty77o.leanline.engine.SeizureGlucose.Finding> = emptyMap()
 )
 
 /** The same measures for the period before, for comparison. */
@@ -1103,6 +1107,51 @@ object DoctorReport {
                 c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
                 y = top + h + 24f
             }
+            // With diabetes: categories by what glucose showed when each seizure started, and a bar graph per month.
+            if (d.seizureFinding.isNotEmpty()) run {
+                val F = uk.matty77o.leanline.engine.SeizureGlucose.Finding.entries
+                val colour = { f: uk.matty77o.leanline.engine.SeizureGlucose.Finding? -> when (f) {
+                    uk.matty77o.leanline.engine.SeizureGlucose.Finding.LOW_AT_START -> RED
+                    uk.matty77o.leanline.engine.SeizureGlucose.Finding.NOT_LOW_AT_START -> NAVY
+                    else -> MUTED } }
+                val history = d.seizureHistory.ifEmpty { d.seizureEvents }
+                need(150f)
+                c.drawText("By glucose when the seizure started", M, y + 2f, p.text(8.8f, NAVY, bold = true)); y += 12f
+                c.drawText("Low = below 3.9 mmol/L at the start (a low only afterwards counts as not low). From readings only, not a diagnosis.", M, y, p.text(7f, MUTED)); y += 11f
+                var lx = M
+                F.forEach { f ->
+                    val n = history.count { d.seizureFinding[it.recordedAtMs] == f }
+                    c.drawRoundRect(RectF(lx, y - 6f, lx + 8f, y + 1f), 1.5f, 1.5f, p.fill(colour(f)))
+                    val t = "${f.label}: $n"
+                    c.drawText(t, lx + 11f, y, p.text(7.5f, INK)); lx += 11f + p.text(7.5f, INK).measureText(t) + 14f
+                }
+                y += 10f
+                val months = uk.matty77o.leanline.engine.SeizureTrend.monthlyByFinding(history, { d.seizureFinding[it.recordedAtMs] }, d.toDay, Dates.zone)
+                val h = 70f; val left = M + 24f; val top = y + 6f; val w = W - M - left
+                val max = months.maxOf { (_, m) -> m.values.maxOrNull() ?: 0 }.coerceAtLeast(1).let { kotlin.math.ceil(it * 1.25).toInt().coerceAtLeast(2) }
+                val steps = minOf(max, 4)
+                for (i in 0..steps) {
+                    val v = max.toDouble() * i / steps; val yy = top + h - (v / max).toFloat() * h
+                    c.drawLine(left, yy, left + w, yy, p.stroke(LINE, 0.6f))
+                    p.right(c, if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.UK, "%.1f", v), left - 5f, yy + 3f, p.text(7f, MUTED))
+                }
+                val slot = w / months.size; val bw = slot * 0.7f / F.size
+                months.forEachIndexed { i, (m, counts) ->
+                    val x0 = left + slot * i + slot * 0.15f
+                    F.forEachIndexed { k, f ->
+                        val n = counts[f] ?: 0
+                        if (n > 0) {
+                            val bx = x0 + k * bw
+                            c.drawRoundRect(RectF(bx + 0.6f, top + h - n.toFloat() / max * h, bx + bw - 0.6f, top + h), 1.2f, 1.2f, p.fill(colour(f)))
+                            p.center(c, n.toString(), bx + bw / 2, top + h - n.toFloat() / max * h - 3f, p.text(6.6f, colour(f), bold = true))
+                        }
+                    }
+                    p.center(c, m.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.UK) + " " + (m.year % 100).toString().padStart(2, '0'),
+                        left + slot * i + slot / 2, top + h + 11f, p.text(6.6f, MUTED))
+                }
+                c.drawLine(left, top + h, left + w, top + h, p.stroke(MUTED, 0.8f))
+                y = top + h + 24f
+            }
             c.drawText("These are events entered by the patient, not medically verified diagnoses.", M, y, p.text(7.5f, MUTED)); y += 12f
             c.drawText("${d.seizureEvents.size} event(s) in this report period; a 48-hour precautionary exercise pause was applied after each event.", M, y, p.text(7.5f, INK)); y += 13f
             d.seizureEvents.sortedBy { it.recordedAtMs }.forEach { event ->
@@ -1111,6 +1160,10 @@ object DoctorReport {
                 val kind = when (event.convulsive) { true -> " · shaking or jerking"; false -> " · no shaking"; null -> "" }
                 val note = if (event.notes.isBlank()) "" else " · " + event.notes
                 c.drawText(p.fit(stamp + " · " + uk.matty77o.leanline.engine.SeizureEnergy.duration(event.durationSec) + kind + note, W - 2 * M, p.text(7.5f, INK)), M, y, p.text(7.5f, INK)); y += 11f
+                d.seizureFinding[event.recordedAtMs]?.let { f -> c.drawText("   " + f.label, M, y, p.text(7f, if (f == uk.matty77o.leanline.engine.SeizureGlucose.Finding.LOW_AT_START) RED else NAVY, bold = true)); y += 10f }
+                d.seizureGlucose[event.recordedAtMs]?.let { g ->
+                    c.drawText(p.fit("   " + g, W - 2 * M, p.text(7f, MUTED)), M, y, p.text(7f, if (g.startsWith("Glucose was low")) RED else MUTED)); y += 10f
+                }
             }
             y += 5f
         }

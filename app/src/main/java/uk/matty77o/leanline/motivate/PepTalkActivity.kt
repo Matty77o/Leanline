@@ -130,6 +130,7 @@ object PepTalkPrefs {
         val open = PendingIntent.getActivity(ctx, 7202, Intent(ctx, PepTalkActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val line = PepTalk.forDay(Dates.today())
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
         nm.notify(NOTIF, NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("Lemy's pep talk: read this out loud")

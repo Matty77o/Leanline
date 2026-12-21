@@ -160,6 +160,7 @@ object LemyInsights {
             }
         }
         val open = PendingIntent.getActivity(ctx, 7802 + kind.ordinal, StoryActivity.intent(ctx, kind), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return // after a seizure: only food, drinks and sugar prompts
         nm.notify(7810 + kind.ordinal, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
             .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setColor(0xFFCD781E.toInt())
             .setContentIntent(open).setAutoCancel(true).build())

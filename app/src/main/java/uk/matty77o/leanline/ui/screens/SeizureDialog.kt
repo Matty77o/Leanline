@@ -56,6 +56,17 @@ fun SeizureRow(vm: AppViewModel, event: SeizureEvent) {
     Column(Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 8.dp)) {
         Text("${Dates.friendly(day)} at ${Dates.time(minute)} · ${SeizureEnergy.duration(event.durationSec)}", style = MaterialTheme.typography.bodyMedium)
         Text(if (event.notes.isBlank()) "Tap for details or to correct it" else event.notes, style = MaterialTheme.typography.bodySmall, color = Muted)
+        // With diabetes: was glucose low when it started (not just afterwards)?
+        val g by androidx.compose.runtime.produceState<uk.matty77o.leanline.engine.SeizureGlucose.Result?>(null, event.recordedAtMs) { value = vm.seizureGlucose(event) }
+        g?.let { r ->
+            androidx.compose.foundation.layout.Box(Modifier.padding(top = 6.dp)) {
+                uk.matty77o.leanline.ui.Tag(r.finding.label, when (r.finding) {
+                    uk.matty77o.leanline.engine.SeizureGlucose.Finding.LOW_AT_START -> uk.matty77o.leanline.ui.OneUi.Red
+                    uk.matty77o.leanline.engine.SeizureGlucose.Finding.NOT_LOW_AT_START -> uk.matty77o.leanline.ui.OneUi.Blue
+                    else -> Muted })
+            }
+            Text(r.text(), style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        }
     }
     if (open) SeizureDialog(vm, event) { open = false }
 }
