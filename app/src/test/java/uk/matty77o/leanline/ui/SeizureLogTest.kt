@@ -30,13 +30,14 @@ class SeizureLogTest {
         // An entry saved before lengths existed still loads.
         ctx.getSharedPreferences("seizure_safety", 0).edit().putString("events", "[{\"recordedAtMs\":1000,\"notes\":\"\"}]").commit()
         assertEquals(listOf(SeizureEvent(1000)), SeizureSafetyPrefs.load(ctx))
-        val first = SeizureEvent(now, "Example", null, null)
-        SeizureSafetyPrefs.record(ctx, first)
-        val fixed = first.copy(durationSec = 95, convulsive = false)
-        SeizureSafetyPrefs.record(ctx, fixed, first)
-        assertEquals(listOf(SeizureEvent(1000), fixed), SeizureSafetyPrefs.load(ctx))
+        val first = SeizureSafetyPrefs.record(ctx, SeizureEvent(now, "Example")).last()
+        // Correcting it replaces the entry and keeps the pause where it was.
+        val fixed = SeizureSafetyPrefs.record(ctx, first.copy(durationSec = 95, convulsive = false), first)
+        assertEquals(2, fixed.size)
+        assertEquals(first.copy(durationSec = 95, convulsive = false), fixed.last())
+        assertEquals(fixed, SeizureSafetyPrefs.load(ctx))
         assertTrue(SeizureSafetyPrefs.isRestricted(ctx, now))
-        SeizureSafetyPrefs.remove(ctx, fixed)
+        SeizureSafetyPrefs.remove(ctx, fixed.last())
         assertFalse(SeizureSafetyPrefs.isRestricted(ctx, now))
     }
 
