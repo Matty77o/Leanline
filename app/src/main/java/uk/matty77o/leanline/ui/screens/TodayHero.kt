@@ -70,7 +70,7 @@ fun CalorieHero(d: HeroData, onCustomise: () -> Unit = {}) {
                 else HeroStat(if (hm.kind == TodayRings.Kind.LIMIT) "${hm.label} eaten" else "${hm.label} so far", TodayRings.fmt(hm, ha.value) + if (hm.unit == "g") " g" else "", Modifier.weight(1f))
                 Ring(TodayRings.progress(ha), 176.dp, 15.dp, if (TodayRings.over(hm, ha)) Color(0xFFFFC2A8) else white, track = white.copy(alpha = 0.2f)) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(TodayRings.centre(hm, ha), style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold), color = white)
+                        uk.matty77o.leanline.ui.FitLine(TodayRings.centre(hm, ha), style = MaterialTheme.typography.displaySmall.copy(fontSize = 42.sp, fontWeight = FontWeight.Bold), color = white, textAlign = TextAlign.Center)
                         Text(TodayRings.caption(hm, ha).let { if (hm.kind == TodayRings.Kind.LIMIT) it else hm.label }, style = MaterialTheme.typography.labelLarge, color = white.copy(alpha = 0.9f))
                         Text(if (hm.kind == TodayRings.Kind.LIMIT) "of ${TodayRings.fmt(hm, ha.target)}" + (if (hm.unit == "g") " g" else "") else TodayRings.caption(hm, ha),
                             style = MaterialTheme.typography.labelSmall, color = white.copy(alpha = 0.7f))
@@ -99,7 +99,7 @@ fun CalorieHero(d: HeroData, onCustomise: () -> Unit = {}) {
 
 @Composable
 private fun HeroStat(label: String, v: String, modifier: Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(v, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
+    uk.matty77o.leanline.ui.FitLine(v, style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
     Text(label, style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f))
 }
 

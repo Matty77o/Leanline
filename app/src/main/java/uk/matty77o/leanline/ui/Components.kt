@@ -266,14 +266,25 @@ fun AnimatedNumber(value: Double, format: (Double) -> String, style: TextStyle, 
 @Composable
 fun FitLine(text: String, modifier: Modifier = Modifier, style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
             color: Color = Color.Unspecified, textAlign: androidx.compose.ui.text.style.TextAlign? = null, minScale: Float = 0.6f) {
-    var scale by remember(text, style) { mutableStateOf(1f) }
-    var ready by remember(text, style) { mutableStateOf(false) }
+    // Measured before drawing (no flicker, no extra frames): shrink until it fits the width it's given.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val base = if (style.fontSize.isSpecified) style.fontSize else androidx.compose.material3.MaterialTheme.typography.bodyLarge.fontSize
-    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, maxLines = 1, softWrap = false, textAlign = textAlign,
-        overflow = if (scale <= minScale) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
-        style = style.copy(fontSize = base * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
-        onTextLayout = { r -> if (r.didOverflowWidth && scale > minScale) scale = (scale * 0.92f).coerceAtLeast(minScale) else ready = true })
+    val align = when (textAlign) { androidx.compose.ui.text.style.TextAlign.Center -> Alignment.Center
+        androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> Alignment.CenterEnd; else -> Alignment.CenterStart }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = align) {
+        val maxW = constraints.maxWidth
+        val fitted = remember(text, style, maxW) {
+            var sc = 1f
+            fun st(k: Float) = style.copy(fontSize = base * k, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
+            if (maxW != androidx.compose.ui.unit.Constraints.Infinity)
+                while (sc > minScale && measurer.measure(text, st(sc), softWrap = false, maxLines = 1).size.width > maxW) sc -= 0.03f
+            st(sc.coerceAtLeast(minScale))
+        }
+        Text(text, style = fitted, color = color, textAlign = textAlign, maxLines = 1, softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
 }
+
 
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified, small: String? = null) {
