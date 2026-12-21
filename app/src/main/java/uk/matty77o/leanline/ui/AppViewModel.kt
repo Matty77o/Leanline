@@ -77,10 +77,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val remaining = (seizureRestrictionEndMs.value - System.currentTimeMillis()).coerceAtLeast(0L)
             uk.matty77o.leanline.move.MoveReminder.schedule(ctx, kotlin.math.ceil(remaining / 60000.0).toInt().coerceAtLeast(1))
         }
+        return recordedAt
     }
-    fun recordSeizure(notes: String = "") {
+    fun updateSeizureNote(recordedAtMs: Long, notes: String) {
+        seizureEvents.value = SeizureSafetyPrefs.updateNotes(getApplication(), recordedAtMs, notes)
+    }
+    fun recordSeizure(notes: String = ""): Long {
         val ctx = getApplication<Application>()
-        seizureEvents.value = SeizureSafetyPrefs.record(ctx, System.currentTimeMillis(), notes)
+        val recordedAt = System.currentTimeMillis()
+        seizureEvents.value = SeizureSafetyPrefs.record(ctx, recordedAt, notes)
         seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))

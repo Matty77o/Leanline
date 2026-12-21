@@ -104,6 +104,15 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     LaunchedEffect(Unit) { while (true) { vm.refreshSeizureSafety(); safetyNow = System.currentTimeMillis(); kotlinx.coroutines.delay(30_000L) } }
     val seizureEnd by vm.seizureRestrictionEndMs.collectAsState()
     val exercisePaused = safetyNow < seizureEnd
+    var noteEventAt by remember { mutableStateOf<Long?>(null) }
+    var seizureNote by remember { mutableStateOf("") }
+    if (noteEventAt != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { noteEventAt = null; seizureNote = "" },
+        title = { Text("Add a note (optional)") },
+        text = { androidx.compose.material3.OutlinedTextField(value = seizureNote, onValueChange = { seizureNote = it }, label = { Text("What would you like to record?") }, minLines = 2) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.updateSeizureNote(noteEventAt!!, seizureNote); noteEventAt = null; seizureNote = "" }) { Text("Save note") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { noteEventAt = null; seizureNote = "" }) { Text("Skip") } }
+    )
     Box(Modifier.fillMaxSize()) {
         TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" },
             compact = true, action = {
@@ -120,13 +129,13 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                         val end = java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone)
                         Text("No workouts, strength programmes, exercise challenges or exercise reminders until " + end.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                         Text("This 48-hour pause is an automatic precaution, not medical clearance to exercise. Seek medical advice before returning, especially after a first, unusual or changed seizure.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                        Text("Call 999 if a seizure lasts 5 minutes or longer, seizures repeat without recovery, there is serious injury, or breathing is difficult.", style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 6.dp))
+                        Text("Call 999 for a first seizure, if a seizure lasts 5 minutes or longer, seizures repeat without recovery, there is serious injury, or breathing is difficult.", style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 6.dp))
                         androidx.compose.material3.TextButton(onClick = { vm.extendSeizureRestriction() }) { Text("Extend exercise pause by 48 hours") }
                     } else if (seizureEvents.isNotEmpty() && seizureEnd > 0L && safetyNow >= seizureEnd) {
                         Text("Your automatic 48-hour exercise pause has ended", style = MaterialTheme.typography.titleMedium)
                         Text("Consider medical advice before returning to exercise. The time limit ending does not mean you are medically cleared.", style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
-                    Button(onClick = { vm.recordSeizure() }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("I had a seizure") }
+                    Button(onClick = { noteEventAt = vm.recordSeizure(); seizureNote = "" }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("I had a seizure") }
                 }
             }
             // Lemy's tip for this time of day, as a slim banner above everything.

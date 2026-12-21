@@ -38,6 +38,14 @@ object SeizureSafetyPrefs {
         return end
     }
 
+    @Synchronized fun updateNotes(ctx: Context, atMs: Long, notes: String): List<SeizureEvent> {
+        val updated = load(ctx).map { if (it.recordedAtMs == atMs) it.copy(notes = notes.trim()) else it }
+        val a = JSONArray()
+        updated.forEach { e -> a.put(JSONObject().put("recordedAtMs", e.recordedAtMs).put("notes", e.notes)) }
+        check(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EVENTS, a.toString()).commit())
+        return updated
+    }
+
     fun restrictionEndMs(ctx: Context): Long = maxOf(
         SeizureSafety.restrictionEndMs(load(ctx)),
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_EXTENDED_END, 0L)
