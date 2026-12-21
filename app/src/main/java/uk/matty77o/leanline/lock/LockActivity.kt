@@ -108,23 +108,29 @@ private fun LockScreen(onDone: () -> Unit) {
     BackHandler { /* no escaping with the back button */ }
 
     val done = finishedSeconds != null
+    val paces = remember { mutableMapOf<Move, uk.matty77o.leanline.lock.RepPace>() }
+    var paceLevel by remember { mutableStateOf<uk.matty77o.leanline.lock.RepPace.Level?>(null) }
     // As soon as the reps are done, log them as a workout so they count towards calories burnt.
     val kg = LemyPrefs.weightKg(ctx)
     androidx.compose.runtime.LaunchedEffect(finishedSeconds) {
         if (finishedSeconds == null) return@LaunchedEffect
-        steps.forEach { s -> logCameraWorkout(ctx, s.move, s.reps * s.move.repSeconds, s.kcal(kg), "Lemy's lock: ${s.reps} ${s.move.label}") }
+        steps.forEach { s -> val p = paces[s.move]
+            logCameraWorkout(ctx, s.move, p?.seconds ?: (s.reps * s.move.repSeconds), p?.kcal ?: s.kcal(kg),
+                "Lemy's lock: ${s.reps} ${s.move.label}" + (p?.let { " (${it.level.label.lowercase()})" } ?: "")) }
     }
     val after = steps.getOrNull(stepIx + 1)
     LockContent(
         move = move, target = target, reps = reps, hint = if (readyLeft > 0) null else hint,
-        next = if (readyLeft > 0) "Get into position for ${move.label.lowercase()}: starting in $readyLeft" else next,
+        next = if (readyLeft > 0) "Get into position for ${move.label.lowercase()}: starting in $readyLeft" else next + (paceLevel?.let { " · ${it.label}" } ?: ""),
         step = if (steps.size > 1) "Move ${stepIx + 1} of ${steps.size}" + (after?.let { " · then ${it.reps} ${it.move.label}" } ?: " · last one!") else null,
-        doneKcal = finishedSeconds?.let { steps.sumOf { it.kcal(kg) } },
+        doneKcal = finishedSeconds?.let { steps.sumOf { s -> paces[s.move]?.kcal ?: s.kcal(kg) } },
         camera = {
             if (camOk) PoseCamera { body ->
                 if (SystemClock.elapsedRealtime() < readyUntil) { hint = null; return@PoseCamera }
                 if (counter.feed(body)) {
                     if (firstRepAt == 0L) firstRepAt = SystemClock.elapsedRealtime()
+                    paces.getOrPut(counter.move) { uk.matty77o.leanline.lock.RepPace(counter.move) }.rep(SystemClock.elapsedRealtime(), kg)
+                    paceLevel = paces[counter.move]?.level
                     reps = counter.reps
                     if (reps >= target) {
                         if (stepIx < steps.size - 1) { stepIx++; reps = 0; readyUntil = SystemClock.elapsedRealtime() + 5_000 }

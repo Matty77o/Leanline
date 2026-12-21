@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Intensity on Lemy's exercises, Earn calories and Burn it off: your pace on each move is tracked (Easy, Steady, Hard, Flat out) and calories follow it, more for faster reps and less for slower ones (capped so a few rushed reps can't inflate it). Pauses don't count as working time",
         "What have I got now tracks how much is left (grams or packs). Eating it, logging food that matches it, and eating a recipe made with it take the amount off automatically; you can correct any amount by hand. Used-up items move to their own list and Lemy stops suggesting them",
         "A 5pm reminder (at most every 3 days) if What have I got is empty, or when things have just been used up",
         "Spoons to grams: on the amount screen, tap \"Measured it in spoons?\" for level or heaped teaspoons, dessertspoons and tablespoons of common ingredients, and use the grams",

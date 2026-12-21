@@ -232,6 +232,9 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     LaunchedEffect(readyUntil) { while (android.os.SystemClock.elapsedRealtime() < readyUntil) { nowTick = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(250) }; nowTick = android.os.SystemClock.elapsedRealtime() }
     val readyLeft = ((readyUntil - nowTick) / 1000.0).let { if (it > 0) kotlin.math.ceil(it).toInt() else 0 }
     val reps = remember { mutableStateMapOf<Move, Int>() }
+    // Pace per move: faster reps burn more, slower less (see RepPace).
+    val paces = remember { mutableMapOf<Move, uk.matty77o.leanline.lock.RepPace>() }
+    var paceLevel by remember { mutableStateOf<uk.matty77o.leanline.lock.RepPace.Level?>(null) }
     var earned by remember { mutableDoubleStateOf(0.0) }
     var hint by remember { mutableStateOf<String?>(null) }
     var finished by remember { mutableStateOf(false) }
@@ -244,7 +247,9 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
         val done = reps.filterValues { it > 0 }
         scope.launch {
             done.forEach { (mv, n) ->
-                logCameraWorkout(ctx, mv, n * mv.repSeconds, n * mv.kcalPerRep(kg), "I need more calories: $n ${mv.label}")
+                val p = paces[mv]
+                logCameraWorkout(ctx, mv, p?.seconds ?: (n * mv.repSeconds), p?.kcal ?: (n * mv.kcalPerRep(kg)),
+                    "I need more calories: $n ${mv.label}" + (p?.let { " (${it.level.label.lowercase()})" } ?: ""))
             }
         }
     }
@@ -271,6 +276,9 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(10.dp).clip(RoundedCornerShape(50)))
         if (!finished && !reached) {
             Text("Set ${stepIx + 1} of ${steps.size}: $stepReps / $stepTarget ${move.label}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            paceLevel?.let { pl -> Text("Intensity: ${pl.label}" + if (pl == uk.matty77o.leanline.lock.RepPace.Level.EASY) " · speed up to burn more" else "",
+                color = when (pl) { uk.matty77o.leanline.lock.RepPace.Level.EASY -> Color(0xFFB9A98F); uk.matty77o.leanline.lock.RepPace.Level.STEADY -> Color(0xFF2EB872)
+                    else -> Color(0xFFFF7A59) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             Text(if (readyLeft > 0) "Get into position: starting in $readyLeft" else move.how, color = if (readyLeft > 0) Color(0xFFFFC56B) else Color(0xFFE8DCCB),
                 fontSize = if (readyLeft > 0) 18.sp else 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
             steps.getOrNull(stepIx + 1)?.let { n -> Text("Next: ${n.reps} ${n.move.label}", color = Color(0xFFB9A98F), fontSize = 13.sp) }
@@ -282,7 +290,9 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                         val mv = c.move
                         stepReps = c.reps
                         reps[mv] = (reps[mv] ?: 0) + 1
-                        earned += mv.kcalPerRep(kg)
+                        val pace = paces.getOrPut(mv) { uk.matty77o.leanline.lock.RepPace(mv) }
+                        earned += pace.rep(android.os.SystemClock.elapsedRealtime(), kg)
+                        paceLevel = pace.level
                         if (stepReps >= (steps.getOrNull(stepIx)?.reps ?: 0)) {
                             // On to the next set. If the plan runs out before the target, add another set.
                             if (stepIx >= steps.size - 1 && earned < goal)
