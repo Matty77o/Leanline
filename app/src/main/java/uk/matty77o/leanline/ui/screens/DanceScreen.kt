@@ -71,6 +71,13 @@ import uk.matty77o.leanline.ui.f0
 fun DanceScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
+    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
+    if (System.currentTimeMillis() < restrictionEnd) {
+        uk.matty77o.leanline.ui.SubPage("Exercise paused", { nav.pop() }) {
+            item { uk.matty77o.leanline.ui.AppCard { Text("Dance workouts are suspended following your reported seizure until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". The 48-hour pause is a precaution, not medical clearance. Seek medical advice before returning to exercise.") } }
+        }
+        return
+    }
     val scope = rememberCoroutineScope()
     val m by vm.dashboard.collectAsState()
     val kg = m?.trendKg ?: uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
@@ -89,6 +96,7 @@ fun DanceScreen(vm: AppViewModel) {
     routine?.let { rt ->
         RoutinePlayer(rt, kg, camOk) { secs, tracked ->
             routine = null
+            if (vm.isExerciseSuspended()) { vm.message.value = "Dance workouts are paused following your reported seizure."; return@RoutinePlayer }
             if (secs < 30) { vm.message.value = "Under 30 seconds, so nothing was saved"; return@RoutinePlayer }
             scope.launch {
                 // Camera tracking used when it saw you dancing for at least half the time; otherwise the routine's own estimate.
@@ -131,6 +139,7 @@ fun DanceScreen(vm: AppViewModel) {
 
     fun save() {
         if (saved || mode == null) return
+        if (vm.isExerciseSuspended()) { vm.message.value = "Dance workouts are paused following your reported seizure."; nav.pop(); return }
         saved = true
         val secs = tracker.danceSeconds
         if (secs < 30) { vm.message.value = "Under 30 seconds of dancing, so nothing was saved"; return }
