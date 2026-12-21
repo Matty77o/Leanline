@@ -78,7 +78,7 @@ fun PantryScreen(vm: AppViewModel) {
             val food: FoodEntity? = saved ?: found?.toFood()
             status = null
             if (food == null) { status = "Couldn't find $code. Type it in from the label instead."; typing = true }
-            else editing = vm.pantryFrom(food, PLACES[place].first, null, SnackAdvisor.kind(food.name) != null)
+            else editing = vm.pantryFrom(food, PLACES[place].first, null, SnackAdvisor.looksLikeSnack(food.name))
         }
     }, onError = { status = it })
 

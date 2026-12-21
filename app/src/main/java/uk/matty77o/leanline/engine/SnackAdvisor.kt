@@ -27,6 +27,16 @@ object SnackAdvisor {
         return KINDS.entries.firstOrNull { (_, words) -> words.any { w -> Regex("\\b" + Regex.escape(w) + "s?\\b").containsMatchIn(n) } }?.key
     }
 
+    private val INGREDIENT = Regex("\\b(grated|sliced|thin|cooking|baking|stock|sauce|seasoning|lemon juice|lime juice|ham|flour|oil|mince|fillet|breast)\\b")
+    private val SNACK_KINDS = setOf("chocolate", "crisps", "biscuit", "sweets", "cake", "ice cream", "cereal bar", "nuts")
+
+    /** The starting tick for "It's a snack" when adding something: only clear snack foods, never cooking ingredients. */
+    fun looksLikeSnack(name: String): Boolean {
+        val n = name.lowercase()
+        if (INGREDIENT.containsMatchIn(n)) return false
+        return kind(n) in SNACK_KINDS
+    }
+
     /** How much a snack is likely to raise sugar, roughly, from its carbs (or your own CGM history if you have it). */
     fun spike(carbs: Double, yourOwnRise: Double? = null): String = when {
         yourOwnRise != null && yourOwnRise >= 3 -> "last times you had this, your sugar went up about ${"%.1f".format(yourOwnRise)} mmol/L, so expect a big rise"

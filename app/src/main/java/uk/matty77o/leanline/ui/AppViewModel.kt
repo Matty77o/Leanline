@@ -1060,9 +1060,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             g, i.kcal * k, i.carbs * k, i.sugars * k, i.place.lowercase().let { if (it == "cupboard") "cupboard" else it })
     }
 
-    /** Your snacks in stock (items marked as snacks, or that look like snacks). */
-    suspend fun snacksInStockNow() = dao.pantryNow().filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
-    fun snacksInStock() = pantry.value.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && (it.isSnack || uk.matty77o.leanline.engine.SnackAdvisor.kind(it.name) != null) }.map(::snackOf)
+    /** Your snacks in stock: only items ticked as snacks, so ingredients (cheese for cooking, lemon juice, ham) never count. */
+    suspend fun snacksInStockNow() = dao.pantryNow().filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && it.isSnack }.map(::snackOf)
+    fun snacksInStock() = pantry.value.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stockOf(it)) && it.isSnack }.map(::snackOf)
 
     /** Typical single portions by kind, used only when the food named has no portion size (shown as an estimate). */
     private val TYPICAL_PORTION = mapOf("chocolate" to 45.0, "crisps" to 25.0, "biscuit" to 30.0, "sweets" to 40.0, "cake" to 70.0, "ice cream" to 70.0,
