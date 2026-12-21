@@ -92,16 +92,25 @@ fun BmiCard(m: DashboardModel) {
             if (goal in lo..hi) { drawCircle(ink, 7.dp.toPx(), Offset(px(goal), c), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())) }
             drawCircle(Color.White, 9.dp.toPx(), Offset(px(now), c)); drawCircle(bandColor(band), 6.5.dp.toPx(), Offset(px(now), c))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("15", "18.5", one(Bmi.overFrom(lower)).removeSuffix(".0"), one(Bmi.obeseFrom(lower)).removeSuffix(".0"), "45").forEach {
-                Text(it, fontSize = 11.sp, color = Muted)
+        // Each number sits under its own band edge (the scale isn't evenly spaced).
+        val ticks = buildList { add(15.0); add(18.5); add(Bmi.overFrom(lower)); add(Bmi.obeseFrom(lower)); if (!lower) add(40.0); add(45.0) }
+        androidx.compose.ui.layout.Layout(content = {
+            ticks.forEach { Text(one(it).removeSuffix(".0"), fontSize = 11.sp, color = Muted) }
+        }, modifier = Modifier.fillMaxWidth()) { ms, c ->
+            val ps = ms.map { it.measure(c.copy(minWidth = 0)) }
+            val w = c.maxWidth
+            layout(w, ps.maxOf { it.height }) {
+                ps.forEachIndexed { i, p ->
+                    val x = ((ticks[i] - lo) / (hi - lo) * w).toInt() - p.width / 2
+                    p.place(x.coerceIn(0, w - p.width), 0)
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
         KeyValue("Healthy weight for your height", "${String.format(Locale.UK, "%.0f", healthy.start)}–${String.format(Locale.UK, "%.0f", healthy.endInclusive)} kg")
         if (kotlin.math.abs(start - now) >= 0.05)
             KeyValue("Since you started", "${one(start)} → ${one(now)}", if (now < start) "Down ${one(start - now)} BMI points" else "Up ${one(now - start)}")
-        KeyValue("At your goal of ${String.format(Locale.UK, "%.0f", m.profile.targetWeightKg)} kg", one(goal), "○ on the scale · ${Bmi.band(goal, lower).label.lowercase()}")
+        KeyValue("At your goal of ${String.format(Locale.UK, "%.0f", m.profile.targetWeightKg)} kg", one(goal), "${Bmi.band(goal, lower).label} · the ring on the scale")
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Use the lower ranges for South Asian, Chinese, other Asian, Middle Eastern, Black African or African-Caribbean backgrounds",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 12.dp))
