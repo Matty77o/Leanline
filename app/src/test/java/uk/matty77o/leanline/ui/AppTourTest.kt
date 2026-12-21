@@ -107,5 +107,5 @@ class AppTourTest {
 
     @Test @Config(qualifiers = "w360dp-h1800dp-xhdpi") fun narrowLargeText() = tour("tour-narrow", 1.3f)
     @Test @Config(qualifiers = "w411dp-h1800dp-xhdpi") fun normal() = tour("tour", 1f)
-    @Test @Config(qualifiers = "w411dp-h1800dp-xhdpi-night") fun dark() = tour("tour-dark", 1f)
+    @Test @Config(qualifiers = "w411dp-h1800dp-night-xhdpi") fun dark() = tour("tour-dark", 1f)
 }
