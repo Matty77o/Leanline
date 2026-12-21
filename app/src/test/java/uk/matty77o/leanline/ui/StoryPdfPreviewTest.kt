@@ -17,7 +17,7 @@ import java.io.File
 /** Fictional week ("Sam") rendered through the story PDF's pages, saved as pictures for checking. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class StoryPdfPreviewTest {
     @Test fun weeklyLetter() {
         val start = 20_000L
