@@ -86,38 +86,34 @@ fun PantryScreen(vm: AppViewModel) {
     }, onError = { status = it })
 
     SubPage("What have I got", { nav.pop() }, "Fridge, freezer and cupboard, so Lemy can suggest from what's in") {
-        // Top bar: where, then add (scan / type) and share, all within the page margins.
-        item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp)) { PillRow(PLACES.map { it.second }, place) { place = it } } }
+        // Top: search, then where, then add and share. One block so the spacing is even, all at the same height.
         item {
             var shareOpen by remember { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
-                }
-                FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
-                }
-                if (items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) })
-                    androidx.compose.foundation.layout.Box {
+            val hasStock = items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(50),
+                    placeholder = { Text("Search everything", maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } },
+                    modifier = Modifier.fillMaxWidth())
+                if (query.isBlank()) PillRow(PLACES.map { it.second }, place) { place = it }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(48.dp)) {
+                        Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
+                    }
+                    FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(48.dp)) {
+                        Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
+                    }
+                    if (hasStock) androidx.compose.foundation.layout.Box {
                         androidx.compose.material3.FilledTonalIconButton(onClick = { shareOpen = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(androidx.compose.material.icons.Icons.Rounded.Share, "Share or export what you've got")
+                            Icon(Icons.Rounded.Share, "Share or export what you've got", Modifier.size(20.dp))
                         }
                         PantryShareMenu(vm, shareOpen) { shareOpen = false }
                     }
+                }
             }
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
-        val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
-        // Search looks in all three places at once; otherwise show the chosen place.
-        item {
-            androidx.compose.material3.OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(50),
-                placeholder = { Text("Search fridge, freezer and cupboard") },
-                leadingIcon = { Icon(androidx.compose.material.icons.Icons.Rounded.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) {
-                    Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Clear search") } },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        }
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
         val searching = words.isNotEmpty()
         val all = if (searching) items.filter { i -> val t = (i.name + " " + i.brand).lowercase(); words.all { it in t } }
