@@ -51,6 +51,8 @@ import uk.matty77o.leanline.ui.TextFieldRow
 fun HealthScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val profile by vm.profile.collectAsState()
+    val seizureEvents by vm.seizureEvents.collectAsState()
+    val seizureEnd by vm.seizureRestrictionEndMs.collectAsState()
     val p = profile ?: return
     var h by remember(p.id) { mutableStateOf(p.healthProfile()) }
     var dirty by remember { mutableStateOf(false) }
@@ -71,6 +73,20 @@ fun HealthScreen(vm: AppViewModel) {
         item { FoodPrefsCard(h) { set(it) } }
         item { SectionLabel("Exercise") }
         item { ExerciseBackgroundCard(h) { set(it) } }
+        item {
+            AppCard {
+                CardTitle("Seizure safety history")
+                if (seizureEvents.isEmpty()) Text("No seizure events have been recorded in Leanline.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                else {
+                    Text("${seizureEvents.size} user-reported event(s). These are not medically verified diagnoses.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                    seizureEvents.sortedByDescending { it.recordedAtMs }.take(10).forEach { event ->
+                        val stamp = java.time.Instant.ofEpochMilli(event.recordedAtMs).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK))
+                        Text(stamp + if (event.notes.isBlank()) " · 48-hour exercise pause" else " · " + event.notes, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
         item { CSectionCard() }
         item { SectionLabel("Meal timing") }
         item { MealTimingCard(h, age, bmi, p.usesInsulin) { set(it) } }

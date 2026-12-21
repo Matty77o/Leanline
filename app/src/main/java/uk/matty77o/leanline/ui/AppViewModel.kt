@@ -84,6 +84,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
+        uk.matty77o.leanline.track.WalkTrackerService.cancel(ctx)
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
         nm.cancel(uk.matty77o.leanline.move.MoveAlarmService.NOTIF)
         nm.cancel(uk.matty77o.leanline.move.MoveAlarmService.NOTIF + 1)

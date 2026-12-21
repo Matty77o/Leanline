@@ -35,6 +35,7 @@ import uk.matty77o.leanline.R
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.data.ExerciseEntity
 import uk.matty77o.leanline.data.LeanDb
+import uk.matty77o.leanline.data.SeizureSafetyPrefs
 import uk.matty77o.leanline.engine.ExerciseType
 import uk.matty77o.leanline.engine.Gait
 import java.time.Instant
@@ -75,11 +76,13 @@ class WalkTrackerService : Service() {
         val state = MutableStateFlow(TrackState())
         const val CHANNEL = "tracking"
         private const val ACTION_STOP = "stop"
+        private const val ACTION_CANCEL = "cancel_for_safety"
         fun start(ctx: Context) {
             val i = Intent(ctx, WalkTrackerService::class.java)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
         fun stop(ctx: Context) = ctx.startService(Intent(ctx, WalkTrackerService::class.java).setAction(ACTION_STOP))
+        fun cancel(ctx: Context) = ctx.startService(Intent(ctx, WalkTrackerService::class.java).setAction(ACTION_CANCEL))
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -109,6 +112,11 @@ class WalkTrackerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { finish(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_CANCEL) { cancelWithoutSaving(); return START_NOT_STICKY }
+        if (SeizureSafetyPrefs.isRestricted(this)) {
+            state.value = TrackState(result = "GPS exercise is paused following your reported seizure. No workout was started.")
+            stopSelf(); return START_NOT_STICKY
+        }
         if (state.value.running) return START_STICKY
         ensureChannel(this)
         val n = notification("Starting GPS…")
@@ -139,6 +147,14 @@ class WalkTrackerService : Service() {
         getSystemService(NotificationManager::class.java).notify(42, notification(text))
     }
 
+    private fun cancelWithoutSaving() {
+        runCatching { client.removeLocationUpdates(callback) }
+        track.clear(); last = null
+        state.value = TrackState(result = "Walk cancelled following your reported seizure. No workout was saved.")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     private fun finish() {
         runCatching { client.removeLocationUpdates(callback) }
         val s = state.value
@@ -153,6 +169,7 @@ class WalkTrackerService : Service() {
     }
 
     private suspend fun save(s: TrackState, endMs: Long, minutes: Double, pts: List<Location>): String {
+        if (SeizureSafetyPrefs.isRestricted(this, endMs)) return "Walk discarded because an exercise safety restriction became active."
         if (minutes < 2 || s.distanceM < 100) return "Walk too short to save (needs 2 min and 100 m)"
         val speed = s.distanceM / 1000 / (minutes / 60)
         // Steps from Health Connect for the same window
