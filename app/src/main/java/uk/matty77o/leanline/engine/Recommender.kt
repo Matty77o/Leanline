@@ -56,7 +56,7 @@ object Recommender {
             EnergyMode.LOSE, EnergyMode.RECOMPOSITION -> {
                 if (loss != null && i.weeksOfData >= 2 && (loss > 1.0 || loss > 0.01 * i.weightKg)) out += Rec("too_fast",
                     "You're losing faster than planned (${f1(loss)} kg a week)",
-                    "Losing more than about 1 kg (or 1 % of your weight) a week makes it harder to keep muscle and to stick with it.",
+                    "Losing more than about 1 kg (or 1% of your weight) a week makes it harder to keep muscle and to stick with it.",
                     listOf("Check you're eating up to your calorie target, especially protein.", "If it carries on, review your target with Leanline's settings or your GP."), 1)
             }
             EnergyMode.MAINTAIN, EnergyMode.MAINTAIN_AFTER_LOSS -> {
@@ -77,7 +77,7 @@ object Recommender {
                 if (loss != null && i.weeksOfData >= 3 && loss >= 0) out += Rec("gain_none", "You're not gaining yet",
                     "To build muscle with a surplus, weight should creep up slowly.", listOf("Add about 100–150 kcal a day, mostly carbs around training."), 2)
                 if (loss != null && i.weeksOfData >= 2 && -loss > 0.005 * i.weightKg) out += Rec("gain_fast", "Gaining a bit quickly (${f1(-loss)} kg a week)",
-                    "Faster gain is mostly fat. About 0.25–0.5 % of your weight a week is plenty.", listOf("Trim about 100–150 kcal a day."), 2)
+                    "Faster gain is mostly fat. About 0.25–0.5% of your weight a week is plenty.", listOf("Trim about 100–150 kcal a day."), 2)
             }
         }
         // Strength for muscle goals

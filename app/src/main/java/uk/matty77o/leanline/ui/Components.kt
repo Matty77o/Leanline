@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui
 
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -91,7 +93,7 @@ fun String.toDoubleUk(): Double? = trim().replace(',', '.').toDoubleOrNull()
 fun lostWord(v: Double) = if (v < -0.005) "gained" else "lost"
 fun lostColor(v: Double) = if (v < -0.005) OneUi.Orange else OneUi.Green
 
-fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f2(abs(v)) + " kg"
+fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f1(abs(v)) + " kg"
 
 @Composable
 fun animSpec(ms: Int = 900) = if (LocalReducedMotion.current) snap<Float>() else tween(ms)
@@ -254,14 +256,30 @@ fun Ring(progress: Double, size: Dp, stroke: Dp, color: Color, modifier: Modifie
 @Composable
 fun AnimatedNumber(value: Double, format: (Double) -> String, style: TextStyle, color: Color = Color.Unspecified) {
     val v by animateFloatAsState(value.toFloat(), animSpec(900), label = "num")
-    Text(format(v.toDouble()), style = style, color = color)
+    FitLine(format(v.toDouble()), style = style, color = color)
+}
+
+/**
+ * One line that never wraps: if it doesn't fit (narrow phone, large text setting), the text shrinks until it does,
+ * down to [minScale] of its size, then ends with "…". Used for numbers and short labels.
+ */
+@Composable
+fun FitLine(text: String, modifier: Modifier = Modifier, style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
+            color: Color = Color.Unspecified, textAlign: androidx.compose.ui.text.style.TextAlign? = null, minScale: Float = 0.6f) {
+    var scale by remember(text, style) { mutableStateOf(1f) }
+    var ready by remember(text, style) { mutableStateOf(false) }
+    val base = if (style.fontSize.isSpecified) style.fontSize else androidx.compose.material3.MaterialTheme.typography.bodyLarge.fontSize
+    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, maxLines = 1, softWrap = false, textAlign = textAlign,
+        overflow = if (scale <= minScale) androidx.compose.ui.text.style.TextOverflow.Ellipsis else androidx.compose.ui.text.style.TextOverflow.Clip,
+        style = style.copy(fontSize = base * scale, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight),
+        onTextLayout = { r -> if (r.didOverflowWidth && scale > minScale) scale = (scale * 0.92f).coerceAtLeast(minScale) else ready = true })
 }
 
 @Composable
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified, small: String? = null) {
     Column(modifier) {
-        Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Muted)
+        FitLine(value, style = MaterialTheme.typography.titleLarge, color = valueColor)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2)
         if (small != null) Text(small, style = MaterialTheme.typography.labelSmall, color = Muted)
     }
 }
@@ -469,8 +487,9 @@ fun LineChart(series: List<ChartSeries>, target: Double?, modifier: Modifier = M
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun Legend(items: List<Pair<String, Color>>) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (t, c) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(5.dp))

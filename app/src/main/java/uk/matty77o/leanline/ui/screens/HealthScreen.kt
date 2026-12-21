@@ -77,7 +77,7 @@ fun HealthScreen(vm: AppViewModel) {
         item { SectionLabel("Weekly balancing and reports") }
         item {
             AppCard {
-                ToggleRow("Balance going over across the week", "If you go over your calories, take up to 10 % a day off the days left this week (weight loss only). Off means each day starts fresh.",
+                ToggleRow("Balance going over across the week", "If you go over your calories, take up to 10% a day off the days left this week (weight loss only). Off means each day starts fresh.",
                     h.balanceOverspend) { set(h.copy(balanceOverspend = it)) }
                 ToggleRow("Include health background in doctor's reports", "Conditions, diabetes details and goals.", h.reportBackground) { set(h.copy(reportBackground = it)) }
                 ToggleRow("Include medication in doctor's reports", "Exactly as you've typed it, marked as user-entered.", h.reportMedication) { set(h.copy(reportMedication = it)) }

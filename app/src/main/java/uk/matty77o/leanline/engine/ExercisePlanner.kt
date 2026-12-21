@@ -72,7 +72,7 @@ object ExercisePlanner {
         val pull = Day("Pull", listOf(lift(Group.PULL), lift(Group.HINGE)))
         val legs = Day("Legs", listOf(lift(Group.LEGS), lift(Group.HINGE), core()))
         val easyCardio = Day("Cardio", listOf(Item(cardioName, "20–40 min at a pace where you can talk but not sing")))
-        val longCardio = Day("Longer cardio", listOf(Item(cardioName, "Your longest session of the week; add about 10 % each week")))
+        val longCardio = Day("Longer cardio", listOf(Item(cardioName, "Your longest session of the week; add about 10% each week")))
         val intervals = Day("Intervals", listOf(Item(cardioName, "Warm up, then 6–8 × 1 min harder / 2 min easy")))
         val rest = Day("Rest or gentle walk", listOf(Item("Walk, stretch or mobility", "Recovery: muscles grow between sessions")), rest = true)
 
@@ -118,11 +118,11 @@ object ExercisePlanner {
         }
         val progression = buildList {
             if (muscle) {
-                add("Double progression: when you hit the top of the rep range on every set, add a little weight (about 2.5–5 %) next time.")
+                add("Double progression: when you hit the top of the rep range on every set, add a little weight (about 2.5–5%) next time.")
                 add("Leave 1–3 reps in the tank on most sets; form first.")
                 add("Rest 1–3 minutes between hard sets.")
             }
-            add("Increase total activity gradually, about 10 % a week.")
+            add("Increase total activity gradually, about 10% a week.")
             if (exp == Experience.BEGINNER) add("For the first 2–3 weeks, keep everything easy while you learn the moves.")
         }
         val safety = buildList {

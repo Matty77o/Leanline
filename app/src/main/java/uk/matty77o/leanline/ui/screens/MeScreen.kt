@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import uk.matty77o.leanline.ui.bouncyClick
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -191,7 +192,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                 TilePair({ MeTile(Icons.Rounded.SpaceDashboard, OneUi.Amber, "Today layout", "Reorder or hide cards", it, onLayout) },
                     { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
                 TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
-                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in 2.5", it, onWhatsNew) })
+                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), it, onWhatsNew) })
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
@@ -206,13 +207,13 @@ private fun TilePair(a: @Composable (Modifier) -> Unit, b: (@Composable (Modifie
 
 @Composable
 private fun MeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.height(124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface)
+    Column(modifier.heightIn(min = 124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface)
         .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
         .bouncyClick(onClick).padding(16.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.size(42.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }
-        Spacer(Modifier.weight(1f))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(14.dp))
+        uk.matty77o.leanline.ui.FitLine(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, minScale = 0.75f)
         Text(sub, style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
@@ -449,7 +450,7 @@ fun AboutScreen() {
                     "Sleep energy is part of resting metabolism. It's shown but never added again.",
                     "Steps: distance from your stride (based on height) × about 0.5 kcal per kg per km above resting.",
                     "Workouts use MET values from the Compendium of Physical Activities, or heart rate when known, minus what you'd burn resting anyway. Walks and runs already in your steps aren't added twice.",
-                    "Digesting food costs about 25 % of protein energy, 7.5 % of carbohydrate and 2 % of fat.",
+                    "Digesting food costs about 25% of protein energy, 7.5% of carbohydrate and 2% of fat.",
                     "Today's budget starts from a typical day. More steps or workouts than usual raise it. A quiet morning never lowers it.",
                     "Food energy uses UK/EU label factors: 4 kcal/g protein and carbs, 9 fat, 2 fibre, 2.4 polyols, 7 alcohol."
                 ).forEach { Note("• $it") }
@@ -462,7 +463,7 @@ fun AboutScreen() {
                     "Trend weight smooths out water, glycogen and what's in your gut.",
                     "The fat share is estimated with the Forbes body-composition curve (Hall, 2008). A phone or home scale can't measure it directly.",
                     "Each kg lost holds less energy as you get leaner, so predictions slow down rather than using a fixed 7,700 kcal/kg.",
-                    "Burned fat leaves mostly as carbon dioxide you breathe out (about 84 %) and the rest as water. Measuring that needs lab equipment.",
+                    "Burned fat leaves mostly as carbon dioxide you breathe out (about 84%) and the rest as water. Measuring that needs lab equipment.",
                     "Toilet visits and sweat change the scales, but they aren't fat loss and don't burn meaningful calories."
                 ).forEach { Note("• $it") }
             }
@@ -471,9 +472,9 @@ fun AboutScreen() {
             AppCard {
                 CardTitle("Targets", icon = Icons.Rounded.Info, tint = OneUi.Purple)
                 listOf(
-                    "Protein 1.6 g per kg (at most 35 % of calories). Fat at least 30 % of calories. Carbs fill the rest after fibre.",
-                    "Saturates up to 10 % of energy (UK SACN). Sugars scale from the UK reference intake of 90 g. Fibre 30 g and salt 6 g are UK guidance.",
-                    "The deficit is capped at 25 % of maintenance, and calories never go below 1,500 (men) or 1,200 (women).",
+                    "Protein 1.6 g per kg (at most 35% of calories). Fat at least 30% of calories. Carbs fill the rest after fibre.",
+                    "Saturates up to 10% of energy (UK SACN). Sugars scale from the UK reference intake of 90 g. Fibre 30 g and salt 6 g are UK guidance.",
+                    "The deficit is capped at 25% of maintenance, and calories never go below 1,500 (men) or 1,200 (women).",
                     "After 2 weeks of logging, maintenance adapts to what your own intake and weight trend show."
                 ).forEach { Note("• $it") }
             }
@@ -697,7 +698,7 @@ internal fun HourlyStepsCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Hourly 100 steps alarm", style = MaterialTheme.typography.titleMedium)
-                Text("Every hour from your first 100 steps of the morning until 10pm. If you haven't walked 100 steps in the last hour, a loud alarm plays on repeat and only stops once you've walked 100 steps. No morning steps by 10am? It goes off then anyway.",
+                Text("A loud alarm each hour you haven't walked 100 steps, until you do.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
             }
             Switch(on, { want ->
@@ -711,7 +712,9 @@ internal fun HourlyStepsCard() {
                 }
             })
         }
-        Note("Plays at full alarm volume, even on silent. It won't ring during a call, gives up after 15 minutes, and \"Not now\" on the notification silences that hour.")
+        uk.matty77o.leanline.ui.Expandable("How it works") {
+            Note("Runs from your first 100 steps of the morning (or 10am) until 10pm. Plays at full alarm volume, even on silent. It won't ring during a call, gives up after 15 minutes, and \"Not now\" on the notification silences that hour.")
+        }
         if (on) androidx.compose.material3.OutlinedButton(onClick = {
             runCatching { uk.matty77o.leanline.move.MoveAlarmService.start(ctx) }
             msg = "Test alarm playing: walk 100 steps or tap \"Not now\" to stop it."
@@ -737,7 +740,7 @@ internal fun PepTalkCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Daily pep talk", style = MaterialTheme.typography.titleMedium)
-                Text("Every day at a random time between 10 and 11am, Lemy pops up full screen with a line to read out loud. He listens and checks you actually said it.",
+                Text("Lemy pops up between 10 and 11am with a line for you to say out loud.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
             }
             Switch(on, { want ->

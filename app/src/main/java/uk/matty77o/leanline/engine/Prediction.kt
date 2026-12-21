@@ -62,7 +62,7 @@ object Predictor {
             val half = 1.645 * r.seKgPerDay * 7
             low = max(0.0, central - half); high = central + half
             basis = "Your actual weight trend (${r.n} weigh-ins over ${r.spanDays} days)"
-            why += "Using your real rate of ${fmt(central, 2)} kg/week, with a 90 % range of ${fmt(low, 2)}-${fmt(high, 2)} kg/week."
+            why += "Using your real rate of ${fmt(central, 2)} kg/week, with a 90% range of ${fmt(low, 2)}-${fmt(high, 2)} kg/week."
             if (plannedKgPerWeek > 0 && central < plannedKgPerWeek * 0.6)
                 why += "You're losing more slowly than your calorie plan predicts (${fmt(plannedKgPerWeek, 2)} kg/week). Common reasons: under-logged food, overestimated exercise, or water retention masking fat loss."
         } else {

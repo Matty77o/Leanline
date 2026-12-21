@@ -240,7 +240,7 @@ private fun Tiles(m: DashboardModel, vm: AppViewModel) {
     if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, min, c ->
         vm.addWeight(kg, bf, Dates.today(), min, c); logWeight = false }
     TileRow {
-        Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f2(m.nowKg)} kg",
+        Tile(Icons.Rounded.MonitorWeight, OneUi.Blue, "Weight", "${f1(m.nowKg)} kg",
             "${signedKg(-m.actualLostKg)} since start · tap to log", Modifier.weight(1f)) { logWeight = true }
         Tile(Icons.Rounded.Bedtime, OneUi.Purple, "Sleep", m.day?.sleepHours?.let { uk.matty77o.leanline.engine.Hm.of(it) } ?: "-",
             m.day?.sleepSource?.let { "from $it" } ?: "tap to enter", Modifier.weight(1f)) { editDay = true }
@@ -264,8 +264,9 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                     Text(b.meal.label, style = MaterialTheme.typography.titleMedium)
                     val fx = uk.matty77o.leanline.ui.focusNutrient()
                     val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
-                    Text(if (b.eaten.kcal > 0) (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(b.eaten.kcal)} of ${f0(b.adjusted.kcal)} kcal · ${items.size} item${if (items.size == 1) "" else "s"}"
-                        else "Suggested " + (fx?.let { uk.matty77o.leanline.engine.TodayRings.mealShare(it, m.targets, b.adjusted.kcal) }?.let { "$it · " } ?: "") + "${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    Text(if (b.eaten.kcal > 0) (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(b.eaten.kcal)} / ${f0(b.adjusted.kcal)} kcal"
+                        else "Suggested " + (fx?.let { uk.matty77o.leanline.engine.TodayRings.mealShare(it, m.targets, b.adjusted.kcal) }?.let { "$it · " } ?: "") + "${f0(b.adjusted.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, color = Muted,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
                     nav.push(Route.AddFood(b.meal, Dates.today()))
@@ -342,7 +343,7 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
 private fun Journey(m: DashboardModel) = AppCard {
     val total = (m.profile.startWeightKg - m.profile.targetWeightKg).coerceAtLeast(0.01)
     val pctDone = (m.actualLostKg / total).coerceIn(0.0, 1.0)
-    CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(pctDone * 100)} %")
+    CardTitle("Journey to ${f0(m.profile.targetWeightKg)} kg", "${f0(pctDone * 100)}%")
     Row(verticalAlignment = Alignment.Bottom) {
         Text(f2(kotlin.math.abs(m.actualLostKg)), style = MaterialTheme.typography.displaySmall, color = uk.matty77o.leanline.ui.lostColor(m.actualLostKg))
         Text(" kg ${uk.matty77o.leanline.ui.lostWord(m.actualLostKg)}", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
@@ -351,17 +352,18 @@ private fun Journey(m: DashboardModel) = AppCard {
     Spacer(Modifier.height(14.dp))
     uk.matty77o.leanline.ui.Bar(pctDone, OneUi.Green, height = 12.dp)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text("${f1(m.profile.startWeightKg)} kg", style = MaterialTheme.typography.labelMedium, color = Muted, modifier = Modifier.weight(1f))
-        Text("${f2((total - m.actualLostKg).coerceAtLeast(0.0))} kg to go", style = MaterialTheme.typography.labelMedium, color = Muted)
-        Spacer(Modifier.weight(1f))
-        Text("${f1(m.profile.targetWeightKg)} kg", style = MaterialTheme.typography.labelMedium, color = Muted)
+        uk.matty77o.leanline.ui.FitLine("${f1(m.profile.startWeightKg)} kg", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Muted)
+        uk.matty77o.leanline.ui.FitLine("${f1((total - m.actualLostKg).coerceAtLeast(0.0))} kg to go", Modifier.weight(1.4f), style = MaterialTheme.typography.labelMedium, color = Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        uk.matty77o.leanline.ui.FitLine("${f1(m.profile.targetWeightKg)} kg", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
     Spacer(Modifier.height(10.dp))
     Expandable("What your weight is made of") {
-        KeyValue("Scale reading", "${f2(m.latestKg)} kg", "Measured")
-        KeyValue("Smoothed average", "${f2(m.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
+        KeyValue("Scale reading", "${f1(m.latestKg)} kg", "Measured")
+        KeyValue("Smoothed average", "${f1(m.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
         m.meaning?.let { w ->
-            KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "Body-composition model, not a measurement", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
+            KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f1(kotlin.math.abs(w.estFatLostKg))} kg", "Body-composition model, not a measurement", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
             KeyValue("Water / food today", signedKg(w.shortTermKg), "Temporary, not fat")
             w.notes.forEach { Note(it) }
         }
@@ -392,7 +394,7 @@ private fun Nutrients(m: DashboardModel) = AppCard {
         }
         KeyValue("Estimated total today", "${f0(m.expenditure.total)} kcal")
         m.day?.hcTotalKcal?.let { KeyValue("Samsung Health / device says", "${f0(it)} kcal", "Shown for comparison, not used in the total") }
-        Note("Bracketed figures are shown but not added, so nothing is counted twice. These estimates are typically within ±10-15 %.")
+        Note("Bracketed figures are shown but not added, so nothing is counted twice. These estimates are typically within ±10-15%.")
     }
     Expandable("How today's budget is set") {
         KeyValue("Maintenance (estimated)", "${f0(t.maintenanceKcal)} kcal")
@@ -426,6 +428,6 @@ private fun Prediction(m: DashboardModel) = AppCard {
 /** The smoothed trend as a small side note under the real number. */
 @Composable
 internal fun TrendLine(m: DashboardModel) {
-    Text("From ${f2(m.profile.startWeightKg)} kg at the start to ${f2(m.nowKg)} kg now, on your scales.",
+    Text("From ${f1(m.profile.startWeightKg)} kg at the start to ${f1(m.nowKg)} kg now, on your scales.",
         style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
 }

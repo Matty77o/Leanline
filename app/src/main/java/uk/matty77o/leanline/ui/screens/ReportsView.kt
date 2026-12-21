@@ -197,7 +197,7 @@ private fun ReportCards(vm: AppViewModel, m: DashboardModel, d: List<DaySummary>
             KeyValue("Trend change", s.trendChangeKg?.let { uk.matty77o.leanline.ui.signedKg(it) } ?: "-", "Trend weight, not single readings")
             s.trendChangeKg?.let { ch ->
                 val ff = BodyComposition.fatFractionOfLoss(BodyComposition.fatMassKg(m.metabolic.body(m.trendKg)))
-                KeyValue("of which fat (estimate)", uk.matty77o.leanline.ui.signedKg(ch * ff), "Forbes model share ${f0(ff * 100)} %", OneUi.Green)
+                KeyValue("of which fat (estimate)", uk.matty77o.leanline.ui.signedKg(ch * ff), "Forbes model share ${f0(ff * 100)}%", OneUi.Green)
             }
             s.avgBalance?.let { b -> KeyValue("Expected from your logged deficit", uk.matty77o.leanline.ui.signedKg(b * s.loggedDays / BodyComposition.energyDensity(BodyComposition.fatMassKg(m.metabolic.body(m.trendKg)))),
                 "If these two differ a lot, intake or activity may be mis-logged, or water is masking the change") }

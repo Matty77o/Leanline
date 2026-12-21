@@ -132,7 +132,7 @@ data class ClaimCheck(val claimed: Double, val expectedLow: Double, val expected
         ClaimVerdict.HIGH -> listOf(
             "The effort may have been harder than the intensity chosen. Try Vigorous.",
             if (active) "Check this is active calories. Total calories include resting energy and look bigger." else "Total calories include resting energy you'd burn anyway, so only the part above resting is added.",
-            "Gym machines and some apps are known to overestimate, often by 20-40 %.",
+            "Gym machines and some apps are known to overestimate, often by 20-40%.",
             "If the app's duration includes warm-up or rests, enter the same duration here."
         )
     }

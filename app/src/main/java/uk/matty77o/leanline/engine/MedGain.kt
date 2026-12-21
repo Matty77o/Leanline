@@ -2,7 +2,7 @@ package uk.matty77o.leanline.engine
 
 /**
  * Notices weight going up after starting (or changing) a medicine that's linked to weight gain, and responds:
- * a little less food (150 kcal a day, inside the usual 25 % deficit cap and safe minimum) and more activity.
+ * a little less food (150 kcal a day, inside the usual 25% deficit cap and safe minimum) and more activity.
  * It can't prove the medicine is the cause, so it says "since you started", never "because of".
  * No calorie change for insulin or other medicines that can cause hypos (less food can mean lows), for anyone with
  * an eating disorder history, or around pregnancy: activity only, and a suggestion to talk to their team.

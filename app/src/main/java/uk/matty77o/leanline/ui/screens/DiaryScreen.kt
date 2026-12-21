@@ -194,27 +194,27 @@ private fun WeekStrip(selected: Long, onSelect: (Long) -> Unit) {
     val today = Dates.today()
     AppCard(padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onSelect(selected - 7) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous week") }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onClick = { onSelect(selected - 7) }, modifier = Modifier.size(36.dp)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous week") }
+            Row(Modifier.weight(1f)) {
                 (0..6).forEach { i ->
                     val d = monday.plusDays(i.toLong()); val e = d.toEpochDay()
                     val isSel = e == selected; val future = e > today
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).then(if (!future) Modifier.clickable { onSelect(e) } else Modifier).padding(vertical = 4.dp, horizontal = 2.dp)) {
-                        Text(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium, color = Muted)
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (!future) Modifier.clickable { onSelect(e) } else Modifier).padding(vertical = 4.dp)) {
+                        uk.matty77o.leanline.ui.FitLine(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium, color = Muted)
                         Spacer(Modifier.height(6.dp))
-                        Box(Modifier.size(36.dp).clip(CircleShape).background(when {
+                        Box(Modifier.size(34.dp).clip(CircleShape).background(when {
                             isSel -> MaterialTheme.colorScheme.primary
                             e == today -> MaterialTheme.colorScheme.secondaryContainer
                             else -> Color.Transparent
                         }), contentAlignment = Alignment.Center) {
-                            Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge,
+                            uk.matty77o.leanline.ui.FitLine(d.dayOfMonth.toString(), style = MaterialTheme.typography.labelLarge,
                                 color = when { isSel -> MaterialTheme.colorScheme.onPrimary; future -> Muted.copy(alpha = 0.4f); else -> MaterialTheme.colorScheme.onSurface })
                         }
                     }
                 }
             }
-            IconButton(onClick = { onSelect((selected + 7).coerceAtMost(today)) }, enabled = selected < today) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next week") }
+            IconButton(onClick = { onSelect((selected + 7).coerceAtMost(today)) }, enabled = selected < today, modifier = Modifier.size(36.dp)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next week") }
         }
     }
 }
@@ -232,8 +232,11 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                 val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
                 Text(
                     if (items.isEmpty()) suggested?.let { "Suggested " + (fx?.let { f -> uk.matty77o.leanline.engine.TodayRings.mealShare(f, targets, it) }?.let { t -> "$t · " } ?: "") + "${f0(it)} kcal" } ?: "Nothing logged"
-                    else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal · Carbs ${f1(items.sumOf { it.carbs })} g · Protein ${f1(items.sumOf { it.protein })} g · Fat ${f1(items.sumOf { it.fat })} g",
-                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Macros as one tidy line underneath instead of a long wrapping sentence.
+                if (items.isNotEmpty()) uk.matty77o.leanline.ui.FitLine("C ${f0(items.sumOf { it.carbs })} g  ·  P ${f0(items.sumOf { it.protein })} g  ·  F ${f0(items.sumOf { it.fat })} g",
+                    style = MaterialTheme.typography.labelMedium, color = Muted, minScale = 0.8f)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddFood(meal, day)) },
                 contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${meal.label}", tint = Color.White) }
@@ -540,7 +543,7 @@ private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: Lis
                 Text(when {
                     ex.isEmpty() -> "Add any workout, or track a walk with GPS"
                     inSteps > 0 && added < 1 -> "Walks are counted in your steps"
-                    inSteps > 0 -> "${f0(added)} kcal added · walks counted in steps"
+                    inSteps > 0 -> "${f0(added)} kcal added · walks in steps"
                     else -> "${f0(added)} kcal above resting"
                 }, style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
@@ -552,8 +555,10 @@ private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: Lis
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.push(Route.ExerciseDetail(e.id)) }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(runCatching { ExerciseType.valueOf(e.type).label }.getOrDefault(e.type) + " · ${f0(e.minutes)} min · ${Dates.time(e.minuteOfDay)}",
-                        style = MaterialTheme.typography.bodyLarge)
+                    // Name on one line, time and length underneath (no more wrapping "· 1 min · 10:00").
+                    Text(e.notes.takeIf { it.isNotBlank() && !it.startsWith("≈") } ?: runCatching { ExerciseType.valueOf(e.type).label }.getOrDefault(e.type),
+                        style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${Dates.time(e.minuteOfDay)} · ${f0(e.minutes)} min", style = MaterialTheme.typography.bodySmall, color = Muted)
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Tag(e.source, if (e.externalId != null) OneUi.Blue else OneUi.Purple)

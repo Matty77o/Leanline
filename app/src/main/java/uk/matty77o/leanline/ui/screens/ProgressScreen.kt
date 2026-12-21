@@ -72,7 +72,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
     val reports = remember { ReportsState() }
     var change by remember { mutableStateOf<Pair<String, List<uk.matty77o.leanline.engine.Factor>>?>(null) }
     androidx.compose.runtime.LaunchedEffect(weights.size, m.latestKg) { change = vm.explainLastChange() }
-    TabPage("Progress", "${f2(m.remainingKg)} kg to go to ${f1(m.profile.targetWeightKg)} kg", action = {
+    TabPage("Progress", "${f1(m.remainingKg)} kg to go to ${f1(m.profile.targetWeightKg)} kg", action = {
         IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
     }) {
         item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Reports"), mode) { mode = it } } }
@@ -81,11 +81,11 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 Row {
                     Column(Modifier.weight(1f)) {
-                        Text("${f2(m.nowKg)} kg", style = MaterialTheme.typography.displaySmall)
+                        uk.matty77o.leanline.ui.FitLine("${f1(m.nowKg)} kg", style = MaterialTheme.typography.displaySmall)
                         Text("your weight", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(signedKg(-m.actualLostKg), style = MaterialTheme.typography.headlineSmall, color = if (m.actualLostKg >= 0) OneUi.Green else OneUi.Orange)
+                        uk.matty77o.leanline.ui.FitLine(signedKg(-m.actualLostKg), style = MaterialTheme.typography.headlineSmall, color = if (m.actualLostKg >= 0) OneUi.Green else OneUi.Orange)
                         Text("since ${Dates.uk(m.profile.startEpochDay)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
                     }
                 }
@@ -125,8 +125,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 CardTitle("Your numbers")
                 Row {
-                    Stat("${uk.matty77o.leanline.ui.lostWord(m.actualLostKg)} on the scales", "${f2(kotlin.math.abs(m.actualLostKg))} kg", Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(m.actualLostKg))
-                    Stat("fat ${m.meaning?.let { uk.matty77o.leanline.ui.lostWord(it.estFatLostKg) } ?: ""} (estimate)", m.meaning?.let { "${f2(kotlin.math.abs(it.estFatLostKg))} kg" } ?: "-", Modifier.weight(1f))
+                    Stat("${uk.matty77o.leanline.ui.lostWord(m.actualLostKg)} on the scales", "${f1(kotlin.math.abs(m.actualLostKg))} kg", Modifier.weight(1f), uk.matty77o.leanline.ui.lostColor(m.actualLostKg))
+                    Stat("fat ${m.meaning?.let { uk.matty77o.leanline.ui.lostWord(it.estFatLostKg) } ?: ""} (estimate)", m.meaning?.let { "${f1(kotlin.math.abs(it.estFatLostKg))} kg" } ?: "-", Modifier.weight(1f))
                 }
                 TrendLine(m)
                 Spacer(Modifier.height(16.dp))
@@ -187,17 +187,17 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 if (ms.isEmpty()) Note("Your first milestone is 1 kg down on the trend line.")
                 ms.takeLast(8).reversed().forEach { (kg, day) -> KeyValue("$kg kg lost", Dates.uk(day), null, OneUi.Green) }
                 val total = (m.profile.startWeightKg - m.profile.targetWeightKg)
-                listOf(0.25, 0.5, 0.75).forEach { q -> if (m.lostKg >= total * q) KeyValue("${f0(q * 100)} % of the way", "reached", null, OneUi.Green) }
+                listOf(0.25, 0.5, 0.75).forEach { q -> if (m.lostKg >= total * q) KeyValue("${f0(q * 100)}% of the way", "reached", null, OneUi.Green) }
             }
         }
         item {
             AppCard {
                 CardTitle("What the scales mean")
                 m.meaning?.let { w ->
-                    KeyValue("Scale reading", "${f2(w.actualKg)} kg", "Measured")
-                    KeyValue("Smoothed average", "${f2(w.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
-                    KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estFatLostKg))} kg", "The leaner you get, the smaller the fat share", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
-                    KeyValue("Lean tissue and its water ${uk.matty77o.leanline.ui.lostWord(w.estLeanLostKg)} (estimate)", "${f2(kotlin.math.abs(w.estLeanLostKg))} kg")
+                    KeyValue("Scale reading", "${f1(w.actualKg)} kg", "Measured")
+                    KeyValue("Smoothed average", "${f1(w.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
+                    KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f1(kotlin.math.abs(w.estFatLostKg))} kg", "The leaner you get, the smaller the fat share", uk.matty77o.leanline.ui.lostColor(w.estFatLostKg))
+                    KeyValue("Lean tissue and its water ${uk.matty77o.leanline.ui.lostWord(w.estLeanLostKg)} (estimate)", "${f1(kotlin.math.abs(w.estLeanLostKg))} kg")
                     KeyValue("Today vs smoothed average", signedKg(w.shortTermKg), "Water, glycogen and gut contents. Temporary")
                     w.notes.forEach { Note(it) }
                 }
@@ -221,9 +221,9 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     var confirm by remember(w.id) { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().clickable { editing = w }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("${f2(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)} % fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
+                            Text("${f1(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)}% fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
                             Text("${Dates.uk(w.epochDay)} ${Dates.time(w.minuteOfDay)} · ${w.source}", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                            w.morningKg?.let { mk -> Text("After eating: counted as ${f2(mk)} kg (about ${f1(w.kg - mk)} kg was food and drink)", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
+                            w.morningKg?.let { mk -> Text("After eating: counted as ${f1(mk)} kg (about ${f1(w.kg - mk)} kg was food and drink)", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
                             val wc = uk.matty77o.leanline.engine.WeighContext.decode(w.context)
                             if (wc.clean) Text("✓ Clean weigh-in", style = MaterialTheme.typography.bodySmall, color = OneUi.Green)
                             else if (wc.answered) Text(wc.describe(), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -285,7 +285,7 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
                     c.clean -> Note("Clean weigh-in: the most accurate kind. It counts fully, and it's what \"lost\" is measured from.")
                     empty == true -> Note("Empty stomach, so nothing is taken off. " + (if (toilet == false || clothes == uk.matty77o.leanline.engine.WeighContext.Clothes.DRESSED) "Before the toilet or dressed counts a bit less towards your trend." else ""))
                     empty == false && t != null && t >= 0.1 -> Note("About ${f1(t)} kg of today's logged food and drink was still in you then, so it counts as " +
-                        (v?.let { "${f2(it - t)} kg" } ?: "less") + " and only half as much towards your trend.")
+                        (v?.let { "${f1(it - t)} kg" } ?: "less") + " and only half as much towards your trend.")
                     empty == false -> Note("Nothing logged yet today, so I can't estimate the food and drink. It counts half as much towards your trend.")
                     else -> Note("Answer the first question so I know whether to allow for food and drink.")
                 }
@@ -318,7 +318,7 @@ private fun WeightAverages(readings: List<Pair<Long, Double>>, today: Long) {
             avgs.forEachIndexed { i, (name, avg) ->
                 if (avg != null) {
                     val prev = avgs.drop(i + 1).firstOrNull { it.second != null }?.second
-                    KeyValue(name, "${f2(avg)} kg", prev?.let { "${signedKg(avg - it)} vs the one before" },
+                    KeyValue(name, "${f1(avg)} kg", prev?.let { "${signedKg(avg - it)} vs the one before" },
                         if (prev != null && avg < prev) OneUi.Green else Muted)
                 }
             }

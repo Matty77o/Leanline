@@ -87,16 +87,18 @@ fun LemyScreen(vm: AppViewModel) {
                     "Sad" to Line("We're a bit over today. Not cross. Just... sad in my cave.", Mood.SAD),
                     "Sleepy" to Line("Pop into Leanline so I know what you've eaten. Zzz.", Mood.SLEEPY)
                 )
-                moods.chunked(4).forEach { row ->
-                    PillRow(row.map { it.first }, -1) { i -> stage?.say(row[i].second) }
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+                // Even chips that wrap onto a second line, rather than squashed text in fixed rows.
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 10.dp)) {
+                    moods.forEach { (label, line) -> uk.matty77o.leanline.ui.Pill(label, false, Modifier.padding(horizontal = 4.dp)) { stage?.say(line) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = {
                         stage?.let { s -> s.quiet(); s.lemy.onHidden = { s.postDelayed({ s.lemy.emerge() }, 500) }; s.lemy.retreat() }
-                    }, modifier = Modifier.weight(1f)) { Text("Back in the cave") }
+                    }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Back in cave") }
                     OutlinedButton(onClick = { stage?.say(LemyBrain.greeting("Uber Eats", LemyPrefs.snapshot(ctx))) },
-                        modifier = Modifier.weight(1f)) { Text("Today's chat") }
+                        modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Today's chat") }
                 }
             }
         }

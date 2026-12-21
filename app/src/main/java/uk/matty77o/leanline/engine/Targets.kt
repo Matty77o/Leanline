@@ -23,7 +23,7 @@ data class Metabolic(
             Energy.walkingNetKcal(typicalSteps, b) + weeklyExerciseNetKcal / 7.0
     }
 
-    /** Maintenance intake: the intake whose own ~10 % digestion cost closes the gap. */
+    /** Maintenance intake: the intake whose own ~10% digestion cost closes the gap. */
     fun maintenance(weightKg: Double) = nonTefExpenditure(weightKg) / 0.9
 }
 
@@ -77,7 +77,7 @@ object TargetCalculator {
         if (observedTdee != null && observedDays >= 14) {
             val w = min(1.0, observedDays / 28.0) * 0.7
             notes += "Maintenance blends the formula (${fmt(maint, 0)} kcal) with what your own logs and weight trend show " +
-                "(${fmt(observedTdee, 0)} kcal), ${fmt(w * 100, 0)} % weight on your data."
+                "(${fmt(observedTdee, 0)} kcal), ${fmt(w * 100, 0)}% weight on your data."
             maint = (1 - w) * maint + w * observedTdee
         }
         val b = m.body(weightKg)
@@ -87,7 +87,7 @@ object TargetCalculator {
         var deficit = when (mode) {
             HealthProfile.EnergyMode.LOSE -> goalKgPerWeek * rho / 7.0
             HealthProfile.EnergyMode.RECOMPOSITION -> {
-                notes += "Fat loss while keeping muscle: a gentler deficit (at most 15 % of maintenance) with higher protein."
+                notes += "Fat loss while keeping muscle: a gentler deficit (at most 15% of maintenance) with higher protein."
                 min(goalKgPerWeek * rho / 7.0, 0.15 * maint)
             }
             HealthProfile.EnergyMode.LEAN_GAIN -> {
@@ -116,7 +116,7 @@ object TargetCalculator {
         val maxDeficit = 0.25 * maint
         if (deficit > maxDeficit) {
             deficit = maxDeficit
-            notes += "Deficit capped at 25 % of maintenance to keep loss sustainable."
+            notes += "Deficit capped at 25% of maintenance to keep loss sustainable."
         }
         val floor = if (m.sex == Sex.MALE) 1500.0 else 1200.0
         if (maint - deficit < floor) {
@@ -152,7 +152,7 @@ object TargetCalculator {
         if (computedCarbs <= 0.0) notes += "Protein and fat already use the whole calorie target - check your overrides."
         val sugars = min(90.0 * kcal / 2000.0, carbs)
         val planned = deficit * 7.0 / rho
-        // Drinks: about 80 % of the EFSA adequate total water intake (2.5 L men, 2.0 L women) comes from drinks,
+        // Drinks: about 80% of the EFSA adequate total water intake (2.5 L men, 2.0 L women) comes from drinks,
         // with EFSA's extra for pregnancy (+300 ml) and breastfeeding (+700 ml).
         var water = if (m.sex == Sex.MALE) 2000.0 else 1600.0
         if (health.pregnant) water += 300.0

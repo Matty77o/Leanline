@@ -127,7 +127,7 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                 PillRow(listOf("Gentle\n0.25 kg/wk", "Steady\n0.5 kg/wk", "Faster\n0.75 kg/wk"), listOf(0.25, 0.5, 0.75).indexOf(rate)) {
                     rate = listOf(0.25, 0.5, 0.75)[it]
                 }
-                Text("Leanline caps the deficit at 25 % of your maintenance and won't set calories below a safe minimum.",
+                Text("Leanline caps the deficit at 25% of your maintenance and won't set calories below a safe minimum.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,7 +155,7 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                         NumField(label, shares[i], { v -> shares = shares.toMutableList().also { it[i] = v.filter(Char::isDigit) } }, Modifier.weight(1f), decimal = false)
                     }
                 }
-                if (!sharesOk) Text("The four must add up to 100 %", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
+                if (!sharesOk) Text("The four must add up to 100%", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
             }
         }
         item {

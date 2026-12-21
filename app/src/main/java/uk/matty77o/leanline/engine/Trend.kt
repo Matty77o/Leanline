@@ -20,7 +20,7 @@ object Trend {
         }.sortedBy { it.epochDay }
 
     /**
-     * Exponentially smoothed trend (10 % per day). Gaps are handled by compounding the smoothing over the missing days,
+     * Exponentially smoothed trend (10% per day). Gaps are handled by compounding the smoothing over the missing days,
      * so a week without weighing doesn't make the trend jump. For the first few weigh-ins it warms up as a running
      * average, so it isn't stuck on the very first reading, and less reliable readings count for half.
      */

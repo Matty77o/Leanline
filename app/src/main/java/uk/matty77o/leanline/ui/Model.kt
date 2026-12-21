@@ -244,7 +244,7 @@ object Calc {
             activityTargets.copy(kcal = finalKcal, carbs = carbs, sugars = minOf(90.0 * finalKcal / 2000.0, carbs),
                 notes = (activityTargets.notes + if (applied > 0)
                     "+${f0(applied)} kcal today from food allowance left over earlier this week (spread over the $daysRemaining day(s) left; resets each Monday)."
-                else "−${f0(-applied)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10 % a day; resets each Monday).").distinct())
+                else "−${f0(-applied)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10% a day; resets each Monday).").distinct())
         }
 
         val eatenByMeal = Meal.entries.associateWith { meal ->
@@ -267,7 +267,7 @@ object Calc {
         if (prediction.weeklyLossKg > 1.0) alerts += "You're losing over 1 kg a week. Check you're eating enough, especially protein."
         val prot7 = logs28.filter { it.epochDay >= today - 7 && it.epochDay < today }.groupBy { it.epochDay }
         if (prot7.size >= 5 && prot7.values.map { d -> d.sumOf { it.protein } }.average() < targets.protein * 0.75)
-            alerts += "Protein has averaged under 75 % of target this week."
+            alerts += "Protein has averaged under 75% of target this week."
         val medGainNames = p.healthProfile().let { hp -> uk.matty77o.leanline.engine.MedWeight.summary(uk.matty77o.leanline.engine.MedWeight.offline(
             uk.matty77o.leanline.engine.MedWeight.allNames(hp, p.usesInsulin)).filter { it.effect == uk.matty77o.leanline.engine.MedWeight.Effect.GAIN }) }
         uk.matty77o.leanline.engine.Plateau.check(Trend.rate(weighIns), targets.plannedKgPerWeek, medGainNames.takeIf { medGain == null })?.let { alerts += it }

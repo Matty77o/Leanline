@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,7 +155,13 @@ fun DanceScreen(vm: AppViewModel) {
     BackHandler { if (mode != null) save() else nav.pop() }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF1C140C)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("💃 Dance", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 24.dp))
+        // Same header as the rest of the app: back button, then the title on the left.
+        Column(Modifier.fillMaxWidth().statusBarsPadding()) {
+            uk.matty77o.leanline.ui.HeaderButton(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(top = 4.dp)) {
+                if (mode != null) save() else nav.pop() }
+            Text("Dance", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+            if (mode == null) Text("Follow a routine or dance your own way", color = Color(0xFFB9A98F), fontSize = 15.sp)
+        }
         if (mode == null) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Follow a routine", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp))
             uk.matty77o.leanline.lock.DanceRoutines.ALL.filter { !gentleOnly || it.parts.all { p -> p.step.noJump } }.forEach { rt ->

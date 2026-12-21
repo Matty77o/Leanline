@@ -43,7 +43,7 @@ object Nutrition {
     fun atwaterKcal(n: Nutrients): Double =
         4.0 * n.protein + 4.0 * max(0.0, n.carbs - n.polyols) + 2.4 * n.polyols + 2.0 * n.fibre + 9.0 * n.fat + 7.0 * n.alcohol
 
-    /** Flags labels whose stated energy doesn't match the macros (tolerance: 15 kcal or 12 %). */
+    /** Flags labels whose stated energy doesn't match the macros (tolerance: 15 kcal or 12%). */
     fun check(per100: Nutrients): ConsistencyCheck {
         val computed = atwaterKcal(per100)
         val diff = per100.kcal - computed
