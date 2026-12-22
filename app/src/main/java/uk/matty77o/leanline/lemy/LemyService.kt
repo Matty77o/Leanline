@@ -88,11 +88,15 @@ class LemyService : AccessibilityService() {
         // After a seizure: workout apps you've chosen can't be opened until the 48-hour pause ends.
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != packageName &&
             runCatching { uk.matty77o.leanline.data.SeizureAppBlock.shouldBlock(this, pkg) }.getOrDefault(false)) {
-            performGlobalAction(GLOBAL_ACTION_HOME)
+            // Lemy covers it full screen and explains why (back or "Go to home screen" leaves; never back into the app).
             val now = System.currentTimeMillis()
-            if (now - lastBlockToast > 4000) {
+            if (now - lastBlockToast > 1500) {
                 lastBlockToast = now
-                android.widget.Toast.makeText(this, "Paused for 48 hours after a seizure: workout apps are blocked until then.", android.widget.Toast.LENGTH_LONG).show()
+                val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault("That app")
+                runCatching {
+                    startActivity(android.content.Intent(this, SeizureBlockActivity::class.java).putExtra(SeizureBlockActivity.EXTRA_APP, label)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                }.onFailure { performGlobalAction(GLOBAL_ACTION_HOME) }
             }
             return
         }

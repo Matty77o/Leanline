@@ -158,6 +158,8 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <activity android:name=".lemy.SeizureBlockActivity" android:exported="false" android:launchMode="singleTask"
+            android:excludeFromRecents="true" android:taskAffinity="uk.matty77o.leanline.seizureblock" android:theme="@style/Theme.Leanline" />
         <activity android:name=".motivate.PepTalkActivity" android:exported="false" android:launchMode="singleTask"
             android:excludeFromRecents="true" android:screenOrientation="portrait" android:taskAffinity="uk.matty77o.leanline.peptalk"
             android:showWhenLocked="true" android:turnScreenOn="true" android:windowSoftInputMode="adjustResize" />
