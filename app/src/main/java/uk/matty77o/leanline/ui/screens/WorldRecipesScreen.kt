@@ -57,7 +57,8 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
     val people = remember { uk.matty77o.leanline.data.PlanPeople.load(ctx, emptyList()) }
     val forMeal = all.filter { meal in it.meals && (meal == "snack" || it.cuisine in chosen) }
     val shown = forMeal.filter { r -> people.none { uk.matty77o.leanline.data.PlanPeople.dislikes(r, it.dislikes) } }
-    val hidden = forMeal.size - shown.size.sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
+        .sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
+    val hidden = forMeal.size - shown.size
 
     SubPage("Recipe ideas", { nav.pop() }, "From around the world, best first for what you've got") {
         item {
