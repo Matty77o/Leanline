@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Show my GP: in Report for your doctor, tap Show my GP on this phone. It opens with the Leanline logo and Lemy saying hello, then clean swipeable pages to hold up in the appointment: at a glance, weight chart, glucose and episodes, hypo treatments, seizures with the monthly graph, food, activity and sleep, and questions for today. The screen stays on while it's open
 - Doctor's report glucose table now counts very low (under 3.0), high (over 10.0) and very high (over 13.9) episodes of 15 minutes or more, alongside low episodes
 - Fixed: after a seizure the exercise lock could flash open and shut over and over until the app was force-stopped
 - Hypo lock (on by default, switch in your glucose settings): while your sugar is low, and for 30 minutes after, the exercise lock, move alarm, walks and workouts are held back and your chosen workout apps are blocked with Lemy explaining why. Your calorie target carries on as normal

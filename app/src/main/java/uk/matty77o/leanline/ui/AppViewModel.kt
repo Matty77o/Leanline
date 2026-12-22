@@ -385,6 +385,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- report for your doctor ----------
     suspend fun buildReport(fromDay: Long, toDay: Long): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        // Saved in the app's own files so earlier reports stay available to reopen and share.
+        uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, reportData(fromDay, toDay))
+    }
+
+    /** Everything the doctor's report shows, for the PDF and the on-phone "Show my GP" view. */
+    suspend fun reportData(fromDay: Long, toDay: Long): uk.matty77o.leanline.report.ReportData = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val m = dashboard.value
         val allW = dao.allWeights().sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
         val trendAll = uk.matty77o.leanline.engine.Trend.smooth(allW.map { uk.matty77o.leanline.engine.WeighIn(it.epochDay, it.morningKg ?: it.kg,
@@ -468,8 +474,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 .mapNotNull { e -> seizureGlucose(e)?.let { e.recordedAtMs to it.text() } }.toMap(),
             seizureFinding = seizureEvents.value.filter { java.time.Instant.ofEpochMilli(it.recordedAtMs).atZone(Dates.zone).toLocalDate().toEpochDay() <= toDay }
                 .mapNotNull { e -> seizureGlucose(e, withInsulin = false)?.let { e.recordedAtMs to it.finding } }.toMap())
-        // Saved in the app's own files so earlier reports stay available to reopen and share.
-        uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, data)
+        data
     }
 
     fun reportsDir() = java.io.File(getApplication<Application>().filesDir, "reports")

@@ -68,7 +68,11 @@ fun ReportScreen(vm: AppViewModel) {
                     TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Health) }) { Text("Add your goals and health so the report fits you") }
                 Text("Period", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 PillRow(listOf("2 weeks", "4 weeks", "3 months"), range) { range = it }
-                Button(onClick = {
+                // On the phone, to hold up in the appointment.
+                Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(spans[range])) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text("Show my GP on this phone")
+                }
+                androidx.compose.material3.OutlinedButton(onClick = {
                     busy = true; status = null
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
@@ -79,7 +83,7 @@ fun ReportScreen(vm: AppViewModel) {
                         }.onFailure { status = "Couldn't make the report: ${it.message}" }
                         busy = false
                     }
-                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
                 status?.let { Note(it) }
             }
         }
