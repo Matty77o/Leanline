@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -69,6 +71,14 @@ class AppTourTest {
             "pantry" to { PantryScreen(vm) }, "health" to { HealthScreen(vm) }, "strength" to { StrengthScreen(vm) },
             "insights" to { InsightsScreen(vm) }, "cravings" to { CravingsScreen() }, "track" to { TrackScreen(vm) },
             "reminders" to { RemindersScreen(vm) }, "product-compare" to { ProductCompareScreen() },
+            "glucose-chart" to { androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 40.dp)) { uk.matty77o.leanline.ui.AppCard {
+                    val now = 1_900_000_000_000L
+                    val pts = (0 until 72).map { i -> val t = now - (71 - i) * 5 * 60_000L
+                        uk.matty77o.leanline.ui.screens.GPoint(t, 6.5 + 4.5 * kotlin.math.sin(i / 9.0) + (if (i in 50..56) -4.0 else 0.0) + (if (i in 20..30) 3.0 else 0.0)) }
+                    uk.matty77o.leanline.ui.screens.GlucoseChart3(pts, listOf(uk.matty77o.leanline.ui.screens.GMeal(now - 4 * 3_600_000L, 45.0), uk.matty77o.leanline.ui.screens.GMeal(now - 90 * 60_000L, 30.0)),
+                        listOf(uk.matty77o.leanline.ui.screens.GMove(now - 150 * 60_000L, now - 120 * 60_000L)), 6, now)
+                } } } },
             "food-insights" to { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }, "restaurant" to { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) },
             "habits" to { uk.matty77o.leanline.ui.screens.HabitsScreen(vm) }, "world-recipes" to { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) })
     }
