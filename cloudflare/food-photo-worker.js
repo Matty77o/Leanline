@@ -160,6 +160,37 @@ export default {
       }
     }
 
+    if (url.pathname === "/parse-foods" && req.method === "POST") {
+      if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      let b;
+      try { b = await req.json(); } catch { return json({ ok: false, error: "Send JSON" }, 400); }
+      const text = typeof b.text === "string" ? b.text.slice(0, 2000) : "";
+      if (!text.trim()) return json({ ok: false, error: "Nothing to read" }, 400);
+      const prompt = `Turn this list of foods someone wants to eat this week into JSON. Keep their wording for each food.
+For each food give: "name", "day" (one of Mon, Tue, Wed, Thu, Fri, Sat, Sun, or null if they didn't say), "times" (how many times this week, default 1),
+and "kcal" ONLY if they wrote the calories themselves (otherwise null). Never estimate calories.
+Reply with JSON only: {"foods":[{"name":"...","day":null,"times":1,"kcal":null}]}
+List: ${text}`;
+      try {
+        const result = await env.AI.run(TEXT_MODEL, { messages: [{ role: "user", content: prompt }], max_tokens: 1500, temperature: 0.1 });
+        const out = typeof result?.response === "string" ? result.response : JSON.stringify(result?.response ?? "");
+        const s = out.indexOf("{"), e = out.lastIndexOf("}");
+        let data = {};
+        try { data = JSON.parse(out.slice(s, e + 1)); } catch { data = {}; }
+        const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        const foods = (Array.isArray(data.foods) ? data.foods : []).slice(0, 30).filter((f) => f && typeof f.name === "string" && f.name.trim())
+          .map((f) => {
+            const k = Number(f.kcal);
+            // Only keep calories that actually appear in what they typed.
+            const typed = Number.isFinite(k) && k > 0 && text.includes(String(Math.round(k)));
+            return { name: f.name.trim().slice(0, 60), day: days.includes(f.day) ? f.day : null, times: Math.min(Math.max(Math.round(Number(f.times) || 1), 1), 7), kcal: typed ? Math.round(k) : null };
+          });
+        return json({ ok: true, foods });
+      } catch (e) {
+        return json({ ok: false, error: "Couldn't read the list right now" }, 502);
+      }
+    }
+
     if (url.pathname === "/recipes" && req.method === "POST") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
       let b;

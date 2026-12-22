@@ -246,7 +246,6 @@ fun RecipeDialog(vm: AppViewModel, r: WorldRecipes.Recipe, onClose: () -> Unit) 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Boolean, onOpen: (Boolean) -> Unit, onChange: (uk.matty77o.leanline.engine.Kitchen.Kit) -> Unit) {
-    val K = uk.matty77o.leanline.engine.Kitchen
     Row(Modifier.fillMaxWidth().clickable { onOpen(!open) }.padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Your kitchen", style = MaterialTheme.typography.labelLarge)
@@ -258,12 +257,12 @@ private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Bo
     if (!open) return
     Text("Oven", style = MaterialTheme.typography.bodySmall, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(K.Oven.FAN to "Fan", K.Oven.CONVENTIONAL to "Conventional", K.Oven.GAS to "Gas", null to "None").forEach { (o, l) ->
+        listOf(uk.matty77o.leanline.engine.Kitchen.Oven.FAN to "Fan", uk.matty77o.leanline.engine.Kitchen.Oven.CONVENTIONAL to "Conventional", uk.matty77o.leanline.engine.Kitchen.Oven.GAS to "Gas", null to "None").forEach { (o, l) ->
             FilterChip(kit.oven == o, { onChange(kit.copy(oven = o)) }, label = { Text(l) }) }
     }
     Text("Hob", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(K.Hob.INDUCTION to "Induction", K.Hob.ELECTRIC to "Electric", K.Hob.GAS to "Gas", null to "None").forEach { (h, l) ->
+        listOf(uk.matty77o.leanline.engine.Kitchen.Hob.INDUCTION to "Induction", uk.matty77o.leanline.engine.Kitchen.Hob.ELECTRIC to "Electric", uk.matty77o.leanline.engine.Kitchen.Hob.GAS to "Gas", null to "None").forEach { (h, l) ->
             FilterChip(kit.hob == h, { onChange(kit.copy(hob = h)) }, label = { Text(l) }) }
     }
     if (kit.hasLevels) {

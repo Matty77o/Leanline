@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Meal & exercise scheduler: put in the foods you want this week (takeaways, treats) with their calories, or type a list and your AI reads it. Leanline fits them in with exercise you like (never more than 60 minutes a day or 5 hours a week) and, only if needed, a little less on other days, always keeping proper meals. It tells you honestly if something doesn't fit and how much you'd still lose
 - Type your own: other kitchen equipment (a rice cooker, a George Foreman, a toaster…), your hob's highest number, and extra cuisines like Greek or Kurdish (made with Fresh ideas with AI)
 - Recipes follow your kitchen: set your oven, hob and gadgets when you plan the week (fan oven temperatures, hob levels, the kettle for hot water, and the Ninja Combi or a pan instead of a grill or toaster). Recipes you can't cook are left out, and the AI is told what you have
 - Week's meals is smarter: nothing repeats (if a shared meal runs out of dishes you both like, you each get your own), dislikes understand groups (fish covers salmon, tuna, haddock and the rest; olive oil isn't olives), portions are set to each person's calories, and the shopping list rounds to amounts you can buy. Fixed recipes that were missing their chicken or chickpeas. 10 more breakfasts and snacks

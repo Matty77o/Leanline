@@ -90,6 +90,18 @@ object FoodPhoto {
         } }
     }
 
+    data class ParsedFood(val name: String, val day: Int?, val times: Int, val kcal: Int?)
+
+    /** Reads a typed list of foods into rows. Calories only when the person wrote them; nothing is estimated. */
+    suspend fun parseFoods(ctx: Context, text: String): List<ParsedFood> {
+        val r = call(ctx, "/parse-foods", JSONObject().put("text", text), timeoutMs = 60_000)
+        val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+        val a = r.optJSONArray("foods") ?: return emptyList()
+        return (0 until a.length()).mapNotNull { i -> a.optJSONObject(i)?.let { o ->
+            ParsedFood(o.optString("name").ifBlank { return@let null }, days.indexOf(o.optString("day")).takeIf { it >= 0 },
+                o.optInt("times", 1).coerceIn(1, 7), o.optInt("kcal", 0).takeIf { it > 0 }) } }
+    }
+
     suspend fun menu(ctx: Context, photo: File): Menu {
         val r = call(ctx, "/menu", JSONObject().put("image", dataUrl(photo)), timeoutMs = 90_000)
         val arr = r.optJSONArray("dishes")
