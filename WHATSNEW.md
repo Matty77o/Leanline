@@ -4,6 +4,8 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Fixed: after a seizure the exercise lock could flash open and shut over and over until the app was force-stopped
+- Hypo lock (on by default, switch in your glucose settings): while your sugar is low, and for 30 minutes after, the exercise lock, move alarm, walks and workouts are held back and your chosen workout apps are blocked with Lemy explaining why. Your calorie target carries on as normal
 - Permissions in one place: Me → Permissions lists everything Leanline uses (notifications, step counting, alarms, background running, location, camera, microphone, full-screen alerts, Lemy, notification and usage access), what each is for, and a tick or one-tap Allow. Allow the quick ones does all the simple ones at once, and it pops up on its own (at most weekly) if something essential gets switched off
 - Rest mode after a seizure: for the 48 hours Today drops to just the seizure card, a simple drinks and food card (logging optional), and glucose and sugars if you have diabetes. No calorie ring, targets, macros, tips, stories, alerts or games. Today's diary hides the calorie summary, meal budgets, exercise and steps
 - After a seizure, other workout apps (like Lose Weight App for Men) are blocked for the 48 hours: opening one brings up Lemy full screen explaining why (with Go to home screen or Open Leanline) and its notifications and reminders are cleared. Choose which apps in Health profile → Workout apps to block after a seizure (workout and fitness apps are ticked to start with)

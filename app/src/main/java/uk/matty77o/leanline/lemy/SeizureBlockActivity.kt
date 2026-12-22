@@ -38,6 +38,7 @@ class SeizureBlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = intent.getStringExtra(EXTRA_APP) ?: "That app"
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = goHome() })
+        val seizure = SeizureSafetyPrefs.isRestricted(this)
         val end = java.time.Instant.ofEpochMilli(SeizureSafetyPrefs.restrictionEndMs(this)).atZone(uk.matty77o.leanline.data.Dates.zone)
             .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK))
         setContent {
@@ -49,13 +50,15 @@ class SeizureBlockActivity : ComponentActivity() {
                     Spacer(Modifier.height(18.dp))
                     Text("$app is paused", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
-                    Text("You've had a seizure, so workouts and exercise apps are off until $end while you rest and recover.",
+                    Text(if (seizure) "You've had a seizure, so workouts and exercise apps are off until $end while you rest and recover."
+                        else "Your sugar is low, so workouts and exercise apps are off until it's back up and has stayed up for 30 minutes.",
                         style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Text("Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse.",
+                    Text(if (seizure) "Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse."
+                        else "Treat the low the way your diabetes team has told you, then rest. You can turn the hypo lock off in your glucose settings.",
                         style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(10.dp))
-                    Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
+                    if (seizure) Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
                         style = MaterialTheme.typography.bodySmall, color = OneUi.Red, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(24.dp))
                     Button(onClick = { goHome() }, modifier = Modifier.fillMaxWidth()) { Text("Go to home screen") }

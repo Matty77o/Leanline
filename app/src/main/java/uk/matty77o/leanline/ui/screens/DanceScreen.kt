@@ -96,7 +96,7 @@ fun DanceScreen(vm: AppViewModel) {
     routine?.let { rt ->
         RoutinePlayer(rt, kg, camOk) { secs, tracked ->
             routine = null
-            if (vm.isExerciseSuspended()) { vm.message.value = "Dance workouts are paused following your reported seizure."; return@RoutinePlayer }
+            if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) { vm.message.value = "Dance workouts are paused " + uk.matty77o.leanline.data.ExerciseGate.reason(ctx) + "."; return@RoutinePlayer }
             if (secs < 30) { vm.message.value = "Under 30 seconds, so nothing was saved"; return@RoutinePlayer }
             scope.launch {
                 // Camera tracking used when it saw you dancing for at least half the time; otherwise the routine's own estimate.
@@ -139,7 +139,7 @@ fun DanceScreen(vm: AppViewModel) {
 
     fun save() {
         if (saved || mode == null) return
-        if (vm.isExerciseSuspended()) { vm.message.value = "Dance workouts are paused following your reported seizure."; nav.pop(); return }
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) { vm.message.value = "Dance workouts are paused " + uk.matty77o.leanline.data.ExerciseGate.reason(ctx) + "."; nav.pop(); return }
         saved = true
         val secs = tracker.danceSeconds
         if (secs < 30) { vm.message.value = "Under 30 seconds of dancing, so nothing was saved"; return }

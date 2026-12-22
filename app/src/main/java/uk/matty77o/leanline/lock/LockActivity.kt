@@ -77,7 +77,11 @@ import java.util.concurrent.Executors
 class LockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!LockPrefs.locked(this) || uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(this)) { finish(); return }
+        if (!LockPrefs.locked(this) || uk.matty77o.leanline.data.ExerciseGate.blocked(this)) {
+            // Never leave a lock set that can't be shown (that made the lock flash open and shut).
+            if (LockPrefs.locked(this)) { LockPrefs.unlock(this); LockPrefs.postpone(this, 60) }
+            finish(); return
+        }
         setContent { LeanTheme { LockScreen(onDone = { LockPrefs.unlock(this); finish() }) } }
     }
 }
@@ -280,7 +284,7 @@ internal fun PoseCamera(onBody: (Body) -> Unit) {
 internal suspend fun logCameraWorkout(ctx: android.content.Context, move: Move, seconds: Double, kcal: Double, notes: String) =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
-            if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return@withContext
+            if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return@withContext
             val start = uk.matty77o.leanline.data.Dates.nowMinute() - kotlin.math.ceil(seconds / 60.0).toInt()
             uk.matty77o.leanline.data.LeanDb.get(ctx).dao().insertExercise(uk.matty77o.leanline.data.ExerciseEntity(
                 epochDay = uk.matty77o.leanline.data.Dates.today(), minuteOfDay = start.coerceAtLeast(0),

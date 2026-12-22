@@ -129,8 +129,10 @@ object MoveReminder {
 class MoveCheckReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (!MoveReminder.enabled(ctx)) return
-        val safetyEnd = uk.matty77o.leanline.data.SeizureSafetyPrefs.restrictionEndMs(ctx)
         val nowMs = System.currentTimeMillis()
+        // A hypo lock holds the move alarm for 30 minutes at a time; a seizure pause until it ends.
+        val safetyEnd = maxOf(uk.matty77o.leanline.data.SeizureSafetyPrefs.restrictionEndMs(ctx),
+            if (uk.matty77o.leanline.data.HypoLock.active(ctx, nowMs)) nowMs + uk.matty77o.leanline.data.HypoLock.RECOVER_MS else 0L)
         if (nowMs < safetyEnd) {
             MoveReminder.cancel(ctx)
             ctx.stopService(Intent(ctx, MoveAlarmService::class.java))

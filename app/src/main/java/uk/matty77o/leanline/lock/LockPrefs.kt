@@ -43,7 +43,7 @@ object LockPrefs {
         p(ctx).edit().putLong("emergency_until", System.currentTimeMillis() + minutes * 60_000L).apply()
 
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
-        if (SeizureSafetyPrefs.isRestricted(ctx)) return
+        if (ExerciseGate.blocked(ctx)) return
         val kg = uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
         p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg, CSection.on(ctx))))
             .putLong("locked_at", System.currentTimeMillis()).apply()

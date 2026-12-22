@@ -158,6 +158,8 @@ class LemyService : AccessibilityService() {
         if (!L.enabled(this)) return
         noteInteraction(event, pkg)
         val now = System.currentTimeMillis()
+        // After a seizure or during a hypo: no exercise lock at all. Clear one that's set so it can't keep bouncing.
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(this, now)) { if (L.locked(this)) L.unlock(this); if (L.nextAt(this) <= now) L.postpone(this, 30); return }
         if (isCallApp(pkg)) { L.allowEmergency(this, 10); return }   // calls always get through
         if (L.locked(this)) {
             // Low (or under 5 and falling) while locked: let them out straight away, no exercise needed.

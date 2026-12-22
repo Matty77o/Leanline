@@ -113,7 +113,7 @@ class WalkTrackerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { finish(); return START_NOT_STICKY }
         if (intent?.action == ACTION_CANCEL) { cancelWithoutSaving(); return START_NOT_STICKY }
-        if (SeizureSafetyPrefs.isRestricted(this)) {
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(this)) {
             state.value = TrackState(result = "GPS exercise is paused following your reported seizure. No workout was started.")
             stopSelf(); return START_NOT_STICKY
         }

@@ -662,7 +662,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (day == Dates.today()) refreshWidget()
     }
     fun addExercise(e: ExerciseEntity) = viewModelScope.launch {
-        if (isExerciseSuspended()) { message.value = "Exercise is paused following your reported seizure."; return@launch }
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(getApplication())) { message.value = "Exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(getApplication()) + "."; return@launch }
         dao.insertExercise(e)
     }
     suspend fun addExerciseNow(e: ExerciseEntity): Long {
@@ -1141,7 +1141,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- strength ----------
     fun strengthLog() = dao.strengthSince(Dates.today() - 56)
     fun addStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch {
-        if (isExerciseSuspended()) { message.value = "Strength training is paused following your reported seizure."; return@launch }
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(getApplication())) { message.value = "Strength training is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(getApplication()) + "."; return@launch }
         dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}"
     }
     fun deleteStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.deleteStrength(s) }

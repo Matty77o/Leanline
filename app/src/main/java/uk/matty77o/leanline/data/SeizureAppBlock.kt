@@ -34,5 +34,5 @@ object SeizureAppBlock {
     fun set(ctx: Context, apps: Set<String>) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).apply()
 
     /** True when this app should be blocked right now. */
-    fun shouldBlock(ctx: Context, pkg: String): Boolean = SeizureSafetyPrefs.isRestricted(ctx) && pkg in blocked(ctx)
+    fun shouldBlock(ctx: Context, pkg: String): Boolean = pkg in blocked(ctx) && ExerciseGate.blocked(ctx)
 }

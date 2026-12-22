@@ -608,6 +608,15 @@ fun HypoPlanCard() {
             Text("Warn me when sugar's falling", Modifier.weight(1f))
             Switch(alerts, { alerts = it; AppSetup.setFallingAlerts(ctx, it) })
         }
+        var hypoLock by remember { mutableStateOf(uk.matty77o.leanline.data.HypoLock.enabled(ctx)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Hypo lock")
+                Text("While you're low and for 30 minutes after: no exercise lock, move alarm or walks, and chosen workout apps are blocked. Calories carry on as normal.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            Switch(hypoLock, { hypoLock = it; uk.matty77o.leanline.data.HypoLock.setEnabled(ctx, it) })
+        }
         var tips by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.tipsOn(ctx)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Lemy's glucose tips (rises after meals, steady readings)", Modifier.weight(1f))
