@@ -693,14 +693,14 @@ private fun FoodTools() {
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), RoundedCornerShape(50)).clickable { PhotoMealActivity.takeaway(ctx) }
+            .clickable { PhotoMealActivity.takeaway(ctx) }
             .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("🧾", fontSize = 16.sp); Spacer(Modifier.width(6.dp))
             Text("Takeaway order", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
         }
         tools.forEach { (emoji, label, route) ->
             Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), RoundedCornerShape(50)).clickable { nav.push(route) }
+                .clickable { nav.push(route) }
                 .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(emoji, fontSize = 16.sp); Spacer(Modifier.width(6.dp))
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)

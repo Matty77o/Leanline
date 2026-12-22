@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -165,42 +166,42 @@ fun DanceScreen(vm: AppViewModel) {
     }
     BackHandler { if (mode != null) save() else nav.pop() }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF1C140C)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(if (mode == null) MaterialTheme.colorScheme.background else Color(0xFF1C140C)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // Same header as the rest of the app: back button, then the title on the left.
         Column(Modifier.fillMaxWidth().statusBarsPadding()) {
             uk.matty77o.leanline.ui.HeaderButton(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(top = 4.dp)) {
                 if (mode != null) save() else nav.pop() }
-            Text("Dance", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-            if (mode == null) Text("Follow a routine or dance your own way", color = Color(0xFFB9A98F), fontSize = 15.sp)
+            Text("Dance", color = if (mode == null) MaterialTheme.colorScheme.onBackground else Color.White, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 16.dp))
+            if (mode == null) Text("Follow a routine or dance your own way", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         }
         if (mode == null) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Follow a routine", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp))
+            Text("Follow a routine", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 6.dp))
             uk.matty77o.leanline.lock.DanceRoutines.ALL.filter { !gentleOnly || it.parts.all { p -> p.step.noJump } }.forEach { rt ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF2A2016))
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)
                     .clickable { routine = rt }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     uk.matty77o.leanline.lock.PoseFigure(rt.parts.first().step.frames(), rt.parts.first().step.beatMs, modifier = Modifier.size(56.dp), stillIn = true)
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                        Text(rt.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Text("${rt.seconds / 60} min · ${rt.level.label} · ≈" + uk.matty77o.leanline.engine.FuelBurn.label(focusD, rt.kcal(kg)).removePrefix("≈"), color = Color(0xFFFFC56B), fontSize = 13.sp)
-                        Text(rt.about, color = Color(0xFFB9A98F), fontSize = 13.sp)
+                        Text(rt.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Text("${rt.seconds / 60} min · ${rt.level.label} · ≈" + uk.matty77o.leanline.engine.FuelBurn.label(focusD, rt.kcal(kg)).removePrefix("≈"), color = uk.matty77o.leanline.ui.OneUi.Orange, fontSize = 13.sp)
+                        Text(rt.about, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     }
                 }
             }
-            if (gentleOnly) Text("Showing gentle routines only, as your C-section setting is on.", color = Color(0xFFB9A98F), fontSize = 12.sp)
-            Text("Or dance your own way", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
+            if (gentleOnly) Text("Showing gentle routines only, as your C-section setting is on.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text("Or dance your own way", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
             Text("Put some music on and dance. Lemy times only the time you're actually moving, and works out calories from how hard you go.",
-                color = Color(0xFFE8DCCB), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
             Button(onClick = { if (camOk) mode = "camera" else askCam.launch(Manifest.permission.CAMERA) }, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("📷 Prop the phone up (camera)") }
-            Text("Most accurate. Stand back so Lemy can see all of you. Nothing is recorded or saved.", color = Color(0xFFB9A98F), fontSize = 13.sp,
+            Text("Most accurate. Stand back so Lemy can see all of you. Nothing is recorded or saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
             OutlinedButton(onClick = { mode = "pocket" }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Text("📱 Phone in my pocket", color = Color.White) }
-            Text("Uses the phone's motion sensor.", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                Text("📱 Phone in my pocket", color = MaterialTheme.colorScheme.onSurface) }
+            Text("Uses the phone's motion sensor.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             if (WorkoutMusic.installed(ctx)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Play Spotify", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("Carries on from your last song and queue, then pauses when you stop. Also for Lemy's exercises.", color = Color(0xFFB9A98F), fontSize = 13.sp)
+                    Text("Play Spotify", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text("Carries on from your last song and queue, then pauses when you stop. Also for Lemy's exercises.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
                 Switch(music, { music = it; WorkoutMusic.setEnabled(ctx, it) })
             }

@@ -216,8 +216,7 @@ private fun TilePair(a: @Composable (Modifier) -> Unit, b: (@Composable (Modifie
 
 @Composable
 private fun MeTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.heightIn(min = 124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(26.dp)).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), androidx.compose.foundation.shape.RoundedCornerShape(26.dp))
+    Column(modifier.heightIn(min = 124.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface)
         .bouncyClick(onClick).padding(16.dp)) {
         androidx.compose.foundation.layout.Box(Modifier.size(42.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.15f)),
             contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint) }

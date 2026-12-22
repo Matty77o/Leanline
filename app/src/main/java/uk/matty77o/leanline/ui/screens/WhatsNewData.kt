@@ -8,7 +8,7 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "A brand-new glucose chart: a smooth line that changes colour with your range (red low, green in range, yellow high, orange very high) over a soft glow, your target band, meals with their carbs, exercise as green bars, and a pulsing dot for now. Press and drag to read any moment",
         "Under the chart: time in range as one colourful bar (very low, low, in range, high, very high), plus the average, variability, lowest and highest for the time shown",
         "The glucose card leads with a big reading, a trend arrow worked out from the last 15 minutes (with how much it changed), and a clear In range / High / Low label",
-        "Cleaner, less cluttered pages: more breathing room, softer surfaces, bigger titles and a brighter Today card",
+        "Cleaner, less cluttered pages everywhere: more breathing room, softer surfaces, bigger titles and a brighter Today card. The Me tiles, Diary shortcuts and the Dance menu match the new look too",
     )),
     Triple("🍽️", "Food, meal planning and treats", listOf(
         "Meal & exercise scheduler: put in the foods you want this week (takeaways, treats) with their calories, or type a list and your AI reads it. Leanline fits them in with exercise you like (never more than 60 minutes a day or 5 hours a week) and, only if needed, a little less on other days, always keeping proper meals. It tells you honestly if something doesn't fit and how much you'd still lose",
