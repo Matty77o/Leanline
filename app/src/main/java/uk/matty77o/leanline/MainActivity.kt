@@ -202,6 +202,12 @@ private fun Root(vm: AppViewModel) {
     var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
+    // Something essential switched off (notifications, alarms, step counting…): offer the permissions popup, at most weekly.
+    val permCtx = androidx.compose.ui.platform.LocalContext.current
+    var permPopup by remember { mutableStateOf(uk.matty77o.leanline.ui.screens.AppPermissions.shouldPopUp(permCtx)) }
+    if (permPopup) uk.matty77o.leanline.ui.screens.PermissionsSheet {
+        uk.matty77o.leanline.ui.screens.AppPermissions.markShown(permCtx); permPopup = false
+    }
     val stockAsk by vm.askStock.collectAsState()
     stockAsk?.let { uk.matty77o.leanline.ui.screens.StockAskDialog(vm, it) }
     val wantQuickAdd by OpenRequest.quickAdd.collectAsState()

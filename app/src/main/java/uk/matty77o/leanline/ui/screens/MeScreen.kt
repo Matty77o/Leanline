@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.MonitorHeart
@@ -102,6 +103,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     val prefs = remember { ctx.getSharedPreferences("me", android.content.Context.MODE_PRIVATE) }
     var name by remember { mutableStateOf(prefs.getString("name", "") ?: "") }
     var editName by remember { mutableStateOf(false) }
+    var showPermissions by remember { mutableStateOf(false) }
     val p = m.profile
     val goalDays = m.prediction.central.daysToTarget
     // Same check as the Lemy page (Android's accessibility setting), refreshed whenever you come back to Me.
@@ -129,7 +131,10 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         onReminders = { nav.push(Route.Reminders) }, onConnections = { nav.push(Route.Connections) }, onLayout = { nav.push(Route.Layout) },
         onData = { nav.push(Route.Data) }, onUpdate = { vm.checkUpdate(true) }, onAbout = { nav.push(Route.About) }, onWhatsNew = { nav.push(Route.WhatsNew) },
         onSetup = { uk.matty77o.leanline.setup.AppSetup.setWizardStep(ctx, 0); nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) },
-        onHealth = { nav.push(Route.Health) }, onInsights = { nav.push(Route.Insights) })
+        onHealth = { nav.push(Route.Health) }, onInsights = { nav.push(Route.Insights) },
+        permissions = remember(lemyOn) { AppPermissions.all(ctx).let { l -> "${l.count { i -> runCatching { i.isOn(ctx) }.getOrDefault(false) }} of ${l.size} on" } },
+        onPermissions = { showPermissions = true })
+    if (showPermissions) PermissionsSheet { showPermissions = false }
     if (editName) {
         var t by remember { mutableStateOf(name) }
         AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
@@ -150,7 +155,8 @@ data class MeData(
 @Composable
 fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
               onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {},
-              onSetup: () -> Unit = {}, onPantry: () -> Unit = {}, onHealth: () -> Unit = {}, onInsights: () -> Unit = {}) {
+              onSetup: () -> Unit = {}, onPantry: () -> Unit = {}, onHealth: () -> Unit = {}, onInsights: () -> Unit = {},
+              permissions: String = "", onPermissions: () -> Unit = {}) {
     TabPage("Me", compact = true) {
         item {
             // Profile header: avatar, name and where you're at.
@@ -193,6 +199,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                     { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
                 TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
                     { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), it, onWhatsNew) })
+                TilePair({ MeTile(Icons.Rounded.Lock, OneUi.Amber, "Permissions", permissions.ifBlank { "Allow what Leanline needs" }, it, onPermissions) }, null)
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
