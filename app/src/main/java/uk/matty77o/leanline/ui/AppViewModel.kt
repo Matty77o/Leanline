@@ -23,6 +23,7 @@ import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.data.ExerciseEntity
 import uk.matty77o.leanline.data.FoodEntity
 import uk.matty77o.leanline.data.FoodLogEntity
+import uk.matty77o.leanline.data.PlannedFoodEntity
 import uk.matty77o.leanline.data.LeanDb
 import uk.matty77o.leanline.data.ProfileEntity
 import uk.matty77o.leanline.data.SeizureSafetyPrefs
@@ -149,6 +150,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val todayLogs = today.flatMapLatest { dao.logsFor(it) }
     private val todayDay = today.flatMapLatest { dao.day(it) }
     val todayLogsState = today.flatMapLatest { dao.logsFor(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Caffeine, alcohol units and 5 A Day: today, plus alcohol over the last 7 days (NHS weekly guide). */
+    data class Extras(val today: uk.matty77o.leanline.engine.DailyExtras.Day, val weekUnits: Double, val fiveDays: Map<Long, Double>)
+    val extras: StateFlow<Extras?> = today.flatMapLatest { t -> dao.logsBetween(t - 6, t) }.map { logs ->
+        fun item(l: FoodLogEntity) = uk.matty77o.leanline.engine.DailyExtras.Item(l.name, l.grams,
+            isLiquid = Regex("(?i)drink|juice|milk|coffee|tea|latte|smoothie|cola|wine|beer|lager|cider").containsMatchIn(l.name))
+        val t = Dates.today()
+        Extras(uk.matty77o.leanline.engine.DailyExtras.day(logs.filter { it.epochDay == t }.map(::item)),
+            logs.mapNotNull { uk.matty77o.leanline.engine.DailyExtras.units(item(it)) }.sum(),
+            logs.groupBy { it.epochDay }.mapValues { (_, l) -> uk.matty77o.leanline.engine.DailyExtras.fiveADay(l.map(::item)) })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val todayEx = today.flatMapLatest { dao.exercisesFor(it) }
     private val logs28 = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     // Only the last 4 weeks are needed (the rolling balance is per week); loading every log ever would slow the app over time.
@@ -533,6 +545,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refreshWidget()
     }
 
+    // ---------- plan ahead and copy ----------
+    fun planned(day: Long) = dao.plannedFor(day)
+    /** Ticks a planned item off: it goes into the diary now, through the normal route (so stock comes off too). */
+    fun eatPlanned(p: PlannedFoodEntity) = viewModelScope.launch {
+        dao.deletePlanned(p.id)
+        val today = Dates.today()
+        val food = p.foodId?.let { dao.foodById(it) }
+        if (food != null) logFood(food, p.grams, Meal.valueOf(p.meal), today, Dates.nowMinute())
+        else dao.insertLog(FoodLogEntity(epochDay = today, minuteOfDay = Dates.nowMinute(), meal = p.meal, foodId = null, name = p.name, grams = p.grams,
+            kcal = p.kcal, protein = p.protein, fat = p.fat, satFat = p.satFat, carbs = p.carbs, sugars = p.sugars, fibre = p.fibre, salt = p.salt, polyols = p.polyols))
+    }
+    fun deletePlanned(p: PlannedFoodEntity) = viewModelScope.launch { dao.deletePlanned(p.id) }
+
+    /**
+     * Copies a day (or one meal of it) to another day. To a future day it becomes a plan; to today or the past it's
+     * logged as it was (today also takes it off What have I got).
+     */
+    fun copyFood(fromDay: Long, toDay: Long, meal: Meal? = null) = viewModelScope.launch {
+        val items = dao.logsNow(fromDay).filter { meal == null || it.meal == meal.name }
+        if (items.isEmpty()) { message.value = "Nothing to copy"; return@launch }
+        items.forEach { l ->
+            if (toDay > Dates.today()) dao.insertPlanned(PlannedFoodEntity(epochDay = toDay, minuteOfDay = l.minuteOfDay, meal = l.meal, foodId = l.foodId,
+                name = l.name, grams = l.grams, kcal = l.kcal, protein = l.protein, fat = l.fat, satFat = l.satFat, carbs = l.carbs, sugars = l.sugars,
+                fibre = l.fibre, salt = l.salt, polyols = l.polyols))
+            else {
+                dao.insertLog(l.copy(id = 0, epochDay = toDay))
+                if (toDay == Dates.today()) useFromPantry(l.name, l.foodId?.let { dao.foodById(it) }?.barcode, l.grams)
+            }
+        }
+        message.value = "Copied ${items.size} item${if (items.size == 1) "" else "s"} " + (if (toDay > Dates.today()) "into the plan for " else "to ") + Dates.friendly(toDay)
+    }
+
     // ---------- food ----------
     /** A logged food that isn't in What have I got: the app asks where it came from and how much is left. */
     data class StockAsk(val food: FoodEntity, val gramsEaten: Double)
@@ -562,6 +606,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         dao.touchFood(id, System.currentTimeMillis())
         val n: Nutrients = Nutrition.forQuantity(food.per100(), grams)
+        // A future day: it's a plan, not eaten yet. Nothing counts and nothing comes off What have I got until it's ticked.
+        if (day > Dates.today()) {
+            dao.insertPlanned(PlannedFoodEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
+                grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
+                fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+            message.value = "Planned ${displayName(food)} for ${Dates.friendly(day)}"
+            return@launch
+        }
         dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
             fibre = n.fibre, salt = n.salt, polyols = n.polyols))

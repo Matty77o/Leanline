@@ -35,6 +35,10 @@ sealed interface Route {
     data object Report : Route
     data class GpView(val days: Long) : Route
     data object InRange : Route
+    data object FoodInsights : Route
+    data object Restaurant : Route
+    data object Habits : Route
+    data object WorldRecipes : Route
     data object RecipeLink : Route
     data object NeedMore : Route
     data object Dance : Route

@@ -182,17 +182,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
+            // Caffeine, alcohol and 5 A Day from what's logged (NHS figures).
+            item(key = "extras") { ExtrasCard(vm) }
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
-                item(key = "window") {
-                    val end = (hp.eatingWindowStart + hrs * 60) % 1440
-                    val now = Dates.nowMinute()
-                    val inside = if (hp.eatingWindowStart <= end) now in hp.eatingWindowStart until end else now >= hp.eatingWindowStart || now < end
-                    AppCard(onClick = { nav.push(Route.Health) }, padding = 16.dp) {
-                        Text("⏱️ ${hp.mealTiming.label}: ${Dates.time(hp.eatingWindowStart)}–${Dates.time(end)}", style = MaterialTheme.typography.titleMedium)
-                        Text(if (inside) "Eating window open. Aim for balanced meals with protein." else "Outside your window. Water, black tea and coffee are fine. Never fast to make up for eating more.",
-                            style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
-                }
+                item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
             item {
                 AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
@@ -231,6 +224,61 @@ private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanl
             Spacer(Modifier.height(14.dp))
             Text("🍬 Sugars today: ${f0(m.eaten.sugars)} g", style = MaterialTheme.typography.titleMedium)
             Text("Only what you've logged. Treat lows as your diabetes team has told you.", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+    }
+}
+
+/** Caffeine, alcohol units and 5 A Day for today. Tap for food insights. */
+@Composable
+private fun ExtrasCard(vm: AppViewModel) {
+    val nav = LocalNav.current
+    val e by vm.extras.collectAsState()
+    val x = e ?: return
+    AppCard(onClick = { nav.push(Route.FoodInsights) }, padding = 16.dp) {
+        Row(Modifier.fillMaxWidth()) {
+            @Composable fun cell(emoji: String, value: String, sub: String, over: Boolean, mod: Modifier) = Column(mod, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(emoji, fontSize = 22.sp)
+                uk.matty77o.leanline.ui.FitLine(value, style = MaterialTheme.typography.titleMedium, color = if (over) OneUi.Orange else MaterialTheme.colorScheme.onSurface)
+                uk.matty77o.leanline.ui.FitLine(sub, style = MaterialTheme.typography.labelSmall, color = Muted)
+            }
+            cell("☕", (if (x.today.caffeineAtLeast) "≥" else "") + f0(x.today.caffeineMg) + " mg", "caffeine · guide 400",
+                x.today.caffeineMg > uk.matty77o.leanline.engine.DailyExtras.CAFFEINE_GUIDE_MG, Modifier.weight(1f))
+            cell("🍷", String.format(java.util.Locale.UK, "%.1f", x.weekUnits) + " units", "this week · guide 14",
+                x.weekUnits > uk.matty77o.leanline.engine.DailyExtras.ALCOHOL_WEEK_UNITS, Modifier.weight(1f))
+            cell("🥦", String.format(java.util.Locale.UK, "%.1f", x.today.fiveADay).removeSuffix(".0") + " of 5", "5 A Day", false, Modifier.weight(1f))
+        }
+    }
+}
+
+/** Live fasting timer on your eating window. Times only; never a reason to skip meals. */
+@Composable
+private fun FastingCard(vm: AppViewModel, start: Int, hours: Int, label: String) {
+    val nav = LocalNav.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); now = System.currentTimeMillis() } }
+    val todayLogs by vm.todayLogsState.collectAsState()
+    val last by androidx.compose.runtime.produceState<Long?>(null, todayLogs.size) {
+        value = uk.matty77o.leanline.data.LeanDb.get(ctx).dao().lastLog()?.let {
+            java.time.LocalDate.ofEpochDay(it.epochDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + it.minuteOfDay * 60_000L }
+    }
+    val s = uk.matty77o.leanline.engine.FastingTimer.state(now, last, start, hours, Dates.zone)
+    fun hm(min: Long) = "${min / 60}h ${min % 60}m"
+    AppCard(onClick = { nav.push(Route.Health) }, padding = 16.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val progress = if (s.eatingNow) 1f - s.nextChangeMin / (hours * 60f) else ((s.fastedMin ?: 0L) / s.targetFastMin.toFloat()).coerceIn(0f, 1f)
+            Box(contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(58.dp), strokeWidth = 6.dp,
+                    color = if (s.eatingNow) OneUi.Green else OneUi.Purple, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                Text(if (s.eatingNow) "🍽️" else "⏱️", fontSize = 20.sp)
+            }
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                Text(if (s.eatingNow) "Eating window open" else s.fastedMin?.let { "Fasting ${hm(it)}" } ?: "Fasting", style = MaterialTheme.typography.titleMedium)
+                Text(if (s.eatingNow) "Closes in ${hm(s.nextChangeMin)} (${Dates.time(s.windowEnd)}). Aim for balanced meals with protein."
+                    else "Window opens in ${hm(s.nextChangeMin)} (${Dates.time(s.windowStart)}). Water, black tea and coffee are fine.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("$label · never fast to make up for eating more", style = MaterialTheme.typography.labelSmall, color = Muted)
+            }
         }
     }
 }

@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Close
+import uk.matty77o.leanline.ui.CardTitle
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -117,6 +119,8 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     TabPage("Diary", headline) {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
         item { FoodTools() }
+        // Plan ahead: future days hold planned food (counted only once ticked); copy a day or a meal anywhere.
+        item { PlanAndCopy(vm, m, day, logs.isNotEmpty()) }
         if (!rest) item { DiaryNutritionSummary(total, m) }
         else item { uk.matty77o.leanline.ui.Note("Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
         item {
@@ -206,7 +210,7 @@ private fun WeekStrip(selected: Long, onSelect: (Long) -> Unit) {
                     val d = monday.plusDays(i.toLong()); val e = d.toEpochDay()
                     val isSel = e == selected; val future = e > today
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (!future) Modifier.clickable { onSelect(e) } else Modifier).padding(vertical = 4.dp)) {
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).then(if (e <= today + 14) Modifier.clickable { onSelect(e) } else Modifier).padding(vertical = 4.dp)) {
                         uk.matty77o.leanline.ui.FitLine(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.labelMedium, color = Muted)
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.size(34.dp).clip(CircleShape).background(when {
@@ -220,7 +224,7 @@ private fun WeekStrip(selected: Long, onSelect: (Long) -> Unit) {
                     }
                 }
             }
-            IconButton(onClick = { onSelect((selected + 7).coerceAtMost(today)) }, enabled = selected < today, modifier = Modifier.size(36.dp)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next week") }
+            IconButton(onClick = { onSelect((selected + 7).coerceAtMost(today + 14)) }, enabled = selected < today + 14, modifier = Modifier.size(36.dp)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next week") }
         }
     }
 }
@@ -700,5 +704,63 @@ private fun FoodTools() {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             }
         }
+    }
+}
+
+
+/** Planned food for this day (future, or still to eat today), with ticks, plus copying a day or a meal. */
+@Composable
+private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs: Boolean) {
+    val today = Dates.today()
+    val planned by vm.planned(day).collectAsState(initial = emptyList())
+    var copying by remember { mutableStateOf(false) }
+    if (day > today || planned.isNotEmpty()) AppCard(padding = 18.dp) {
+        val total = planned.sumOf { it.kcal }
+        CardTitle(if (day > today) "Plan for ${Dates.friendly(day).lowercase()}" else "Still planned for today")
+        if (planned.isEmpty()) Text("Add food with the meal buttons below and it goes into the plan. Nothing counts until you tick it off.", color = Muted,
+            style = MaterialTheme.typography.bodyMedium)
+        else {
+            Text("${f0(total)} of ${f0(m.baseKcal)} kcal planned" + if (total > m.baseKcal) " · ${f0(total - m.baseKcal)} over" else " · ${f0(m.baseKcal - total)} to spare",
+                color = if (total > m.baseKcal) OneUi.Orange else Muted, style = MaterialTheme.typography.bodyMedium)
+            Meal.entries.forEach { meal ->
+                val items = planned.filter { it.meal == meal.name }
+                if (items.isNotEmpty()) {
+                    Text(meal.label, style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 10.dp))
+                    items.forEach { p ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name, style = MaterialTheme.typography.bodyLarge)
+                                Text("${f0(p.grams)} g · ${f0(p.kcal)} kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                            if (day <= today) TextButton(onClick = { vm.eatPlanned(p) }) { Text("Eaten ✓") }
+                            IconButton(onClick = { vm.deletePlanned(p) }) { Icon(Icons.Rounded.Close, "Remove from plan", tint = Muted) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (hasLogs) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = { copying = true }) { Text("Copy this day or a meal…") }
+    }
+    if (copying) {
+        var meal by remember { mutableStateOf<Meal?>(null) }
+        val targets = listOf(today + 1 to "Tomorrow", today to "Today", today + 2 to Dates.friendly(today + 2), today + 3 to Dates.friendly(today + 3))
+            .filter { it.first != day }
+        AlertDialog(onDismissRequest = { copying = false }, title = { Text("Copy from ${Dates.friendly(day).lowercase()}") },
+            text = {
+                Column {
+                    Text("What", style = MaterialTheme.typography.labelLarge, color = Muted)
+                    uk.matty77o.leanline.ui.PillRow(listOf("Whole day") + Meal.entries.map { it.label }, meal?.let { Meal.entries.indexOf(it) + 1 } ?: 0) {
+                        meal = if (it == 0) null else Meal.entries[it - 1] }
+                    Text("To", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 12.dp))
+                    targets.forEach { (d, label) ->
+                        TextButton(onClick = { vm.copyFood(day, d, meal); copying = false }) {
+                            Text(label + if (d > today) " (as a plan)" else "")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { copying = false }) { Text("Cancel") } })
     }
 }

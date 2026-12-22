@@ -78,6 +78,23 @@ data class FoodEntity(
     fun per100() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }
 
+/** Food planned for a later day (or later today): not counted until it's ticked off as eaten. */
+@Entity(tableName = "planned_food", indices = [Index("epochDay")])
+data class PlannedFoodEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val minuteOfDay: Int,
+    val meal: String,
+    val foodId: Long?,
+    val name: String,
+    val grams: Double,
+    val kcal: Double, val protein: Double, val fat: Double, val satFat: Double,
+    val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
+    val polyols: Double = 0.0
+) {
+    fun nutrients() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
+}
+
 /** A logged portion. Nutrients are stored as eaten (snapshot) so later edits to a food don't rewrite history. */
 @Entity(tableName = "food_log", indices = [Index("epochDay")])
 data class FoodLogEntity(
