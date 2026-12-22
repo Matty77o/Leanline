@@ -81,8 +81,21 @@ class LemyService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    private var lastBlockToast = 0L
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val pkg = event.packageName?.toString() ?: return
+        // After a seizure: workout apps you've chosen can't be opened until the 48-hour pause ends.
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != packageName &&
+            runCatching { uk.matty77o.leanline.data.SeizureAppBlock.shouldBlock(this, pkg) }.getOrDefault(false)) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            val now = System.currentTimeMillis()
+            if (now - lastBlockToast > 4000) {
+                lastBlockToast = now
+                android.widget.Toast.makeText(this, "Paused for 48 hours after a seizure: workout apps are blocked until then.", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         runCatching { lockTick(pkg, event) }
         if (pkg == packageName || pkg in ignorePackages || pkg.contains("inputmethod") || pkg.contains("honeyboard") || pkg.contains("keyboard")) return
         if (!LemyPrefs.enabled(this)) { removeStage(); return }

@@ -86,6 +86,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         seizureEvents.value = SeizureSafetyPrefs.record(ctx, event, old)
         seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
+        uk.matty77o.leanline.glucose.CamApsListener.instance?.clearBlocked()
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
         uk.matty77o.leanline.track.WalkTrackerService.cancel(ctx)

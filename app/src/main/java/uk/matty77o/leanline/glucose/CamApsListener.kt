@@ -30,6 +30,7 @@ class CamApsListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected(); instance = this
+        clearBlocked()
         CamApsStatus.connected(this, true)
         // Pick up CamAPS FX's notification straight away if it's already showing.
         runCatching { activeNotifications?.filter { isCamAps(it.packageName) }?.forEach { handle(it) } }
@@ -42,7 +43,18 @@ class CamApsListener : NotificationListenerService() {
         runCatching { requestRebind(ComponentName(this, CamApsListener::class.java)) }
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) { if (isCamAps(sbn.packageName)) handle(sbn) }
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // After a seizure: clear notifications and reminders from the workout apps you've chosen to block.
+        if (runCatching { uk.matty77o.leanline.data.SeizureAppBlock.shouldBlock(this, sbn.packageName) }.getOrDefault(false)) {
+            runCatching { cancelNotification(sbn.key) }; return
+        }
+        if (isCamAps(sbn.packageName)) handle(sbn)
+    }
+
+    /** Clears notifications already showing from apps blocked after a seizure. */
+    fun clearBlocked() {
+        runCatching { activeNotifications?.filter { uk.matty77o.leanline.data.SeizureAppBlock.shouldBlock(this, it.packageName) }?.forEach { cancelNotification(it.key) } }
+    }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (!isCamAps(sbn.packageName)) return

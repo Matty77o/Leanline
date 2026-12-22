@@ -84,6 +84,9 @@ fun HealthScreen(vm: AppViewModel) {
                 var recordSeizure by remember { mutableStateOf(false) }
                 if (recordSeizure) SeizureDialog(vm, null) { recordSeizure = false }
                 androidx.compose.material3.TextButton(onClick = { recordSeizure = true }) { Text("Record a seizure") }
+                var pickApps by remember { mutableStateOf(false) }
+                androidx.compose.material3.TextButton(onClick = { pickApps = true }) { Text("Workout apps to block after a seizure") }
+                if (pickApps) SeizureAppPicker { pickApps = false }
                 if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
             }
         }
