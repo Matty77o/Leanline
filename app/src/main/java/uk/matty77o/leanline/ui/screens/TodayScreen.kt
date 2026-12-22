@@ -306,7 +306,7 @@ private fun heroData(m: DashboardModel, vm: AppViewModel): HeroData {
 private fun Hero(m: DashboardModel) {
     val left = m.targets.kcal - m.eaten.kcal
     val white = Color.White
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(RoundedCornerShape(32.dp)).background(heroBrush())) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(36.dp)).background(heroBrush())) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -412,6 +412,7 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
     var hours by remember { mutableIntStateOf(6) }
     var points by remember { mutableStateOf<List<GPoint>>(emptyList()) }
     var meals by remember { mutableStateOf<List<GMeal>>(emptyList()) }
+    var moves by remember { mutableStateOf<List<GMove>>(emptyList()) }
     var advice by remember { mutableStateOf<uk.matty77o.leanline.engine.GlucoseCoach.Advice?>(null) }
     val latestMs = g?.latest?.epochMs
     val now = remember(latestMs, m.eaten.kcal) { System.currentTimeMillis() }
@@ -422,6 +423,9 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
             val today = Dates.today()
             meals = dao.logsRange(today - 1, today).groupBy { it.epochDay to it.meal }.map { (k, l) ->
                 GMeal(java.time.LocalDate.ofEpochDay(k.first).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + l.minOf { it.minuteOfDay } * 60_000L, l.sumOf { it.carbs }) }
+            moves = dao.exercisesRange(today - 1, today).map { e ->
+                val start = java.time.LocalDate.ofEpochDay(e.epochDay).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + e.minuteOfDay * 60_000L
+                GMove(start, start + (e.minutes * 60_000).toLong()) }
         }
         advice = runCatching { uk.matty77o.leanline.glucose.GlucoseLemy.advice(ctx) }.getOrNull()
     }
@@ -431,14 +435,18 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
         GlucoseSourceBanner(latestMs) { vm.syncAll(true) }
         if (g == null) { Text("No readings yet.", color = Muted); return@AppCard }
         fun g1(v: Double) = String.format(java.util.Locale.UK, "%.1f", v)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(g1(g.latest.mmol), style = MaterialTheme.typography.displaySmall, color = glucoseColour(g.latest.mmol).let { if (it == androidx.compose.ui.graphics.Color(0xFF4CD964)) MaterialTheme.colorScheme.onSurface else it })
-            Text(" ${Glucose.arrow(g.latest.direction)}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 4.dp))
-            val prev = points.filter { it.ms < g.latest.epochMs - 3 * 60_000L && it.ms >= g.latest.epochMs - 12 * 60_000L }.maxByOrNull { it.ms }
-            Column(Modifier.padding(start = 10.dp, bottom = 6.dp)) {
-                Text("mmol/L", style = MaterialTheme.typography.labelMedium, color = Muted)
-                prev?.let { val d = g.latest.mmol - it.mmol; Text("${if (d >= 0) "+" else "−"}${g1(kotlin.math.abs(d))}", style = MaterialTheme.typography.labelMedium, color = Muted) }
+        val win = remember(points) { GlucoseWindowStats.of(points.filter { it.ms >= now - 3_600_000L }) }
+        val c = glucoseColour(g.latest.mmol)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(g1(g.latest.mmol), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(GlucoseWindowStats.arrow(win?.ratePer15).ifEmpty { Glucose.arrow(g.latest.direction) }, style = MaterialTheme.typography.headlineMedium, color = c)
+                Text("mmol/L" + (win?.ratePer15?.let { " · ${if (it >= 0) "+" else "−"}${g1(kotlin.math.abs(it))}/15m" } ?: ""), style = MaterialTheme.typography.labelMedium, color = Muted)
             }
+            Spacer(Modifier.weight(1f))
+            val status = when { g.latest.mmol < 3.9 -> "Low"; g.latest.mmol > 13.9 -> "Very high"; g.latest.mmol > 10.0 -> "High"; else -> "In range" }
+            Text(status, style = MaterialTheme.typography.labelLarge, color = c,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(c.copy(alpha = 0.16f)).padding(horizontal = 14.dp, vertical = 7.dp))
         }
         // Lemy only speaks up when there's something to say.
         advice?.takeIf { it.kind != uk.matty77o.leanline.engine.GlucoseCoach.Kind.STEADY }?.let { LemyGlucoseLine(it.text) }
@@ -451,9 +459,9 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
         Spacer(Modifier.height(10.dp))
         ChartRangePills(hours) { hours = it }
         Spacer(Modifier.height(4.dp))
-        NightscoutChart(points, meals, hours, now)
-        Text(listOfNotNull(g.avgToday?.let { "Today's average ${g1(it)}" }, g.tirPct?.let { "${f0(it)}% in range" }, if (meals.isNotEmpty()) "orange = meals" else null).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
+        GlucoseChart3(points, meals, moves, hours, now)
+        Text("Yellow dots are meals (carbs), green bars are exercise. Press and drag the chart to read any time.",
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

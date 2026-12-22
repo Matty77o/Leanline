@@ -78,6 +78,7 @@ import uk.matty77o.leanline.ui.CardTitle
 import uk.matty77o.leanline.ui.DashboardModel
 import uk.matty77o.leanline.ui.Expandable
 import uk.matty77o.leanline.ui.GroupCard
+import androidx.compose.material.icons.rounded.Palette
 import uk.matty77o.leanline.ui.ListRow
 import uk.matty77o.leanline.ui.LocalNav
 import uk.matty77o.leanline.ui.Note
@@ -372,6 +373,17 @@ fun DataScreen(vm: AppViewModel) {
                 RowDivider()
                 ListRow("Export to spreadsheet", "Food log and weigh-ins as CSV", Icons.Rounded.TableChart, OneUi.Green, onClick = { exportCsv.launch("leanline-export.csv") })
             }
+        }
+        item { SectionLabel("Look") }
+        item {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val version = uk.matty77o.leanline.ui.LocalLookVersion.current
+            var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(uk.matty77o.leanline.ui.LookPrefs.wallpaper(ctx)) }
+            GroupCard { ListRow("Colours from my wallpaper", if (android.os.Build.VERSION.SDK_INT >= 31) "Leanline matches your phone's colours" else "Needs Android 12 or newer",
+                Icons.Rounded.Palette, OneUi.Purple, chevron = false, trailing = {
+                    androidx.compose.material3.Switch(on, { v -> on = v; uk.matty77o.leanline.ui.LookPrefs.setWallpaper(ctx, v); version.intValue++ },
+                        enabled = android.os.Build.VERSION.SDK_INT >= 31)
+                }) }
         }
         item { SectionLabel("Danger zone") }
         item { GroupCard { ListRow("Delete all data", "Removes everything from this phone", Icons.Rounded.DeleteForever, OneUi.Red, onClick = { confirmDelete = true }) } }

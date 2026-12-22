@@ -1,8 +1,16 @@
 package uk.matty77o.leanline.ui.screens
 
-/** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
+/** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
-    Triple("🔗", "Health Connect and hypos", listOf(
+    Triple("✨", "Leanline 3.0: a fresh new look", listOf(
+        "A whole new look for Android 17: Material 3 Expressive design with colours taken from your wallpaper (switch it off in Me → Look), calm tinted backgrounds with soft tonal cards instead of outlines, bigger rounder corners, and confident new headings and numbers",
+        "A new floating navigation bar: the tab you're on grows into a pill with its name, with a springy feel and a gentle tick as you switch; + is now a rounded square button beside it",
+        "A brand-new glucose chart: a smooth line that changes colour with your range (red low, green in range, yellow high, orange very high) over a soft glow, your target band, meals with their carbs, exercise as green bars, and a pulsing dot for now. Press and drag to read any moment",
+        "Under the chart: time in range as one colourful bar (very low, low, in range, high, very high), plus the average, variability, lowest and highest for the time shown",
+        "The glucose card leads with a big reading, a trend arrow worked out from the last 15 minutes (with how much it changed), and a clear In range / High / Low label",
+        "Cleaner, less cluttered pages: more breathing room, softer surfaces, bigger titles and a brighter Today card",
+    )),
+    Triple("🍽️", "Food, meal planning and treats", listOf(
         "Meal & exercise scheduler: put in the foods you want this week (takeaways, treats) with their calories, or type a list and your AI reads it. Leanline fits them in with exercise you like (never more than 60 minutes a day or 5 hours a week) and, only if needed, a little less on other days, always keeping proper meals. It tells you honestly if something doesn't fit and how much you'd still lose",
         "Type your own: other kitchen equipment (a rice cooker, a George Foreman, a toaster…), your hob's highest number, and extra cuisines like Greek or Kurdish (made with Fresh ideas with AI)",
         "Recipes follow your kitchen: set your oven, hob and gadgets when you plan the week (fan oven temperatures, hob levels, the kettle for hot water, and the Ninja Combi or a pan instead of a grill or toaster). Recipes you can't cook are left out, and the AI is told what you have",
@@ -18,6 +26,8 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Fasting timer: a live countdown on your eating window, how long you've fasted and when it opens or closes",
         "Healthier swaps: on any food, look for similar UK products with less of your focus nutrient (or fewer calories)",
         "Recipe ideas from around the world: 65 breakfasts, lunches, dinners and snacks (Turkish, English, Scottish, Indian, Italian, Chinese, Mexican, Mediterranean), best first for what's in What have I got, with nutrition worked out from UK food data. Plan the whole week (breakfast, lunch, dinner and a snack each day) on the Week's meals page, which you can share as a PDF. What you need goes on the shopping list. Turn on Fresh ideas with AI to get new recipes from your own Worker each week (nutrition still worked out from UK food data)",
+    )),
+    Triple("🔗", "Health Connect and hypos", listOf(
         "Exercise ideas notifications: one a day in the afternoon (try a dance, a strength session or a walk) if you haven't exercised yet, and \"Exercise till you're in range?\" when your sugar is high (at most every 3 hours). Never when you're low, during a hypo lock or after a seizure. Switch them off in Water and reminders",
         "Exercise till I'm in range (type 1 and type 2 diabetes): when your sugar is above 10, a button on the glucose card starts gentle exercise watched live on your CGM. It stops you at 7.5 and no lower, or sooner if it drops fast, keeps rising, goes over 16.7, after 45 minutes, or if readings stop, and tells you to follow your diabetes team's plan for highs. At 13.9 or more it asks about ketones first",
         "After a seizure Lemy stays quiet about calories until the pause ends: no calorie tips, no menu or shop calorie checks in food apps, and Ask Lemy answers calorie questions with a gentle reminder to just eat, drink and watch your sugars",
@@ -74,13 +84,15 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Workouts done in Leanline (Lemy's lock, workouts you add, GPS walks) are written to Health Connect as sessions, without calories so nothing is counted twice",
         "Allow the new Write permissions in Connections, Health Connect. Water and weigh-ins were already written",
         "Type 1 and type 2: a snack with 10 g or more sugar logged while glucose is under 3.9 gets a red HYPO TREATMENT pill in the Diary",
-        "The doctor's report now has a Hypo treatments section: how many, per day, most in one day, repeat lows within 2 hours, and highs over 10.0 within 3 hours after treating")),
+        "The doctor's report now has a Hypo treatments section: how many, per day, most in one day, repeat lows within 2 hours, and highs over 10.0 within 3 hours after treating",
+    )),
     Triple("🏷️", "Label photos and walks", listOf(
         "The label photo now finds the \"per 100 g\" column, so it won't take numbers from the per-serving or %RI columns",
         "If a label only has a per-serving column with its weight (e.g. \"per 30 g\"), it's scaled to 100 g and says so",
         "If it can't tell which column is per 100 g, or the numbers don't add up, it shows what it read but fills nothing in",
         "Values it couldn't read are left blank and listed, never guessed",
-        "GPS walks made during a Google Fit or Health Connect walk now fold into that walk instead of showing as extra rows. Tap the walk to see its GPS distance, pace, steps and route")),
+        "GPS walks made during a Google Fit or Health Connect walk now fold into that walk instead of showing as extra rows. Tap the walk to see its GPS distance, pace, steps and route",
+    )),
     Triple("🩸", "Lemy and your glucose", listOf(
         "Lemy now reacts to your glucose from CamAPS FX or Nightscout: the reading, the trend arrow and what you ate recently",
         "Lows and fast drops: Lemy shows the hypo plan you typed in from your diabetes team",
@@ -93,19 +105,22 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Nightscout is checked every 5 minutes in the background, so Lemy can react while the app is closed",
         "The 100-steps alarm and exercise lock never go off when you're under 3.9 (or under 5 and falling), and a lock already on screen lets you straight out",
         "Over 10.1, Lemy checks your steps every 30 minutes instead of hourly, and the exercise lock can come round sooner (at most once an hour)",
-        "Leanline never suggests insulin doses, corrections or other treatment")),
+        "Leanline never suggests insulin doses, corrections or other treatment",
+    )),
     Triple("🎁", "Lemy Wrapped", listOf(
         "Your year with Leanline, like a music app's year in review: days logged, your top 5 foods, days on target, protein, total steps (and marathons walked), workouts, your real weight change, sleep, moods, drinks, your longest streak and a pattern Lemy noticed",
         "Your title for the year, from how it actually went: The Steady Logger, The Protein Pro, The Mover, The Wanderer, The Early Bird, The Night Owl or The Fresh Starter",
         "Merry Christmas and Happy New Year pages with snow, confetti and fireworks, and Lemy celebrating with you",
         "Sounds made by the app itself: Jingle Bells with sleigh bells, chimes, a fanfare and fireworks. Starts muted if your phone is on silent; tap the speaker to switch",
         "Available from 1 December to 15 January as a festive circle on Today. It plays by itself once from Christmas Eve, with a Merry Christmas or Happy New Year notification",
-        "Save it as a PDF or share it")),
+        "Save it as a PDF or share it",
+    )),
     Triple("🧾", "Takeaways without calories", listOf(
         "Takeaway order: pick a screenshot of your order (or receipt) and Lemy reads the items on the phone, e.g. \"1 × Spicy pizza, 12\\\"\" and \"2 × Yaprak Dulmasi\"",
         "Each item is matched to UK food data (pizza by its toppings, stuffed vine leaves, chips, naan, shish and more) with a typical portion for its size, which you can change before logging",
         "On a menu with no calories, Lemy's bubble now offers Estimate it, using the dish, its size and its description",
-        "Find it in Ask Lemy, or the Takeaway order button at the top of the Diary")),
+        "Find it in Ask Lemy, or the Takeaway order button at the top of the Diary",
+    )),
     Triple("🎬", "Lemy's stories", listOf(
         "Story circles at the top of Today, like Snapchat: Morning, Evening and Your week. A coloured ring means you haven't watched it yet",
         "Morning: how yesterday went, last night's sleep, your scales, a pattern Lemy found, and one thing to focus on today",
@@ -114,22 +129,26 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "Animated Lemy on every page, with a face to match: proud, cheeky, sleepy, surprised or worried",
         "Pages move on by themselves. Tap right for next, left for back, hold to pause",
         "Save any story as a PDF or share it",
-        "Plays once each morning and evening, with a notification when it's ready. Both can be turned off in Lemy's insights")),
+        "Plays once each morning and evening, with a notification when it's ready. Both can be turned off in Lemy's insights",
+    )),
     Triple("🔍", "Patterns from your data", listOf(
         "Lemy compares your own days to find what tends to go together: short nights and bigger days, weekends, steps and snacking, late eating and next-morning weight, mood and snacks, breakfast protein, drinks and peak snacking time",
         "Glucose patterns (active days and time in range, late eating) only if glucose applies to you",
         "Find them in Lemy's insights and on the Progress tab",
-        "Patterns only appear once there are enough days to compare fairly")),
+        "Patterns only appear once there are enough days to compare fairly",
+    )),
     Triple("💡", "Tips from your data", listOf(
         "Lemy's tips now come from your own numbers first: your protein, fibre, snacks, late eating, steps, sleep and drinks",
         "The Today banner says \"from your data\" when a tip is personal. Tap for the next one",
-        "Tip notifications use your data too, falling back to general tips when there's nothing personal to say")),
+        "Tip notifications use your data too, falling back to general tips when there's nothing personal to say",
+    )),
     Triple("📱", "Home-screen widget", listOf(
         "New widget with Lemy and your calories-left ring",
         "Small (2×2): just the ring and Lemy",
         "Bigger (4×2 and up): protein, drinks and steps, a line from Lemy, and buttons for +250 ml, Snap a meal and Add food",
         "Lemy's mood follows your day, and the widget follows light and dark mode",
-        "No glucose on the home screen, for privacy")),
+        "No glucose on the home screen, for privacy",
+    )),
     Triple("✨", "Tidier Today", listOf(
         "Only at home (Move tab): the exercise lock and the hourly 100 steps alarm stay quiet when you're out. It uses the home you've saved on the GPS walk page",
         "C-section recovery (Goals and health): the exercise lock and workouts switch to gentle moves only, marching, mini squats, side steps and arm raises to shoulder height, with no jumping, twisting, crunches or reaching overhead. It lasts 6 months, then Lemy asks whether to keep it for another 6 or turn it off",
@@ -139,5 +158,6 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "A cleaner glucose card: status only when something's wrong, one decimal place, and Lemy only speaks up when there's something to say",
         "Mood check-ins now arrive exactly on time, with a test notification button and a warning if anything is blocking them",
         "Insights moved off Today into Lemy's insights and the stories",
-        "The insulin note now appears once during setup instead of on Today"))
+        "The insulin note now appears once during setup instead of on Today",
+    ))
 )

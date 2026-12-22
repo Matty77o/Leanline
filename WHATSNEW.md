@@ -1,8 +1,17 @@
-# What's new in Leanline 2.6
+# What's new in Leanline 3.0
 
 Install Leanline.apk over the previous version: your diary, weigh-ins and history are all kept.
 
-## 🔗 Health Connect and hypos
+## ✨ Leanline 3.0: a fresh new look
+
+- A whole new look for Android 17: Material 3 Expressive design with colours taken from your wallpaper (switch it off in Me → Look), calm tinted backgrounds with soft tonal cards instead of outlines, bigger rounder corners, and confident new headings and numbers
+- A new floating navigation bar: the tab you're on grows into a pill with its name, with a springy feel and a gentle tick as you switch; + is now a rounded square button beside it
+- A brand-new glucose chart: a smooth line that changes colour with your range (red low, green in range, yellow high, orange very high) over a soft glow, your target band, meals with their carbs, exercise as green bars, and a pulsing dot for now. Press and drag to read any moment
+- Under the chart: time in range as one colourful bar (very low, low, in range, high, very high), plus the average, variability, lowest and highest for the time shown
+- The glucose card leads with a big reading, a trend arrow worked out from the last 15 minutes (with how much it changed), and a clear In range / High / Low label
+- Cleaner, less cluttered pages: more breathing room, softer surfaces, bigger titles and a brighter Today card
+
+## 🍽️ Food, meal planning and treats
 
 - Meal & exercise scheduler: put in the foods you want this week (takeaways, treats) with their calories, or type a list and your AI reads it. Leanline fits them in with exercise you like (never more than 60 minutes a day or 5 hours a week) and, only if needed, a little less on other days, always keeping proper meals. It tells you honestly if something doesn't fit and how much you'd still lose
 - Type your own: other kitchen equipment (a rice cooker, a George Foreman, a toaster…), your hob's highest number, and extra cuisines like Greek or Kurdish (made with Fresh ideas with AI)
@@ -19,6 +28,9 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 - Fasting timer: a live countdown on your eating window, how long you've fasted and when it opens or closes
 - Healthier swaps: on any food, look for similar UK products with less of your focus nutrient (or fewer calories)
 - Recipe ideas from around the world: 65 breakfasts, lunches, dinners and snacks (Turkish, English, Scottish, Indian, Italian, Chinese, Mexican, Mediterranean), best first for what's in What have I got, with nutrition worked out from UK food data. Plan the whole week (breakfast, lunch, dinner and a snack each day) on the Week's meals page, which you can share as a PDF. What you need goes on the shopping list. Turn on Fresh ideas with AI to get new recipes from your own Worker each week (nutrition still worked out from UK food data)
+
+## 🔗 Health Connect and hypos
+
 - Exercise ideas notifications: one a day in the afternoon (try a dance, a strength session or a walk) if you haven't exercised yet, and "Exercise till you're in range?" when your sugar is high (at most every 3 hours). Never when you're low, during a hypo lock or after a seizure. Switch them off in Water and reminders
 - Exercise till I'm in range (type 1 and type 2 diabetes): when your sugar is above 10, a button on the glucose card starts gentle exercise watched live on your CGM. It stops you at 7.5 and no lower, or sooner if it drops fast, keeps rising, goes over 16.7, after 45 minutes, or if readings stop, and tells you to follow your diabetes team's plan for highs. At 13.9 or more it asks about ketones first
 - After a seizure Lemy stays quiet about calories until the pause ends: no calorie tips, no menu or shop calorie checks in food apps, and Ask Lemy answers calorie questions with a gentle reminder to just eat, drink and watch your sugars

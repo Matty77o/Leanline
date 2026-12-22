@@ -33,46 +33,72 @@ object OneUi {
 val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalDark = staticCompositionLocalOf { false }
 
+// Leanline's own colours (used when wallpaper colours are off, or before Android 12).
 private val LightColors = lightColorScheme(
-    primary = OneUi.BlueDark, onPrimary = Color.White,
-    background = Color(0xFFF3F4F8), onBackground = Color(0xFF111111),
-    surface = Color.White, onSurface = Color(0xFF111111),
-    surfaceVariant = Color(0xFFEDEDF0), onSurfaceVariant = Color(0xFF6B6B70),
-    secondaryContainer = Color(0xFFE3EEFF), onSecondaryContainer = Color(0xFF0B3C8C),
-    error = OneUi.Red, outline = Color(0xFFDADADF)
+    primary = Color(0xFF2B6BF3), onPrimary = Color.White, primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF00205F),
+    secondaryContainer = Color(0xFFDDE5F9), onSecondaryContainer = Color(0xFF14233F), tertiary = Color(0xFF6D5BD0),
+    background = Color(0xFFF1F3F9), onBackground = Color(0xFF14161B),
+    surface = Color(0xFFF1F3F9), onSurface = Color(0xFF14161B),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8F9FD), surfaceContainer = Color(0xFFEDF0F7),
+    surfaceContainerHigh = Color(0xFFE6EAF3), surfaceContainerHighest = Color(0xFFDFE4EF),
+    surfaceVariant = Color(0xFFE6EAF3), onSurfaceVariant = Color(0xFF5D6472),
+    error = OneUi.Red, outline = Color(0xFFD5DAE5), outlineVariant = Color(0xFFE3E7EF)
 )
 private val DarkColors = darkColorScheme(
-    primary = OneUi.Blue, onPrimary = Color.White,
-    background = Color(0xFF010101), onBackground = Color(0xFFF2F2F2),
-    surface = Color(0xFF171717), onSurface = Color(0xFFF2F2F2),
-    surfaceVariant = Color(0xFF252528), onSurfaceVariant = Color(0xFF9A9AA0),
-    secondaryContainer = Color(0xFF13305C), onSecondaryContainer = Color(0xFFD5E5FF),
-    error = OneUi.Red, outline = Color(0xFF333338)
+    primary = Color(0xFF9DBBFF), onPrimary = Color(0xFF002E7A), primaryContainer = Color(0xFF1D4BB5), onPrimaryContainer = Color(0xFFDCE6FF),
+    secondaryContainer = Color(0xFF2A3550), onSecondaryContainer = Color(0xFFDDE5F9), tertiary = Color(0xFFC6BBFF),
+    background = Color(0xFF0B0D12), onBackground = Color(0xFFE9ECF3),
+    surface = Color(0xFF0B0D12), onSurface = Color(0xFFE9ECF3),
+    surfaceContainerLowest = Color(0xFF07080B), surfaceContainerLow = Color(0xFF14171E), surfaceContainer = Color(0xFF181C24),
+    surfaceContainerHigh = Color(0xFF222731), surfaceContainerHighest = Color(0xFF2C323D),
+    surfaceVariant = Color(0xFF222731), onSurfaceVariant = Color(0xFF9EA6B5),
+    error = OneUi.Red, outline = Color(0xFF353B47), outlineVariant = Color(0xFF2A2F39)
 )
 
-// Expressive type: heavier headlines and titles so numbers and headings pop.
+/** Android's own font where the phone has it (Google Sans Flex / Google Sans), otherwise the system font. */
+private val Display = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans-flex"), FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans-flex"), FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans-flex"), FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans-flex"), FontWeight.Bold),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans"), FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans"), FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(androidx.compose.ui.text.font.DeviceFontFamilyName("google-sans"), FontWeight.Bold),
+)
+
+// 3.0 type: big, tight, confident numbers and headings; calm body text.
 private val Type = Typography(
-    displaySmall = TextStyle(fontSize = 38.sp, fontWeight = FontWeight.Medium, lineHeight = 44.sp),
-    headlineMedium = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold),
-    headlineSmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+    displayLarge = TextStyle(fontFamily = Display, fontSize = 56.sp, fontWeight = FontWeight.SemiBold, lineHeight = 60.sp, letterSpacing = (-1.2).sp),
+    displayMedium = TextStyle(fontFamily = Display, fontSize = 46.sp, fontWeight = FontWeight.SemiBold, lineHeight = 50.sp, letterSpacing = (-1).sp),
+    displaySmall = TextStyle(fontFamily = Display, fontSize = 38.sp, fontWeight = FontWeight.SemiBold, lineHeight = 44.sp, letterSpacing = (-0.8).sp),
+    headlineLarge = TextStyle(fontFamily = Display, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, lineHeight = 40.sp, letterSpacing = (-0.6).sp),
+    headlineMedium = TextStyle(fontFamily = Display, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+    headlineSmall = TextStyle(fontFamily = Display, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+    titleLarge = TextStyle(fontFamily = Display, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
     titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 16.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp),
-    bodySmall = TextStyle(fontSize = 12.5.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 23.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp),
     labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
     labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp)
 )
 
-/** Material 3 Expressive shapes: rounder everywhere, to sit with One UI 9.5's pills. */
+/** Material 3 Expressive shapes: soft, generous corners. */
 private val ExpressiveShapes = androidx.compose.material3.Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(36.dp)
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(40.dp)
 )
+
+/** Whether colours come from the wallpaper (Android 12+), set in Me → Look. On by default. */
+object LookPrefs {
+    fun wallpaper(ctx: android.content.Context) = ctx.getSharedPreferences("look", android.content.Context.MODE_PRIVATE).getBoolean("wallpaper", true)
+    fun setWallpaper(ctx: android.content.Context, on: Boolean) = ctx.getSharedPreferences("look", android.content.Context.MODE_PRIVATE).edit().putBoolean("wallpaper", on).apply()
+}
+val LocalLookVersion = androidx.compose.runtime.compositionLocalOf { androidx.compose.runtime.mutableIntStateOf(0) }
 
 @Composable
 fun LeanTheme(content: @Composable () -> Unit) {
@@ -81,9 +107,17 @@ fun LeanTheme(content: @Composable () -> Unit) {
     val reduced = remember {
         runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
-    CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark) {
-        // Material 3 Expressive style on One UI 9.5 colours: rounder shapes and bolder type here; springy, bouncy motion
-        // comes from bouncyClick() and the spring animations on rings and the nav pill.
-        MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, typography = Type, shapes = ExpressiveShapes, content = content)
+    val version = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val wallpaper = remember(version.intValue) { LookPrefs.wallpaper(ctx) }
+    val base = if (wallpaper && android.os.Build.VERSION.SDK_INT >= 31 && android.os.Build.FINGERPRINT != "robolectric") {
+        if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else androidx.compose.material3.dynamicLightColorScheme(ctx)
+    } else if (dark) DarkColors else LightColors
+    // Calm tinted background, cards a step lighter (light) or raised (dark): tonal layers instead of borders.
+    val scheme = base.copy(
+        background = if (dark) base.surfaceContainerLowest else base.surfaceContainer,
+        surface = if (dark) base.surfaceContainer else base.surfaceContainerLowest,
+        surfaceVariant = if (dark) base.surfaceContainerHighest else base.surfaceContainerHigh)
+    CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark, LocalLookVersion provides version) {
+        MaterialTheme(colorScheme = scheme, typography = Type, shapes = ExpressiveShapes, content = content)
     }
 }

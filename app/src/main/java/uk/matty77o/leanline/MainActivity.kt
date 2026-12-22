@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -343,37 +345,41 @@ private fun Root(vm: AppViewModel) {
 internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val pill = RoundedCornerShape(50)
-    // One UI 9: the five tabs sit evenly in a floating pill, with + as its own round button beside it.
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+    // 3.0 (Android 17 / Material 3 Expressive): a floating toolbar; the chosen tab grows into a pill with its name,
+    // and + is a squircle button beside it.
+    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.weight(1f).height(66.dp).shadow(18.dp, pill, clip = false).clip(pill)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.985f)).border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill)
-            .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, Modifier.weight(1f)) { nav.home(Tab.TODAY) }
-            NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, Modifier.weight(1f)) { nav.home(Tab.DIARY) }
-            NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, Modifier.weight(1f)) { nav.home(Tab.MOVE) }
-            NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, Modifier.weight(1f)) { nav.home(Tab.PROGRESS) }
-            NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, Modifier.weight(1f)) { nav.home(Tab.ME) }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+        val labels = maxWidth >= 300.dp
+        Row(Modifier.fillMaxWidth().height(64.dp).shadow(24.dp, pill, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+            .clip(pill).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            fun go(t: Tab) { if (nav.tab != t) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); nav.home(t) }
+            NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, labels) { go(Tab.TODAY) }
+            NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, labels) { go(Tab.DIARY) }
+            NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, labels) { go(Tab.MOVE) }
+            NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, labels) { go(Tab.PROGRESS) }
+            NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, labels) { go(Tab.ME) }
         }
-        Box(Modifier.size(66.dp).shadow(18.dp, CircleShape, clip = false).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
-            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape).bouncyClick {
+        }
+        Box(Modifier.size(64.dp).shadow(24.dp, RoundedCornerShape(22.dp), clip = false).clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer).bouncyClick {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
-            }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = Color.White, modifier = Modifier.size(32.dp)) }
+            }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp)) }
     }
 }
 
 @Composable
-private fun NavItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else Muted
-    Column(modifier.clip(RoundedCornerShape(24.dp)).bouncyClick(onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Expressive: the selected pill springs out to full width and fades in.
-        val pad by androidx.compose.animation.core.animateDpAsState(if (selected) 14.dp else 6.dp,
-            androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 500f), label = "navpill")
-        val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, label = "navbg")
-        Box(Modifier.clip(RoundedCornerShape(50)).background(bg)
-            .padding(horizontal = pad, vertical = 3.dp)) { Icon(icon, label, tint = color, modifier = Modifier.size(22.dp)) }
-        Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+private fun NavItem(icon: ImageVector, label: String, selected: Boolean, showLabel: Boolean, onClick: () -> Unit) {
+    val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
+    val spring = androidx.compose.animation.core.spring<Color>(dampingRatio = 0.7f, stiffness = 500f)
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, spring, label = "navbg")
+    val fg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, spring, label = "navfg")
+    Row(Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick)
+        .then(if (reduced) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 450f)))
+        .padding(horizontal = if (selected && showLabel) 14.dp else 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, label, tint = fg, modifier = Modifier.size(24.dp))
+        if (selected && showLabel) { Spacer(Modifier.width(6.dp)); Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1) }
     }
 }
 

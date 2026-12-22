@@ -98,7 +98,7 @@ fun signedKg(v: Double) = (if (v > 0) "+" else if (v < 0) "−" else "") + f1(ab
 @Composable
 fun animSpec(ms: Int = 900) = if (LocalReducedMotion.current) snap<Float>() else tween(ms)
 
-val CardShape = RoundedCornerShape(28.dp)
+val CardShape = RoundedCornerShape(32.dp)
 val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 // ------------------------------------------------------------------ page structure
@@ -109,10 +109,10 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
     // Extra space at the bottom so the floating nav bar never covers the last card.
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 24.dp, end = 12.dp, top = if (compact) 12.dp else 56.dp, bottom = if (compact) 8.dp else 20.dp),
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 26.dp, end = 14.dp, top = if (compact) 12.dp else 64.dp, bottom = if (compact) 8.dp else 22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
+                    Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp))
                 }
                 action?.invoke()
@@ -129,9 +129,9 @@ fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
                 HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(start = 16.dp, top = 4.dp), onBack)
-                Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp))
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp))
-                Spacer(Modifier.height(16.dp))
+                Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 26.dp, end = 24.dp, top = 24.dp))
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(start = 26.dp, end = 24.dp, top = 6.dp))
+                Spacer(Modifier.height(18.dp))
             }
         }
         content()
@@ -149,11 +149,11 @@ fun SectionLabel(text: String, action: String? = null, onAction: (() -> Unit)? =
 
 @Composable
 fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) {
+    // 3.0: tonal cards on a tinted background, no outlines; they settle in with a soft spring.
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).clip(CardShape)
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(CardShape)
             .then(if (onClick != null) Modifier.bouncyClick(onClick) else Modifier),
-        color = MaterialTheme.colorScheme.surface, shape = CardShape,
-        border = androidx.compose.foundation.BorderStroke(1.dp, glassEdge())
+        color = MaterialTheme.colorScheme.surface, shape = CardShape
     ) { Column(Modifier.padding(padding), content = content) }
 }
 
@@ -164,8 +164,8 @@ fun glassEdge(): Color = if (LocalDark.current) Color.White.copy(alpha = 0.09f) 
 /** One UI 9.5 round header button: raised, with a fine edge and a soft shadow. */
 @Composable
 fun HeaderButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(modifier.size(44.dp).shadow(6.dp, CircleShape, clip = false).clip(CircleShape).background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, glassEdge(), CircleShape).bouncyClick(onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)
+        .bouncyClick(onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
     }
 }
@@ -176,8 +176,8 @@ fun OCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content:
 
 @Composable
 fun CardTitle(text: String, trailing: String? = null, icon: ImageVector? = null, tint: Color = OneUi.Blue) {
-    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { IconBadge(icon, tint, 34.dp); Spacer(Modifier.width(12.dp)) }
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { IconBadge(icon, tint, 36.dp); Spacer(Modifier.width(12.dp)) }
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (trailing != null) Text(trailing, style = MaterialTheme.typography.labelMedium, color = Muted)
     }
@@ -536,8 +536,8 @@ fun Legend(items: List<Pair<String, Color>>) {
 /** Big soft gradient used for the hero card. */
 @Composable
 fun heroBrush(): Brush = if (LocalDark.current)
-    Brush.linearGradient(listOf(Color(0xFF173A7A), Color(0xFF0E5560)))
-else Brush.linearGradient(listOf(Color(0xFF3E7BFA), Color(0xFF20B3C4)))
+    Brush.linearGradient(listOf(Color(0xFF1B3F9A), Color(0xFF3B2F8F), Color(0xFF0E5A66)))
+else Brush.linearGradient(listOf(Color(0xFF2B6BF3), Color(0xFF6A55E0), Color(0xFF14A9C0)))
 
 /** 24-hour time picker dialog (UK). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
