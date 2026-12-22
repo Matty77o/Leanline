@@ -95,6 +95,9 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     val glucose by vm.glucose.collectAsState()
     val total = Nutrients.sum(logs.map { it.nutrients() })
     val isToday = day == Dates.today()
+    // Rest mode after a seizure: today's diary has no calorie summary, meal budgets, exercise or steps.
+    val restEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val rest = isToday && restEnd > System.currentTimeMillis()
     var timeline by remember { mutableStateOf(false) }
 
     val focus = uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
@@ -114,7 +117,8 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     TabPage("Diary", headline) {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
         item { FoodTools() }
-        item { DiaryNutritionSummary(total, m) }
+        if (!rest) item { DiaryNutritionSummary(total, m) }
+        else item { uk.matty77o.leanline.ui.Note("Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 uk.matty77o.leanline.ui.PillRow(listOf("Diary", "Timeline"), if (timeline) 1 else 0) { timeline = it == 1 }
@@ -123,10 +127,12 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         if (timeline) item { TimelineView(vm, m, day) }
         else {
             Meal.entries.forEach { meal ->
-                item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday) m.meals.first { it.meal == meal }.adjusted.kcal else null, m.targets) }
+                item(key = meal.name) { MealCard(vm, meal, day, logs.filter { it.meal == meal.name }, glucose, if (isToday && !rest) m.meals.first { it.meal == meal }.adjusted.kcal else null, m.targets) }
             }
-            item { ExerciseCard(vm, m, day, ex) }
-            item { StepsSleepCard(vm, de, day) }
+            if (!rest) {
+                item { ExerciseCard(vm, m, day, ex) }
+                item { StepsSleepCard(vm, de, day) }
+            }
             item { DrinksCard(vm, day) }
             item { ToiletCard(vm, day) }
         }

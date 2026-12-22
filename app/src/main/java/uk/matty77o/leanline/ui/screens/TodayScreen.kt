@@ -138,6 +138,13 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     Button(onClick = { seizureDialog = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("I had a seizure") }
                 }
             }
+            // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
+            // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
+            if (exercisePaused) {
+                item(key = "rest_mode") { RestMode(m, vm, nav) }
+                if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))
+                    item(key = "glucose") { GlucoseCard(m, vm) }
+            } else {
             // Lemy's tip for this time of day, as a slim banner above everything.
             item(key = "stories") { uk.matty77o.leanline.insights.StoryCircles() }
             item(key = "lemy_tip") { LemyTipBanner() }
@@ -198,6 +205,32 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     }
                 }
             }
+            }
+        }
+    }
+}
+
+/** Rest mode after a seizure: logging is optional, nothing counts calories or sets targets. */
+@Composable
+private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanline.ui.Nav) {
+    val water by vm.water.collectAsState()
+    val haptic = LocalHapticFeedback.current
+    AppCard(padding = 18.dp) {
+        Text("Rest mode", style = MaterialTheme.typography.titleLarge)
+        Text("No calories, targets or reminders to do things until the pause ends. Log food and drinks only if you want to.",
+            style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(14.dp))
+        val ml = m.day?.totalWaterMl ?: 0
+        Text("💧 Drinks today: ${if (ml >= 1000) String.format(java.util.Locale.UK, "%.1f L", ml / 1000.0) else "$ml ml"}", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml" },
+                modifier = Modifier.weight(1f)) { Text("+250 ml") }
+            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(Route.AddFood(uk.matty77o.leanline.engine.Meal.SNACK, Dates.today())) }, modifier = Modifier.weight(1f)) { Text("Log food") }
+        }
+        if (m.profile.glucoseRelevant()) {
+            Spacer(Modifier.height(14.dp))
+            Text("🍬 Sugars today: ${f0(m.eaten.sugars)} g", style = MaterialTheme.typography.titleMedium)
+            Text("Only what you've logged. Treat lows as your diabetes team has told you.", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
     }
 }

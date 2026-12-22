@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Rest mode after a seizure: for the 48 hours Today drops to just the seizure card, a simple drinks and food card (logging optional), and glucose and sugars if you have diabetes. No calorie ring, targets, macros, tips, stories, alerts or games. Today's diary hides the calorie summary, meal budgets, exercise and steps
 - After a seizure, other workout apps (like Lose Weight App for Men) are blocked for the 48 hours: opening one goes straight back to the home screen and its notifications and reminders are cleared. Choose which apps in Health profile → Workout apps to block after a seizure (workout and fitness apps are ticked to start with)
 - After a seizure, for the 48-hour pause: no calorie deficit (your target goes up to maintenance and nothing eaten is balanced out later), logging is optional (meal reminders say so, calorie and cupboard nudges stop), and pause days never break your logging, weigh-in or water streaks
 - After a seizure, while exercise is paused, Leanline only prompts for food, drinks and sugars: no weigh-in, sleep, pep talk, story or exercise reminders
