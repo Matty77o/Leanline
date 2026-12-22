@@ -13,8 +13,9 @@ import kotlin.math.roundToInt
 object WeekPlanner {
     data class Result(val days: List<WeekPlanStore.Day>, val repeated: Set<String>, val widened: Boolean)
 
-    fun plan(all: List<WorldRecipes.Recipe>, chosen: Set<String>, eaters: List<PlanPeople.Person>, splitLunch: Boolean,
-             score: Map<String, Double>, monday: Long): Result {
+    fun plan(all0: List<WorldRecipes.Recipe>, chosen: Set<String>, eaters: List<PlanPeople.Person>, splitLunch: Boolean,
+             score: Map<String, Double>, monday: Long, kit: uk.matty77o.leanline.engine.Kitchen.Kit = uk.matty77o.leanline.engine.Kitchen.Kit()): Result {
+        val all = all0.filter { uk.matty77o.leanline.engine.Kitchen.missing(it.steps, kit).isEmpty() }
         val lastDay = mutableMapOf<String, Int>()
         val perCuisine = mutableMapOf<String, Int>()
         val cap = if (chosen.size <= 1) 99 else maxOf(2, kotlin.math.ceil(7.0 / chosen.size).toInt())

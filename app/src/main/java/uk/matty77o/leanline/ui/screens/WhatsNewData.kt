@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Recipes follow your kitchen: set your oven, hob and gadgets when you plan the week (fan oven temperatures, hob levels, the kettle for hot water, and the Ninja Combi or a pan instead of a grill or toaster). Recipes you can't cook are left out, and the AI is told what you have",
         "Week's meals is smarter: nothing repeats (if a shared meal runs out of dishes you both like, you each get your own), dislikes understand groups (fish covers salmon, tuna, haddock and the rest; olive oil isn't olives), portions are set to each person's calories, and the shopping list rounds to amounts you can buy. Fixed recipes that were missing their chicken or chickpeas. 10 more breakfasts and snacks",
         "Home-screen widget redesigned: a gradient ring, bars for protein, drinks and steps, and proper buttons. Make it taller (4x3) for a bigger version with a greeting",
         "Who's eating: say what each person doesn't like and those meals are left out. Separate lunches gives each person their own (one portion each on the shopping list). Nothing repeats in the week",

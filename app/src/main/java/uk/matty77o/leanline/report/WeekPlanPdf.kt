@@ -50,10 +50,10 @@ object WeekPlanPdf {
 
     const val PAGE_W = W; const val PAGE_H = H
 
-    fun write(ctx: Context, plan: WeekPlanStore.Plan, shopping: List<Pair<String, String>>): File {
+    fun write(ctx: Context, plan: WeekPlanStore.Plan, shopping: List<Pair<String, String>>, kit: uk.matty77o.leanline.engine.Kitchen.Kit = uk.matty77o.leanline.engine.Kitchen.Kit()): File {
         val doc = PdfDocument()
         var page: PdfDocument.Page? = null
-        render(plan, shopping, { n -> doc.startPage(PdfDocument.PageInfo.Builder(W, H, n).create()).also { page = it }.canvas }, { doc.finishPage(page) })
+        render(plan, shopping, kit, { n -> doc.startPage(PdfDocument.PageInfo.Builder(W, H, n).create()).also { page = it }.canvas }, { doc.finishPage(page) })
         val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
         val f = File(dir, "Meal plan week of ${LocalDate.ofEpochDay(plan.monday)}.pdf")
         f.outputStream().use { doc.writeTo(it) }; doc.close()
@@ -61,7 +61,7 @@ object WeekPlanPdf {
     }
 
     /** Draws the plan page by page (the PDF, or pictures in tests). Returns the number of pages. */
-    fun render(plan: WeekPlanStore.Plan, shopping: List<Pair<String, String>>, startPage: (Int) -> Canvas, endPage: () -> Unit): Int {
+    fun render(plan: WeekPlanStore.Plan, shopping: List<Pair<String, String>>, kit: uk.matty77o.leanline.engine.Kitchen.Kit, startPage: (Int) -> Canvas, endPage: () -> Unit): Int {
         val pen = Pen(startPage, endPage)
         val monday = LocalDate.ofEpochDay(plan.monday)
         pen.newPage()
@@ -101,7 +101,8 @@ object WeekPlanPdf {
 
         // Recipes, once each.
         pen.newPage()
-        pen.text("Recipes", tp(20f, bold = true), gap = 10f)
+        pen.text("Recipes", tp(20f, bold = true), gap = 2f)
+        if (!kit.isEmpty) pen.text("Written for your kitchen: ${kit.describe()}.", tp(9f, MUTED), gap = 10f)
         plan.days.flatMap { d -> listOf("breakfast", "lunch", "dinner", "snack").flatMap { d.meals[it].orEmpty().map { sv -> sv.recipe } } }.distinctBy { it.name }.forEach { r ->
             pen.need(90f)
             pen.c.drawLine(M, pen.y, W - M, pen.y, Paint().apply { color = LINE; strokeWidth = 1f }); pen.y += 10
@@ -111,7 +112,7 @@ object WeekPlanPdf {
                 " · per portion ${Math.round(p.kcal)} kcal, ${Math.round(p.protein)} g protein, ${Math.round(p.carbs)} g carbs, ${Math.round(p.fat)} g fat", tp(8.5f, MUTED), gap = 6f)
             pen.text(r.ingredients.joinToString("   •   ") { "${it.shop} ${Math.round(it.grams)} g" } +
                 if (r.extras.isNotEmpty()) "   •   Plus: " + r.extras.joinToString(", ") else "", tp(9.5f), gap = 6f)
-            r.steps.forEachIndexed { i, s -> pen.text("${i + 1}.  $s", tp(9.5f), x = M + 8, gap = 2f) }
+            r.steps.forEachIndexed { i, s -> pen.text("${i + 1}.  ${uk.matty77o.leanline.engine.Kitchen.adapt(s, kit)}", tp(9.5f), x = M + 8, gap = 2f) }
             pen.y += 10
         }
 

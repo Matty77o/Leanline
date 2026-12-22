@@ -145,6 +145,8 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
     var ai by remember { mutableStateOf(prefs.getBoolean("ai", false)) }
     var split by remember { mutableStateOf(prefs.getBoolean("split_lunch", true)) }
     val hasWorker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
+    var kit by remember { mutableStateOf(uk.matty77o.leanline.data.KitchenStore.load(ctx)) }
+    var kitOpen by remember { mutableStateOf(kit.isEmpty) }
     val owners by androidx.compose.runtime.produceState(emptyList<String>()) { value = vm.recipeOwners() }
     // name, dislikes, calories a day (blank = normal portions)
     val people = remember { androidx.compose.runtime.mutableStateListOf<Triple<String, String, String>>() }
@@ -181,6 +183,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                 }
                 Switch(split, { split = it })
             }
+            KitchenEditor(kit, kitOpen, { kitOpen = it }) { kit = it }
             Text("Cuisines", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 WorldRecipes.CUISINES.forEach { c -> FilterChip(c in chosen, { chosen = if (c in chosen) chosen - c else chosen + c }, label = { Text(c) }) }
@@ -199,6 +202,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             val list = people.filter { it.first.isNotBlank() }.map { uk.matty77o.leanline.data.PlanPeople.Person(it.first.trim(),
                 uk.matty77o.leanline.data.PlanPeople.parse(it.second), it.third.toIntOrNull()?.takeIf { k -> k in 800..6000 }) }
             uk.matty77o.leanline.data.PlanPeople.save(ctx, list)
+            uk.matty77o.leanline.data.KitchenStore.save(ctx, kit)
             prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).putBoolean("split_lunch", split).apply()
             vm.planWeek(chosen, ai && hasWorker, list, split); onClose()
         }) { Text("Plan it") } },
@@ -207,6 +211,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
 
 @Composable
 fun RecipeDialog(vm: AppViewModel, r: WorldRecipes.Recipe, onClose: () -> Unit) {
+    val ctx = LocalContext.current
     val p = r.perPortion
     AlertDialog(onDismissRequest = onClose, title = { Text(r.name) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -217,8 +222,50 @@ fun RecipeDialog(vm: AppViewModel, r: WorldRecipes.Recipe, onClose: () -> Unit) 
             r.ingredients.forEach { Text("• ${it.shop} · ${f0(it.grams)} g", style = MaterialTheme.typography.bodyMedium) }
             if (r.extras.isNotEmpty()) Text("Plus: " + r.extras.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
             CardTitle("Method")
-            r.steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
+            val kit = remember { uk.matty77o.leanline.data.KitchenStore.load(ctx) }
+            r.steps.forEachIndexed { i, s -> Text("${i + 1}. ${uk.matty77o.leanline.engine.Kitchen.adapt(s, kit)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
         } },
         confirmButton = { TextButton(onClick = { vm.cookWorldRecipe(r); onClose() }) { Text("Save to my recipes") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Close") } })
+}
+
+/** What cooking equipment the household has, so recipes are written for it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Boolean, onOpen: (Boolean) -> Unit, onChange: (uk.matty77o.leanline.engine.Kitchen.Kit) -> Unit) {
+    val K = uk.matty77o.leanline.engine.Kitchen
+    Row(Modifier.fillMaxWidth().clickable { onOpen(!open) }.padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Your kitchen", style = MaterialTheme.typography.labelLarge)
+            Text(if (kit.isEmpty) "Tell us what you cook with, so recipes use it" else kit.describe(), style = MaterialTheme.typography.bodySmall, color = Muted,
+                maxLines = if (open) 4 else 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text(if (open) "Done" else "Change", style = MaterialTheme.typography.labelLarge, color = OneUi.Blue)
+    }
+    if (!open) return
+    Text("Oven", style = MaterialTheme.typography.bodySmall, color = Muted)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(K.Oven.FAN to "Fan", K.Oven.CONVENTIONAL to "Conventional", K.Oven.GAS to "Gas", null to "None").forEach { (o, l) ->
+            FilterChip(kit.oven == o, { onChange(kit.copy(oven = o)) }, label = { Text(l) }) }
+    }
+    Text("Hob", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(K.Hob.INDUCTION to "Induction", K.Hob.ELECTRIC to "Electric", K.Hob.GAS to "Gas", null to "None").forEach { (h, l) ->
+            FilterChip(kit.hob == h, { onChange(kit.copy(hob = h)) }, label = { Text(l) }) }
+    }
+    if (kit.hasLevels) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Hob goes up to", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        listOf(6, 9, 12).forEach { n -> FilterChip(kit.hobMax == n, { onChange(kit.copy(hobMax = n)) }, label = { Text("$n") }, modifier = Modifier.padding(start = 6.dp)) }
+    }
+    Text("Also", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(kit.ninja, { onChange(kit.copy(ninja = !kit.ninja)) }, label = { Text("Ninja Combi") })
+        FilterChip(kit.airFryer, { onChange(kit.copy(airFryer = !kit.airFryer)) }, label = { Text("Air fryer") })
+        FilterChip(kit.microwave, { onChange(kit.copy(microwave = !kit.microwave)) }, label = { Text("Microwave") })
+        FilterChip(kit.kettle, { onChange(kit.copy(kettle = !kit.kettle)) }, label = { Text("Kettle") })
+        FilterChip(kit.grill, { onChange(kit.copy(grill = !kit.grill)) }, label = { Text("Grill") })
+        FilterChip(kit.toaster, { onChange(kit.copy(toaster = !kit.toaster)) }, label = { Text("Toaster") })
+        FilterChip(kit.toastieMaker, { onChange(kit.copy(toastieMaker = !kit.toastieMaker)) }, label = { Text("Toastie maker") })
+        FilterChip(kit.slowCooker, { onChange(kit.copy(slowCooker = !kit.slowCooker)) }, label = { Text("Slow cooker") })
+    }
 }

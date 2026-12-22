@@ -45,6 +45,7 @@ Write ${b.count} different ${b.meal} recipes. Cuisines to choose from: ${b.cuisi
 ${b.have.length ? `Where it makes sense, use foods they already have: ${b.have.join(", ")}.` : ""}
 ${b.avoid.length ? `Do not repeat these: ${b.avoid.join(", ")}.` : ""}
 ${b.dislike.length ? `Never include any of these (someone doesn't like them): ${b.dislike.join(", ")}.` : ""}
+${b.kitchen ? `Their kitchen has only: ${b.kitchen}. Every step must use only this equipment. Give fan oven temperatures if it's a fan oven, and hob levels (not "medium heat") if the hob has levels. If there's no toaster or separate grill, say what to use instead.` : ""}
 Each ${b.meal === "snack" ? "snack is for 2 people and must be very quick" : b.meal === "dinner" ? "dinner serves 4" : "recipe serves 2"}.
 Main ingredients must come ONLY from this list, using the code and a sensible weight in grams for the whole recipe:
 ${list}
@@ -169,7 +170,7 @@ export default {
         .slice(0, 250).map((i) => ({ code: i.code.slice(0, 10), name: i.name.slice(0, 70) }));
       const cuisines = strs(b.cuisines, 12, 30);
       if (!ingredients.length || !cuisines.length) return json({ ok: false, error: "Missing ingredients or cuisines" }, 400);
-      const body = { meal, cuisines, ingredients, have: strs(b.have, 60, 50), avoid: strs(b.avoid, 40, 80), dislike: strs(b.dislike, 30, 40), count: Math.min(Math.max(Number(b.count) || 3, 1), 6) };
+      const body = { meal, cuisines, ingredients, have: strs(b.have, 60, 50), avoid: strs(b.avoid, 40, 80), dislike: strs(b.dislike, 30, 40), kitchen: typeof b.kitchen === "string" ? b.kitchen.slice(0, 400) : "", count: Math.min(Math.max(Number(b.count) || 3, 1), 6) };
       try {
         const result = await env.AI.run(TEXT_MODEL, { messages: [{ role: "user", content: recipePrompt(body) }], max_tokens: 3500, temperature: 0.8 });
         const text = typeof result?.response === "string" ? result.response : JSON.stringify(result?.response ?? "");

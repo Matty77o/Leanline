@@ -55,8 +55,9 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
     var open by remember { mutableStateOf<String?>(null) }
     var meal by remember { mutableStateOf("dinner") }
     val people = remember { uk.matty77o.leanline.data.PlanPeople.load(ctx, emptyList()) }
+    val kit = remember { uk.matty77o.leanline.data.KitchenStore.load(ctx) }
     val forMeal = all.filter { meal in it.meals && (meal == "snack" || it.cuisine in chosen) }
-    val shown = forMeal.filter { r -> people.none { uk.matty77o.leanline.data.PlanPeople.dislikes(r, it.dislikes) } }
+    val shown = forMeal.filter { r -> people.none { uk.matty77o.leanline.data.PlanPeople.dislikes(r, it.dislikes) } && uk.matty77o.leanline.engine.Kitchen.missing(r.steps, kit).isEmpty() }
         .sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
     val hidden = forMeal.size - shown.size
 
@@ -103,7 +104,7 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                         }
                         if (r.extras.isNotEmpty()) Text("Plus: " + r.extras.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
                         CardTitle("Method")
-                        r.steps.forEachIndexed { n, s -> Text("${n + 1}. $s", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
+                        r.steps.forEachIndexed { n, s -> Text("${n + 1}. ${uk.matty77o.leanline.engine.Kitchen.adapt(s, kit)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
                         Text("Per portion: ${f0(p.kcal)} kcal · ${f0(p.protein)} g protein · ${f0(p.carbs)} g carbs · ${f0(p.sugars)} g sugars · ${f0(p.fat)} g fat",
                             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

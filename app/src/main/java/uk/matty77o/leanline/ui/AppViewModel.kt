@@ -879,7 +879,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 for ((meal, n) in listOf("dinner" to 5, "lunch" to (if (splitLunches) 6 else 4), "breakfast" to 3)) {
                     weekPlanBusy.value = "Asking your AI for fresh $meal ideas…"
                     runCatching { uk.matty77o.leanline.net.FoodPhoto.recipes(ctx, meal, chosen.toList(), haveNames, (known + fresh.map { it.name }).takeLast(40), n, vocab,
-                        people.flatMap { it.dislikes }.distinct()) }
+                        people.flatMap { it.dislikes }.distinct(), uk.matty77o.leanline.data.KitchenStore.load(ctx).describe()) }
                         .onSuccess { fresh += it }.onFailure { note = "AI ideas weren't available (${it.message}), so this week uses Leanline's recipes." }
                 }
                 if (fresh.isNotEmpty()) uk.matty77o.leanline.data.WorldRecipes.keepAi(ctx, fresh)
@@ -892,7 +892,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 (if (r.name in freshNames) 0.6 else 0.0) + rnd.nextDouble() * 0.5) }
             val eaters = people.ifEmpty { listOf(uk.matty77o.leanline.data.PlanPeople.Person(uk.matty77o.leanline.sync.HouseholdSync.myName(ctx), emptyList())) }
             val monday = startMonday ?: java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toEpochDay()
-            val res = uk.matty77o.leanline.data.WeekPlanner.plan(all, chosen, eaters, splitLunches, score, monday)
+            val res = uk.matty77o.leanline.data.WeekPlanner.plan(all, chosen, eaters, splitLunches, score, monday, uk.matty77o.leanline.data.KitchenStore.load(ctx))
             val days = res.days
             val used = days.flatMap { d -> d.meals.values.flatten().map { it.recipe.name } }.toSet()
             if (res.repeated.isNotEmpty()) note = listOf(note, "Not enough different dishes that everyone likes, so ${res.repeated.size} come back later in the week (${res.repeated.sorted().joinToString(", ")}). " +
@@ -948,7 +948,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The week's plan as a PDF to share or print. */
     fun weekPlanPdf(p: uk.matty77o.leanline.data.WeekPlanStore.Plan): java.io.File =
-        uk.matty77o.leanline.report.WeekPlanPdf.write(getApplication(), p, weekPlanShopping().map { it.name to it.amount })
+        uk.matty77o.leanline.report.WeekPlanPdf.write(getApplication(), p, weekPlanShopping().map { it.name to it.amount }, uk.matty77o.leanline.data.KitchenStore.load(getApplication()))
 
     // ---------- reports ----------
     suspend fun buildDays(from: Long, to: Long): List<uk.matty77o.leanline.engine.DaySummary> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

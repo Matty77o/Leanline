@@ -93,7 +93,9 @@ class WeekPlanRenderTest {
             WeekPlanStore.load(ctx)!!.days.map { d -> d.meals.mapValues { (_, l) -> l.map { it.person to it.recipe.name } } })
         val dir = File("build/lemy-preview").apply { mkdirs() }
         var bmp: Bitmap? = null; var n = 0
-        val pages = WeekPlanPdf.render(plan, listOf("Example oats" to "200 g", "Example eggs" to "480 g", "Example tomatoes" to "1.2 kg"), { p ->
+        val pages = WeekPlanPdf.render(plan, listOf("Example oats" to "200 g", "Example eggs" to "480 g", "Example tomatoes" to "1.2 kg"),
+            uk.matty77o.leanline.engine.Kitchen.Kit(oven = uk.matty77o.leanline.engine.Kitchen.Oven.FAN, hob = uk.matty77o.leanline.engine.Kitchen.Hob.INDUCTION,
+                microwave = true, ninja = true, kettle = true), { p ->
             n = p
             bmp = Bitmap.createBitmap(WeekPlanPdf.PAGE_W * 2, WeekPlanPdf.PAGE_H * 2, Bitmap.Config.ARGB_8888)
             Canvas(bmp!!).apply { drawColor(Color.WHITE); scale(2f, 2f) }
