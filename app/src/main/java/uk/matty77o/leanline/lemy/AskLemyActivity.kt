@@ -103,14 +103,14 @@ class AskLemyActivity : ComponentActivity() {
                 // A question about your day ("how many steps today?") gets an answer from your records, not a food swap.
                 if (LemyChat.isQuestion(text)) {
                     val answer = runCatching { vm.assistantReply(text) }.getOrDefault("I couldn't work that out just now. Try again in a moment.")
-                    stage.say(Line(answer, Mood.HAPPY)); return@launch
+                    stage.say(CalorieQuiet.filter(this@AskLemyActivity, Line(answer, Mood.HAPPY))); return@launch
                 }
                 val relevant = runCatching { LeanDb.get(this@AskLemyActivity).dao().profileNow()?.glucoseRelevant() }.getOrNull() == true
                 val g = if (relevant) glucose() else null
                 val found = runCatching { vm.findSnack(text) }.getOrNull()
                 val rise = if (!relevant) null else found?.let { (s, id) -> runCatching { vm.foodGlucose(id, s.name.substringBefore(" (typical"))?.avgRise }.getOrNull() }
                 val line = LemyChat.reply(text, found?.first, vm.snacksInStockNow(), g, AppSetup.hypoPlan(this@AskLemyActivity), rise)
-                stage.say(line)
+                stage.say(CalorieQuiet.filter(this@AskLemyActivity, line))
                 if (line.mood == Mood.PROUD && Regex("(?i)cave|ta-ra").containsMatchIn(line.text)) stage.postDelayed({ goHome() }, 2500)
             }
         }

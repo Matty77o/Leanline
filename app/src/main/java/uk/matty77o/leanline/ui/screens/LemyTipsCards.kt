@@ -44,7 +44,7 @@ fun LemyTipCard() {
     val exercisePaused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)
     val tip = remember(slot, insulin, bump, exercisePaused) {
         // Same tip all through a time slot unless you ask for another; skips the ones you've just seen in notifications.
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose,
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose, noCalories = exercisePaused,
             excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     } ?: return
     AppCard {
@@ -74,7 +74,7 @@ fun LemyTipBanner() {
     var dataTip by remember { mutableStateOf<uk.matty77o.leanline.engine.DataTips.Tip?>(null) }
     LaunchedEffect(slot, bump, exercisePaused) { dataTip = if (exercisePaused) null else uk.matty77o.leanline.insights.LemyInsights.tipFor(ctx, slot, Dates.today() * 7 + slot.ordinal * 13 + bump / 2) }
     val libTip = remember(slot, insulin, bump, exercisePaused) {
-        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose,
+        LemyTips.pick(slot, LemyTipsReminder.focus(ctx), insulin, recent = LemyTipsReminder.recent(ctx).takeLast(20), seed = Dates.today() * 7 + slot.ordinal * 13 + bump, glucose = glucose, noCalories = exercisePaused,
             excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     }
     val fromData = dataTip != null && bump % 2 == 0

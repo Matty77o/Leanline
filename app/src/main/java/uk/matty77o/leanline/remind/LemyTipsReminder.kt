@@ -74,7 +74,8 @@ object LemyTipsReminder {
         else {
             // During a post-seizure pause, continue food, hydration, sleep and wellbeing tips but exclude every MOVE tip.
             val candidates = LemyTips.candidates(slot, focus(ctx), insulin, glucose).let { all ->
-                if (paused) all.filter { LemyTips.Topic.MOVE !in it.topics } else all
+                // Calories are off too: no tips about calories, budgets or deficits.
+                if (paused) all.filter { LemyTips.Topic.MOVE !in it.topics && !uk.matty77o.leanline.lemy.CalorieQuiet.mentionsCalories(it.text) } else all
             }
             val fresh = candidates.filter { it.id !in recent(ctx) }.ifEmpty { candidates }
             val tip = fresh.getOrNull(((seed % fresh.size.coerceAtLeast(1)).toInt()).coerceAtLeast(0)) ?: return

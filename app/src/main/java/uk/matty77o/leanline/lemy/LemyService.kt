@@ -201,7 +201,7 @@ class LemyService : AccessibilityService() {
         val s = showStage()
         main.postDelayed({
             s.lemy.emerge()
-            main.postDelayed({ s.say(LemyBrain.greeting(LemyBrain.apps[pkg] ?: "here", LemyPrefs.snapshot(this))) }, 1150)
+            main.postDelayed({ s.say(CalorieQuiet.filter(this, LemyBrain.greeting(LemyBrain.apps[pkg] ?: "here", LemyPrefs.snapshot(this)))) }, 1150)
         }, 500)
     }
 
@@ -261,7 +261,7 @@ class LemyService : AccessibilityService() {
         remember(texts, pageNow?.title)
         pageNow?.let { page ->
             val h = (page.title + page.options.joinToString { it.name }).hashCode()
-            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates()), logButtons(page)) }
+            if (h != lastSaidMenuHash) { lastSaidMenuHash = h; if (CalorieQuiet.on(this)) s.say(CalorieQuiet.restLine) else s.say(LemyBrain.itemLine(page, LemyPrefs.snapshot(this), candidates()), logButtons(page)) }
             return
         }
         // Menu lists and scrolling: stay quiet, just remember the calories for swaps later. Tap him to hear about the list.
@@ -329,20 +329,20 @@ class LemyService : AccessibilityService() {
                 val sameKind = if (cat != null) runCatching { uk.matty77o.leanline.net.OpenFoodFacts.categoryUk(cat) }.getOrDefault(emptyList()).map(::g)
                     else emptyList()
                 val alts = if (ref != null) LemyBrain.lighterGroceries(ref, sameKind + results.filter { r -> cat != null && cat in r.categories }, title) else emptyList()
-                stage?.say(LemyBrain.groceryLine(title, ref, alts, offline = found.isFailure))
+                stage?.say(CalorieQuiet.filter(this@LemyService, LemyBrain.groceryLine(title, ref, alts, offline = found.isFailure)))
             }
             return
         }
         val page = LemyBrain.itemPage(texts)
         remember(texts, page?.title)
-        page?.let { s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates()), logButtons(it)); return }
+        page?.let { if (CalorieQuiet.on(this)) s.say(CalorieQuiet.restLine) else s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates()), logButtons(it)); return }
         val items = LemyBrain.menuItems(texts)
         val line = when {
             items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))
             texts.any { it.text.contains("£") } -> LemyBrain.noCalories(LemyBrain.apps[pkg] ?: "")
             else -> null
         } ?: LemyBrain.idle()
-        s.say(line)
+        s.say(CalorieQuiet.filter(this, line))
     }
 
     @SuppressLint("ClickableViewAccessibility")

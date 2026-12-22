@@ -135,9 +135,12 @@ object LemyTips {
         ALL.filter { (it.slot == slot || it.slot == Slot.ANY) && !(usesInsulin && it.notWithInsulin) && (glucose || !GLUCOSE_WORDS.containsMatchIn(it.text)) && it.topics.intersect(excludedTopics).isEmpty() }
             .sortedByDescending { (it.topics intersect focus).size + if (it.slot == slot) 1 else 0 }
 
+    private val CALORIE_WORDS = Regex("(?i)kcal|calorie|deficit|budget")
+
     /** Picks the next tip for this slot, avoiding the [recent] ids where possible. [seed] varies the choice day to day. */
-    fun pick(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, recent: Collection<Int>, seed: Long, glucose: Boolean = usesInsulin, excludedTopics: Set<Topic> = emptySet()): Tip? {
-        val c = candidates(slot, focus, usesInsulin, glucose, excludedTopics)
+    fun pick(slot: Slot, focus: Set<Topic>, usesInsulin: Boolean, recent: Collection<Int>, seed: Long, glucose: Boolean = usesInsulin, excludedTopics: Set<Topic> = emptySet(),
+             noCalories: Boolean = false): Tip? {
+        val c = candidates(slot, focus, usesInsulin, glucose, excludedTopics).filter { !noCalories || !CALORIE_WORDS.containsMatchIn(it.text) }
         val fresh = c.filter { it.id !in recent }.ifEmpty { c }
         val relevant = fresh.filter { (it.topics intersect focus).isNotEmpty() }.ifEmpty { fresh }
         return relevant.getOrNull(((seed % relevant.size) + relevant.size).toInt() % relevant.size)
