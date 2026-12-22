@@ -134,7 +134,7 @@ class LeanApp : Application() {
 }
 
 /** Things the widget asks the app to open. */
-object OpenRequest { val quickAdd = kotlinx.coroutines.flow.MutableStateFlow(false) }
+object OpenRequest { val quickAdd = kotlinx.coroutines.flow.MutableStateFlow(false); val page = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
 
 /** An update APK waiting for the "install unknown apps" permission. */
 object PendingInstall { var file: File? = null }
@@ -155,7 +155,10 @@ class MainActivity : ComponentActivity() {
 
     /** From the home-screen widget: open straight to adding food. */
     private fun handleOpen(i: android.content.Intent?) {
-        if (i?.getStringExtra("open") == "quick_add") OpenRequest.quickAdd.value = true
+        when (val o = i?.getStringExtra("open")) {
+            "quick_add" -> OpenRequest.quickAdd.value = true
+            "in_range", "dance", "strength", "track" -> OpenRequest.page.value = o
+        }
     }
 
     override fun onStop() {
@@ -212,6 +215,12 @@ private fun Root(vm: AppViewModel) {
     stockAsk?.let { uk.matty77o.leanline.ui.screens.StockAskDialog(vm, it) }
     val wantQuickAdd by OpenRequest.quickAdd.collectAsState()
     LaunchedEffect(wantQuickAdd) { if (wantQuickAdd) { quickAdd = true; OpenRequest.quickAdd.value = false } }
+    // From an exercise nudge notification: open that page.
+    val wantPage by OpenRequest.page.collectAsState()
+    LaunchedEffect(wantPage) {
+        when (wantPage) { "in_range" -> nav.push(Route.InRange); "dance" -> nav.push(Route.Dance); "strength" -> nav.push(Route.Strength); "track" -> nav.push(Route.Track) }
+        if (wantPage != null) OpenRequest.page.value = null
+    }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
 
     CompositionLocalProvider(LocalNav provides nav) {

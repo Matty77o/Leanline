@@ -518,6 +518,19 @@ fun RemindersScreen(vm: AppViewModel) {
     }
     SubPage("Water and reminders", { nav.pop() }) {
         item { HourlyStepsCard() }
+        item {
+            var nudges by remember { mutableStateOf(uk.matty77o.leanline.remind.ExerciseNudges.enabled(context)) }
+            AppCard {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Exercise ideas", style = MaterialTheme.typography.titleMedium)
+                        Text("One idea a day (a dance, strength session or walk) if you haven't exercised, and \"Exercise till you're in range\" when your sugar is high. Never when you're low or after a seizure.",
+                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    androidx.compose.material3.Switch(nudges, { nudges = it; uk.matty77o.leanline.remind.ExerciseNudges.setEnabled(context, it) })
+                }
+            }
+        }
         item { PepTalkCard() }
         item { LemyTipsSettingsCard() }
         item { MoodSettingsCard() }

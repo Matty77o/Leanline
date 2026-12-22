@@ -199,6 +199,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         if (minute in (9 * 60)..(9 * 60 + 44)) followUpWeighIn(ctx, day)
         if (s.weeklyWeighIn && minute in (9 * 60 + 15)..(10 * 60 + 15)) weeklyWeighIn(ctx, day)
         if (minute in (17 * 60)..(17 * 60 + 44)) pantryCheck(ctx, day)
+        runCatching { ExerciseNudges.check(ctx) }
         return Result.success()
     }
 

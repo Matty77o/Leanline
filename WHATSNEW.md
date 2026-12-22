@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Exercise ideas notifications: one a day in the afternoon (try a dance, a strength session or a walk) if you haven't exercised yet, and "Exercise till you're in range?" when your sugar is high (at most every 3 hours). Never when you're low, during a hypo lock or after a seizure. Switch them off in Water and reminders
 - Exercise till I'm in range (type 1 and type 2 diabetes): when your sugar is above 10, a button on the glucose card starts gentle exercise watched live on your CGM. It stops you at 7.5 and no lower, or sooner if it drops fast, keeps rising, goes over 16.7, after 45 minutes, or if readings stop, and tells you to follow your diabetes team's plan for highs. At 13.9 or more it asks about ketones first
 - After a seizure Lemy stays quiet about calories until the pause ends: no calorie tips, no menu or shop calorie checks in food apps, and Ask Lemy answers calorie questions with a gentle reminder to just eat, drink and watch your sugars
 - Show my GP: in Report for your doctor, tap Show my GP on this phone. It opens with the Leanline logo and Lemy saying hello, then clean swipeable pages to hold up in the appointment: at a glance, weight chart, glucose and episodes, hypo treatments, seizures with the monthly graph, food, activity and sleep, and questions for today. The screen stays on while it's open
