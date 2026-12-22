@@ -39,4 +39,11 @@ class KitchenTest {
         assertEquals(listOf("an oven"), Kitchen.missing(listOf("Bake at 200°C for 20 minutes."), Kitchen.Kit(hob = Kitchen.Hob.GAS)))
         assertTrue(Kitchen.missing(listOf("Bake at 200°C for 20 minutes."), Kitchen.Kit(ninja = true)).isEmpty())
     }
+
+    @Test fun typedInEquipmentCounts() {
+        val k = ours.copy(other = listOf("George Foreman grill", "Toaster"))
+        assertEquals("Toast the bread.", Kitchen.adapt("Toast the bread.", k))
+        assertTrue(!Kitchen.adapt("Grill the kippers.", k).contains("Ninja"))
+        assertTrue(k.describe().contains("George Foreman grill"))
+    }
 }

@@ -146,6 +146,8 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
     var split by remember { mutableStateOf(prefs.getBoolean("split_lunch", true)) }
     val hasWorker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
     var kit by remember { mutableStateOf(uk.matty77o.leanline.data.KitchenStore.load(ctx)) }
+    var custom by remember { mutableStateOf(prefs.getString("custom_cuisines", "").orEmpty().split('|').filter { it.isNotBlank() }) }
+    var newCuisine by remember { mutableStateOf("") }
     var kitOpen by remember { mutableStateOf(kit.isEmpty) }
     val owners by androidx.compose.runtime.produceState(emptyList<String>()) { value = vm.recipeOwners() }
     // name, dislikes, calories a day (blank = normal portions)
@@ -186,8 +188,19 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             KitchenEditor(kit, kitOpen, { kitOpen = it }) { kit = it }
             Text("Cuisines", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WorldRecipes.CUISINES.forEach { c -> FilterChip(c in chosen, { chosen = if (c in chosen) chosen - c else chosen + c }, label = { Text(c) }) }
+                (WorldRecipes.CUISINES + custom).forEach { c -> FilterChip(c in chosen, { chosen = if (c in chosen) chosen - c else chosen + c }, label = { Text(c) }) }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.OutlinedTextField(newCuisine, { newCuisine = it.take(30) }, label = { Text("Type another cuisine") },
+                    placeholder = { Text("e.g. Greek, Kurdish, Thai") }, singleLine = true, modifier = Modifier.weight(1f))
+                TextButton(enabled = newCuisine.isNotBlank(), onClick = {
+                    val c = newCuisine.trim().replaceFirstChar { it.uppercase() }
+                    if (c !in custom && c !in WorldRecipes.CUISINES) custom = custom + c
+                    chosen = chosen + c; newCuisine = ""
+                }) { Text("Add") }
+            }
+            if (custom.any { it in chosen } && !(ai && hasWorker)) Text("Leanline's own recipes don't cover ${custom.filter { it in chosen }.joinToString(", ")} yet; turn on Fresh ideas with AI below for those.",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Fresh ideas with AI", style = MaterialTheme.typography.bodyLarge)
@@ -203,7 +216,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                 uk.matty77o.leanline.data.PlanPeople.parse(it.second), it.third.toIntOrNull()?.takeIf { k -> k in 800..6000 }) }
             uk.matty77o.leanline.data.PlanPeople.save(ctx, list)
             uk.matty77o.leanline.data.KitchenStore.save(ctx, kit)
-            prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).putBoolean("split_lunch", split).apply()
+            prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).putBoolean("split_lunch", split).putString("custom_cuisines", custom.joinToString("|")).apply()
             vm.planWeek(chosen, ai && hasWorker, list, split); onClose()
         }) { Text("Plan it") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
@@ -253,9 +266,12 @@ private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Bo
         listOf(K.Hob.INDUCTION to "Induction", K.Hob.ELECTRIC to "Electric", K.Hob.GAS to "Gas", null to "None").forEach { (h, l) ->
             FilterChip(kit.hob == h, { onChange(kit.copy(hob = h)) }, label = { Text(l) }) }
     }
-    if (kit.hasLevels) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Hob goes up to", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        listOf(6, 9, 12).forEach { n -> FilterChip(kit.hobMax == n, { onChange(kit.copy(hobMax = n)) }, label = { Text("$n") }, modifier = Modifier.padding(start = 6.dp)) }
+    if (kit.hasLevels) {
+        var max by remember { mutableStateOf(kit.hobMax.toString()) }
+        androidx.compose.material3.OutlinedTextField(max, { v -> max = v.filter { it.isDigit() }.take(2); max.toIntOrNull()?.takeIf { it in 3..20 }?.let { onChange(kit.copy(hobMax = it)) } },
+            label = { Text("Hob's highest number") }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
     }
     Text("Also", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -268,4 +284,8 @@ private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Bo
         FilterChip(kit.toastieMaker, { onChange(kit.copy(toastieMaker = !kit.toastieMaker)) }, label = { Text("Toastie maker") })
         FilterChip(kit.slowCooker, { onChange(kit.copy(slowCooker = !kit.slowCooker)) }, label = { Text("Slow cooker") })
     }
+    var typed by remember { mutableStateOf(kit.other.joinToString(", ")) }
+    androidx.compose.material3.OutlinedTextField(typed, { v -> typed = v; onChange(kit.copy(other = v.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() })) },
+        label = { Text("Anything else? Type it in") }, placeholder = { Text("e.g. rice cooker, blender, George Foreman grill") },
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
 }

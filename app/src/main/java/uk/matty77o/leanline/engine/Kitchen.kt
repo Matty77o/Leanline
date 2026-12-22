@@ -10,7 +10,7 @@ object Kitchen {
 
     data class Kit(val oven: Oven? = null, val hob: Hob? = null, val hobMax: Int = 9, val microwave: Boolean = false, val ninja: Boolean = false,
                    val airFryer: Boolean = false, val grill: Boolean = false, val toaster: Boolean = false, val kettle: Boolean = false,
-                   val toastieMaker: Boolean = false, val slowCooker: Boolean = false) {
+                   val toastieMaker: Boolean = false, val slowCooker: Boolean = false, val other: List<String> = emptyList()) {
         val hasLevels get() = hob == Hob.INDUCTION || hob == Hob.ELECTRIC
         /** Plain words for the AI and the plan. */
         fun describe(): String = buildList {
@@ -19,8 +19,18 @@ object Kitchen {
             if (ninja) add("Ninja Combi multi-cooker (Air Fry, Bake, Grill, Steam, Sear/Sauté, Rice/Pasta, Slow Cook)")
             if (airFryer) add("air fryer"); if (grill) add("grill"); if (microwave) add("microwave"); if (kettle) add("kettle")
             if (toaster) add("toaster"); if (toastieMaker) add("toastie maker"); if (slowCooker) add("slow cooker")
+            addAll(other)
         }.joinToString(", ")
         val isEmpty get() = this == Kit()
+    }
+
+    /** Things typed in by hand that the step rewriting understands. */
+    private fun Kit.withTyped(): Kit {
+        val t = other.joinToString(" ").lowercase()
+        if (t.isBlank()) return this
+        return copy(grill = grill || "grill" in t, toaster = toaster || "toaster" in t, airFryer = airFryer || "air fryer" in t || "airfryer" in t,
+            toastieMaker = toastieMaker || "toastie" in t || "sandwich maker" in t, microwave = microwave || "microwave" in t, kettle = kettle || "kettle" in t,
+            slowCooker = slowCooker || "slow cooker" in t || "crock" in t, ninja = ninja || "ninja" in t)
     }
 
     /** UK oven gas marks. */
@@ -50,8 +60,9 @@ object Kitchen {
     }
 
     /** What the recipe needs that this kitchen can't do at all (empty = fine). */
-    fun missing(steps: List<String>, k: Kit): List<String> {
-        if (k.isEmpty) return emptyList()
+    fun missing(steps: List<String>, k0: Kit): List<String> {
+        if (k0.isEmpty) return emptyList()
+        val k = k0.withTyped()
         val all = steps.joinToString(" ")
         return buildList {
             if (OVEN.containsMatchIn(all) && k.oven == null && !k.ninja && !k.airFryer) add("an oven")
@@ -60,8 +71,9 @@ object Kitchen {
     }
 
     /** One step, rewritten for this kitchen. With no kitchen set, the step is unchanged. */
-    fun adapt(step: String, k: Kit): String {
-        if (k.isEmpty) return step
+    fun adapt(step: String, k0: Kit): String {
+        if (k0.isEmpty) return step
+        val k = k0.withTyped()
         var s = step
         val notes = mutableListOf<String>()
         // Oven temperatures.
