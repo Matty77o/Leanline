@@ -70,6 +70,26 @@ object FoodPhoto {
         return items to r.optString("notes")
     }
 
+    /**
+     * Fresh recipe ideas from the Worker's AI. Only sent: the meal, the cuisines, names of foods already in What have I
+     * got, recipe names to avoid and the list of allowed ingredients. Nutrition is never taken from the AI: any recipe
+     * with an ingredient that isn't in UK food data is dropped.
+     */
+    suspend fun recipes(ctx: Context, meal: String, cuisines: List<String>, have: List<String>, avoid: List<String>, count: Int,
+                        vocabulary: List<Pair<String, String>>): List<uk.matty77o.leanline.data.WorldRecipes.Recipe> {
+        val body = JSONObject().put("meal", meal).put("count", count)
+            .put("cuisines", org.json.JSONArray(cuisines)).put("have", org.json.JSONArray(have.take(60))).put("avoid", org.json.JSONArray(avoid.take(40)))
+            .put("ingredients", org.json.JSONArray(vocabulary.map { JSONObject().put("code", it.first).put("name", it.second) }))
+        val r = call(ctx, "/recipes", body, timeoutMs = 120_000)
+        val foods = uk.matty77o.leanline.data.WorldRecipes.foods(ctx)
+        val arr = r.optJSONArray("recipes") ?: return emptyList()
+        val portions = if (meal == "dinner") 4 else 2
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { o ->
+            o.put("portions", portions).put("meals", org.json.JSONArray(listOf(meal)))
+            runCatching { uk.matty77o.leanline.data.WorldRecipes.fromJson(o, foods, ai = true) }.getOrNull()
+        } }
+    }
+
     suspend fun menu(ctx: Context, photo: File): Menu {
         val r = call(ctx, "/menu", JSONObject().put("image", dataUrl(photo)), timeoutMs = 90_000)
         val arr = r.optJSONArray("dishes")

@@ -53,8 +53,8 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
     val pantry by vm.pantry.collectAsState()
     val all by produceState(emptyList<WorldRecipes.Recipe>()) { value = vm.worldRecipes() }
     var open by remember { mutableStateOf<String?>(null) }
-    var confirmPlan by remember { mutableStateOf(false) }
-    val shown = all.filter { it.cuisine in chosen }.sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
+    var meal by remember { mutableStateOf("dinner") }
+    val shown = all.filter { meal in it.meals && (meal == "snack" || it.cuisine in chosen) }.sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
 
     SubPage("Recipe ideas", { nav.pop() }, "From around the world, best first for what you've got") {
         item {
@@ -65,8 +65,9 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                             label = { Text(c) })
                     }
                 }
-                Button(onClick = { confirmPlan = true }, enabled = chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    Text("Plan next week's dinners")
+                uk.matty77o.leanline.ui.PillRow(listOf("Breakfast", "Lunch", "Dinner", "Snacks"), WorldRecipes.MEALS.indexOf(meal)) { meal = WorldRecipes.MEALS[it] }
+                Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WeekPlan) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text("Plan the whole week")
                 }
             }
         }
@@ -78,7 +79,7 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(r.name, style = MaterialTheme.typography.titleMedium)
-                            Text("${r.cuisine} · ${r.minutes} min · serves ${r.portions}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text("${r.cuisine} · ${r.minutes} min · serves ${r.portions}" + (if (r.ai) " · AI idea" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text("${f0(p.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
@@ -111,8 +112,4 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
         item { Note("Leanline's own simple recipes. Nutrition is worked out from UK food data (CoFID 2021) for each ingredient; herbs, spices and stock aren't counted.",
             Modifier.padding(horizontal = 24.dp)) }
     }
-    if (confirmPlan) AlertDialog(onDismissRequest = { confirmPlan = false }, title = { Text("Plan next week's dinners?") },
-        text = { Text("Picks 7 dinners from ${chosen.sorted().joinToString(", ")}, using what you've got first, puts them on the meal planner for next Monday to Sunday, and adds what you need to the shopping list.") },
-        confirmButton = { TextButton(onClick = { vm.planNextWeek(chosen); confirmPlan = false }) { Text("Plan it") } },
-        dismissButton = { TextButton(onClick = { confirmPlan = false }) { Text("Cancel") } })
 }

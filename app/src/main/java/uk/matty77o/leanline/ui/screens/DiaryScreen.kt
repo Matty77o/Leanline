@@ -684,7 +684,7 @@ private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long, target:
 private fun FoodTools() {
     val nav = LocalNav.current
     val tools = listOf(
-        Triple("🍽️", "Eating out", Route.Restaurant), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
+        Triple("🍽️", "Eating out", Route.Restaurant), Triple("🗓️", "Week's meals", Route.WeekPlan), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
         Triple("✅", "Habits", Route.Habits),
         Triple("📅", "Meal plan", Route.MealPlan), Triple("🛒", "Shopping list", Route.Shopping), Triple("🥡", "Takeaway night", Route.Takeaway),
         Triple("🔗", "Recipe from a link", Route.RecipeLink), Triple("⚖️", "Compare products", Route.ProductCompare),

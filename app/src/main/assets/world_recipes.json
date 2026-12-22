@@ -1,5 +1,5 @@
 {
- "note": "Leanline's own simple recipes. Quantities for the whole dish. Nutrition is calculated in the app from CoFID 2021 per ingredient; herbs and spices listed as extras aren't counted.",
+ "note": "Leanline's own simple recipes. Quantities are for the whole recipe. Nutrition is calculated in the app from CoFID 2021 for each ingredient; extras aren't counted.",
  "recipes": [
   {
    "name": "Mercimek çorbası (red lentil soup)",
@@ -60,6 +60,10 @@
     "Stir in the tomato purée and spices for a minute.",
     "Add the lentils, diced potato and 1.5 litres of water. Simmer for 25 minutes until soft.",
     "Blend until smooth, season, and serve with a squeeze of lemon."
+   ],
+   "meals": [
+    "lunch",
+    "dinner"
    ]
   },
   {
@@ -114,6 +118,9 @@
     "Add the tomatoes and cook down for 5 minutes.",
     "Stir in the bulgur and 500 ml hot water. Cover and cook on low for 15 minutes.",
     "Rest off the heat for 10 minutes, then fluff with a fork."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -162,6 +169,10 @@
     "Add the chopped tomatoes and cook until saucy, about 8 minutes.",
     "Break in the eggs and stir gently until just set.",
     "Season and serve straight away."
+   ],
+   "meals": [
+    "breakfast",
+    "lunch"
    ]
   },
   {
@@ -210,6 +221,9 @@
     "Thread onto skewers with chunks of pepper and onion.",
     "Grill or bake at 220°C for 15 to 20 minutes, turning, until cooked through.",
     "Cook the bulgur in 400 ml water for 15 minutes and serve together."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -264,6 +278,9 @@
     "Add the tomatoes, drained beans and 300 ml water. Simmer for 25 minutes.",
     "Cook the rice alongside.",
     "Season and serve the beans with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -331,6 +348,9 @@
     "Add the purée, stock (made with 300 ml water) and peas; simmer for 20 minutes.",
     "Boil the potatoes and mash with the milk and butter.",
     "Top the mince with the mash and bake at 200°C for 20 minutes until golden."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -374,6 +394,9 @@
     "Roast the potatoes at 200°C for 45 minutes, adding the chicken for the last 25.",
     "Boil or steam the carrots and broccoli.",
     "Rest the chicken for 5 minutes and serve with gravy."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -427,6 +450,9 @@
     "Boil the potatoes and mash with the milk and butter.",
     "Soften sliced onion and stir into the gravy.",
     "Cook the peas and serve everything together."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -487,6 +513,9 @@
     "Melt 30 g butter, stir in the flour, then whisk in the poaching milk to a sauce.",
     "Mix the fish and peas into the sauce and spoon into a dish.",
     "Mash the boiled potatoes with the rest of the milk and butter, spread on top and bake at 200°C for 25 minutes."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -532,6 +561,9 @@
     "Dry-fry or grill the mushrooms.",
     "Poach the eggs and warm the beans.",
     "Serve together."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -581,6 +613,9 @@
     "Add the diced potato and 300 ml water; simmer for 10 minutes.",
     "Add the milk and haddock; simmer gently for 8 minutes, then flake the fish.",
     "Mash a little of the potato to thicken, season and serve."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -623,6 +658,9 @@
     "Add the sliced potatoes and 400 ml stock.",
     "Cover and cook gently for 40 minutes, stirring now and then, until the potatoes break down.",
     "Season and serve, traditionally with oatcakes."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -670,6 +708,9 @@
     "Boil the swede and potatoes separately until soft.",
     "Mash the swede with half the butter, and the potatoes with the milk and the rest of the butter.",
     "Serve together."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -719,6 +760,9 @@
     "Add the diced carrot, swede, leek and onion.",
     "Simmer for another 30 minutes until everything is tender.",
     "Season and serve."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -752,6 +796,9 @@
    "steps": [
     "Stir the oats and milk over a medium heat for 5 minutes until thick.",
     "Top with the raspberries."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -801,6 +848,9 @@
     "Fry the onion in the oil until golden, then add the garlic, ginger and spices.",
     "Add the tomatoes and simmer for 10 minutes, then the chicken for 15 more.",
     "Stir in the rest of the yoghurt off the heat; serve with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -849,6 +899,9 @@
     "Add the tomatoes and drained chickpeas; simmer for 15 minutes.",
     "Wilt in the spinach.",
     "Serve with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -897,6 +950,9 @@
     "Fry the onion, garlic, ginger and cumin seeds in the oil; add the tomatoes.",
     "Stir the mixture into the lentils.",
     "Serve with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -951,6 +1007,9 @@
     "Fry the onion, garlic, ginger and spices in the rest.",
     "Add the tomatoes and simmer for 10 minutes, then the peas and paneer for 5.",
     "Serve with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1006,6 +1065,9 @@
     "Add the tomatoes and herbs; simmer for 25 minutes.",
     "Cook the spaghetti.",
     "Serve the sauce over the pasta."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1067,6 +1129,9 @@
     "Add the courgette, tomatoes and 1 litre of stock; simmer for 15 minutes.",
     "Add the beans and pasta; cook 10 minutes more.",
     "Season and serve."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1116,6 +1181,9 @@
     "Soften the onion, garlic and mushrooms, then stir in the rice.",
     "Add 1.2 litres of hot stock a ladle at a time, stirring, for about 20 minutes.",
     "Stir in the chicken and parmesan and serve."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1164,6 +1232,9 @@
     "Cook the penne.",
     "Stir the drained tuna into the sauce.",
     "Toss with the pasta and basil."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1218,6 +1289,9 @@
     "Stir-fry the sliced chicken in the oil until cooked.",
     "Add the vegetables, garlic and ginger for 4 minutes.",
     "Toss in the noodles and soy sauce."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1269,6 +1343,10 @@
     "Scramble the eggs in the oil and set aside.",
     "Stir-fry the rice and peas until piping hot.",
     "Stir in the eggs, spring onion and soy sauce."
+   ],
+   "meals": [
+    "lunch",
+    "dinner"
    ]
   },
   {
@@ -1322,6 +1400,9 @@
     "Add the pepper and onion for 3 minutes.",
     "Mix the purée, pineapple juice, a splash of vinegar and soy sauce, add with the pineapple and simmer until glossy.",
     "Serve with the rice."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1376,6 +1457,9 @@
     "Add the spices, tomatoes and beans; simmer for 25 minutes.",
     "Cook the rice.",
     "Serve together."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1424,6 +1508,9 @@
     "Fry the chicken in the oil, then add the peppers and onion until soft.",
     "Warm the tortillas.",
     "Fill with the chicken mix and a spoon of yoghurt."
+   ],
+   "meals": [
+    "dinner"
    ]
   },
   {
@@ -1478,6 +1565,10 @@
     "Warm the beans and sweetcorn with the spices.",
     "Chop the tomatoes and lettuce.",
     "Build bowls and top with grated cheese."
+   ],
+   "meals": [
+    "lunch",
+    "dinner"
    ]
   },
   {
@@ -1521,6 +1612,10 @@
     "Chop the tomatoes, cucumber and onion.",
     "Crumble over the feta and dress with the oil and oregano.",
     "Top with the chicken."
+   ],
+   "meals": [
+    "lunch",
+    "dinner"
    ]
   },
   {
@@ -1576,6 +1671,1433 @@
     "Add the chopped vegetables and roast 10 minutes more.",
     "Lay the salmon on top and bake 12 to 15 minutes until it flakes.",
     "Finish with lemon."
+   ],
+   "meals": [
+    "dinner"
+   ]
+  },
+  {
+   "name": "Turkish breakfast plate (kahvaltı)",
+   "cuisine": "Turkish",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Feta (beyaz peynir)",
+     "grams": 60,
+     "code": "12525",
+     "cofid": "Cheese, Feta"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Green pepper",
+     "grams": 100,
+     "code": "13318",
+     "cofid": "Peppers, capsicum, green, raw"
+    },
+    {
+     "shop": "Green olives",
+     "grams": 40,
+     "code": "14340",
+     "cofid": "Olives, green, in brine, drained, flesh and skin"
+    },
+    {
+     "shop": "Bread",
+     "grams": 100,
+     "code": "11980",
+     "cofid": "Bread, white, sliced"
+    }
+   ],
+   "extras": [
+    "Cucumber (not counted)",
+    "Tea"
+   ],
+   "steps": [
+    "Boil the eggs for 8 minutes, then cool in cold water.",
+    "Slice the tomatoes and pepper.",
+    "Lay everything out with the feta, olives and bread.",
+    "Serve with tea."
+   ]
+  },
+  {
+   "name": "Porridge with banana and honey",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Porridge oats",
+     "grams": 80,
+     "code": "11788",
+     "cofid": "Porridge oats, unfortified"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 400,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Banana",
+     "grams": 120,
+     "code": "14318",
+     "cofid": "Bananas, flesh only"
+    },
+    {
+     "shop": "Honey",
+     "grams": 15,
+     "code": "17050",
+     "cofid": "Honey"
+    }
+   ],
+   "extras": [
+    "Cinnamon (optional)"
+   ],
+   "steps": [
+    "Heat the oats and milk, stirring, for 4 to 5 minutes until thick.",
+    "Slice the banana on top and drizzle with the honey."
+   ]
+  },
+  {
+   "name": "Beans on wholemeal toast",
+   "cuisine": "English",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Baked beans, reduced sugar and salt",
+     "grams": 400,
+     "code": "13535",
+     "cofid": "Baked beans, canned in tomato sauce, reduced sugar, reduced salt"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 140,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 10,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Heat the beans.",
+    "Toast and lightly butter the bread.",
+    "Pour the beans over the toast."
+   ]
+  },
+  {
+   "name": "Scrambled eggs on toast with tomatoes",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 30,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 140,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Butter",
+     "grams": 10,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Halve the tomatoes and grill for 5 minutes.",
+    "Whisk the eggs with the milk and stir gently in a pan with the butter until just set.",
+    "Toast the bread and serve the eggs on top with the tomatoes."
+   ]
+  },
+  {
+   "name": "Weetabix with berries",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Weetabix",
+     "grams": 75,
+     "code": "11773",
+     "cofid": "Breakfast cereal, wheat biscuits, Weetabix type, fortified"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 300,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Strawberries",
+     "grams": 100,
+     "code": "14324",
+     "cofid": "Strawberries, raw"
+    },
+    {
+     "shop": "Blueberries",
+     "grams": 80,
+     "code": "14325",
+     "cofid": "Blueberries"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Put 2 biscuits in each bowl, pour over the milk and top with the fruit."
+   ]
+  },
+  {
+   "name": "Scottish porridge with raspberries",
+   "cuisine": "Scottish",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Porridge oats",
+     "grams": 80,
+     "code": "11788",
+     "cofid": "Porridge oats, unfortified"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 250,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Raspberries",
+     "grams": 120,
+     "code": "14375",
+     "cofid": "Raspberries, raw"
+    }
+   ],
+   "extras": [
+    "A pinch of salt",
+    "Water"
+   ],
+   "steps": [
+    "Simmer the oats with the milk, 150 ml water and a pinch of salt, stirring, for 5 minutes.",
+    "Top with the raspberries."
+   ]
+  },
+  {
+   "name": "Kippers with poached eggs and toast",
+   "cuisine": "Scottish",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Kipper fillets",
+     "grams": 200,
+     "code": "16397",
+     "cofid": "Kippers, flesh only, grilled"
+    },
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 70,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 10,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Lemon"
+   ],
+   "steps": [
+    "Grill the kippers for 4 to 5 minutes.",
+    "Poach the eggs in simmering water for 3 minutes.",
+    "Serve with buttered toast and a squeeze of lemon."
+   ]
+  },
+  {
+   "name": "Masala omelette",
+   "cuisine": "Indian",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 60,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 100,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Green pepper",
+     "grams": 60,
+     "code": "13318",
+     "cofid": "Peppers, capsicum, green, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 10,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 70,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    }
+   ],
+   "extras": [
+    "Green chilli, turmeric, coriander",
+    "Salt"
+   ],
+   "steps": [
+    "Finely chop the onion, tomato and pepper.",
+    "Whisk the eggs with the spices and vegetables.",
+    "Cook in the oil over a medium heat, fold and cook through.",
+    "Serve with toast."
+   ]
+  },
+  {
+   "name": "Huevos rancheros",
+   "cuisine": "Mexican",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Tortilla wraps",
+     "grams": 120,
+     "code": "11925",
+     "cofid": "Tortilla, wheat, soft"
+    },
+    {
+     "shop": "Kidney beans, tinned",
+     "grams": 200,
+     "code": "13660",
+     "cofid": "Beans, red kidney, canned in water, re-heated, drained"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 200,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Onion",
+     "grams": 60,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 10,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Chilli, cumin"
+   ],
+   "steps": [
+    "Soften the onion in the oil, add the tomatoes, beans and spices and simmer for 8 minutes.",
+    "Fry or poach the eggs.",
+    "Warm the tortillas and top with the beans and eggs."
+   ]
+  },
+  {
+   "name": "Greek yoghurt with honey and walnuts",
+   "cuisine": "Mediterranean",
+   "meals": [
+    "breakfast",
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Greek yoghurt",
+     "grams": 300,
+     "code": "12555",
+     "cofid": "Yogurt, Greek style, plain"
+    },
+    {
+     "shop": "Honey",
+     "grams": 20,
+     "code": "17050",
+     "cofid": "Honey"
+    },
+    {
+     "shop": "Walnuts",
+     "grams": 30,
+     "code": "14879",
+     "cofid": "Walnuts, kernel only"
+    },
+    {
+     "shop": "Blueberries",
+     "grams": 100,
+     "code": "14325",
+     "cofid": "Blueberries"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Spoon the yoghurt into bowls and top with the berries, walnuts and honey."
+   ]
+  },
+  {
+   "name": "Muesli with yoghurt and apple",
+   "cuisine": "Mediterranean",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Muesli, no added sugar",
+     "grams": 100,
+     "code": "11781",
+     "cofid": "Muesli, Swiss style, no added sugar or salt, unfortified"
+    },
+    {
+     "shop": "Low-fat yoghurt",
+     "grams": 250,
+     "code": "12379",
+     "cofid": "Yogurt, low fat, plain"
+    },
+    {
+     "shop": "Apple",
+     "grams": 150,
+     "code": "14319",
+     "cofid": "Apples, eating, raw, flesh and skin"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Grate the apple into the muesli and stir through the yoghurt."
+   ]
+  },
+  {
+   "name": "Tomato and cheese toast (Italian style)",
+   "cuisine": "Italian",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Bread",
+     "grams": 140,
+     "code": "11980",
+     "cofid": "Bread, white, sliced"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 60,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Basil or oregano",
+    "Black pepper"
+   ],
+   "steps": [
+    "Toast the bread and drizzle with the oil.",
+    "Top with sliced tomato and cheese.",
+    "Grill until the cheese melts, and season."
+   ]
+  },
+  {
+   "name": "Hellim toastie (halloumi and tomato)",
+   "cuisine": "Turkish",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Halloumi",
+     "grams": 120,
+     "code": "12496",
+     "cofid": "Cheese, Halloumi"
+    },
+    {
+     "shop": "Bread",
+     "grams": 140,
+     "code": "11980",
+     "cofid": "Bread, white, sliced"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 150,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Green pepper",
+     "grams": 60,
+     "code": "13318",
+     "cofid": "Peppers, capsicum, green, raw"
+    }
+   ],
+   "extras": [
+    "Dried mint"
+   ],
+   "steps": [
+    "Slice the halloumi and tomato.",
+    "Fill the bread with the halloumi, tomato and pepper.",
+    "Toast in a dry pan or toastie maker until golden."
+   ]
+  },
+  {
+   "name": "Nohut salatası (chickpea salad)",
+   "cuisine": "Turkish",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Chickpeas, tinned",
+     "grams": 240,
+     "code": "13670",
+     "cofid": "Beans, chick peas, canned, re-heated, drained"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Red onion",
+     "grams": 50,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Green pepper",
+     "grams": 80,
+     "code": "13318",
+     "cofid": "Peppers, capsicum, green, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    },
+    {
+     "shop": "Lemon juice",
+     "grams": 20,
+     "code": "14277",
+     "cofid": "Lemon juice, fresh"
+    }
+   ],
+   "extras": [
+    "Parsley",
+    "Pul biber",
+    "Salt"
+   ],
+   "steps": [
+    "Drain and rinse the chickpeas.",
+    "Chop the vegetables.",
+    "Mix everything with the oil, lemon and seasoning."
+   ]
+  },
+  {
+   "name": "Jacket potato with tuna and sweetcorn",
+   "cuisine": "English",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 60,
+   "ingredients": [
+    {
+     "shop": "Baking potatoes",
+     "grams": 500,
+     "code": "13491",
+     "cofid": "Potatoes, old, baked, flesh and skin"
+    },
+    {
+     "shop": "Tuna in brine",
+     "grams": 150,
+     "code": "16416",
+     "cofid": "Tuna, canned in brine, drained"
+    },
+    {
+     "shop": "Sweetcorn, tinned",
+     "grams": 100,
+     "code": "13529",
+     "cofid": "Sweetcorn kernels, canned in water, drained"
+    },
+    {
+     "shop": "Low-fat yoghurt",
+     "grams": 60,
+     "code": "12379",
+     "cofid": "Yogurt, low fat, plain"
+    },
+    {
+     "shop": "Lettuce",
+     "grams": 60,
+     "code": "13520",
+     "cofid": "Lettuce, average, raw"
+    }
+   ],
+   "extras": [
+    "Black pepper"
+   ],
+   "steps": [
+    "Bake the potatoes at 200°C for about an hour (or microwave for 8 to 10 minutes).",
+    "Mix the tuna, sweetcorn and yoghurt.",
+    "Split the potatoes and fill. Serve with the lettuce."
+   ]
+  },
+  {
+   "name": "Ham and cheese sandwich with salad",
+   "cuisine": "English",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Wholemeal bread",
+     "grams": 160,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Ham",
+     "grams": 80,
+     "code": "19496",
+     "cofid": "Ham"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 100,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Lettuce",
+     "grams": 40,
+     "code": "13520",
+     "cofid": "Lettuce, average, raw"
+    },
+    {
+     "shop": "Butter",
+     "grams": 10,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Mustard (optional)"
+   ],
+   "steps": [
+    "Lightly butter the bread.",
+    "Fill with the ham, cheese, tomato and lettuce."
+   ]
+  },
+  {
+   "name": "Cullen skink (smoked haddock soup)",
+   "cuisine": "Scottish",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Smoked haddock",
+     "grams": 350,
+     "code": "16492",
+     "cofid": "Haddock, flesh only, smoked, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 400,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 600,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Parsley",
+    "Black pepper"
+   ],
+   "steps": [
+    "Soften the onion in the butter.",
+    "Add the diced potatoes and 300 ml water; simmer for 15 minutes.",
+    "Add the milk and haddock and simmer gently for 8 minutes.",
+    "Flake the fish, lightly mash some of the potato and season."
+   ]
+  },
+  {
+   "name": "Leek and potato soup",
+   "cuisine": "Scottish",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Leeks",
+     "grams": 400,
+     "code": "13624",
+     "cofid": "Leeks, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 400,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 200,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    }
+   ],
+   "extras": [
+    "Vegetable stock cube"
+   ],
+   "steps": [
+    "Soften the sliced leeks and onion in the butter for 8 minutes.",
+    "Add the diced potato and 900 ml stock; simmer for 20 minutes.",
+    "Stir in the milk and blend if you like it smooth."
+   ]
+  },
+  {
+   "name": "Chana chaat (spiced chickpea salad)",
+   "cuisine": "Indian",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Chickpeas, tinned",
+     "grams": 240,
+     "code": "13670",
+     "cofid": "Beans, chick peas, canned, re-heated, drained"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 150,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 50,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Low-fat yoghurt",
+     "grams": 80,
+     "code": "12379",
+     "cofid": "Yogurt, low fat, plain"
+    },
+    {
+     "shop": "Lemon juice",
+     "grams": 15,
+     "code": "14277",
+     "cofid": "Lemon juice, fresh"
+    }
+   ],
+   "extras": [
+    "Chaat masala or cumin",
+    "Coriander, green chilli"
+   ],
+   "steps": [
+    "Mix the chickpeas with the chopped tomato and onion.",
+    "Season with the spices and lemon.",
+    "Top with the yoghurt."
+   ]
+  },
+  {
+   "name": "Tuna pasta salad",
+   "cuisine": "Italian",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Pasta",
+     "grams": 120,
+     "code": "11716",
+     "cofid": "Pasta, white, dried, raw"
+    },
+    {
+     "shop": "Tuna in brine",
+     "grams": 150,
+     "code": "16416",
+     "cofid": "Tuna, canned in brine, drained"
+    },
+    {
+     "shop": "Sweetcorn, tinned",
+     "grams": 80,
+     "code": "13529",
+     "cofid": "Sweetcorn kernels, canned in water, drained"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 80,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 100,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Lemon",
+    "Black pepper"
+   ],
+   "steps": [
+    "Cook the pasta, then cool under cold water.",
+    "Mix with the tuna, sweetcorn, chopped pepper and tomatoes.",
+    "Dress with the oil and lemon."
+   ]
+  },
+  {
+   "name": "Minestrone soup",
+   "cuisine": "Italian",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 120,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Courgette",
+     "grams": 150,
+     "code": "13627",
+     "cofid": "Courgette, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Cannellini beans, tinned",
+     "grams": 240,
+     "code": "13666",
+     "cofid": "Beans, cannellini, canned, re-heated, drained"
+    },
+    {
+     "shop": "Pasta",
+     "grams": 80,
+     "code": "11716",
+     "cofid": "Pasta, white, dried, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Vegetable stock cube",
+    "Garlic, basil"
+   ],
+   "steps": [
+    "Soften the chopped onion and carrot in the oil.",
+    "Add the courgette, tomatoes and 800 ml stock; simmer for 15 minutes.",
+    "Add the beans and pasta and cook for 10 minutes more."
+   ]
+  },
+  {
+   "name": "Chicken noodle stir-fry",
+   "cuisine": "Chinese",
+   "meals": [
+    "lunch",
+    "dinner"
+   ],
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Egg noodles",
+     "grams": 120,
+     "code": "11719",
+     "cofid": "Noodles, egg, dried, raw"
+    },
+    {
+     "shop": "Chicken breast",
+     "grams": 220,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 100,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Spring onions",
+     "grams": 40,
+     "code": "13352",
+     "cofid": "Spring onions, bulbs and tops, raw"
+    },
+    {
+     "shop": "Soy sauce",
+     "grams": 20,
+     "code": "17721",
+     "cofid": "Soy sauce, light and dark varieties"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 10,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger"
+   ],
+   "steps": [
+    "Cook the noodles and drain.",
+    "Stir-fry the sliced chicken in the oil until cooked through.",
+    "Add the pepper and spring onion for 2 minutes.",
+    "Toss in the noodles and soy sauce."
+   ]
+  },
+  {
+   "name": "Chicken quesadillas",
+   "cuisine": "Mexican",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Tortilla wraps",
+     "grams": 160,
+     "code": "11925",
+     "cofid": "Tortilla, wheat, soft"
+    },
+    {
+     "shop": "Chicken breast",
+     "grams": 180,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 60,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 80,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 5,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Paprika, cumin",
+    "Salsa (optional)"
+   ],
+   "steps": [
+    "Cook the diced chicken and pepper in the oil with the spices.",
+    "Fill the tortillas with the chicken and cheese and fold.",
+    "Toast in a dry pan for 2 minutes each side and cut into wedges."
+   ]
+  },
+  {
+   "name": "Couscous salad with chickpeas and feta",
+   "cuisine": "Mediterranean",
+   "meals": [
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Couscous",
+     "grams": 100,
+     "code": "11901",
+     "cofid": "Couscous, plain, raw"
+    },
+    {
+     "shop": "Chickpeas, tinned",
+     "grams": 120,
+     "code": "13670",
+     "cofid": "Beans, chick peas, canned, re-heated, drained"
+    },
+    {
+     "shop": "Feta",
+     "grams": 60,
+     "code": "12525",
+     "cofid": "Cheese, Feta"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 80,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 100,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Lemon",
+    "Mint"
+   ],
+   "steps": [
+    "Pour 150 ml boiling water over the couscous, cover for 5 minutes and fluff.",
+    "Stir in the chickpeas, chopped vegetables and crumbled feta.",
+    "Dress with the oil and lemon."
+   ]
+  },
+  {
+   "name": "Apple and peanut butter",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 2,
+   "ingredients": [
+    {
+     "shop": "Apples",
+     "grams": 300,
+     "code": "14319",
+     "cofid": "Apples, eating, raw, flesh and skin"
+    },
+    {
+     "shop": "Peanut butter",
+     "grams": 30,
+     "code": "14892",
+     "cofid": "Peanut butter, smooth"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Slice the apples and serve with the peanut butter."
+   ]
+  },
+  {
+   "name": "Oatcakes and cheese",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 2,
+   "ingredients": [
+    {
+     "shop": "Oatcakes",
+     "grams": 50,
+     "code": "11823",
+     "cofid": "Oatcakes, plain, retail"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Top the oatcakes with sliced cheese."
+   ]
+  },
+  {
+   "name": "Banana",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 1,
+   "ingredients": [
+    {
+     "shop": "Bananas",
+     "grams": 240,
+     "code": "14318",
+     "cofid": "Bananas, flesh only"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "One each."
+   ]
+  },
+  {
+   "name": "Yoghurt and berries",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 2,
+   "ingredients": [
+    {
+     "shop": "Low-fat yoghurt",
+     "grams": 300,
+     "code": "12379",
+     "cofid": "Yogurt, low fat, plain"
+    },
+    {
+     "shop": "Strawberries",
+     "grams": 150,
+     "code": "14324",
+     "cofid": "Strawberries, raw"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Top the yoghurt with the berries."
+   ]
+  },
+  {
+   "name": "Boiled eggs",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    }
+   ],
+   "extras": [
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Boil for 8 minutes, cool and peel."
+   ]
+  },
+  {
+   "name": "Almonds and raisins",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 1,
+   "ingredients": [
+    {
+     "shop": "Almonds",
+     "grams": 40,
+     "code": "14896",
+     "cofid": "Almonds, whole kernels"
+    },
+    {
+     "shop": "Raisins",
+     "grams": 30,
+     "code": "14393",
+     "cofid": "Raisins, dried"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "A small handful each."
+   ]
+  },
+  {
+   "name": "Carrot sticks and cheese",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Carrots",
+     "grams": 200,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Cut the carrots into sticks and serve with cubes of cheese."
+   ]
+  },
+  {
+   "name": "Pear and walnuts",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 2,
+   "ingredients": [
+    {
+     "shop": "Pears",
+     "grams": 300,
+     "code": "14321",
+     "cofid": "Pears, raw, flesh and skin"
+    },
+    {
+     "shop": "Walnuts",
+     "grams": 20,
+     "code": "14879",
+     "cofid": "Walnuts, kernel only"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Slice the pears and serve with the walnuts."
+   ]
+  },
+  {
+   "name": "Grapes",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 1,
+   "ingredients": [
+    {
+     "shop": "Grapes",
+     "grams": 200,
+     "code": "14350",
+     "cofid": "Grapes, average"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "A bunch each."
+   ]
+  },
+  {
+   "name": "Dates and figs",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 1,
+   "ingredients": [
+    {
+     "shop": "Dates",
+     "grams": 40,
+     "code": "14394",
+     "cofid": "Dates, dried, flesh and skin"
+    },
+    {
+     "shop": "Figs, semi-dried",
+     "grams": 40,
+     "code": "14395",
+     "cofid": "Figs, ready-to-eat, semi-dried"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "A few of each."
    ]
   }
  ]

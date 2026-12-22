@@ -1,7 +1,8 @@
 // Leanline food photo worker (Cloudflare Workers + Workers AI).
 //
 // The app sends one photo; this returns what foods it can see and a rough weight for each (/analyse),
-// or, for a menu photo, the dishes and any calories printed on the menu (/menu).
+// or, for a menu photo, the dishes and any calories printed on the menu (/menu), or new recipe ideas (/recipes) built
+// only from a list of UK food data ingredients the app sends.
 // It never returns calories or nutrients: Leanline looks those up in UK food data and you confirm before logging.
 // Photos are not stored or logged here. The model (Llama 3.2 11B Vision) is listed by Cloudflare as zero data retention.
 //
@@ -10,6 +11,7 @@
 //   Secret:   APP_KEY  (a long random password; the same one goes into Leanline → Connections)
 
 const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // recipe ideas (text only)
 const MAX_IMAGE_CHARS = 2_800_000; // about 2 MB of photo once base64-encoded
 
 const PROMPT = `You are helping someone log food in the UK.
@@ -30,6 +32,49 @@ Also give the restaurant's name if it's shown on the menu, otherwise null.
 Reply with JSON only, no other text, in exactly this shape:
 {"restaurant":"...","dishes":[{"name":"...","printedKcal":512}]}
 List at most 40 dishes. If it isn't a menu, reply {"restaurant":null,"dishes":[]}.`;
+
+/**
+ * Recipe ideas. The app sends the meal, cuisines, names of foods the person already has, recipe names to avoid, and a
+ * fixed list of ingredients (UK food data codes). The model may only use those codes, so the app can work out the
+ * nutrition itself; anything the model says about calories is ignored.
+ */
+function recipePrompt(b) {
+  const list = b.ingredients.map((i) => `${i.code}: ${i.name}`).join("\n");
+  return `You write simple, everyday home recipes for a family in the UK.
+Write ${b.count} different ${b.meal} recipes. Cuisines to choose from: ${b.cuisines.join(", ")}.
+${b.have.length ? `Where it makes sense, use foods they already have: ${b.have.join(", ")}.` : ""}
+${b.avoid.length ? `Do not repeat these: ${b.avoid.join(", ")}.` : ""}
+Each ${b.meal === "snack" ? "snack is for 2 people and must be very quick" : b.meal === "dinner" ? "dinner serves 4" : "recipe serves 2"}.
+Main ingredients must come ONLY from this list, using the code and a sensible weight in grams for the whole recipe:
+${list}
+Small amounts of herbs, spices, stock cubes, garlic, sauces or water go in "extras" instead (no weights).
+Use authentic dish names (with an English description in brackets if the name isn't English).
+Do not give calories, nutrients or health claims.
+Reply with JSON only, no other text, exactly in this shape:
+{"recipes":[{"name":"...","cuisine":"...","minutes":30,"ingredients":[{"code":"...","shop":"plain shopping name","grams":200}],"extras":["..."],"steps":["..."]}]}`;
+}
+
+function parseRecipes(text, allowed, cuisines) {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return [];
+  let data;
+  try { data = JSON.parse(text.slice(start, end + 1)); } catch { return []; }
+  return (Array.isArray(data.recipes) ? data.recipes : []).slice(0, 8).map((r) => {
+    if (!r || typeof r.name !== "string") return null;
+    const ings = (Array.isArray(r.ingredients) ? r.ingredients : [])
+      .filter((i) => i && allowed.has(String(i.code)) && Number(i.grams) > 0)
+      .slice(0, 12)
+      .map((i) => ({ code: String(i.code), shop: String(i.shop || "").slice(0, 60), grams: Math.min(Math.round(Number(i.grams)), 2000) }));
+    const steps = (Array.isArray(r.steps) ? r.steps : []).filter((s) => typeof s === "string").slice(0, 10).map((s) => s.slice(0, 300));
+    if (ings.length < 1 || steps.length < 1) return null;
+    const cuisine = cuisines.includes(r.cuisine) ? r.cuisine : cuisines[0];
+    return {
+      name: r.name.trim().slice(0, 80), cuisine, minutes: Math.min(Math.max(Number(r.minutes) || 20, 1), 240), ingredients: ings,
+      extras: (Array.isArray(r.extras) ? r.extras : []).filter((e) => typeof e === "string").slice(0, 8).map((e) => e.slice(0, 60)), steps,
+    };
+  }).filter(Boolean);
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -110,6 +155,26 @@ export default {
         return json({ ok: true, ...parseMenu(text) });
       } catch (e) {
         return json({ ok: false, error: "The menu reader is unavailable right now" }, 502);
+      }
+    }
+
+    if (url.pathname === "/recipes" && req.method === "POST") {
+      if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      let b;
+      try { b = await req.json(); } catch { return json({ ok: false, error: "Send JSON" }, 400); }
+      const strs = (a, n, len) => (Array.isArray(a) ? a : []).filter((x) => typeof x === "string").slice(0, n).map((x) => x.slice(0, len));
+      const meal = ["breakfast", "lunch", "dinner", "snack"].includes(b.meal) ? b.meal : "dinner";
+      const ingredients = (Array.isArray(b.ingredients) ? b.ingredients : []).filter((i) => i && typeof i.code === "string" && typeof i.name === "string")
+        .slice(0, 250).map((i) => ({ code: i.code.slice(0, 10), name: i.name.slice(0, 70) }));
+      const cuisines = strs(b.cuisines, 12, 30);
+      if (!ingredients.length || !cuisines.length) return json({ ok: false, error: "Missing ingredients or cuisines" }, 400);
+      const body = { meal, cuisines, ingredients, have: strs(b.have, 60, 50), avoid: strs(b.avoid, 40, 80), count: Math.min(Math.max(Number(b.count) || 3, 1), 6) };
+      try {
+        const result = await env.AI.run(TEXT_MODEL, { messages: [{ role: "user", content: recipePrompt(body) }], max_tokens: 3500, temperature: 0.8 });
+        const text = typeof result?.response === "string" ? result.response : JSON.stringify(result?.response ?? "");
+        return json({ ok: true, recipes: parseRecipes(text, new Set(ingredients.map((i) => i.code)), cuisines) });
+      } catch (e) {
+        return json({ ok: false, error: "Recipe ideas are unavailable right now" }, 502);
       }
     }
 
