@@ -52,12 +52,14 @@ class WidgetPreviewTest {
 
     @Test fun light() {
         render(R.layout.leanline_widget, 360, 170, "medium", false)
-        render(R.layout.leanline_widget_large, 360, 270, "large", false)
+        render(R.layout.leanline_widget, 340, 185, "medium-phone", false)
+        render(R.layout.leanline_widget_large, 360, 290, "large", false)
         render(R.layout.leanline_widget_small, 170, 170, "small", false)
     }
 
     @Test @Config(qualifiers = "night") fun dark() {
         render(R.layout.leanline_widget, 360, 170, "medium-dark", true)
-        render(R.layout.leanline_widget_large, 360, 270, "large-dark", true)
+        render(R.layout.leanline_widget, 340, 185, "medium-phone-dark", true)
+        render(R.layout.leanline_widget_large, 360, 290, "large-dark", true)
     }
 }

@@ -77,11 +77,11 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                     val small = build(app, R.layout.leanline_widget_small, s, ring, face, id)
                     val medium = build(app, R.layout.leanline_widget, s, ring, face, id)
                     val large = build(app, R.layout.leanline_widget_large, s, ring, face, id)
-                    val views = if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(100f, 100f) to small, SizeF(220f, 100f) to medium, SizeF(220f, 215f) to large))
+                    val views = if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(100f, 100f) to small, SizeF(220f, 100f) to medium, SizeF(220f, 270f) to large))
                     else {
                         val o = manager.getAppWidgetOptions(id)
                         val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250); val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 120)
-                        when { w < 200 -> small; h >= 215 -> large; else -> medium }
+                        when { w < 200 -> small; h >= 270 -> large; else -> medium }
                     }
                     manager.updateAppWidget(id, views)
                 }
