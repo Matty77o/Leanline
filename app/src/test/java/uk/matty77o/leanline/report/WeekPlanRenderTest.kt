@@ -25,18 +25,54 @@ class WeekPlanRenderTest {
 
     @Test fun everyRecipeHasRealNutrition() = runBlocking {
         val all = WorldRecipes.all(ctx)
-        assertEquals("a recipe has an ingredient missing from CoFID", 65, all.size)
+        assertEquals("a recipe has an ingredient missing from CoFID", 74, all.size)
         all.forEach { r -> assertTrue(r.name, r.perPortion.kcal > 20 && r.steps.isNotEmpty()) }
         WorldRecipes.MEALS.forEach { m -> assertTrue(m, all.count { m in it.meals } >= 7) }
     }
 
-    @Test fun dislikesAreAvoided() = runBlocking {
+    private fun has(all: List<WorldRecipes.Recipe>, name: String) = all.first { it.name == name }
+    private fun dis(r: WorldRecipes.Recipe, vararg d: String) = uk.matty77o.leanline.data.PlanPeople.dislikes(r, d.toList())
+
+    @Test fun dislikesUnderstandFoodGroups() = runBlocking {
         val all = WorldRecipes.all(ctx)
-        val pie = all.first { it.name == "Fish pie" }
-        assertTrue(uk.matty77o.leanline.data.PlanPeople.dislikes(pie, listOf("fish")))
-        assertTrue(uk.matty77o.leanline.data.PlanPeople.dislikes(all.first { it.name.startsWith("Menemen") }, uk.matty77o.leanline.data.PlanPeople.parse("Tomatoes, eggs")))
-        assertTrue(!uk.matty77o.leanline.data.PlanPeople.dislikes(all.first { it.name == "Banana" }, listOf("mushrooms", "olives")))
-        assertEquals(listOf("mushrooms", "fish"), uk.matty77o.leanline.data.PlanPeople.parse(" Mushrooms, fish ,, "))
+        // "fish" covers every fish, whatever the dish is called.
+        listOf("Fish pie", "Cullen skink", "Baked salmon with roasted vegetables", "Tuna pasta salad",
+            "Jacket potato with tuna and sweetcorn", "Kippers with poached eggs and toast", "Tomato and basil penne with tuna").forEach { assertTrue(it, dis(has(all, it), "fish")) }
+        assertTrue(!dis(has(all, "Spaghetti bolognese"), "fish"))
+        // Olive oil isn't olives; chickpeas aren't peas; black pepper isn't peppers; egg noodles aren't eggs.
+        assertTrue(!dis(has(all, "Minestrone"), "olives"))
+        assertTrue(dis(has(all, "Turkish breakfast plate (kahvaltı)"), "olives"))
+        assertTrue(!dis(has(all, "Nohut salatası (chickpea salad)"), "peas"))
+        assertTrue(dis(has(all, "Cottage pie"), "peas"))
+        assertTrue(!dis(has(all, "Cullen skink"), "peppers"))
+        assertTrue(dis(has(all, "Menemen (eggs with peppers and tomato)"), "peppers"))
+        assertTrue(!dis(has(all, "Chicken noodle stir-fry"), "eggs"))
+        assertTrue(dis(has(all, "Masala omelette"), "eggs"))
+        assertTrue(dis(has(all, "Stovies"), "meat") && dis(has(all, "Haggis, neeps and tatties"), "red meat") && dis(has(all, "Fish pie"), "vegetarian"))
+        assertTrue(dis(has(all, "Hellim toastie (halloumi and tomato)"), "cheese") && dis(has(all, "Porridge with banana and honey"), "dairy"))
+        assertTrue(!dis(has(all, "Banana"), "mushrooms", "olives"))
+        assertEquals(listOf("mushrooms", "fish", "olives"), uk.matty77o.leanline.data.PlanPeople.parse(" Mushrooms, fish and olives,, "))
+    }
+
+    @Test fun plannerNeverRepeatsAndRespectsDislikes() = runBlocking {
+        val all = WorldRecipes.all(ctx)
+        val sam = uk.matty77o.leanline.data.PlanPeople.Person("Sam Sample", listOf("fish", "mushrooms"), 2400)
+        val alex = uk.matty77o.leanline.data.PlanPeople.Person("Alex Example", listOf("eggs", "olives"), 1800)
+        repeat(20) { n ->
+            val res = uk.matty77o.leanline.data.WeekPlanner.plan(all, WorldRecipes.CUISINES.toSet(), listOf(sam, alex), splitLunch = true,
+                score = all.associate { it.name to java.util.Random(n.toLong() * 31 + it.name.hashCode()).nextDouble() }, monday = 20000)
+            val names = res.days.flatMap { d -> d.meals.values.flatten().map { it.recipe.name } }
+            assertEquals("repeats in week $n: " + names.groupBy { it }.filter { it.value.size > 1 }.keys, names.size, names.toSet().size)
+            res.days.forEach { d -> d.meals.values.flatten().forEach { sv ->
+                val who = if (sv.person == null) listOf(sam, alex) else listOf(sam, alex).filter { it.name == sv.person }
+                who.forEach { p -> assertTrue("${p.name} got ${sv.recipe.name}", !uk.matty77o.leanline.data.PlanPeople.dislikes(sv.recipe, p.dislikes)) }
+            } }
+            res.days.forEach { d -> assertTrue(d.meals.keys.containsAll(WorldRecipes.MEALS)) }
+            // Portions bring each person near their calories.
+            res.days.forEach { d -> listOf("Sam Sample", "Alex Example").forEach { assertTrue(d.portionsOf(it) in 0.5..2.5) } }
+        }
+        assertEquals("1½", uk.matty77o.leanline.data.WeekPlanner.portionText(1.5))
+        assertEquals(350.0, uk.matty77o.leanline.data.WeekPlanner.buyable(312.0), 0.01)
     }
 
     @Test fun renderSampleWeek() = runBlocking {

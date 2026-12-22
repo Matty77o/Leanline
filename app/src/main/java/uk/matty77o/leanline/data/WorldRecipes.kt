@@ -73,29 +73,84 @@ object WorldRecipes {
         builtIn(ctx).flatMap { r -> r.ingredients.map { it.code to (it.food?.name ?: it.shop) } }.distinctBy { it.first }.sortedBy { it.second }
 }
 
-/** Who's eating and what they don't like, kept on this phone. */
+/** Who's eating, what they don't like and (optionally) how many calories a day they aim for. Kept on this phone. */
 object PlanPeople {
-    data class Person(val name: String, val dislikes: List<String>)
+    data class Person(val name: String, val dislikes: List<String>, val kcal: Int? = null)
 
     fun load(ctx: Context, defaults: List<String>): List<Person> {
         val raw = ctx.getSharedPreferences("world_recipes", Context.MODE_PRIVATE).getString("people", null)
         return raw?.let { runCatching { JSONArray(it).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o ->
-            Person(o.getString("name"), o.optJSONArray("dislikes")?.let { d -> (0 until d.length()).map { d.getString(it) } }.orEmpty()) } } } }.getOrNull() }
+            Person(o.getString("name"), o.optJSONArray("dislikes")?.let { d -> (0 until d.length()).map { d.getString(it) } }.orEmpty(),
+                o.optInt("kcal", 0).takeIf { it > 0 }) } } } }.getOrNull() }
             ?: defaults.distinct().map { Person(it, emptyList()) }
     }
     fun save(ctx: Context, people: List<Person>) = ctx.getSharedPreferences("world_recipes", Context.MODE_PRIVATE).edit()
-        .putString("people", JSONArray(people.map { JSONObject().put("name", it.name).put("dislikes", JSONArray(it.dislikes)) }).toString()).apply()
+        .putString("people", JSONArray(people.map { JSONObject().put("name", it.name).put("dislikes", JSONArray(it.dislikes)).put("kcal", it.kcal ?: 0) }).toString()).apply()
 
     /** "mushrooms, fish , Olives" → ["mushrooms", "fish", "olives"]. */
-    fun parse(text: String) = text.split(',', ';', '\n').map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
+    fun parse(text: String) = text.split(',', ';', '\n', '/').flatMap { it.split(" and ", " & ") }.map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
 
-    /** Does the recipe contain something this person doesn't like? Checks the dish, ingredients and extras. */
+    /** Words that stand for a whole group of foods. */
+    private val GROUPS: Map<String, List<String>> = run {
+        val fish = listOf("fish", "salmon", "cod", "haddock", "tuna", "kipper", "mackerel", "sardine", "pilchard", "trout", "anchovy", "hake", "pollock",
+            "plaice", "sole", "herring", "sea bass", "seabass", "cullen skink")
+        val shellfish = listOf("prawn", "shrimp", "crab", "lobster", "mussel", "squid", "calamari", "scallop", "clam", "oyster", "shellfish")
+        val pork = listOf("pork", "ham", "bacon", "sausage", "gammon", "chorizo", "salami", "pancetta")
+        val beef = listOf("beef", "steak", "beef mince", "stovies", "bolognese", "cottage pie", "chilli con carne")
+        val lamb = listOf("lamb", "mutton", "haggis", "scotch broth")
+        val poultry = listOf("chicken", "turkey", "duck", "poultry")
+        val meat = pork + beef + lamb + poultry + listOf("meat", "mince", "haggis")
+        val cheese = listOf("cheese", "cheddar", "feta", "halloumi", "hellim", "paneer", "parmesan", "mozzarella", "peynir", "quesadilla")
+        val dairy = cheese + listOf("milk", "butter", "yoghurt", "yogurt", "cream", "dairy")
+        val nuts = listOf("nut", "almond", "walnut", "peanut", "cashew", "hazelnut", "pistachio", "pecan")
+        val gluten = listOf("bread", "toast", "toastie", "pasta", "spaghetti", "penne", "noodle", "couscous", "bulgur", "flour", "tortilla", "wrap", "wheat",
+            "weetabix", "crumpet", "muesli", "burrito", "quesadilla", "tost", "pilavı")
+        val pulses = listOf("bean", "lentil", "chickpea", "chick pea", "dal", "nohut", "mercimek", "fasulye", "chana")
+        val spicy = listOf("chilli", "chili", "pul biber", "jalapeño", "jalapeno", "hot sauce", "curry", "masala", "tikka", "fajita")
+        val peppers = listOf("capsicum", "green pepper", "red pepper", "yellow pepper", "peppers", "mixed peppers", "pepper paste")
+        mapOf("fish" to fish, "seafood" to fish + shellfish, "shellfish" to shellfish, "pork" to pork, "beef" to beef, "lamb" to lamb,
+            "chicken" to listOf("chicken"), "poultry" to poultry, "meat" to meat, "red meat" to pork + beef + lamb, "cheese" to cheese, "dairy" to dairy,
+            "lactose" to dairy, "nut" to nuts, "gluten" to gluten, "wheat" to gluten, "pulse" to pulses, "bean" to pulses - listOf("lentil", "dal", "mercimek"),
+            "spicy" to spicy, "spice" to spicy, "hot" to spicy, "pepper" to peppers, "egg" to listOf("egg", "omelette", "frittata", "menemen", "huevos", "eggs"),
+            "vegetarian" to meat + fish + shellfish, "vegan" to meat + fish + shellfish + dairy + listOf("egg", "honey", "omelette", "frittata"),
+            "onion" to listOf("onion", "spring onion", "red onion", "leek"), "mushroom" to listOf("mushroom"), "offal" to listOf("haggis", "liver"))
+    }
+
+    /** Phrases that look like a dislike but aren't it (olive oil isn't olives, chickpeas aren't peas, black pepper isn't peppers). */
+    private val NOT = mapOf("olive" to listOf("olive oil", "oil, olive"), "pea" to listOf("chick peas", "chick pea", "chickpeas", "chickpea", "peanut"),
+        "egg" to listOf("egg noodles", "noodles, egg", "eggplant"), "corn" to listOf("cornflour"), "nut" to listOf("nutmeg", "coconut"), "butter" to listOf("peanut butter"),
+        "cream" to listOf("ice cream"), "milk" to listOf("coconut milk"), "lemon" to listOf("lemongrass"))
+
+    private fun singular(w: String) = when {
+        w.endsWith("ies") && w.length > 4 -> w.dropLast(3) + "y"
+        w.endsWith("oes") || w.endsWith("ches") || w.endsWith("shes") -> w.dropLast(2)
+        w.endsWith("s") && !w.endsWith("ss") && w.length > 3 -> w.dropLast(1)
+        else -> w
+    }
+
+    private fun pattern(term: String): Regex {
+        val t = singular(term.trim().lowercase())
+        val plural = when { t.endsWith("y") -> "(y|ies)"; else -> "(s|es)?" }
+        val base = if (t.endsWith("y")) Regex.escape(t.dropLast(1)) else Regex.escape(t)
+        return Regex("(?<![\\p{L}])$base$plural(?![\\p{L}])")
+    }
+
+    /** The text a dislike is checked against: dish name, ingredients (shop and UK food data names) and extras that aren't optional. */
+    fun searchText(r: WorldRecipes.Recipe): String = (listOf(r.name) + r.ingredients.flatMap { listOfNotNull(it.shop, it.food?.name) } +
+        r.extras.filterNot { e -> e.contains("optional", true) || e.contains("not counted", true) }).joinToString(" | ").lowercase()
+
+    /** Does the recipe contain something this person doesn't like? Groups count ("fish" covers salmon, tuna, haddock…). */
     fun dislikes(r: WorldRecipes.Recipe, dislikes: List<String>): Boolean {
         if (dislikes.isEmpty()) return false
-        val text = (listOf(r.name) + r.ingredients.flatMap { listOfNotNull(it.shop, it.food?.name) } + r.extras).joinToString(" | ").lowercase()
-        return dislikes.any { d ->
-            val stem = when { d.endsWith("oes") -> d.dropLast(2); d.endsWith("ies") -> d.dropLast(3); d.endsWith("s") && d.length > 3 -> d.dropLast(1); else -> d }
-            text.contains(stem)
+        val full = searchText(r)
+        return dislikes.any { raw ->
+            val d = singular(raw.trim().lowercase())
+            val terms = (GROUPS[d] ?: GROUPS[raw.trim().lowercase()] ?: listOf(d)).ifEmpty { listOf(d) }
+            terms.any { term ->
+                var text = full
+                (NOT[singular(term)] ?: NOT[d]).orEmpty().forEach { text = text.replace(it, " ") }
+                pattern(term).containsMatchIn(text)
+            }
         }
     }
 }
@@ -104,12 +159,16 @@ object PlanPeople {
 object WeekPlanStore {
     /** One dish on the plan: shared by everyone (person = null, the whole recipe) or one person's own portion. */
     data class Serving(val person: String?, val recipe: WorldRecipes.Recipe)
-    data class Day(val epochDay: Long, val meals: Map<String, List<Serving>>)
+    data class Day(val epochDay: Long, val meals: Map<String, List<Serving>>, val portions: Map<String, Double> = emptyMap()) {
+        /** Calories with one portion of each of this person's meals. */
+        fun kcalOne(person: String?): Double = meals.values.sumOf { l ->
+            (l.firstOrNull { it.person == null } ?: l.firstOrNull { it.person == person } ?: l.firstOrNull())?.recipe?.perPortion?.kcal ?: 0.0 }
+        fun portionsOf(person: String?): Double = person?.let { portions[it] } ?: 1.0
+    }
     data class Plan(val monday: Long, val days: List<Day>, val cuisines: List<String>, val usedAi: Boolean, val note: String = "",
                     val people: List<String> = emptyList()) {
         /** Calories for one person that day: a portion of each shared dish plus their own. */
-        fun kcalFor(d: Day, person: String?): Double = d.meals.values.sumOf { l ->
-            (l.firstOrNull { it.person == null } ?: l.firstOrNull { it.person == person } ?: l.firstOrNull())?.recipe?.perPortion?.kcal ?: 0.0 }
+        fun kcalFor(d: Day, person: String?): Double = d.kcalOne(person) * d.portionsOf(person)
         val split: Boolean get() = days.any { d -> d.meals.values.any { l -> l.any { it.person != null } } }
     }
 
@@ -122,7 +181,8 @@ object WeekPlanStore {
             fun strs(a: JSONArray?) = a?.let { x -> (0 until x.length()).map { x.getString(it) } }.orEmpty()
             val days = o.getJSONArray("days").let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { d ->
                 val m = d.getJSONObject("meals")
-                Day(d.getLong("epochDay"), WorldRecipes.MEALS.mapNotNull { k ->
+                val por = d.optJSONObject("portions")?.let { po -> po.keys().asSequence().associateWith { po.getDouble(it) } }.orEmpty()
+                Day(d.getLong("epochDay"), portions = por, meals = WorldRecipes.MEALS.mapNotNull { k ->
                     val l = m.optJSONArray(k)?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.getJSONObject(j).let { sv ->
                         WorldRecipes.fromJson(sv.getJSONObject("recipe"), foods)?.let { Serving(sv.optString("person").ifBlank { null }, it) } } } }
                         ?: m.optJSONObject(k)?.let { WorldRecipes.fromJson(it, foods) }?.let { listOf(Serving(null, it)) }
@@ -135,7 +195,7 @@ object WeekPlanStore {
     suspend fun save(ctx: Context, p: Plan) = withContext(Dispatchers.IO) {
         file(ctx).writeText(JSONObject().put("monday", p.monday).put("cuisines", JSONArray(p.cuisines)).put("usedAi", p.usedAi).put("note", p.note)
             .put("people", JSONArray(p.people))
-            .put("days", JSONArray(p.days.map { d -> JSONObject().put("epochDay", d.epochDay)
+            .put("days", JSONArray(p.days.map { d -> JSONObject().put("epochDay", d.epochDay).put("portions", JSONObject(d.portions as Map<*, *>))
                 .put("meals", JSONObject().apply { d.meals.forEach { (k, l) -> put(k, JSONArray(l.map { sv ->
                     JSONObject().put("person", sv.person ?: "").put("recipe", sv.recipe.toJson()) })) } }) })).toString())
     }

@@ -11,6 +11,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import uk.matty77o.leanline.data.WeekPlanStore
+import uk.matty77o.leanline.data.WeekPlanner
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -68,10 +69,11 @@ object WeekPlanPdf {
         pen.text("Week of ${monday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK))} · ${plan.cuisines.joinToString(", ")}" +
             (if (plan.split) " · lunches: one each" else ""), tp(10f, MUTED), gap = 14f)
 
+        if (plan.note.isNotBlank()) pen.text(plan.note, tp(9f, ACCENT), gap = 10f)
         // The week at a glance: one box per day.
         val boxW = (W - 2 * M - 12) / 2
         plan.days.chunked(2).forEach { pair ->
-            val h = 26f + pair.maxOf { d -> d.meals.values.sumOf { it.size } } * 15f + 18f
+            val h = 26f + pair.maxOf { d -> d.meals.values.sumOf { it.size } + (if (d.portions.any { it.value != 1.0 }) 1 else 0) } * 15f + 18f
             pen.need(h)
             val top = pen.y
             pair.forEachIndexed { col, d ->
@@ -86,13 +88,16 @@ object WeekPlanPdf {
                     pen.c.drawText(k2, x + boxW - 10 - tp(8.5f, MUTED).measureText(k2), yy, tp(8.5f, MUTED))
                     yy += 15
                 } }
-                val dayText = if (plan.split) "Day: " + plan.people.joinToString(" · ") { "$it ${Math.round(plan.kcalFor(d, it))}" } + " kcal"
+                if (d.portions.any { it.value != 1.0 }) {
+                    pen.c.drawText(ellipsize("Portions: " + d.portions.entries.joinToString(" · ") { "${it.key} ${WeekPlanner.portionText(it.value)}" }, tp(8.5f, ACCENT), boxW - 20), x + 10, yy, tp(8.5f, ACCENT))
+                }
+                val dayText = if (plan.split || d.portions.isNotEmpty()) "Day: " + plan.people.joinToString(" · ") { "$it ${Math.round(plan.kcalFor(d, it))}" } + " kcal"
                     else "Day: ${Math.round(plan.kcalFor(d, null))} kcal (one portion of each)"
                 pen.c.drawText(ellipsize(dayText, tp(8.5f, INK, true), boxW - 20), x + 10, top + h - 10, tp(8.5f, INK, true))
             }
             pen.y = top + h + 10
         }
-        pen.text("Calories are worked out from UK food data (CoFID 2021) for one portion; herbs, spices and stock aren't counted.", tp(8f, MUTED))
+        pen.text("Calories are worked out from UK food data (CoFID 2021), with each person's portions; herbs, spices and stock aren't counted.", tp(8f, MUTED))
 
         // Recipes, once each.
         pen.newPage()

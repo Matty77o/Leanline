@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Week's meals is smarter: nothing repeats (if a shared meal runs out of dishes you both like, you each get your own), dislikes understand groups (fish covers salmon, tuna, haddock and the rest; olive oil isn't olives), portions are set to each person's calories, and the shopping list rounds to amounts you can buy. Fixed recipes that were missing their chicken or chickpeas. 10 more breakfasts and snacks
 - Home-screen widget redesigned: a gradient ring, bars for protein, drinks and steps, and proper buttons. Make it taller (4x3) for a bigger version with a greeting
 - Who's eating: say what each person doesn't like and those meals are left out. Separate lunches gives each person their own (one portion each on the shopping list). Nothing repeats in the week
 - Plan tomorrow: pick a future day in the Diary (up to 2 weeks ahead) and add food as normal. It goes into a plan with a running total against your calories, and you tick each item off as Eaten when you have it

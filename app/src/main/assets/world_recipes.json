@@ -14,19 +14,19 @@
      "cofid": "Lentils, red, split, dried, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 100,
      "code": "13496",
      "cofid": "Carrots, old, raw"
     },
     {
-     "shop": "Potato",
+     "shop": "Potatoes",
      "grams": 150,
      "code": "13489",
      "cofid": "Potatoes, old, raw, flesh only"
@@ -79,7 +79,7 @@
      "cofid": "Wheat, bulgur, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -148,7 +148,7 @@
      "cofid": "Tomatoes, standard, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 60,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -182,6 +182,12 @@
    "minutes": 35,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 500,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Greek yoghurt",
      "grams": 100,
      "code": "12555",
@@ -194,7 +200,7 @@
      "cofid": "Peppers, capsicum, chilli, red, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -239,7 +245,7 @@
      "cofid": "Beans, cannellini, canned, re-heated, drained"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -263,7 +269,7 @@
      "cofid": "Oil, olive"
     },
     {
-     "shop": "Rice",
+     "shop": "Long grain rice",
      "grams": 200,
      "code": "11861",
      "cofid": "Rice, white, long grain, raw"
@@ -296,13 +302,13 @@
      "cofid": "Beef, mince, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 150,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -360,13 +366,19 @@
    "minutes": 90,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 500,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Potatoes",
      "grams": 800,
      "code": "13489",
      "cofid": "Potatoes, old, raw, flesh only"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 250,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -391,7 +403,7 @@
    ],
    "steps": [
     "Parboil the potato chunks for 8 minutes, drain and toss in the oil.",
-    "Roast the potatoes at 200°C for 45 minutes, adding the chicken for the last 25.",
+    "Roast the potatoes at 200°C for 45 minutes. Roast the chicken breasts alongside for the last 25 minutes, until cooked through.",
     "Boil or steam the carrots and broccoli.",
     "Rest the chicken for 5 minutes and serve with gravy."
    ],
@@ -436,7 +448,7 @@
      "cofid": "Peas, frozen, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -468,7 +480,7 @@
      "cofid": "Cod, flesh only, raw"
     },
     {
-     "shop": "Salmon fillet",
+     "shop": "Salmon fillets",
      "grams": 200,
      "code": "16356",
      "cofid": "Salmon, farmed, flesh only, raw"
@@ -563,7 +575,7 @@
     "Serve together."
    ],
    "meals": [
-    "dinner"
+    "breakfast"
    ]
   },
   {
@@ -585,7 +597,7 @@
      "cofid": "Potatoes, old, raw, flesh only"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -615,6 +627,7 @@
     "Mash a little of the potato to thicken, season and serve."
    ],
    "meals": [
+    "lunch",
     "dinner"
    ]
   },
@@ -637,7 +650,7 @@
      "cofid": "Potatoes, old, raw, flesh only"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 250,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -720,13 +733,13 @@
    "minutes": 75,
    "ingredients": [
     {
-     "shop": "Lamb neck or mince",
+     "shop": "Lamb (neck or mince)",
      "grams": 300,
      "code": "18481",
      "cofid": "Lamb, mince, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 200,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -738,13 +751,13 @@
      "cofid": "Swede, flesh only, raw"
     },
     {
-     "shop": "Leek",
+     "shop": "Leeks",
      "grams": 200,
      "code": "13624",
      "cofid": "Leeks, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -756,46 +769,10 @@
     "Salt and pepper"
    ],
    "steps": [
-    "Brown the lamb, then add 1.5 litres of stock and the barley; simmer for 30 minutes.",
+    "Brown the lamb, then add 1.5 litres of stock; simmer for 30 minutes.",
     "Add the diced carrot, swede, leek and onion.",
     "Simmer for another 30 minutes until everything is tender.",
     "Season and serve."
-   ],
-   "meals": [
-    "dinner"
-   ]
-  },
-  {
-   "name": "Porridge with berries",
-   "cuisine": "Scottish",
-   "portions": 2,
-   "minutes": 10,
-   "ingredients": [
-    {
-     "shop": "Porridge oats",
-     "grams": 80,
-     "code": "11788",
-     "cofid": "Porridge oats, unfortified"
-    },
-    {
-     "shop": "Semi-skimmed milk",
-     "grams": 400,
-     "code": "12313",
-     "cofid": "Milk, semi-skimmed, pasteurised, average"
-    },
-    {
-     "shop": "Raspberries",
-     "grams": 120,
-     "code": "14375",
-     "cofid": "Raspberries, raw"
-    }
-   ],
-   "extras": [
-    "Pinch of salt"
-   ],
-   "steps": [
-    "Stir the oats and milk over a medium heat for 5 minutes until thick.",
-    "Top with the raspberries."
    ],
    "meals": [
     "dinner"
@@ -808,13 +785,19 @@
    "minutes": 45,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 500,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Greek yoghurt",
      "grams": 150,
      "code": "12555",
      "cofid": "Yogurt, Greek style, plain"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 200,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -860,7 +843,13 @@
    "minutes": 35,
    "ingredients": [
     {
-     "shop": "Onion",
+     "shop": "Chickpeas, tinned",
+     "grams": 480,
+     "code": "13670",
+     "cofid": "Beans, chick peas, canned, re-heated, drained"
+    },
+    {
+     "shop": "Onions",
      "grams": 200,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -917,7 +906,7 @@
      "cofid": "Lentils, red, split, dried, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -974,7 +963,7 @@
      "cofid": "Peas, frozen, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1025,13 +1014,13 @@
      "cofid": "Beef, mince, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 100,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -1077,13 +1066,13 @@
    "minutes": 40,
    "ingredients": [
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 150,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -1131,6 +1120,7 @@
     "Season and serve."
    ],
    "meals": [
+    "lunch",
     "dinner"
    ]
   },
@@ -1140,6 +1130,12 @@
    "portions": 4,
    "minutes": 40,
    "ingredients": [
+    {
+     "shop": "Chicken breast",
+     "grams": 400,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
     {
      "shop": "Risotto rice",
      "grams": 300,
@@ -1153,7 +1149,7 @@
      "cofid": "Mushrooms, white, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1193,13 +1189,13 @@
    "minutes": 25,
    "ingredients": [
     {
-     "shop": "Penne",
+     "shop": "Pasta",
      "grams": 320,
      "code": "11716",
      "cofid": "Pasta, white, dried, raw"
     },
     {
-     "shop": "Tuna, tinned in water",
+     "shop": "Tuna, tinned",
      "grams": 300,
      "code": "16416",
      "cofid": "Tuna, canned in brine, drained"
@@ -1211,7 +1207,7 @@
      "cofid": "Tomatoes, canned, whole contents"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1244,6 +1240,12 @@
    "minutes": 25,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 400,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Egg noodles",
      "grams": 250,
      "code": "11719",
@@ -1262,7 +1264,7 @@
      "cofid": "Peppers, capsicum, chilli, red, raw"
     },
     {
-     "shop": "Carrot",
+     "shop": "Carrots",
      "grams": 100,
      "code": "13496",
      "cofid": "Carrots, old, raw"
@@ -1356,6 +1358,12 @@
    "minutes": 30,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 450,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Pineapple, tinned in juice",
      "grams": 220,
      "code": "14211",
@@ -1368,7 +1376,7 @@
      "cofid": "Peppers, capsicum, chilli, red, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1424,7 +1432,7 @@
      "cofid": "Beans, red kidney, canned in water, re-heated, drained"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1469,13 +1477,19 @@
    "minutes": 25,
    "ingredients": [
     {
-     "shop": "Peppers",
+     "shop": "Chicken breast",
+     "grams": 450,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
+     "shop": "Mixed peppers",
      "grams": 300,
      "code": "13317",
      "cofid": "Peppers, capsicum, chilli, red, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 150,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1520,13 +1534,13 @@
    "minutes": 25,
    "ingredients": [
     {
-     "shop": "Black or kidney beans, tinned",
+     "shop": "Kidney beans, tinned",
      "grams": 480,
      "code": "13660",
      "cofid": "Beans, red kidney, canned in water, re-heated, drained"
     },
     {
-     "shop": "Sweetcorn",
+     "shop": "Sweetcorn, tinned",
      "grams": 200,
      "code": "13622",
      "cofid": "Sweetcorn, kernels, raw"
@@ -1578,6 +1592,12 @@
    "minutes": 20,
    "ingredients": [
     {
+     "shop": "Chicken breast",
+     "grams": 200,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
      "shop": "Tomatoes",
      "grams": 300,
      "code": "13517",
@@ -1590,7 +1610,7 @@
      "cofid": "Cheese, Feta"
     },
     {
-     "shop": "Red onion",
+     "shop": "Red onions",
      "grams": 60,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -1608,9 +1628,9 @@
     "Lemon"
    ],
    "steps": [
-    "Grill the chicken for 15 minutes until cooked, then slice.",
-    "Chop the tomatoes, cucumber and onion.",
-    "Crumble over the feta and dress with the oil and oregano.",
+    "Grill the chicken for 15 minutes until cooked through, then slice.",
+    "Chop the tomatoes and onion.",
+    "Crumble over the feta and dress with the oil, lemon and oregano.",
     "Top with the chicken."
    ],
    "meals": [
@@ -1692,7 +1712,7 @@
      "cofid": "Eggs, chicken, whole, raw"
     },
     {
-     "shop": "Feta (beyaz peynir)",
+     "shop": "Feta",
      "grams": 60,
      "code": "12525",
      "cofid": "Cheese, Feta"
@@ -1716,7 +1736,7 @@
      "cofid": "Olives, green, in brine, drained, flesh and skin"
     },
     {
-     "shop": "Bread",
+     "shop": "White bread",
      "grams": 100,
      "code": "11980",
      "cofid": "Bread, white, sliced"
@@ -1755,7 +1775,7 @@
      "cofid": "Milk, semi-skimmed, pasteurised, average"
     },
     {
-     "shop": "Banana",
+     "shop": "Bananas",
      "grams": 120,
      "code": "14318",
      "cofid": "Bananas, flesh only"
@@ -1786,7 +1806,7 @@
    "minutes": 10,
    "ingredients": [
     {
-     "shop": "Baked beans, reduced sugar and salt",
+     "shop": "Baked beans",
      "grams": 400,
      "code": "13535",
      "cofid": "Baked beans, canned in tomato sauce, reduced sugar, reduced salt"
@@ -1946,7 +1966,7 @@
    "minutes": 15,
    "ingredients": [
     {
-     "shop": "Kipper fillets",
+     "shop": "Kippers",
      "grams": 200,
      "code": "16397",
      "cofid": "Kippers, flesh only, grilled"
@@ -1996,7 +2016,7 @@
      "cofid": "Eggs, chicken, whole, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 60,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -2072,7 +2092,7 @@
      "cofid": "Tomatoes, canned, whole contents"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 60,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -2149,13 +2169,13 @@
      "cofid": "Muesli, Swiss style, no added sugar or salt, unfortified"
     },
     {
-     "shop": "Low-fat yoghurt",
+     "shop": "Natural yoghurt",
      "grams": 250,
      "code": "12379",
      "cofid": "Yogurt, low fat, plain"
     },
     {
-     "shop": "Apple",
+     "shop": "Apples",
      "grams": 150,
      "code": "14319",
      "cofid": "Apples, eating, raw, flesh and skin"
@@ -2177,7 +2197,7 @@
    "minutes": 10,
    "ingredients": [
     {
-     "shop": "Bread",
+     "shop": "White bread",
      "grams": 140,
      "code": "11980",
      "cofid": "Bread, white, sliced"
@@ -2227,7 +2247,7 @@
      "cofid": "Cheese, Halloumi"
     },
     {
-     "shop": "Bread",
+     "shop": "White bread",
      "grams": 140,
      "code": "11980",
      "cofid": "Bread, white, sliced"
@@ -2276,7 +2296,7 @@
      "cofid": "Tomatoes, standard, raw"
     },
     {
-     "shop": "Red onion",
+     "shop": "Red onions",
      "grams": 50,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -2321,13 +2341,13 @@
    "minutes": 60,
    "ingredients": [
     {
-     "shop": "Baking potatoes",
+     "shop": "Potatoes",
      "grams": 500,
      "code": "13491",
      "cofid": "Potatoes, old, baked, flesh and skin"
     },
     {
-     "shop": "Tuna in brine",
+     "shop": "Tuna, tinned",
      "grams": 150,
      "code": "16416",
      "cofid": "Tuna, canned in brine, drained"
@@ -2339,7 +2359,7 @@
      "cofid": "Sweetcorn kernels, canned in water, drained"
     },
     {
-     "shop": "Low-fat yoghurt",
+     "shop": "Natural yoghurt",
      "grams": 60,
      "code": "12379",
      "cofid": "Yogurt, low fat, plain"
@@ -2415,58 +2435,6 @@
    ]
   },
   {
-   "name": "Cullen skink (smoked haddock soup)",
-   "cuisine": "Scottish",
-   "meals": [
-    "lunch",
-    "dinner"
-   ],
-   "portions": 4,
-   "minutes": 35,
-   "ingredients": [
-    {
-     "shop": "Smoked haddock",
-     "grams": 350,
-     "code": "16492",
-     "cofid": "Haddock, flesh only, smoked, raw"
-    },
-    {
-     "shop": "Potatoes",
-     "grams": 400,
-     "code": "13489",
-     "cofid": "Potatoes, old, raw, flesh only"
-    },
-    {
-     "shop": "Onion",
-     "grams": 150,
-     "code": "13499",
-     "cofid": "Onions, raw"
-    },
-    {
-     "shop": "Semi-skimmed milk",
-     "grams": 600,
-     "code": "12313",
-     "cofid": "Milk, semi-skimmed, pasteurised, average"
-    },
-    {
-     "shop": "Butter",
-     "grams": 20,
-     "code": "17685",
-     "cofid": "Butter, salted"
-    }
-   ],
-   "extras": [
-    "Parsley",
-    "Black pepper"
-   ],
-   "steps": [
-    "Soften the onion in the butter.",
-    "Add the diced potatoes and 300 ml water; simmer for 15 minutes.",
-    "Add the milk and haddock and simmer gently for 8 minutes.",
-    "Flake the fish, lightly mash some of the potato and season."
-   ]
-  },
-  {
    "name": "Leek and potato soup",
    "cuisine": "Scottish",
    "meals": [
@@ -2488,7 +2456,7 @@
      "cofid": "Potatoes, old, raw, flesh only"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 100,
      "code": "13499",
      "cofid": "Onions, raw"
@@ -2537,13 +2505,13 @@
      "cofid": "Tomatoes, standard, raw"
     },
     {
-     "shop": "Onion",
+     "shop": "Onions",
      "grams": 50,
      "code": "13499",
      "cofid": "Onions, raw"
     },
     {
-     "shop": "Low-fat yoghurt",
+     "shop": "Natural yoghurt",
      "grams": 80,
      "code": "12379",
      "cofid": "Yogurt, low fat, plain"
@@ -2581,7 +2549,7 @@
      "cofid": "Pasta, white, dried, raw"
     },
     {
-     "shop": "Tuna in brine",
+     "shop": "Tuna, tinned",
      "grams": 150,
      "code": "16416",
      "cofid": "Tuna, canned in brine, drained"
@@ -2619,68 +2587,6 @@
     "Cook the pasta, then cool under cold water.",
     "Mix with the tuna, sweetcorn, chopped pepper and tomatoes.",
     "Dress with the oil and lemon."
-   ]
-  },
-  {
-   "name": "Minestrone soup",
-   "cuisine": "Italian",
-   "meals": [
-    "lunch"
-   ],
-   "portions": 4,
-   "minutes": 35,
-   "ingredients": [
-    {
-     "shop": "Onion",
-     "grams": 100,
-     "code": "13499",
-     "cofid": "Onions, raw"
-    },
-    {
-     "shop": "Carrot",
-     "grams": 120,
-     "code": "13496",
-     "cofid": "Carrots, old, raw"
-    },
-    {
-     "shop": "Courgette",
-     "grams": 150,
-     "code": "13627",
-     "cofid": "Courgette, raw"
-    },
-    {
-     "shop": "Tomatoes, tinned",
-     "grams": 400,
-     "code": "13530",
-     "cofid": "Tomatoes, canned, whole contents"
-    },
-    {
-     "shop": "Cannellini beans, tinned",
-     "grams": 240,
-     "code": "13666",
-     "cofid": "Beans, cannellini, canned, re-heated, drained"
-    },
-    {
-     "shop": "Pasta",
-     "grams": 80,
-     "code": "11716",
-     "cofid": "Pasta, white, dried, raw"
-    },
-    {
-     "shop": "Olive oil",
-     "grams": 15,
-     "code": "17038",
-     "cofid": "Oil, olive"
-    }
-   ],
-   "extras": [
-    "Vegetable stock cube",
-    "Garlic, basil"
-   ],
-   "steps": [
-    "Soften the chopped onion and carrot in the oil.",
-    "Add the courgette, tomatoes and 800 ml stock; simmer for 15 minutes.",
-    "Add the beans and pasta and cook for 10 minutes more."
    ]
   },
   {
@@ -2931,7 +2837,7 @@
    "minutes": 2,
    "ingredients": [
     {
-     "shop": "Low-fat yoghurt",
+     "shop": "Natural yoghurt",
      "grams": 300,
      "code": "12379",
      "cofid": "Yogurt, low fat, plain"
@@ -3098,6 +3004,479 @@
    "extras": [],
    "steps": [
     "A few of each."
+   ]
+  },
+  {
+   "name": "Overnight oats with berries",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Porridge oats",
+     "grams": 80,
+     "code": "11788",
+     "cofid": "Porridge oats, unfortified"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 250,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Greek yoghurt",
+     "grams": 100,
+     "code": "12555",
+     "cofid": "Yogurt, Greek style, plain"
+    },
+    {
+     "shop": "Raspberries",
+     "grams": 120,
+     "code": "14375",
+     "cofid": "Raspberries, raw"
+    }
+   ],
+   "extras": [
+    "Cinnamon (optional)"
+   ],
+   "steps": [
+    "The night before, stir the oats, milk and yoghurt together in two jars.",
+    "Chill overnight.",
+    "Top with the raspberries in the morning."
+   ]
+  },
+  {
+   "name": "Banana oat pancakes",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Bananas",
+     "grams": 240,
+     "code": "14318",
+     "cofid": "Bananas, flesh only"
+    },
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Porridge oats",
+     "grams": 60,
+     "code": "11788",
+     "cofid": "Porridge oats, unfortified"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 5,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    },
+    {
+     "shop": "Blueberries",
+     "grams": 80,
+     "code": "14325",
+     "cofid": "Blueberries"
+    }
+   ],
+   "extras": [
+    "Cinnamon"
+   ],
+   "steps": [
+    "Mash the bananas and whisk in the eggs and oats.",
+    "Cook spoonfuls in a lightly oiled pan for 2 minutes each side.",
+    "Serve with the blueberries."
+   ]
+  },
+  {
+   "name": "Peanut butter and banana toast",
+   "cuisine": "English",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Wholemeal bread",
+     "grams": 140,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Peanut butter",
+     "grams": 30,
+     "code": "14892",
+     "cofid": "Peanut butter, smooth"
+    },
+    {
+     "shop": "Bananas",
+     "grams": 120,
+     "code": "14318",
+     "cofid": "Bananas, flesh only"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Toast the bread.",
+    "Spread with the peanut butter and top with sliced banana."
+   ]
+  },
+  {
+   "name": "Mushrooms on toast",
+   "cuisine": "English",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Mushrooms",
+     "grams": 250,
+     "code": "13505",
+     "cofid": "Mushrooms, white, raw"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 140,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 15,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Garlic, parsley",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Fry the sliced mushrooms in the butter for 5 minutes.",
+    "Season and pile onto hot toast."
+   ]
+  },
+  {
+   "name": "Peynirli tost (Turkish cheese toastie)",
+   "cuisine": "Turkish",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "White bread",
+     "grams": 140,
+     "code": "11980",
+     "cofid": "Bread, white, sliced"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 60,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 100,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    }
+   ],
+   "extras": [
+    "Dried mint or pul biber (optional)"
+   ],
+   "steps": [
+    "Fill the bread with the cheese and sliced tomato.",
+    "Toast in a dry pan or toastie maker until golden."
+   ]
+  },
+  {
+   "name": "Avocado and egg on toast",
+   "cuisine": "Mediterranean",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Avocados",
+     "grams": 140,
+     "code": "14386",
+     "cofid": "Avocado, Hass, flesh only"
+    },
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Wholemeal bread",
+     "grams": 140,
+     "code": "11981",
+     "cofid": "Bread, wholemeal, average"
+    }
+   ],
+   "extras": [
+    "Lemon, chilli flakes",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Poach the eggs for 3 minutes.",
+    "Mash the avocado with lemon and seasoning and spread on toast.",
+    "Top with the eggs."
+   ]
+  },
+  {
+   "name": "Frittata with peppers and cheese",
+   "cuisine": "Italian",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 100,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Onions",
+     "grams": 60,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Basil",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Soften the sliced pepper and onion in the oil.",
+    "Pour in the beaten eggs, scatter the cheese and cook gently for 5 minutes.",
+    "Finish under the grill until set."
+   ]
+  },
+  {
+   "name": "Breakfast burrito",
+   "cuisine": "Mexican",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 15,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Tortilla wraps",
+     "grams": 120,
+     "code": "11925",
+     "cofid": "Tortilla, wheat, soft"
+    },
+    {
+     "shop": "Kidney beans, tinned",
+     "grams": 120,
+     "code": "13660",
+     "cofid": "Beans, red kidney, canned in water, re-heated, drained"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 100,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    }
+   ],
+   "extras": [
+    "Salsa or chilli (optional)"
+   ],
+   "steps": [
+    "Scramble the eggs.",
+    "Warm the beans.",
+    "Fill the tortillas with the eggs, beans, chopped tomato and cheese and roll up."
+   ]
+  },
+  {
+   "name": "Chicken and rice congee",
+   "cuisine": "Chinese",
+   "meals": [
+    "breakfast",
+    "lunch"
+   ],
+   "portions": 2,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Long grain rice",
+     "grams": 80,
+     "code": "11857",
+     "cofid": "Rice, white, basmati, raw"
+    },
+    {
+     "shop": "Chicken breast",
+     "grams": 150,
+     "code": "18290",
+     "cofid": "Chicken, light meat, raw"
+    },
+    {
+     "shop": "Spring onions",
+     "grams": 30,
+     "code": "13352",
+     "cofid": "Spring onions, bulbs and tops, raw"
+    },
+    {
+     "shop": "Soy sauce",
+     "grams": 10,
+     "code": "17721",
+     "cofid": "Soy sauce, light and dark varieties"
+    }
+   ],
+   "extras": [
+    "Ginger",
+    "Stock cube"
+   ],
+   "steps": [
+    "Simmer the rice in 1 litre of stock with sliced ginger for 30 minutes, stirring now and then, until soft and thick.",
+    "Add the thinly sliced chicken for the last 8 minutes until cooked through.",
+    "Top with spring onion and a splash of soy sauce."
+   ]
+  },
+  {
+   "name": "Crumpets with cheese and tomato",
+   "cuisine": "Scottish",
+   "meals": [
+    "breakfast"
+   ],
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Crumpets",
+     "grams": 160,
+     "code": "11989",
+     "cofid": "Crumpets, toasted"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 40,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 150,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Toast the crumpets.",
+    "Top with sliced tomato and cheese and grill until bubbling."
+   ]
+  },
+  {
+   "name": "Melon and kiwi",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Melon",
+     "grams": 300,
+     "code": "14354",
+     "cofid": "Melon, flesh only, average"
+    },
+    {
+     "shop": "Kiwi fruit",
+     "grams": 150,
+     "code": "14371",
+     "cofid": "Kiwi fruit, flesh only, raw"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Cut into chunks."
+   ]
+  },
+  {
+   "name": "Orange and almonds",
+   "cuisine": "Snack",
+   "meals": [
+    "snack"
+   ],
+   "portions": 2,
+   "minutes": 2,
+   "ingredients": [
+    {
+     "shop": "Oranges",
+     "grams": 300,
+     "code": "14327",
+     "cofid": "Oranges, flesh only"
+    },
+    {
+     "shop": "Almonds",
+     "grams": 20,
+     "code": "14896",
+     "cofid": "Almonds, whole kernels"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Peel and segment the oranges; serve with a few almonds."
    ]
   }
  ]

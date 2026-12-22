@@ -269,6 +269,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun stillNeed(name: String, amount: String, needG: Double?, found: MutableList<Skipped>): String? {
         val hit = uk.matty77o.leanline.engine.PantryStock.have(dao.pantryNow(), ::stockOf, name) ?: return amount
         val l = uk.matty77o.leanline.engine.PantryStock.left(stockOf(hit))
+        if (l != null && l < 15 && needG != null && needG > l) return amount // a scrap left over doesn't count
         val where = placeWord(hit.place) + (l?.let { ", ${gramsText(it)} left" } ?: "")
         return when (val c = uk.matty77o.leanline.engine.PantryStock.cover(stockOf(hit), needG)) {
             is uk.matty77o.leanline.engine.PantryStock.Cover.Short -> "${gramsText(c.grams)} more (got ${gramsText(l ?: 0.0)} in ${placeWord(hit.place)})"
@@ -890,34 +891,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val score = all.associate { r -> r.name to (haveOf(r, pantryNow).toDouble() / r.ingredients.size + (if (r.name in recent) -1.0 else 0.0) +
                 (if (r.name in freshNames) 0.6 else 0.0) + rnd.nextDouble() * 0.5) }
             val eaters = people.ifEmpty { listOf(uk.matty77o.leanline.data.PlanPeople.Person(uk.matty77o.leanline.sync.HouseholdSync.myName(ctx), emptyList())) }
-            val used = mutableSetOf<String>()
-            val perCuisine = mutableMapOf<String, Int>()
-            val cap = if (chosen.size <= 1) 99 else maxOf(2, kotlin.math.ceil(7.0 / chosen.size).toInt())
-            var repeated = false; var widened = false
-            /** The best dish for this meal that nobody eating it dislikes, never used before this week. */
-            fun choose(meal: String, who: List<uk.matty77o.leanline.data.PlanPeople.Person>): uk.matty77o.leanline.data.WorldRecipes.Recipe? {
-                val ok = all.filter { r -> meal in r.meals && who.none { uk.matty77o.leanline.data.PlanPeople.dislikes(r, it.dislikes) } }
-                    .sortedByDescending { score[it.name] ?: 0.0 }
-                val inCuisine = ok.filter { meal == "snack" || it.cuisine in chosen }
-                val r = inCuisine.firstOrNull { it.name !in used && (meal == "snack" || (perCuisine["$meal/${it.cuisine}"] ?: 0) < cap) }
-                    ?: inCuisine.firstOrNull { it.name !in used }
-                    ?: ok.firstOrNull { it.name !in used }?.also { widened = true }
-                    ?: ok.firstOrNull()?.also { repeated = true }
-                    ?: return null
-                used += r.name; perCuisine["$meal/${r.cuisine}"] = (perCuisine["$meal/${r.cuisine}"] ?: 0) + 1
-                return r
-            }
             val monday = startMonday ?: java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toEpochDay()
-            val splitLunch = splitLunches && eaters.size > 1
-            val slots = (0 until 7).map { mutableMapOf<String, List<uk.matty77o.leanline.data.WeekPlanStore.Serving>>() }
-            for (meal in listOf("dinner", "lunch", "breakfast", "snack")) for (i in 0 until 7) {
-                slots[i][meal] = if (meal == "lunch" && splitLunch) eaters.mapNotNull { e -> choose(meal, listOf(e))?.let { uk.matty77o.leanline.data.WeekPlanStore.Serving(e.name, it) } }
-                    else listOfNotNull(choose(meal, eaters)?.let { uk.matty77o.leanline.data.WeekPlanStore.Serving(null, it) })
-            }
-            val days = (0 until 7).map { i -> uk.matty77o.leanline.data.WeekPlanStore.Day(monday + i, uk.matty77o.leanline.data.WorldRecipes.MEALS.mapNotNull { k -> slots[i][k]?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap()) }
-            if (repeated) note = listOf(note, "There weren't enough different recipes that everyone likes, so a few repeat. More cuisines" +
-                (if (!useAi) " or Fresh ideas with AI" else "") + " will fix that.").filter { it.isNotBlank() }.joinToString(" ")
-            else if (widened) note = listOf(note, "A few meals come from other cuisines so nothing repeats.").filter { it.isNotBlank() }.joinToString(" ")
+            val res = uk.matty77o.leanline.data.WeekPlanner.plan(all, chosen, eaters, splitLunches, score, monday)
+            val days = res.days
+            val used = days.flatMap { d -> d.meals.values.flatten().map { it.recipe.name } }.toSet()
+            if (res.repeated.isNotEmpty()) note = listOf(note, "Not enough different dishes that everyone likes, so ${res.repeated.size} come back later in the week (${res.repeated.sorted().joinToString(", ")}). " +
+                "Pick more cuisines" + (if (!useAi) " or turn on Fresh ideas with AI" else "") + " for more variety.").filter { it.isNotBlank() }.joinToString(" ")
+            else if (res.widened) note = listOf(note, "A few meals come from other cuisines so nothing repeats.").filter { it.isNotBlank() }.joinToString(" ")
             val plan = uk.matty77o.leanline.data.WeekPlanStore.Plan(monday, days, chosen.sorted(), fresh.isNotEmpty(), note, eaters.map { it.name })
             uk.matty77o.leanline.data.WeekPlanStore.save(ctx, plan)
             prefs.edit().putStringSet("recent", used).apply()
@@ -929,17 +909,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val r = sv.recipe; val p = r.perPortion
                 dao.savePlan(uk.matty77o.leanline.data.MealPlanEntity(epochDay = d.epochDay, meal = key.getValue(k), name = if (sv.person != null) "${sv.person}: ${r.name}" else r.name,
                     kcal = p.kcal, protein = p.protein, carbs = p.carbs, fat = p.fat,
-                    note = "${r.cuisine} · " + (if (sv.person != null) "one portion" else "serves ${r.portions}") + if (r.ai) " · AI idea" else "", source = "World recipes"))
+                    note = "${r.cuisine} · " + (if (sv.person != null) "${uk.matty77o.leanline.data.WeekPlanner.portionText(d.portionsOf(sv.person))} portion for ${sv.person}" else "serves ${r.portions}") +
+                        (if (d.portions.isNotEmpty()) " · " + d.portions.entries.joinToString(", ") { "${it.key} ${uk.matty77o.leanline.data.WeekPlanner.portionText(it.value)}" } else "") +
+                        if (r.ai) " · AI idea" else "", source = "World recipes"))
             } } }
             days.flatMap { d -> d.meals["dinner"].orEmpty() }.forEach { saveWorldRecipe(it.recipe) }
 
             // Shopping list: drop what's still unticked from an earlier plan, then add what this week needs.
             shopping.value.filter { !it.done && it.fromRecipe in setOf<String?>("next week's dinners", WEEK_PLAN_SHOP) }.forEach { dao.deleteShopping(it) }
             val found = mutableListOf<Skipped>()
-            // A shared dish needs the whole recipe; someone's own lunch needs one portion of it.
-            days.flatMap { d -> d.meals.values.flatten().flatMap { sv -> sv.recipe.ingredients.map { it to if (sv.person == null) 1.0 else 1.0 / sv.recipe.portions } } }
+            // A shared dish: the whole recipe, or more of it if everyone's portions add up to more. Someone's own: their portions.
+            days.flatMap { d -> d.meals.values.flatten().flatMap { sv ->
+                val r = sv.recipe
+                val factor = if (sv.person == null) maxOf(1.0, kotlin.math.ceil(eaters.sumOf { d.portionsOf(it.name) } / r.portions * 2) / 2)
+                    else d.portionsOf(sv.person) / r.portions
+                r.ingredients.map { it to factor } } }
                 .groupBy { it.first.shop.trim().lowercase() }.forEach { (_, ings) ->
-                val grams = ings.sumOf { it.first.grams * it.second }
+                val grams = uk.matty77o.leanline.data.WeekPlanner.buyable(ings.sumOf { it.first.grams * it.second })
                 val name = ings.first().first.shop
                 val need = stillNeed(name, gramsText(grams), grams, found) ?: return@forEach
                 dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = name, amount = need, fromRecipe = WEEK_PLAN_SHOP))
