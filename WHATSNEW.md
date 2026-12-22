@@ -4,6 +4,15 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Plan tomorrow: pick a future day in the Diary (up to 2 weeks ahead) and add food as normal. It goes into a plan with a running total against your calories, and you tick each item off as Eaten when you have it
+- Copy a day or a meal: Copy this day or a meal… in the Diary copies it to today, tomorrow or later (future days become a plan)
+- Eating out: official menus from UK chains, split into what fits the calories you've got left today and what doesn't, with one-tap logging
+- Food insights: weekly and monthly charts for calories, sugars, sat fat, salt, protein, fibre, carbs, caffeine and alcohol, the day of the week you have most, your top 5 sources, and meal timing (first and last food, calories after 8pm, weekdays vs weekends, and late meals against your trend)
+- Habits: 5 A Day, water, 10,000 steps, nothing after 8pm, protein and alcohol-free days tick themselves; add your own too, with streaks for each
+- Caffeine, alcohol and 5 A Day on Today, from NHS figures: caffeine against the 400 mg guide, alcohol units this week against 14, and 5 A Day portions
+- Fasting timer: a live countdown on your eating window, how long you've fasted and when it opens or closes
+- Healthier swaps: on any food, look for similar UK products with less of your focus nutrient (or fewer calories)
+- Recipe ideas from around the world (Turkish, English, Scottish, Indian, Italian, Chinese, Mexican, Mediterranean), best first for what's in What have I got, with nutrition worked out from UK food data. Plan next week's dinners puts 7 on the meal planner and adds what you need to the shopping list
 - Exercise ideas notifications: one a day in the afternoon (try a dance, a strength session or a walk) if you haven't exercised yet, and "Exercise till you're in range?" when your sugar is high (at most every 3 hours). Never when you're low, during a hypo lock or after a seizure. Switch them off in Water and reminders
 - Exercise till I'm in range (type 1 and type 2 diabetes): when your sugar is above 10, a button on the glucose card starts gentle exercise watched live on your CGM. It stops you at 7.5 and no lower, or sooner if it drops fast, keeps rising, goes over 16.7, after 45 minutes, or if readings stop, and tells you to follow your diabetes team's plan for highs. At 13.9 or more it asks about ketones first
 - After a seizure Lemy stays quiet about calories until the pause ends: no calorie tips, no menu or shop calorie checks in food apps, and Ask Lemy answers calorie questions with a gentle reminder to just eat, drink and watch your sugars

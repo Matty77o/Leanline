@@ -43,6 +43,11 @@ object CoFidDatabase {
             .take(limit).toList()
     }
 
+    /** Every CoFID food by its code (for the world recipes). */
+    suspend fun byCode(context: Context): Map<String, CoFidFood> = withContext(Dispatchers.IO) {
+        (cache ?: synchronized(lock) { cache ?: load(context).also { cache = it } }).associateBy { it.code }
+    }
+
     private fun load(context: Context): List<CoFidFood> {
         // The dataset ships as plain JSON lines (the Android build tools strip ".gz" from asset names,
         // which is why opening "cofid2021.jsonl.gz" always failed). Fall back to a gzip copy if present.

@@ -124,6 +124,10 @@ fun PantryScreen(vm: AppViewModel) {
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
+        item {
+            androidx.compose.material3.OutlinedButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WorldRecipes) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("🌍  Recipe ideas from what you've got") }
+        }
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
         val searching = words.isNotEmpty()
         val everywhere = searching || snacksOnly

@@ -1,0 +1,1582 @@
+{
+ "note": "Leanline's own simple recipes. Quantities for the whole dish. Nutrition is calculated in the app from CoFID 2021 per ingredient; herbs and spices listed as extras aren't counted.",
+ "recipes": [
+  {
+   "name": "Mercimek çorbası (red lentil soup)",
+   "cuisine": "Turkish",
+   "portions": 4,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Red lentils",
+     "grams": 250,
+     "code": "13657",
+     "cofid": "Lentils, red, split, dried, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 100,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Potato",
+     "grams": 150,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 20,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    },
+    {
+     "shop": "Tomato purée",
+     "grams": 30,
+     "code": "13531",
+     "cofid": "Tomato puree"
+    },
+    {
+     "shop": "Lemon juice",
+     "grams": 30,
+     "code": "14277",
+     "cofid": "Lemon juice, fresh"
+    }
+   ],
+   "extras": [
+    "Cumin",
+    "Paprika or pul biber",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Soften the chopped onion and carrot in the oil for 5 minutes.",
+    "Stir in the tomato purée and spices for a minute.",
+    "Add the lentils, diced potato and 1.5 litres of water. Simmer for 25 minutes until soft.",
+    "Blend until smooth, season, and serve with a squeeze of lemon."
+   ]
+  },
+  {
+   "name": "Bulgur pilavı (bulgur pilaf)",
+   "cuisine": "Turkish",
+   "portions": 4,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "shop": "Bulgur wheat",
+     "grams": 250,
+     "code": "11904",
+     "cofid": "Wheat, bulgur, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 100,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 200,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Tomato or pepper paste (optional)",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Fry the onion and pepper in the butter and oil until soft.",
+    "Add the tomatoes and cook down for 5 minutes.",
+    "Stir in the bulgur and 500 ml hot water. Cover and cook on low for 15 minutes.",
+    "Rest off the heat for 10 minutes, then fluff with a fork."
+   ]
+  },
+  {
+   "name": "Menemen (eggs with peppers and tomato)",
+   "cuisine": "Turkish",
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 240,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Green pepper",
+     "grams": 120,
+     "code": "13318",
+     "cofid": "Peppers, capsicum, green, raw"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 300,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 60,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Pul biber (chilli flakes)",
+    "Salt"
+   ],
+   "steps": [
+    "Soften the onion and pepper in the oil.",
+    "Add the chopped tomatoes and cook until saucy, about 8 minutes.",
+    "Break in the eggs and stir gently until just set.",
+    "Season and serve straight away."
+   ]
+  },
+  {
+   "name": "Tavuk şiş with bulgur (chicken skewers)",
+   "cuisine": "Turkish",
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Greek yoghurt",
+     "grams": 100,
+     "code": "12555",
+     "cofid": "Yogurt, Greek style, plain"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 150,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Bulgur wheat",
+     "grams": 200,
+     "code": "11904",
+     "cofid": "Wheat, bulgur, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Paprika, cumin, garlic",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Mix the yoghurt, oil and spices; coat the diced chicken and leave for at least 15 minutes.",
+    "Thread onto skewers with chunks of pepper and onion.",
+    "Grill or bake at 220°C for 15 to 20 minutes, turning, until cooked through.",
+    "Cook the bulgur in 400 ml water for 15 minutes and serve together."
+   ]
+  },
+  {
+   "name": "Kuru fasulye (white bean stew)",
+   "cuisine": "Turkish",
+   "portions": 4,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Cannellini beans, tinned",
+     "grams": 480,
+     "code": "13666",
+     "cofid": "Beans, cannellini, canned, re-heated, drained"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Tomato purée",
+     "grams": 30,
+     "code": "13531",
+     "cofid": "Tomato puree"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 20,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    },
+    {
+     "shop": "Rice",
+     "grams": 200,
+     "code": "11861",
+     "cofid": "Rice, white, long grain, raw"
+    }
+   ],
+   "extras": [
+    "Pepper paste (optional)",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Soften the onion in the oil, then stir in the purée.",
+    "Add the tomatoes, drained beans and 300 ml water. Simmer for 25 minutes.",
+    "Cook the rice alongside.",
+    "Season and serve the beans with the rice."
+   ]
+  },
+  {
+   "name": "Cottage pie",
+   "cuisine": "English",
+   "portions": 4,
+   "minutes": 60,
+   "ingredients": [
+    {
+     "shop": "Beef mince",
+     "grams": 500,
+     "code": "18469",
+     "cofid": "Beef, mince, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 150,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Peas, frozen",
+     "grams": 100,
+     "code": "13527",
+     "cofid": "Peas, frozen, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 900,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 60,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Tomato purée",
+     "grams": 20,
+     "code": "13531",
+     "cofid": "Tomato puree"
+    }
+   ],
+   "extras": [
+    "Stock cube",
+    "Worcestershire sauce",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Brown the mince with the onion and carrot.",
+    "Add the purée, stock (made with 300 ml water) and peas; simmer for 20 minutes.",
+    "Boil the potatoes and mash with the milk and butter.",
+    "Top the mince with the mash and bake at 200°C for 20 minutes until golden."
+   ]
+  },
+  {
+   "name": "Roast chicken dinner",
+   "cuisine": "English",
+   "portions": 4,
+   "minutes": 90,
+   "ingredients": [
+    {
+     "shop": "Potatoes",
+     "grams": 800,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 250,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Broccoli",
+     "grams": 250,
+     "code": "13502",
+     "cofid": "Broccoli, green, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 20,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Gravy granules",
+    "Thyme",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Parboil the potato chunks for 8 minutes, drain and toss in the oil.",
+    "Roast the potatoes at 200°C for 45 minutes, adding the chicken for the last 25.",
+    "Boil or steam the carrots and broccoli.",
+    "Rest the chicken for 5 minutes and serve with gravy."
+   ]
+  },
+  {
+   "name": "Sausage and mash with peas",
+   "cuisine": "English",
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Pork sausages",
+     "grams": 450,
+     "code": "19510",
+     "cofid": "Sausages, pork, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 900,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 60,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 15,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Peas, frozen",
+     "grams": 300,
+     "code": "13527",
+     "cofid": "Peas, frozen, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    }
+   ],
+   "extras": [
+    "Gravy granules"
+   ],
+   "steps": [
+    "Bake or grill the sausages for 20 to 25 minutes, turning.",
+    "Boil the potatoes and mash with the milk and butter.",
+    "Soften sliced onion and stir into the gravy.",
+    "Cook the peas and serve everything together."
+   ]
+  },
+  {
+   "name": "Fish pie",
+   "cuisine": "English",
+   "portions": 4,
+   "minutes": 50,
+   "ingredients": [
+    {
+     "shop": "Cod fillet",
+     "grams": 400,
+     "code": "16372",
+     "cofid": "Cod, flesh only, raw"
+    },
+    {
+     "shop": "Salmon fillet",
+     "grams": 200,
+     "code": "16356",
+     "cofid": "Salmon, farmed, flesh only, raw"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 450,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Plain flour",
+     "grams": 30,
+     "code": "11886",
+     "cofid": "Flour, wheat, white, plain, soft"
+    },
+    {
+     "shop": "Butter",
+     "grams": 40,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 900,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Peas, frozen",
+     "grams": 150,
+     "code": "13527",
+     "cofid": "Peas, frozen, raw"
+    }
+   ],
+   "extras": [
+    "Parsley",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Poach the fish in 400 ml of the milk for 5 minutes; lift out and flake.",
+    "Melt 30 g butter, stir in the flour, then whisk in the poaching milk to a sauce.",
+    "Mix the fish and peas into the sauce and spoon into a dish.",
+    "Mash the boiled potatoes with the rest of the milk and butter, spread on top and bake at 200°C for 25 minutes."
+   ]
+  },
+  {
+   "name": "Full breakfast (lighter)",
+   "cuisine": "English",
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Back bacon",
+     "grams": 100,
+     "code": "19497",
+     "cofid": "Bacon rashers, back, raw"
+    },
+    {
+     "shop": "Eggs",
+     "grams": 120,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Mushrooms",
+     "grams": 150,
+     "code": "13505",
+     "cofid": "Mushrooms, white, raw"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Baked beans",
+     "grams": 200,
+     "code": "13532",
+     "cofid": "Baked beans, canned in tomato sauce"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Grill the bacon and halved tomatoes.",
+    "Dry-fry or grill the mushrooms.",
+    "Poach the eggs and warm the beans.",
+    "Serve together."
+   ]
+  },
+  {
+   "name": "Cullen skink",
+   "cuisine": "Scottish",
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Smoked haddock",
+     "grams": 400,
+     "code": "16492",
+     "cofid": "Haddock, flesh only, smoked, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 400,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 600,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Bay leaf",
+    "Chives",
+    "Pepper"
+   ],
+   "steps": [
+    "Soften the onion in the butter.",
+    "Add the diced potato and 300 ml water; simmer for 10 minutes.",
+    "Add the milk and haddock; simmer gently for 8 minutes, then flake the fish.",
+    "Mash a little of the potato to thicken, season and serve."
+   ]
+  },
+  {
+   "name": "Stovies",
+   "cuisine": "Scottish",
+   "portions": 4,
+   "minutes": 50,
+   "ingredients": [
+    {
+     "shop": "Beef stewing steak",
+     "grams": 400,
+     "code": "18076",
+     "cofid": "Beef, stewing steak, raw, lean"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 900,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Onion",
+     "grams": 250,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    }
+   ],
+   "extras": [
+    "Stock cube",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Brown the diced beef and onion in the butter.",
+    "Add the sliced potatoes and 400 ml stock.",
+    "Cover and cook gently for 40 minutes, stirring now and then, until the potatoes break down.",
+    "Season and serve, traditionally with oatcakes."
+   ]
+  },
+  {
+   "name": "Haggis, neeps and tatties",
+   "cuisine": "Scottish",
+   "portions": 4,
+   "minutes": 50,
+   "ingredients": [
+    {
+     "shop": "Haggis",
+     "grams": 450,
+     "code": "19132",
+     "cofid": "Haggis, boiled"
+    },
+    {
+     "shop": "Swede",
+     "grams": 600,
+     "code": "13359",
+     "cofid": "Swede, flesh only, raw"
+    },
+    {
+     "shop": "Potatoes",
+     "grams": 700,
+     "code": "13489",
+     "cofid": "Potatoes, old, raw, flesh only"
+    },
+    {
+     "shop": "Butter",
+     "grams": 20,
+     "code": "17685",
+     "cofid": "Butter, salted"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 50,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    }
+   ],
+   "extras": [
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Heat the haggis as the pack says.",
+    "Boil the swede and potatoes separately until soft.",
+    "Mash the swede with half the butter, and the potatoes with the milk and the rest of the butter.",
+    "Serve together."
+   ]
+  },
+  {
+   "name": "Scotch broth",
+   "cuisine": "Scottish",
+   "portions": 4,
+   "minutes": 75,
+   "ingredients": [
+    {
+     "shop": "Lamb neck or mince",
+     "grams": 300,
+     "code": "18481",
+     "cofid": "Lamb, mince, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 200,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Swede",
+     "grams": 200,
+     "code": "13359",
+     "cofid": "Swede, flesh only, raw"
+    },
+    {
+     "shop": "Leek",
+     "grams": 200,
+     "code": "13624",
+     "cofid": "Leeks, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    }
+   ],
+   "extras": [
+    "Stock cube",
+    "Parsley",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Brown the lamb, then add 1.5 litres of stock and the barley; simmer for 30 minutes.",
+    "Add the diced carrot, swede, leek and onion.",
+    "Simmer for another 30 minutes until everything is tender.",
+    "Season and serve."
+   ]
+  },
+  {
+   "name": "Porridge with berries",
+   "cuisine": "Scottish",
+   "portions": 2,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Porridge oats",
+     "grams": 80,
+     "code": "11788",
+     "cofid": "Porridge oats, unfortified"
+    },
+    {
+     "shop": "Semi-skimmed milk",
+     "grams": 400,
+     "code": "12313",
+     "cofid": "Milk, semi-skimmed, pasteurised, average"
+    },
+    {
+     "shop": "Raspberries",
+     "grams": 120,
+     "code": "14375",
+     "cofid": "Raspberries, raw"
+    }
+   ],
+   "extras": [
+    "Pinch of salt"
+   ],
+   "steps": [
+    "Stir the oats and milk over a medium heat for 5 minutes until thick.",
+    "Top with the raspberries."
+   ]
+  },
+  {
+   "name": "Chicken tikka-style curry with rice",
+   "cuisine": "Indian",
+   "portions": 4,
+   "minutes": 45,
+   "ingredients": [
+    {
+     "shop": "Greek yoghurt",
+     "grams": 150,
+     "code": "12555",
+     "cofid": "Yogurt, Greek style, plain"
+    },
+    {
+     "shop": "Onion",
+     "grams": 200,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Basmati rice",
+     "grams": 250,
+     "code": "11857",
+     "cofid": "Rice, white, basmati, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 20,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger",
+    "Garam masala, cumin, turmeric, chilli",
+    "Coriander"
+   ],
+   "steps": [
+    "Coat the diced chicken in half the yoghurt and spices.",
+    "Fry the onion in the oil until golden, then add the garlic, ginger and spices.",
+    "Add the tomatoes and simmer for 10 minutes, then the chicken for 15 more.",
+    "Stir in the rest of the yoghurt off the heat; serve with the rice."
+   ]
+  },
+  {
+   "name": "Chana masala (chickpea curry)",
+   "cuisine": "Indian",
+   "portions": 4,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Onion",
+     "grams": 200,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Spinach",
+     "grams": 150,
+     "code": "13521",
+     "cofid": "Spinach, baby, raw"
+    },
+    {
+     "shop": "Basmati rice",
+     "grams": 250,
+     "code": "11857",
+     "cofid": "Rice, white, basmati, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 20,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger",
+    "Cumin, coriander, turmeric, garam masala"
+   ],
+   "steps": [
+    "Fry the onion until soft, then the garlic, ginger and spices.",
+    "Add the tomatoes and drained chickpeas; simmer for 15 minutes.",
+    "Wilt in the spinach.",
+    "Serve with the rice."
+   ]
+  },
+  {
+   "name": "Tarka dal",
+   "cuisine": "Indian",
+   "portions": 4,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Red lentils",
+     "grams": 250,
+     "code": "13657",
+     "cofid": "Lentils, red, split, dried, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 200,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 20,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    },
+    {
+     "shop": "Basmati rice",
+     "grams": 250,
+     "code": "11857",
+     "cofid": "Rice, white, basmati, raw"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger",
+    "Cumin seeds, turmeric, chilli"
+   ],
+   "steps": [
+    "Simmer the lentils in 1 litre of water with the turmeric for 20 minutes.",
+    "Fry the onion, garlic, ginger and cumin seeds in the oil; add the tomatoes.",
+    "Stir the mixture into the lentils.",
+    "Serve with the rice."
+   ]
+  },
+  {
+   "name": "Paneer and pea curry",
+   "cuisine": "Indian",
+   "portions": 4,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "shop": "Paneer",
+     "grams": 250,
+     "code": "12495",
+     "cofid": "Cheese, Paneer"
+    },
+    {
+     "shop": "Peas, frozen",
+     "grams": 300,
+     "code": "13527",
+     "cofid": "Peas, frozen, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 15,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    },
+    {
+     "shop": "Basmati rice",
+     "grams": 250,
+     "code": "11857",
+     "cofid": "Rice, white, basmati, raw"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger",
+    "Garam masala, cumin, chilli"
+   ],
+   "steps": [
+    "Brown the cubed paneer in half the oil and set aside.",
+    "Fry the onion, garlic, ginger and spices in the rest.",
+    "Add the tomatoes and simmer for 10 minutes, then the peas and paneer for 5.",
+    "Serve with the rice."
+   ]
+  },
+  {
+   "name": "Spaghetti bolognese",
+   "cuisine": "Italian",
+   "portions": 4,
+   "minutes": 45,
+   "ingredients": [
+    {
+     "shop": "Beef mince",
+     "grams": 500,
+     "code": "18469",
+     "cofid": "Beef, mince, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 100,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 800,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Spaghetti",
+     "grams": 320,
+     "code": "11716",
+     "cofid": "Pasta, white, dried, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Garlic",
+    "Oregano, basil",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Soften the onion, carrot and garlic in the oil, then brown the mince.",
+    "Add the tomatoes and herbs; simmer for 25 minutes.",
+    "Cook the spaghetti.",
+    "Serve the sauce over the pasta."
+   ]
+  },
+  {
+   "name": "Minestrone",
+   "cuisine": "Italian",
+   "portions": 4,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 150,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Courgette",
+     "grams": 200,
+     "code": "13627",
+     "cofid": "Courgette, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Cannellini beans, tinned",
+     "grams": 240,
+     "code": "13666",
+     "cofid": "Beans, cannellini, canned, re-heated, drained"
+    },
+    {
+     "shop": "Pasta",
+     "grams": 100,
+     "code": "11716",
+     "cofid": "Pasta, white, dried, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Stock cube",
+    "Basil",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Soften the diced onion and carrot in the oil.",
+    "Add the courgette, tomatoes and 1 litre of stock; simmer for 15 minutes.",
+    "Add the beans and pasta; cook 10 minutes more.",
+    "Season and serve."
+   ]
+  },
+  {
+   "name": "Chicken and mushroom risotto",
+   "cuisine": "Italian",
+   "portions": 4,
+   "minutes": 40,
+   "ingredients": [
+    {
+     "shop": "Risotto rice",
+     "grams": 300,
+     "code": "11878",
+     "cofid": "Rice, white, Italian Arborio risotto, raw"
+    },
+    {
+     "shop": "Mushrooms",
+     "grams": 250,
+     "code": "13505",
+     "cofid": "Mushrooms, white, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Parmesan",
+     "grams": 30,
+     "code": "12526",
+     "cofid": "Cheese, Parmesan, fresh"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Stock cube",
+    "Garlic",
+    "Pepper"
+   ],
+   "steps": [
+    "Brown the diced chicken in the oil and set aside.",
+    "Soften the onion, garlic and mushrooms, then stir in the rice.",
+    "Add 1.2 litres of hot stock a ladle at a time, stirring, for about 20 minutes.",
+    "Stir in the chicken and parmesan and serve."
+   ]
+  },
+  {
+   "name": "Tomato and basil penne with tuna",
+   "cuisine": "Italian",
+   "portions": 4,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "shop": "Penne",
+     "grams": 320,
+     "code": "11716",
+     "cofid": "Pasta, white, dried, raw"
+    },
+    {
+     "shop": "Tuna, tinned in water",
+     "grams": 300,
+     "code": "16416",
+     "cofid": "Tuna, canned in brine, drained"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 10,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Garlic",
+    "Basil"
+   ],
+   "steps": [
+    "Soften the onion and garlic in the oil, add the tomatoes and simmer 10 minutes.",
+    "Cook the penne.",
+    "Stir the drained tuna into the sauce.",
+    "Toss with the pasta and basil."
+   ]
+  },
+  {
+   "name": "Chicken and vegetable stir-fry with noodles",
+   "cuisine": "Chinese",
+   "portions": 4,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "shop": "Egg noodles",
+     "grams": 250,
+     "code": "11719",
+     "cofid": "Noodles, egg, dried, raw"
+    },
+    {
+     "shop": "Broccoli",
+     "grams": 200,
+     "code": "13502",
+     "cofid": "Broccoli, green, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 150,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Carrot",
+     "grams": 100,
+     "code": "13496",
+     "cofid": "Carrots, old, raw"
+    },
+    {
+     "shop": "Soy sauce",
+     "grams": 40,
+     "code": "17721",
+     "cofid": "Soy sauce, light and dark varieties"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 15,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Garlic, ginger",
+    "Spring onion"
+   ],
+   "steps": [
+    "Cook the noodles and drain.",
+    "Stir-fry the sliced chicken in the oil until cooked.",
+    "Add the vegetables, garlic and ginger for 4 minutes.",
+    "Toss in the noodles and soy sauce."
+   ]
+  },
+  {
+   "name": "Egg fried rice with peas",
+   "cuisine": "Chinese",
+   "portions": 4,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Long grain rice",
+     "grams": 250,
+     "code": "11861",
+     "cofid": "Rice, white, long grain, raw"
+    },
+    {
+     "shop": "Eggs",
+     "grams": 180,
+     "code": "12937",
+     "cofid": "Eggs, chicken, whole, raw"
+    },
+    {
+     "shop": "Peas, frozen",
+     "grams": 200,
+     "code": "13527",
+     "cofid": "Peas, frozen, raw"
+    },
+    {
+     "shop": "Spring onions",
+     "grams": 60,
+     "code": "13352",
+     "cofid": "Spring onions, bulbs and tops, raw"
+    },
+    {
+     "shop": "Soy sauce",
+     "grams": 30,
+     "code": "17721",
+     "cofid": "Soy sauce, light and dark varieties"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 15,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [],
+   "steps": [
+    "Cook the rice and let it cool (day-old rice is best).",
+    "Scramble the eggs in the oil and set aside.",
+    "Stir-fry the rice and peas until piping hot.",
+    "Stir in the eggs, spring onion and soy sauce."
+   ]
+  },
+  {
+   "name": "Sweet and sour chicken (lighter)",
+   "cuisine": "Chinese",
+   "portions": 4,
+   "minutes": 30,
+   "ingredients": [
+    {
+     "shop": "Pineapple, tinned in juice",
+     "grams": 220,
+     "code": "14211",
+     "cofid": "Pineapple, canned in juice, whole contents"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 150,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 100,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tomato purée",
+     "grams": 30,
+     "code": "13531",
+     "cofid": "Tomato puree"
+    },
+    {
+     "shop": "Long grain rice",
+     "grams": 250,
+     "code": "11861",
+     "cofid": "Rice, white, long grain, raw"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 15,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Vinegar, soy sauce, cornflour"
+   ],
+   "steps": [
+    "Stir-fry the diced chicken in the oil.",
+    "Add the pepper and onion for 3 minutes.",
+    "Mix the purée, pineapple juice, a splash of vinegar and soy sauce, add with the pineapple and simmer until glossy.",
+    "Serve with the rice."
+   ]
+  },
+  {
+   "name": "Chilli con carne",
+   "cuisine": "Mexican",
+   "portions": 4,
+   "minutes": 45,
+   "ingredients": [
+    {
+     "shop": "Beef mince",
+     "grams": 500,
+     "code": "18469",
+     "cofid": "Beef, mince, raw"
+    },
+    {
+     "shop": "Kidney beans, tinned",
+     "grams": 240,
+     "code": "13660",
+     "cofid": "Beans, red kidney, canned in water, re-heated, drained"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 150,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Tomatoes, tinned",
+     "grams": 400,
+     "code": "13530",
+     "cofid": "Tomatoes, canned, whole contents"
+    },
+    {
+     "shop": "Long grain rice",
+     "grams": 250,
+     "code": "11861",
+     "cofid": "Rice, white, long grain, raw"
+    }
+   ],
+   "extras": [
+    "Garlic",
+    "Chilli, cumin, paprika"
+   ],
+   "steps": [
+    "Brown the mince with the onion, pepper and garlic.",
+    "Add the spices, tomatoes and beans; simmer for 25 minutes.",
+    "Cook the rice.",
+    "Serve together."
+   ]
+  },
+  {
+   "name": "Chicken fajitas",
+   "cuisine": "Mexican",
+   "portions": 4,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "shop": "Peppers",
+     "grams": 300,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Onion",
+     "grams": 150,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Tortilla wraps",
+     "grams": 320,
+     "code": "11925",
+     "cofid": "Tortilla, wheat, soft"
+    },
+    {
+     "shop": "Greek yoghurt",
+     "grams": 100,
+     "code": "12555",
+     "cofid": "Yogurt, Greek style, plain"
+    },
+    {
+     "shop": "Rapeseed oil",
+     "grams": 15,
+     "code": "17041",
+     "cofid": "Oil, rapeseed"
+    }
+   ],
+   "extras": [
+    "Fajita spices",
+    "Lime"
+   ],
+   "steps": [
+    "Toss the sliced chicken in the spices.",
+    "Fry the chicken in the oil, then add the peppers and onion until soft.",
+    "Warm the tortillas.",
+    "Fill with the chicken mix and a spoon of yoghurt."
+   ]
+  },
+  {
+   "name": "Bean and sweetcorn burrito bowl",
+   "cuisine": "Mexican",
+   "portions": 4,
+   "minutes": 25,
+   "ingredients": [
+    {
+     "shop": "Black or kidney beans, tinned",
+     "grams": 480,
+     "code": "13660",
+     "cofid": "Beans, red kidney, canned in water, re-heated, drained"
+    },
+    {
+     "shop": "Sweetcorn",
+     "grams": 200,
+     "code": "13622",
+     "cofid": "Sweetcorn, kernels, raw"
+    },
+    {
+     "shop": "Long grain rice",
+     "grams": 250,
+     "code": "11861",
+     "cofid": "Rice, white, long grain, raw"
+    },
+    {
+     "shop": "Tomatoes",
+     "grams": 300,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Cheddar",
+     "grams": 80,
+     "code": "12346",
+     "cofid": "Cheese, Cheddar, English"
+    },
+    {
+     "shop": "Lettuce",
+     "grams": 100,
+     "code": "13520",
+     "cofid": "Lettuce, average, raw"
+    }
+   ],
+   "extras": [
+    "Cumin, chilli",
+    "Lime"
+   ],
+   "steps": [
+    "Cook the rice.",
+    "Warm the beans and sweetcorn with the spices.",
+    "Chop the tomatoes and lettuce.",
+    "Build bowls and top with grated cheese."
+   ]
+  },
+  {
+   "name": "Greek salad with chicken",
+   "cuisine": "Mediterranean",
+   "portions": 2,
+   "minutes": 20,
+   "ingredients": [
+    {
+     "shop": "Tomatoes",
+     "grams": 300,
+     "code": "13517",
+     "cofid": "Tomatoes, standard, raw"
+    },
+    {
+     "shop": "Feta",
+     "grams": 80,
+     "code": "12525",
+     "cofid": "Cheese, Feta"
+    },
+    {
+     "shop": "Red onion",
+     "grams": 60,
+     "code": "13499",
+     "cofid": "Onions, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Oregano",
+    "Olives (optional)",
+    "Lemon"
+   ],
+   "steps": [
+    "Grill the chicken for 15 minutes until cooked, then slice.",
+    "Chop the tomatoes, cucumber and onion.",
+    "Crumble over the feta and dress with the oil and oregano.",
+    "Top with the chicken."
+   ]
+  },
+  {
+   "name": "Baked salmon with roasted vegetables",
+   "cuisine": "Mediterranean",
+   "portions": 2,
+   "minutes": 35,
+   "ingredients": [
+    {
+     "shop": "Salmon fillets",
+     "grams": 260,
+     "code": "16356",
+     "cofid": "Salmon, farmed, flesh only, raw"
+    },
+    {
+     "shop": "Courgette",
+     "grams": 200,
+     "code": "13627",
+     "cofid": "Courgette, raw"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 150,
+     "code": "13317",
+     "cofid": "Peppers, capsicum, chilli, red, raw"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 200,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    },
+    {
+     "shop": "New potatoes",
+     "grams": 400,
+     "code": "13618",
+     "cofid": "Potatoes, new and salad, flesh only, raw"
+    },
+    {
+     "shop": "Olive oil",
+     "grams": 15,
+     "code": "17038",
+     "cofid": "Oil, olive"
+    }
+   ],
+   "extras": [
+    "Lemon",
+    "Garlic",
+    "Salt and pepper"
+   ],
+   "steps": [
+    "Roast the halved new potatoes in the oil at 200°C for 15 minutes.",
+    "Add the chopped vegetables and roast 10 minutes more.",
+    "Lay the salmon on top and bake 12 to 15 minutes until it flakes.",
+    "Finish with lemon."
+   ]
+  }
+ ]
+}

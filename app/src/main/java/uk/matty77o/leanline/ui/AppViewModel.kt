@@ -545,6 +545,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         refreshWidget()
     }
 
+    /** A restaurant item with official calories only (other nutrients aren't published, so they aren't counted). */
+    fun logChainItem(name: String, kcal: Int) = viewModelScope.launch {
+        val meal = uk.matty77o.leanline.ui.mealForNow()
+        dao.insertLog(FoodLogEntity(epochDay = Dates.today(), minuteOfDay = Dates.nowMinute(), meal = meal.name, foodId = null, name = "$name (eating out)", grams = 1.0,
+            kcal = kcal.toDouble(), protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0))
+        message.value = "Logged $name ($kcal kcal) in ${meal.label.lowercase()}. Calories only."
+    }
+
     // ---------- plan ahead and copy ----------
     fun planned(day: Long) = dao.plannedFor(day)
     /** Ticks a planned item off: it goes into the diary now, through the normal route (so stock comes off too). */
@@ -816,6 +824,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             sugars = per100.sugars, fibre = per100.fibre, salt = per100.salt, polyols = per100.polyols,
             servingG = if (weight > 0) weight / meta.portions else null, servingLabel = "1 of ${meta.portions} portions",
             packageSize = "Makes ${meta.portions} portion${if (meta.portions == 1) "" else "s"} · ${uk.matty77o.leanline.ui.f0(weight)} g"))
+    }
+
+    // ---------- world recipes ----------
+    suspend fun worldRecipes() = uk.matty77o.leanline.data.WorldRecipes.all(getApplication())
+
+    /** How many of a recipe's ingredients What have I got already has (by name, ignoring brands and sizes). */
+    fun haveOf(r: uk.matty77o.leanline.data.WorldRecipes.Recipe, pantry: List<uk.matty77o.leanline.data.PantryItemEntity>): Int =
+        r.ingredients.count { uk.matty77o.leanline.engine.PantryStock.have(pantry, ::stockOf, it.shop) != null }
+
+    /** Saves a world recipe as one of your recipes (same name reused), so it logs with real nutrition. Returns its id. */
+    suspend fun saveWorldRecipe(r: uk.matty77o.leanline.data.WorldRecipes.Recipe): Long {
+        dao.recipeNames().firstOrNull { it.name.equals(r.name, true) }?.let { return it.id }
+        val id = newRecipe(r.name, r.portions)
+        dao.putRecipeItems(r.ingredients.mapNotNull { i -> i.food?.let { f ->
+            uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = id, name = i.shop, grams = i.grams, kcal = f.kcal, protein = f.protein, fat = f.fat,
+                satFat = f.satFat, carbs = f.carbs, sugars = f.sugars, fibre = f.fibre ?: 0.0, salt = f.salt) } })
+        recalcRecipe(id)
+        return id
+    }
+    fun cookWorldRecipe(r: uk.matty77o.leanline.data.WorldRecipes.Recipe) = viewModelScope.launch {
+        saveWorldRecipe(r); message.value = "Saved ${r.name} to your recipes"
+    }
+
+    /**
+     * Next week's dinners: 7 recipes from the chosen cuisines, using what's in first and mixing cuisines, put on the
+     * meal planner for next Monday to Sunday and saved as your recipes. Missing ingredients go on the shopping list
+     * (anything you've already got is left off, or just the extra added).
+     */
+    fun planNextWeek(cuisines: Set<String>, seed: Long = Dates.today()) = viewModelScope.launch {
+        val all = worldRecipes().filter { cuisines.isEmpty() || it.cuisine in cuisines }
+        if (all.isEmpty()) { message.value = "Pick at least one cuisine"; return@launch }
+        val pantryNow = dao.pantryNow()
+        val rnd = java.util.Random(seed)
+        val ranked = all.shuffled(rnd).sortedByDescending { haveOf(it, pantryNow).toDouble() / it.ingredients.size }
+        val picks = mutableListOf<uk.matty77o.leanline.data.WorldRecipes.Recipe>()
+        val perCuisine = mutableMapOf<String, Int>()
+        val cap = if (cuisines.size <= 1) 7 else maxOf(2, kotlin.math.ceil(7.0 / cuisines.size).toInt())
+        for (r in ranked) { if (picks.size == 7) break; if ((perCuisine[r.cuisine] ?: 0) < cap) { picks += r; perCuisine[r.cuisine] = (perCuisine[r.cuisine] ?: 0) + 1 } }
+        while (picks.size < 7) picks += ranked[picks.size % ranked.size]
+        val monday = java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toEpochDay()
+        picks.forEachIndexed { i, r ->
+            saveWorldRecipe(r)
+            val p = r.perPortion
+            dao.savePlan(uk.matty77o.leanline.data.MealPlanEntity(epochDay = monday + i, meal = "DINNER", name = r.name, kcal = p.kcal, protein = p.protein,
+                carbs = p.carbs, fat = p.fat, note = "${r.cuisine} · serves ${r.portions}", source = "World recipes"))
+        }
+        // Shopping: add up each ingredient across the week, then check it against What have I got.
+        val found = mutableListOf<Skipped>()
+        val existing = shopping.value.filter { !it.done }.associateBy { it.name.lowercase() }
+        picks.flatMap { it.ingredients }.groupBy { it.shop }.forEach { (shop, ings) ->
+            val grams = ings.sumOf { it.grams }
+            val need = stillNeed(shop, gramsText(grams), grams, found) ?: return@forEach
+            if (shop.lowercase() !in existing) dao.saveShopping(uk.matty77o.leanline.data.ShoppingItemEntity(name = shop, amount = need, fromRecipe = "next week's dinners"))
+        }
+        setSkipped(skipped.value + found)
+        uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+        message.value = "Planned 7 dinners from ${Dates.uk(monday)} and added what you need to the shopping list" +
+            if (found.isNotEmpty()) " (${found.size} left off: already got)" else ""
     }
 
     // ---------- reports ----------

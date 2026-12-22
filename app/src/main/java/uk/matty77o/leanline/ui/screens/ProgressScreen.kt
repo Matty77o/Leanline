@@ -176,6 +176,18 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
         }
         item { GlucoseAfterMeals(vm) }
         item {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.FoodInsights) }) {
+                CardTitle("Food insights", "›")
+                Text("Weekly and monthly charts for any nutrient, where it comes from, and your meal timing.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        item {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Habits) }) {
+                CardTitle("Habits", "›")
+                Text("5 A Day, water, nothing after 8pm and your own, with streaks.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        item {
             AppCard {
                 CardTitle("Show my GP")
                 Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)

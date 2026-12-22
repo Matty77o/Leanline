@@ -274,6 +274,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val fvP = fxP?.let { m -> n?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) } }
     SubPage(AppViewModel.displayName(food), { nav.pop() }, food.packageSize) {
         item { FoodGlucoseCard(vm, food.id.takeIf { it != 0L }, AppViewModel.displayName(food)) }
+        item { SwapsCard(food, r) }
         item {
             AppCard {
                 if (fxP != null && fvP != null) {
@@ -601,4 +602,62 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
         confirmButton = { if (onUse != null) TextButton(enabled = g != null, onClick = { g?.let(onUse) }) { Text("Use ${g?.let { uk.matty77o.leanline.ui.f0(it) } ?: ""} g") }
             else TextButton(onClick = onDismiss) { Text("Done") } },
         dismissButton = { if (onUse != null) TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+
+/**
+ * Healthier swaps: similar UK products from Open Food Facts with less of your focus nutrient (or fewer calories),
+ * at least 15% less and no more than 10% more calories. Only looked up when you tap; values are the products' own.
+ */
+@Composable
+private fun SwapsCard(food: uk.matty77o.leanline.data.FoodEntity, r: Route.Portion) {
+    val nav = LocalNav.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var state by remember { mutableStateOf<List<uk.matty77o.leanline.net.FoundProduct>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val fx = uk.matty77o.leanline.ui.focusNutrient()
+    fun value(kcal: Double?, sugars: Double?, fat: Double?, satFat: Double?, salt: Double?, carbs: Double?): Double? = when (fx) {
+        uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS -> sugars
+        uk.matty77o.leanline.engine.TodayRings.Metric.FAT -> fat
+        uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT -> satFat
+        uk.matty77o.leanline.engine.TodayRings.Metric.SALT -> salt
+        uk.matty77o.leanline.engine.TodayRings.Metric.CARBS -> carbs
+        else -> kcal
+    }
+    val what = if (fx != null && fx in setOf(uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS, uk.matty77o.leanline.engine.TodayRings.Metric.FAT,
+            uk.matty77o.leanline.engine.TodayRings.Metric.SAT_FAT, uk.matty77o.leanline.engine.TodayRings.Metric.SALT, uk.matty77o.leanline.engine.TodayRings.Metric.CARBS))
+        fx.label.lowercase() else "calories"
+    val mine = value(food.kcal, food.sugars, food.fat, food.satFat, food.salt, food.carbs) ?: food.kcal
+    AppCard(padding = 16.dp) {
+        if (state == null) TextButton(onClick = {
+            busy = true
+            scope.launch {
+                val core = uk.matty77o.leanline.engine.PantryStock.core(food.name)
+                state = runCatching { uk.matty77o.leanline.net.OpenFoodFacts.searchUk(uk.matty77o.leanline.lemy.LemyBrain.searchTerms(food.name)) }.getOrDefault(emptyList())
+                    .filter { p -> p.kcal != null && p.barcode != food.barcode && (food.barcode != null || p.name != food.name) }
+                    .filter { p -> val c = uk.matty77o.leanline.engine.PantryStock.core(p.name); (c intersect core).size >= minOf(2, core.size).coerceAtLeast(1) }
+                    .mapNotNull { p -> value(p.kcal, p.sugars, p.fat, p.satFat, p.salt, p.carbs)?.let { v -> p to v } }
+                    .filter { (p, v) -> v <= mine * 0.85 && (p.kcal ?: 0.0) <= food.kcal * 1.10 }
+                    .sortedBy { it.second }.take(5).map { it.first }
+                busy = false
+            }
+        }, enabled = !busy) { Text(if (busy) "Looking for healthier swaps…" else "🔄  Look for healthier swaps") }
+        else {
+            CardTitle("Healthier swaps")
+            if (state!!.isEmpty()) Text("No similar UK product with noticeably less $what turned up.", color = Muted)
+            state!!.forEach { p ->
+                val v = value(p.kcal, p.sugars, p.fat, p.satFat, p.salt, p.carbs) ?: 0.0
+                val pct = if (mine > 0) (1 - v / mine) * 100 else 0.0
+                Row(Modifier.fillMaxWidth().clickable { nav.push(Route.Portion(p.toFood(), r.meal, r.day, r.recipeId)) }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(listOf(p.brand, p.name).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyLarge)
+                        Text("${f0(p.kcal ?: 0.0)} kcal per 100 ${if (p.nutritionPer100ml) "ml" else "g"}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Text("${f0(pct)}% less $what", color = OneUi.Green, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            Note("From Open Food Facts, per 100 g or ml. Check the pack.")
+        }
+    }
 }

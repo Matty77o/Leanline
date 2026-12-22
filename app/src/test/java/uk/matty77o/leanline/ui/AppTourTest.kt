@@ -68,7 +68,9 @@ class AppTourTest {
             "achievements" to { AchievementsScreen(vm) }, "meal-plan" to { MealPlanScreen(vm, m) }, "whats-new" to { WhatsNewScreen() },
             "pantry" to { PantryScreen(vm) }, "health" to { HealthScreen(vm) }, "strength" to { StrengthScreen(vm) },
             "insights" to { InsightsScreen(vm) }, "cravings" to { CravingsScreen() }, "track" to { TrackScreen(vm) },
-            "reminders" to { RemindersScreen(vm) }, "product-compare" to { ProductCompareScreen() })
+            "reminders" to { RemindersScreen(vm) }, "product-compare" to { ProductCompareScreen() },
+            "food-insights" to { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }, "restaurant" to { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) },
+            "habits" to { uk.matty77o.leanline.ui.screens.HabitsScreen(vm) }, "world-recipes" to { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) })
     }
 
     private fun tour(prefix: String, fontScale: Float) {
