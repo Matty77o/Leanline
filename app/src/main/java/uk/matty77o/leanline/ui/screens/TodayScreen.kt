@@ -225,7 +225,7 @@ private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanl
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml" },
                 modifier = Modifier.weight(1f)) { Text("+250 ml") }
-            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(Route.AddFood(uk.matty77o.leanline.engine.Meal.SNACK, Dates.today())) }, modifier = Modifier.weight(1f)) { Text("Log food") }
+            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(Route.AddFood(uk.matty77o.leanline.engine.Meal.SNACKS, Dates.today())) }, modifier = Modifier.weight(1f)) { Text("Log food") }
         }
         if (m.profile.glucoseRelevant()) {
             Spacer(Modifier.height(14.dp))
