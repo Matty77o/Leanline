@@ -133,7 +133,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
         onSetup = { uk.matty77o.leanline.setup.AppSetup.setWizardStep(ctx, 0); nav.push(Route.Setup) }, onPantry = { nav.push(Route.Pantry) },
         onHealth = { nav.push(Route.Health) }, onInsights = { nav.push(Route.Insights) },
         permissions = remember(lemyOn) { AppPermissions.all(ctx).let { l -> "${l.count { i -> runCatching { i.isOn(ctx) }.getOrDefault(false) }} of ${l.size} on" } },
-        onPermissions = { showPermissions = true })
+        onPermissions = { showPermissions = true }, onGp = { nav.push(Route.GpView(28)) })
     if (showPermissions) PermissionsSheet { showPermissions = false }
     if (editName) {
         var t by remember { mutableStateOf(name) }
@@ -156,7 +156,7 @@ data class MeData(
 fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> Unit, onReminders: () -> Unit, onConnections: () -> Unit,
               onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {},
               onSetup: () -> Unit = {}, onPantry: () -> Unit = {}, onHealth: () -> Unit = {}, onInsights: () -> Unit = {},
-              permissions: String = "", onPermissions: () -> Unit = {}) {
+              permissions: String = "", onPermissions: () -> Unit = {}, onGp: () -> Unit = {}) {
     TabPage("Me", compact = true) {
         item {
             // Profile header: avatar, name and where you're at.
@@ -199,7 +199,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                     { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
                 TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
                     { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), it, onWhatsNew) })
-                TilePair({ MeTile(Icons.Rounded.Lock, OneUi.Amber, "Permissions", permissions.ifBlank { "Allow what Leanline needs" }, it, onPermissions) }, null)
+                TilePair({ MeTile(Icons.Rounded.Lock, OneUi.Amber, "Permissions", permissions.ifBlank { "Allow what Leanline needs" }, it, onPermissions) },
+                    { MeTile(Icons.Rounded.MonitorHeart, OneUi.Blue, "Show my GP", "Your summary for appointments", it, onGp) })
             }
         }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }

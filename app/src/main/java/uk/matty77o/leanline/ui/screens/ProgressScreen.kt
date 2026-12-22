@@ -176,9 +176,12 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
         }
         item { GlucoseAfterMeals(vm) }
         item {
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) }) {
-                CardTitle("Report for your doctor", "›")
-                Text("A PDF of your weight, food, activity and glucose to share with your GP or diabetes team.", style = MaterialTheme.typography.bodyMedium)
+            AppCard {
+                CardTitle("Show my GP")
+                Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Show my GP (last 4 weeks)") }
+                androidx.compose.material3.TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) }) { Text("Other periods or the PDF ›") }
             }
         }
         item {
