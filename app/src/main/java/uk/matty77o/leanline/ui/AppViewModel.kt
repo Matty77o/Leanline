@@ -897,7 +897,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return out
             }
             val cap = if (chosen.size <= 1) 7 else maxOf(2, kotlin.math.ceil(7.0 / chosen.size).toInt())
-            val picks = uk.matty77o.leanline.data.WorldRecipes.MEALS.associateWith { pick(it, if (it == "snack") 7 else cap) }
+            val picks = uk.matty77o.leanline.data.WorldRecipes.MEALS.associateWith { pick(it, if (it == "snack") 7 else cap).toMutableList() }
+            // Never the same dish twice in one day (some recipes suit lunch and dinner): swap with another day.
+            for (i in 0 until 7) for (meal in listOf("lunch", "dinner")) {
+                val l = picks.getValue(meal)
+                fun clash(day: Int, name: String) = picks.any { (k, v) -> k != meal && v.getOrNull(day)?.name == name }
+                if (i < l.size && clash(i, l[i].name)) {
+                    val j = (0 until l.size).firstOrNull { j -> j != i && !clash(i, l[j].name) && !clash(j, l[i].name) }
+                    if (j != null) { val t = l[i]; l[i] = l[j]; l[j] = t }
+                }
+            }
             val monday = startMonday ?: java.time.LocalDate.ofEpochDay(Dates.today()).with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY)).toEpochDay()
             val days = (0 until 7).map { i -> uk.matty77o.leanline.data.WeekPlanStore.Day(monday + i, picks.mapNotNull { (k, l) -> l.getOrNull(i)?.let { k to it } }.toMap()) }
             val plan = uk.matty77o.leanline.data.WeekPlanStore.Plan(monday, days, chosen.sorted(), fresh.isNotEmpty(), note)

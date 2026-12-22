@@ -80,8 +80,8 @@ object WeekPlanPdf {
                 var yy = top + 34
                 listOf("breakfast", "lunch", "dinner", "snack").forEach { k -> d.meals[k]?.let { r ->
                     pen.c.drawText(LABEL.getValue(k), x + 10, yy, tp(8.5f, MUTED))
-                    pen.c.drawText(ellipsize(r.name, tp(9f), boxW - 120), x + 62, yy, tp(9f))
                     val k2 = "${Math.round(r.perPortion.kcal)} kcal"
+                    pen.c.drawText(ellipsize(r.name, tp(9f), boxW - 62 - 10 - tp(8.5f).measureText(k2) - 8), x + 62, yy, tp(9f))
                     pen.c.drawText(k2, x + boxW - 10 - tp(8.5f, MUTED).measureText(k2), yy, tp(8.5f, MUTED))
                     yy += 15
                 } }
@@ -124,6 +124,10 @@ object WeekPlanPdf {
         return pages
     }
 
-    private fun ellipsize(s: String, p: TextPaint, w: Float): String =
-        android.text.TextUtils.ellipsize(s, p, w, android.text.TextUtils.TruncateAt.END).toString()
+    private fun ellipsize(s: String, p: TextPaint, w: Float): String {
+        if (p.measureText(s) <= w) return s
+        var t = s
+        while (t.isNotEmpty() && p.measureText("$t…") > w) t = t.dropLast(1)
+        return t.trimEnd() + "…"
+    }
 }
