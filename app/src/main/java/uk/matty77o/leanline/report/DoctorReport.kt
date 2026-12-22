@@ -113,7 +113,9 @@ data class HourBand(val hour: Int, val p5: Double, val p25: Double, val p50: Dou
 
 data class GlucoseStats(val readings: Int, val avg: Double, val inRangePct: Double, val belowPct: Double, val veryLowPct: Double,
                         val abovePct: Double, val veryHighPct: Double, val lowEpisodes: Int,
-                        val sd: Double = 0.0, val activePct: Double? = null, val profile: List<HourBand> = emptyList()) {
+                        val sd: Double = 0.0, val activePct: Double? = null, val profile: List<HourBand> = emptyList(),
+                        /** Episodes of 15 minutes or more: below 3.0, above 10.0, above 13.9. */
+                        val veryLowEpisodes: Int = 0, val highEpisodes: Int = 0, val veryHighEpisodes: Int = 0) {
     /** Coefficient of variation, %. */
     val cv get() = if (avg > 0) sd / avg * 100 else 0.0
     /** Glucose Management Indicator (Bergenstal 2018): GMI % = 3.31 + 0.02392 × mean glucose in mg/dL. */
@@ -386,6 +388,15 @@ object DoctorReport {
                 if (!counted && ms - lowSince!! >= 15 * 60_000L) { episodes++; counted = true }
             } else lowSince = null
         }
+        // Same rule for the other ranges: 15 minutes or more counts once until it's back.
+        fun runs(inside: (Double) -> Boolean): Int {
+            var n2 = 0; var since: Long? = null; var done = false
+            v.forEach { (ms, mmol) ->
+                if (inside(mmol)) { if (since == null) { since = ms; done = false }; if (!done && ms - since!! >= 15 * 60_000L) { n2++; done = true } }
+                else since = null
+            }
+            return n2
+        }
         val mean = v.map { it.second }.average()
         val sd = sqrt(v.sumOf { (it.second - mean) * (it.second - mean) } / n)
         // CGM active: readings against one every 5 minutes for the period.
@@ -397,7 +408,8 @@ object DoctorReport {
             HourBand(h, q(s, 0.05), q(s, 0.25), q(s, 0.5), q(s, 0.75), q(s, 0.95))
         }
         return GlucoseStats(v.size, mean, pct { it in 3.9..10.0 }, pct { it < 3.9 }, pct { it < 3.0 },
-            pct { it > 10.0 }, pct { it > 13.9 }, episodes, sd, active, profile)
+            pct { it > 10.0 }, pct { it > 13.9 }, episodes, sd, active, profile,
+            runs { it < 3.0 }, runs { it > 10.0 }, runs { it > 13.9 })
     }
 
     private fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
@@ -677,7 +689,10 @@ object DoctorReport {
                 Triple("Time below 3.0", "${f1(g.veryLowPct)}%", "<1%"),
                 Triple("Time above 10.0", "${f1(g.abovePct)}%", "<25%"),
                 Triple("Time above 13.9", "${f1(g.veryHighPct)}%", "<5%"),
-                Triple("Low episodes (<3.9 for 15 min+)", "${g.lowEpisodes}", ""))
+                Triple("Low episodes (<3.9 for 15 min+)", "${g.lowEpisodes}", ""),
+                Triple("Very low episodes (<3.0 for 15 min+)", "${g.veryLowEpisodes}", ""),
+                Triple("High episodes (>10.0 for 15 min+)", "${g.highEpisodes}", ""),
+                Triple("Very high episodes (>13.9 for 15 min+)", "${g.veryHighEpisodes}", ""))
             fun meets(row: String): Boolean? = when (row) {
                 "CGM active" -> (g.activePct ?: 0.0) > 70
                 "Glucose variability (CV)" -> g.cv <= 36

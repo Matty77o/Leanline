@@ -4,6 +4,7 @@ Install Leanline.apk over the previous version: your diary, weigh-ins and histor
 
 ## 🔗 Health Connect and hypos
 
+- Doctor's report glucose table now counts very low (under 3.0), high (over 10.0) and very high (over 13.9) episodes of 15 minutes or more, alongside low episodes
 - Fixed: after a seizure the exercise lock could flash open and shut over and over until the app was force-stopped
 - Hypo lock (on by default, switch in your glucose settings): while your sugar is low, and for 30 minutes after, the exercise lock, move alarm, walks and workouts are held back and your chosen workout apps are blocked with Lemy explaining why. Your calorie target carries on as normal
 - Permissions in one place: Me → Permissions lists everything Leanline uses (notifications, step counting, alarms, background running, location, camera, microphone, full-screen alerts, Lemy, notification and usage access), what each is for, and a tick or one-tap Allow. Allow the quick ones does all the simple ones at once, and it pops up on its own (at most weekly) if something essential gets switched off
