@@ -76,10 +76,12 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
                 ids.forEach { id ->
                     val small = build(app, R.layout.leanline_widget_small, s, ring, face, id)
                     val medium = build(app, R.layout.leanline_widget, s, ring, face, id)
-                    val views = if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(100f, 100f) to small, SizeF(220f, 100f) to medium))
+                    val large = build(app, R.layout.leanline_widget_large, s, ring, face, id)
+                    val views = if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(100f, 100f) to small, SizeF(220f, 100f) to medium, SizeF(220f, 215f) to large))
                     else {
-                        val w = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
-                        if (w < 200) small else medium
+                        val o = manager.getAppWidgetOptions(id)
+                        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250); val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 120)
+                        when { w < 200 -> small; h >= 215 -> large; else -> medium }
                     }
                     manager.updateAppWidget(id, views)
                 }
@@ -95,9 +97,23 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
             v.setTextViewText(R.id.widget_left_label, label)
             val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.widget_root, open)
-            if (layout == R.layout.leanline_widget) {
+            if (layout != R.layout.leanline_widget_small) {
                 v.setTextViewText(R.id.widget_say, WidgetMetrics.line(s))
-                v.setTextViewText(R.id.widget_stats, WidgetMetrics.stats(s))
+                val large = layout == R.layout.leanline_widget_large
+                listOf(Triple(R.id.widget_protein_value, R.id.widget_protein_bar, R.id.widget_protein_label),
+                    Triple(R.id.widget_water_value, R.id.widget_water_bar, R.id.widget_water_label),
+                    Triple(R.id.widget_steps_value, R.id.widget_steps_bar, R.id.widget_steps_label)).zip(WidgetMetrics.statItems(s)).forEach { (ids, st) ->
+                    v.setTextViewText(ids.first, if (large) st.long else st.short)
+                    v.setProgressBar(ids.second, 100, (st.fraction * 100).toInt().coerceIn(0, 100), false)
+                    if (!large) v.setTextViewText(ids.third, st.label)
+                }
+                if (large) {
+                    val h = java.time.LocalTime.now().hour
+                    val hi = when { h < 12 -> "Good morning"; h < 18 -> "Good afternoon"; else -> "Good evening" }
+                    val name = app.getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", "").orEmpty().trim()
+                    v.setTextViewText(R.id.widget_title, if (name.isNotBlank()) "$hi, $name" else hi)
+                    v.setTextViewText(R.id.widget_date, java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)))
+                }
                 v.setOnClickPendingIntent(R.id.widget_water, PendingIntent.getBroadcast(app, 10 + id,
                     Intent(app, WidgetActionReceiver::class.java).setAction(ACTION_WATER), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 v.setOnClickPendingIntent(R.id.widget_photo, PendingIntent.getActivity(app, 20 + id,
@@ -108,19 +124,28 @@ class LeanlineWidgetProvider : AppWidgetProvider() {
             return v
         }
 
-        /** The calories ring: blue while there's room, orange when close, red when over. */
-        private fun ringBitmap(s: WidgetMetrics.State, night: Boolean): Bitmap {
-            val px = 300
+        /** The ring: a blue sweep while there's room, orange when close to a limit, red when over. */
+        internal fun ringBitmap(s: WidgetMetrics.State, night: Boolean): Bitmap {
+            val px = 360
             val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val c = Canvas(b)
-            val stroke = 26f
-            val r = RectF(stroke, stroke, px - stroke, px - stroke)
-            val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; color = if (night) 0xFF333333.toInt() else 0xFFE6E6E6.toInt() }
+            val stroke = 30f
+            val r = RectF(stroke / 2 + 4, stroke / 2 + 4, px - stroke / 2 - 4, px - stroke / 2 - 4)
+            val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; color = if (night) 0xFF30343F.toInt() else 0xFFE3E8F1.toInt() }
             c.drawArc(r, 0f, 360f, false, track)
             val f = WidgetMetrics.fraction(s)
             val over = WidgetMetrics.ringValue(s).let { (v, t) -> s.focusIsLimit && t > 0 && v > t }
-            val col = when { over -> 0xFFE24B4A; s.focusIsLimit && f > 0.85f -> 0xFFEF9F27; else -> 0xFF2C7CF6 }.toInt()
-            c.drawArc(r, -90f, 360f * f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND; color = col })
+            val (from, to) = when {
+                over -> 0xFFE24B4A.toInt() to 0xFFFF7A6B.toInt()
+                s.focusIsLimit && f > 0.85f -> 0xFFEF9F27.toInt() to 0xFFFFC25C.toInt()
+                else -> 0xFF2C7CF6.toInt() to 0xFF38BDF8.toInt()
+            }
+            val cx = px / 2f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND
+                shader = android.graphics.SweepGradient(cx, cx, intArrayOf(from, to, from), floatArrayOf(0f, maxOf(f, 0.01f), 1f)).apply {
+                    setLocalMatrix(android.graphics.Matrix().apply { setRotate(-90f, cx, cx) }) } }
+            // Always show where the day starts, even before anything's logged.
+            c.drawArc(r, -90f, maxOf(360f * f, 0.5f), false, paint)
             return b
         }
 

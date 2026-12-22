@@ -51,6 +51,20 @@ object WidgetMetrics {
         }
     }
 
+    data class Stat(val label: String, val short: String, val long: String, val fraction: Float)
+
+    /** Protein, drinks and steps for the widget's bars. */
+    fun statItems(s: State, stepGoal: Int = 10_000): List<Stat> {
+        fun frac(v: Double, t: Double) = if (t <= 0) 0f else (v / t).toFloat().coerceIn(0f, 1f)
+        val p = Stat("protein", if (s.proteinTarget > 0) String.format(Locale.UK, "%.0f/%.0fg", s.protein, s.proteinTarget) else String.format(Locale.UK, "%.0fg", s.protein),
+            if (s.proteinTarget > 0) String.format(Locale.UK, "%.0f / %.0f g", s.protein, s.proteinTarget) else String.format(Locale.UK, "%.0f g", s.protein), frac(s.protein, s.proteinTarget))
+        val w = Stat("drinks", String.format(Locale.UK, "%.1f/%.1fL", s.waterMl / 1000.0, s.waterTarget / 1000.0),
+            String.format(Locale.UK, "%.1f / %.1f L", s.waterMl / 1000.0, s.waterTarget / 1000.0), frac(s.waterMl.toDouble(), s.waterTarget.toDouble()))
+        val st = s.steps?.let { Stat("steps", String.format(Locale.UK, "%,d", it), String.format(Locale.UK, "%,d / %,d", it, stepGoal), frac(it.toDouble(), stepGoal.toDouble())) }
+            ?: Stat("steps", "–", "–", 0f)
+        return listOf(p, w, st)
+    }
+
     fun stats(s: State): String {
         val p = if (s.proteinTarget > 0) String.format(Locale.UK, "Protein %.0f/%.0f g", s.protein, s.proteinTarget) else String.format(Locale.UK, "Protein %.0f g", s.protein)
         val w = String.format(Locale.UK, "Drinks %.1f/%.1f L", s.waterMl / 1000.0, s.waterTarget / 1000.0)

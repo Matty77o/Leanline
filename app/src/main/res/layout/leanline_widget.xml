@@ -1,34 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Medium (4x2): calories ring with Lemy, protein / drinks / steps, and quick buttons. -->
+<!-- Medium (4x2): ring with Lemy, Lemy's line, protein / drinks / steps bars, and quick buttons. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp"
+    android:orientation="vertical" android:gravity="center_vertical" android:padding="14dp"
     android:background="@drawable/leanline_widget_bg">
-    <FrameLayout android:layout_width="104dp" android:layout_height="104dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:layout_width="92dp" android:layout_height="92dp">
         <ImageView android:id="@+id/widget_ring" android:layout_width="match_parent" android:layout_height="match_parent"
             android:contentDescription="Calories left today" android:scaleType="fitCenter" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
-            <ImageView android:id="@+id/widget_lemy_img" android:layout_width="34dp" android:layout_height="34dp" android:visibility="gone" android:contentDescription="Lemy" />
+            <ImageView android:id="@+id/widget_lemy_img" android:layout_width="30dp" android:layout_height="30dp" android:visibility="gone" android:contentDescription="Lemy" />
             <TextView android:id="@+id/widget_lemy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🐆" android:textSize="18sp" />
-            <TextView android:id="@+id/widget_left" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="@color/lw_text" android:textSize="20sp" android:textStyle="bold" android:text="-" />
+            <TextView android:id="@+id/widget_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="-2dp"
+                android:textColor="@color/lw_text" android:textSize="19sp" android:fontFamily="sans-serif-medium" android:text="-" />
             <TextView android:id="@+id/widget_left_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="@color/lw_muted" android:textSize="11sp" android:text="kcal left" />
+                android:textColor="@color/lw_muted" android:textSize="10.5sp" android:text="kcal left" />
         </LinearLayout>
     </FrameLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingStart="14dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="14dp">
         <TextView android:id="@+id/widget_say" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/lw_text" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:text="Lemy" />
-        <TextView android:id="@+id/widget_stats" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/lw_muted" android:textSize="12sp" android:layout_marginTop="4dp" android:maxLines="2" android:text="" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
-            <TextView android:id="@+id/widget_water" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp"
-                android:gravity="center" android:background="@drawable/leanline_widget_chip" android:textColor="@color/lw_text" android:textSize="12sp" android:text="💧 +250" />
-            <TextView android:id="@+id/widget_photo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp" android:layout_marginStart="6dp"
-                android:gravity="center" android:background="@drawable/leanline_widget_chip" android:textColor="@color/lw_text" android:textSize="12sp" android:text="📷 Snap" />
-            <TextView android:id="@+id/widget_log" android:layout_width="0dp" android:layout_weight="1" android:layout_height="36dp" android:layout_marginStart="6dp"
-                android:gravity="center" android:background="@drawable/leanline_widget_chip" android:textColor="@color/lw_text" android:textSize="12sp" android:text="＋ Food" />
+            android:textColor="@color/lw_text" android:textSize="13.5sp" android:maxLines="2" android:ellipsize="end" android:lineSpacingExtra="1dp" android:text="Lemy" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp">
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/widget_protein_value" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="–" />
+            <TextView android:id="@+id/widget_protein_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_muted" android:textSize="10.5sp" android:maxLines="1" android:text="protein" />
+            <ProgressBar android:id="@+id/widget_protein_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp"
+                android:layout_marginTop="5dp" android:layout_marginEnd="10dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/lw_bar_protein" />
         </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/widget_water_value" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="–" />
+            <TextView android:id="@+id/widget_water_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_muted" android:textSize="10.5sp" android:maxLines="1" android:text="drinks" />
+            <ProgressBar android:id="@+id/widget_water_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp"
+                android:layout_marginTop="5dp" android:layout_marginEnd="10dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/lw_bar_water" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/widget_steps_value" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="–" />
+            <TextView android:id="@+id/widget_steps_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/lw_muted" android:textSize="10.5sp" android:maxLines="1" android:text="steps" />
+            <ProgressBar android:id="@+id/widget_steps_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp"
+                android:layout_marginTop="5dp" android:layout_marginEnd="10dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/lw_bar_steps" />
+        </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp">
+        <TextView android:id="@+id/widget_water" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp"
+            android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:background="@drawable/leanline_widget_chip"
+            android:drawableStart="@drawable/ic_lw_water" android:drawablePadding="4dp" android:drawableTint="@color/lw_text"
+            android:textColor="@color/lw_text" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="250 ml" />
+        <TextView android:id="@+id/widget_photo" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:layout_marginStart="6dp"
+            android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:background="@drawable/leanline_widget_chip"
+            android:drawableStart="@drawable/ic_lw_camera" android:drawablePadding="4dp" android:drawableTint="@color/lw_text"
+            android:textColor="@color/lw_text" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="Snap" />
+        <TextView android:id="@+id/widget_log" android:layout_width="0dp" android:layout_weight="1" android:layout_height="38dp" android:layout_marginStart="6dp"
+            android:gravity="center" android:paddingStart="10dp" android:paddingEnd="10dp" android:background="@drawable/leanline_widget_chip_primary"
+            android:drawableStart="@drawable/ic_lw_add" android:drawablePadding="4dp" android:drawableTint="#FFFFFF"
+            android:textColor="#FFFFFF" android:textSize="12.5sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="Food" />
     </LinearLayout>
 </LinearLayout>
