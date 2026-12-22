@@ -107,7 +107,7 @@ object PlanPeople {
             "weetabix", "crumpet", "muesli", "burrito", "quesadilla", "tost", "pilavı")
         val pulses = listOf("bean", "lentil", "chickpea", "chick pea", "dal", "nohut", "mercimek", "fasulye", "chana")
         val spicy = listOf("chilli", "chili", "pul biber", "jalapeño", "jalapeno", "hot sauce", "curry", "masala", "tikka", "fajita")
-        val peppers = listOf("capsicum", "green pepper", "red pepper", "yellow pepper", "peppers", "mixed peppers", "pepper paste")
+        val peppers = listOf("capsicum", "green pepper", "red pepper", "yellow pepper", "mixed pepper", "pepper paste")
         mapOf("fish" to fish, "seafood" to fish + shellfish, "shellfish" to shellfish, "pork" to pork, "beef" to beef, "lamb" to lamb,
             "chicken" to listOf("chicken"), "poultry" to poultry, "meat" to meat, "red meat" to pork + beef + lamb, "cheese" to cheese, "dairy" to dairy,
             "lactose" to dairy, "nut" to nuts, "gluten" to gluten, "wheat" to gluten, "pulse" to pulses, "bean" to pulses - listOf("lentil", "dal", "mercimek"),
