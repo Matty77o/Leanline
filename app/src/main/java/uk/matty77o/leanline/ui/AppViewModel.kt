@@ -113,7 +113,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val h = p.healthProfile()
             if (!hypoRelevant(p)) return@withContext null
             val at = e.recordedAtMs
-            val readings = dao.glucoseBetween(at - 3_600_000L, at + 2 * 3_600_000L).first().map { uk.matty77o.leanline.engine.SeizureGlucose.Reading(it.epochMs, it.mmol) }
+            val readings = dao.glucoseBetween(at - 24 * 3_600_000L, at + 2 * 3_600_000L).first().map { uk.matty77o.leanline.engine.SeizureGlucose.Reading(it.epochMs, it.mmol) }
             val ins = if (withInsulin && h.usesInsulin(p.usesInsulin)) uk.matty77o.leanline.net.Nightscout.config(getApplication())?.let { cfg ->
                 runCatching { uk.matty77o.leanline.net.Nightscout.insulinBetween(cfg, at - 4 * 3_600_000L, at) }.getOrDefault(emptyList()) } ?: emptyList() else emptyList()
             uk.matty77o.leanline.engine.SeizureGlucose.check(at, readings, ins)
