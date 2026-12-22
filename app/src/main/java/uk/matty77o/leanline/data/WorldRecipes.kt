@@ -73,10 +73,45 @@ object WorldRecipes {
         builtIn(ctx).flatMap { r -> r.ingredients.map { it.code to (it.food?.name ?: it.shop) } }.distinctBy { it.first }.sortedBy { it.second }
 }
 
+/** Who's eating and what they don't like, kept on this phone. */
+object PlanPeople {
+    data class Person(val name: String, val dislikes: List<String>)
+
+    fun load(ctx: Context, defaults: List<String>): List<Person> {
+        val raw = ctx.getSharedPreferences("world_recipes", Context.MODE_PRIVATE).getString("people", null)
+        return raw?.let { runCatching { JSONArray(it).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o ->
+            Person(o.getString("name"), o.optJSONArray("dislikes")?.let { d -> (0 until d.length()).map { d.getString(it) } }.orEmpty()) } } } }.getOrNull() }
+            ?: defaults.distinct().map { Person(it, emptyList()) }
+    }
+    fun save(ctx: Context, people: List<Person>) = ctx.getSharedPreferences("world_recipes", Context.MODE_PRIVATE).edit()
+        .putString("people", JSONArray(people.map { JSONObject().put("name", it.name).put("dislikes", JSONArray(it.dislikes)) }).toString()).apply()
+
+    /** "mushrooms, fish , Olives" → ["mushrooms", "fish", "olives"]. */
+    fun parse(text: String) = text.split(',', ';', '\n').map { it.trim().lowercase() }.filter { it.length >= 2 }.distinct()
+
+    /** Does the recipe contain something this person doesn't like? Checks the dish, ingredients and extras. */
+    fun dislikes(r: WorldRecipes.Recipe, dislikes: List<String>): Boolean {
+        if (dislikes.isEmpty()) return false
+        val text = (listOf(r.name) + r.ingredients.flatMap { listOfNotNull(it.shop, it.food?.name) } + r.extras).joinToString(" | ").lowercase()
+        return dislikes.any { d ->
+            val stem = when { d.endsWith("oes") -> d.dropLast(2); d.endsWith("ies") -> d.dropLast(3); d.endsWith("s") && d.length > 3 -> d.dropLast(1); else -> d }
+            text.contains(stem)
+        }
+    }
+}
+
 /** One week of meals (Monday to Sunday), kept on the phone with the recipes inside so it always opens the same. */
 object WeekPlanStore {
-    data class Day(val epochDay: Long, val meals: Map<String, WorldRecipes.Recipe>)
-    data class Plan(val monday: Long, val days: List<Day>, val cuisines: List<String>, val usedAi: Boolean, val note: String = "")
+    /** One dish on the plan: shared by everyone (person = null, the whole recipe) or one person's own portion. */
+    data class Serving(val person: String?, val recipe: WorldRecipes.Recipe)
+    data class Day(val epochDay: Long, val meals: Map<String, List<Serving>>)
+    data class Plan(val monday: Long, val days: List<Day>, val cuisines: List<String>, val usedAi: Boolean, val note: String = "",
+                    val people: List<String> = emptyList()) {
+        /** Calories for one person that day: a portion of each shared dish plus their own. */
+        fun kcalFor(d: Day, person: String?): Double = d.meals.values.sumOf { l ->
+            (l.firstOrNull { it.person == null } ?: l.firstOrNull { it.person == person } ?: l.firstOrNull())?.recipe?.perPortion?.kcal ?: 0.0 }
+        val split: Boolean get() = days.any { d -> d.meals.values.any { l -> l.any { it.person != null } } }
+    }
 
     private fun file(ctx: Context) = File(ctx.filesDir, "week_plan.json")
 
@@ -84,18 +119,24 @@ object WeekPlanStore {
         val f = file(ctx); if (!f.exists()) return@withContext null
         runCatching {
             val o = JSONObject(f.readText()); val foods = WorldRecipes.foods(ctx)
+            fun strs(a: JSONArray?) = a?.let { x -> (0 until x.length()).map { x.getString(it) } }.orEmpty()
             val days = o.getJSONArray("days").let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { d ->
                 val m = d.getJSONObject("meals")
-                Day(d.getLong("epochDay"), WorldRecipes.MEALS.mapNotNull { k -> m.optJSONObject(k)?.let { WorldRecipes.fromJson(it, foods) }?.let { k to it } }.toMap())
+                Day(d.getLong("epochDay"), WorldRecipes.MEALS.mapNotNull { k ->
+                    val l = m.optJSONArray(k)?.let { arr -> (0 until arr.length()).mapNotNull { j -> arr.getJSONObject(j).let { sv ->
+                        WorldRecipes.fromJson(sv.getJSONObject("recipe"), foods)?.let { Serving(sv.optString("person").ifBlank { null }, it) } } } }
+                        ?: m.optJSONObject(k)?.let { WorldRecipes.fromJson(it, foods) }?.let { listOf(Serving(null, it)) }
+                    l?.takeIf { it.isNotEmpty() }?.let { k to it } }.toMap())
             } } }
-            Plan(o.getLong("monday"), days, o.optJSONArray("cuisines")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
-                o.optBoolean("usedAi"), o.optString("note"))
+            Plan(o.getLong("monday"), days, strs(o.optJSONArray("cuisines")), o.optBoolean("usedAi"), o.optString("note"), strs(o.optJSONArray("people")))
         }.getOrNull()
     }
 
     suspend fun save(ctx: Context, p: Plan) = withContext(Dispatchers.IO) {
         file(ctx).writeText(JSONObject().put("monday", p.monday).put("cuisines", JSONArray(p.cuisines)).put("usedAi", p.usedAi).put("note", p.note)
+            .put("people", JSONArray(p.people))
             .put("days", JSONArray(p.days.map { d -> JSONObject().put("epochDay", d.epochDay)
-                .put("meals", JSONObject().apply { d.meals.forEach { (k, r) -> put(k, r.toJson()) } }) })).toString())
+                .put("meals", JSONObject().apply { d.meals.forEach { (k, l) -> put(k, JSONArray(l.map { sv ->
+                    JSONObject().put("person", sv.person ?: "").put("recipe", sv.recipe.toJson()) })) } }) })).toString())
     }
 }

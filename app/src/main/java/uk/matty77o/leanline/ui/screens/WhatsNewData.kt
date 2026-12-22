@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "Who's eating: say what each person doesn't like and those meals are left out. Separate lunches gives each person their own (one portion each on the shopping list). Nothing repeats in the week",
         "Plan tomorrow: pick a future day in the Diary (up to 2 weeks ahead) and add food as normal. It goes into a plan with a running total against your calories, and you tick each item off as Eaten when you have it",
         "Copy a day or a meal: Copy this day or a meal… in the Diary copies it to today, tomorrow or later (future days become a plan)",
         "Eating out: official menus from UK chains, split into what fits the calories you've got left today and what doesn't, with one-tap logging",

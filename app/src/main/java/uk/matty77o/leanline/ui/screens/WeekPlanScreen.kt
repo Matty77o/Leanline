@@ -109,9 +109,10 @@ fun WeekPlanScreen(vm: AppViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(date.format(DateTimeFormatter.ofPattern("EEEE d MMM", Locale.UK)), style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text("${f0(d.meals.values.sumOf { it.perPortion.kcal })} kcal", style = MaterialTheme.typography.labelLarge, color = Muted)
+                            Text(if (p.split) p.people.joinToString(" · ") { "$it ${f0(p.kcalFor(d, it))}" } else "${f0(p.kcalFor(d, null))} kcal",
+                                style = MaterialTheme.typography.labelLarge, color = Muted)
                         }
-                        MEAL_ROWS.forEach { (k, emoji, label) -> d.meals[k]?.let { r ->
+                        MEAL_ROWS.forEach { (k, emoji, label0) -> d.meals[k].orEmpty().forEach { sv -> val r = sv.recipe; val label = if (sv.person != null) "$label0 · ${sv.person}" else label0
                             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { open = r }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(emoji, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
@@ -140,25 +141,52 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
     val prefs = remember { ctx.getSharedPreferences("world_recipes", Context.MODE_PRIVATE) }
     var chosen by remember { mutableStateOf(prefs.getStringSet("cuisines", null) ?: WorldRecipes.CUISINES.toSet()) }
     var ai by remember { mutableStateOf(prefs.getBoolean("ai", false)) }
+    var split by remember { mutableStateOf(prefs.getBoolean("split_lunch", true)) }
     val hasWorker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
+    val owners by androidx.compose.runtime.produceState(emptyList<String>()) { value = vm.recipeOwners() }
+    val people = remember { androidx.compose.runtime.mutableStateListOf<Pair<String, String>>() }
+    LaunchedEffect(owners) {
+        if (people.isEmpty()) people.addAll(uk.matty77o.leanline.data.PlanPeople.load(ctx, listOf(uk.matty77o.leanline.sync.HouseholdSync.myName(ctx)) + owners)
+            .map { it.name to it.dislikes.joinToString(", ") })
+    }
     AlertDialog(onDismissRequest = onClose, title = { Text("Plan next week") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text("Cuisines", style = MaterialTheme.typography.labelLarge)
+            Text("Who's eating, and what don't they like?", style = MaterialTheme.typography.labelLarge)
+            people.forEachIndexed { i, (name, dis) ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    androidx.compose.material3.OutlinedTextField(name, { people[i] = it to dis }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f))
+                    if (people.size > 1) TextButton(onClick = { people.removeAt(i) }) { Text("Remove") }
+                }
+                androidx.compose.material3.OutlinedTextField(dis, { people[i] = name to it }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
+                    placeholder = { Text("e.g. mushrooms, fish, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+            TextButton(onClick = { people.add("" to "") }) { Text("+ Add someone") }
+            if (people.size > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Separate lunches", style = MaterialTheme.typography.bodyLarge)
+                    Text("Each person gets their own lunch, e.g. a ham sandwich for one and yoghurt and fruit for the other.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Switch(split, { split = it })
+            }
+            Text("Cuisines", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 WorldRecipes.CUISINES.forEach { c -> FilterChip(c in chosen, { chosen = if (c in chosen) chosen - c else chosen + c }, label = { Text(c) }) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Fresh ideas with AI", style = MaterialTheme.typography.bodyLarge)
-                    Text(if (hasWorker) "New recipes each week from your own Worker. It's sent the cuisines and the names of what you've got, nothing about your health."
+                    Text(if (hasWorker) "New recipes each week from your own Worker. It's sent the cuisines, what you've got and the dislikes above, nothing about your health."
                         else "Add your Worker in Connections to use this.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 Switch(ai && hasWorker, { ai = it }, enabled = hasWorker)
             }
+            Text("Nothing repeats in the week.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
         } },
         confirmButton = { TextButton(enabled = chosen.isNotEmpty(), onClick = {
-            prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).apply()
-            vm.planWeek(chosen, ai && hasWorker); onClose()
+            val list = people.filter { it.first.isNotBlank() }.map { uk.matty77o.leanline.data.PlanPeople.Person(it.first.trim(), uk.matty77o.leanline.data.PlanPeople.parse(it.second)) }
+            uk.matty77o.leanline.data.PlanPeople.save(ctx, list)
+            prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).putBoolean("split_lunch", split).apply()
+            vm.planWeek(chosen, ai && hasWorker, list, split); onClose()
         }) { Text("Plan it") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
 }

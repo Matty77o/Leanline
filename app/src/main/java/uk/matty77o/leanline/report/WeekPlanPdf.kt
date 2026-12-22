@@ -65,12 +65,13 @@ object WeekPlanPdf {
         val monday = LocalDate.ofEpochDay(plan.monday)
         pen.newPage()
         pen.text("Meal plan", tp(24f, bold = true), gap = 2f)
-        pen.text("Week of ${monday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK))} · ${plan.cuisines.joinToString(", ")}", tp(10f, MUTED), gap = 14f)
+        pen.text("Week of ${monday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK))} · ${plan.cuisines.joinToString(", ")}" +
+            (if (plan.split) " · lunches: one each" else ""), tp(10f, MUTED), gap = 14f)
 
         // The week at a glance: one box per day.
         val boxW = (W - 2 * M - 12) / 2
         plan.days.chunked(2).forEach { pair ->
-            val h = 26f + pair.maxOf { it.meals.size } * 15f + 18f
+            val h = 26f + pair.maxOf { d -> d.meals.values.sumOf { it.size } } * 15f + 18f
             pen.need(h)
             val top = pen.y
             pair.forEachIndexed { col, d ->
@@ -78,14 +79,16 @@ object WeekPlanPdf {
                 pen.c.drawRoundRect(RectF(x, top, x + boxW, top + h), 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TINT })
                 pen.c.drawText(LocalDate.ofEpochDay(d.epochDay).format(dayFmt), x + 10, top + 18, tp(11f, ACCENT, true))
                 var yy = top + 34
-                listOf("breakfast", "lunch", "dinner", "snack").forEach { k -> d.meals[k]?.let { r ->
-                    pen.c.drawText(LABEL.getValue(k), x + 10, yy, tp(8.5f, MUTED))
+                listOf("breakfast", "lunch", "dinner", "snack").forEach { k -> d.meals[k].orEmpty().forEach { sv -> val r = sv.recipe
+                    pen.c.drawText(sv.person?.let { ellipsize(it, tp(8.5f), 50f) } ?: LABEL.getValue(k), x + 10, yy, tp(8.5f, if (sv.person != null) ACCENT else MUTED))
                     val k2 = "${Math.round(r.perPortion.kcal)} kcal"
                     pen.c.drawText(ellipsize(r.name, tp(9f), boxW - 62 - 10 - tp(8.5f).measureText(k2) - 8), x + 62, yy, tp(9f))
                     pen.c.drawText(k2, x + boxW - 10 - tp(8.5f, MUTED).measureText(k2), yy, tp(8.5f, MUTED))
                     yy += 15
                 } }
-                pen.c.drawText("Day: ${Math.round(d.meals.values.sumOf { it.perPortion.kcal })} kcal (one portion of each)", x + 10, top + h - 10, tp(8.5f, INK, true))
+                val dayText = if (plan.split) "Day: " + plan.people.joinToString(" · ") { "$it ${Math.round(plan.kcalFor(d, it))}" } + " kcal"
+                    else "Day: ${Math.round(plan.kcalFor(d, null))} kcal (one portion of each)"
+                pen.c.drawText(ellipsize(dayText, tp(8.5f, INK, true), boxW - 20), x + 10, top + h - 10, tp(8.5f, INK, true))
             }
             pen.y = top + h + 10
         }
@@ -94,7 +97,7 @@ object WeekPlanPdf {
         // Recipes, once each.
         pen.newPage()
         pen.text("Recipes", tp(20f, bold = true), gap = 10f)
-        plan.days.flatMap { d -> listOf("breakfast", "lunch", "dinner", "snack").mapNotNull { d.meals[it] } }.distinctBy { it.name }.forEach { r ->
+        plan.days.flatMap { d -> listOf("breakfast", "lunch", "dinner", "snack").flatMap { d.meals[it].orEmpty().map { sv -> sv.recipe } } }.distinctBy { it.name }.forEach { r ->
             pen.need(90f)
             pen.c.drawLine(M, pen.y, W - M, pen.y, Paint().apply { color = LINE; strokeWidth = 1f }); pen.y += 10
             pen.text(r.name, tp(13f, bold = true), gap = 1f)

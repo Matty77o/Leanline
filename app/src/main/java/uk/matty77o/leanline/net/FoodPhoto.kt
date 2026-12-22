@@ -76,9 +76,9 @@ object FoodPhoto {
      * with an ingredient that isn't in UK food data is dropped.
      */
     suspend fun recipes(ctx: Context, meal: String, cuisines: List<String>, have: List<String>, avoid: List<String>, count: Int,
-                        vocabulary: List<Pair<String, String>>): List<uk.matty77o.leanline.data.WorldRecipes.Recipe> {
+                        vocabulary: List<Pair<String, String>>, dislikes: List<String> = emptyList()): List<uk.matty77o.leanline.data.WorldRecipes.Recipe> {
         val body = JSONObject().put("meal", meal).put("count", count)
-            .put("cuisines", org.json.JSONArray(cuisines)).put("have", org.json.JSONArray(have.take(60))).put("avoid", org.json.JSONArray(avoid.take(40)))
+            .put("cuisines", org.json.JSONArray(cuisines)).put("have", org.json.JSONArray(have.take(60))).put("avoid", org.json.JSONArray(avoid.take(40))).put("dislike", org.json.JSONArray(dislikes.take(30)))
             .put("ingredients", org.json.JSONArray(vocabulary.map { JSONObject().put("code", it.first).put("name", it.second) }))
         val r = call(ctx, "/recipes", body, timeoutMs = 120_000)
         val foods = uk.matty77o.leanline.data.WorldRecipes.foods(ctx)
