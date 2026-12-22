@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes), so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🔗", "Health Connect and hypos", listOf(
+        "After a seizure, for the 48-hour pause: no calorie deficit (your target goes up to maintenance and nothing eaten is balanced out later), logging is optional (meal reminders say so, calorie and cupboard nudges stop), and pause days never break your logging, weigh-in or water streaks",
         "After a seizure, while exercise is paused, Leanline only prompts for food, drinks and sugars: no weigh-in, sleep, pep talk, story or exercise reminders",
         "Seizures with diabetes: each one is checked against your glucose when it started (Possibly Diabetes Induced if glucose was below 3.9 when it started, Possibly Epilepsy Induced if not, even if it went low afterwards), shown on the seizure, the timeline and the doctor's report, with insulin from Nightscout in the 4 hours before when you use it. The report shows the categories and a per-month bar graph split by them",
         "Doctor's report: a seizures-per-month line graph (up to the last 12 months) above the list of seizures, each with its date, time and how long it lasted",

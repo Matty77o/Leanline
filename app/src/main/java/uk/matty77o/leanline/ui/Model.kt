@@ -132,7 +132,11 @@ object Calc {
         glucose: List<GlucoseEntity> = emptyList(),
         strideM: Double? = null,
         takeaway: List<uk.matty77o.leanline.engine.TakeawayPlan.Plan> = emptyList(),
-        borrows: List<uk.matty77o.leanline.engine.CalorieBorrow.Borrow> = emptyList()
+        borrows: List<uk.matty77o.leanline.engine.CalorieBorrow.Borrow> = emptyList(),
+        /** True during the 48 hours after a seizure: no calorie deficit, and logging is optional. */
+        seizurePause: Boolean = false,
+        /** Days touched by a seizure pause: they never feed the weekly balance. */
+        pauseDays: Set<Long> = emptySet()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
         val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
@@ -211,7 +215,7 @@ object Calc {
         val todayDate = java.time.LocalDate.ofEpochDay(today)
         val monday = todayDate.with(java.time.DayOfWeek.MONDAY).toEpochDay()
         val bodyForEx = m.body(latest.trend)
-        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && it.epochDay !in christmasDays }
+        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && it.epochDay !in christmasDays && it.epochDay !in pauseDays }
             .groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
             .filterValues { it >= 800.0 }
             .entries.sumOf { (d, eaten) ->
@@ -239,12 +243,23 @@ object Calc {
         ).kcal else 0.0).let { if (it < 0 && !health.balanceOverspend) 0.0 else it }
         val finalKcal = (activityTargets.kcal + rollingShare).coerceAtLeast(minimumKcal)
         val applied = finalKcal - activityTargets.kcal
-        val targets = if (kotlin.math.abs(applied) < 0.5) activityTargets else {
+        val targetsBeforePause = if (kotlin.math.abs(applied) < 0.5) activityTargets else {
             val carbs = (activityTargets.carbs + applied / 4.0).coerceAtLeast(0.0)
             activityTargets.copy(kcal = finalKcal, carbs = carbs, sugars = minOf(90.0 * finalKcal / 2000.0, carbs),
                 notes = (activityTargets.notes + if (applied > 0)
                     "+${f0(applied)} kcal today from food allowance left over earlier this week (spread over the $daysRemaining day(s) left; resets each Monday)."
                 else "−${f0(-applied)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10% a day; resets each Monday).").distinct())
+        }
+
+        // After a seizure: no deficit until the 48-hour pause ends. The target goes up to maintenance (plus today's
+        // activity), never down, and nothing eaten now is balanced out later.
+        val targets = if (!seizurePause) targetsBeforePause else {
+            val maintain = baseTargets.maintenanceKcal + bonus
+            val up = (maintain - targetsBeforePause.kcal).coerceAtLeast(0.0)
+            val carbs = targetsBeforePause.carbs + up / 4.0
+            targetsBeforePause.copy(kcal = targetsBeforePause.kcal + up, carbs = carbs, deficitKcal = 0.0,
+                sugars = maxOf(targetsBeforePause.sugars, minOf(90.0 * (targetsBeforePause.kcal + up) / 2000.0, carbs)),
+                notes = (targetsBeforePause.notes + "No calorie deficit for 48 hours after a seizure: today's target is your maintenance. Logging is optional, and nothing eaten now is balanced out later.").distinct())
         }
 
         val eatenByMeal = Meal.entries.associateWith { meal ->

@@ -27,3 +27,13 @@ class SeizureGlucoseTest {
         assertEquals(4.0, res.insulinUnits!!, 0.0)
     }
 }
+
+class SeizurePauseDaysTest {
+    @Test fun coversEveryDayOfTheFortyEightHours() {
+        val z = java.time.ZoneId.of("Europe/London")
+        val start = java.time.LocalDateTime.of(2030, 3, 10, 22, 0).atZone(z).toInstant().toEpochMilli()
+        val days = SeizureSafety.pauseDays(listOf(SeizureEvent(start)), z)
+        val d0 = java.time.LocalDate.of(2030, 3, 10).toEpochDay()
+        assertEquals(setOf(d0, d0 + 1, d0 + 2), days)
+    }
+}

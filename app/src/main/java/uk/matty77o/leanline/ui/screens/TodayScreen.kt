@@ -125,6 +125,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                         Text("Exercise paused after a reported seizure", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
                         val end = java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone)
                         Text("No workouts, strength programmes, exercise challenges or exercise reminders until " + end.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        Text("Logging is optional until then, and there's no calorie deficit: your target is your maintenance, nothing eaten now is balanced out later, and missed days won't break your streaks. Just eat, drink and keep an eye on your sugars.",
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                         Text("This 48-hour pause is an automatic precaution, not medical clearance to exercise. Seek medical advice before returning, especially after a first, unusual or changed seizure.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
                         Text("Call 999 for a first seizure, if a seizure lasts 5 minutes or longer, seizures repeat without recovery, there is serious injury, or breathing is difficult.", style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 6.dp))
                         androidx.compose.material3.TextButton(onClick = { vm.extendSeizureRestriction() }) { Text("Extend exercise pause by 48 hours") }

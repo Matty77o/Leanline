@@ -69,6 +69,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         seizureRestrictionEndMs.value = SeizureSafetyPrefs.restrictionEndMs(ctx)
     }
     fun isExerciseSuspended(nowMs: Long = System.currentTimeMillis()): Boolean = SeizureSafetyPrefs.isRestricted(getApplication(), nowMs)
+    /** Days covered by a seizure pause: logging was optional, so they never break a streak or feed the weekly balance. */
+    fun seizurePauseDays(): Set<Long> = uk.matty77o.leanline.engine.SeizureSafety.pauseDays(seizureEvents.value, Dates.zone,
+        SeizureSafetyPrefs.restrictionEndMs(getApplication()))
     fun seizureRestrictionEndsAtMs(): Long = SeizureSafetyPrefs.restrictionEndMs(getApplication())
     fun extendSeizureRestriction() {
         val ctx = getApplication<Application>()
@@ -190,9 +193,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows) { d, tp, b -> Triple(d, tp, b) }
-    ) { p, w, t, h, dt ->
-        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third) }
+        combine(today, takeawayPlans, borrows, seizureEvents) { d, tp, b, se -> Triple(d, tp, b) to se }
+    ) { p, w, t, h, dts ->
+        val dt = dts.first
+        p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
+            seizurePause = isExerciseSuspended(), pauseDays = seizurePauseDays()) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
@@ -890,6 +895,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 dao.allMeasurements().size, dao.photosNow().size, days.filter { (it.steps ?: 0) >= 10_000 }.map { it.epochDay }.toSet(),
                 p?.let { it.startWeightKg - it.targetWeightKg } ?: 0.0)
             val badges = uk.matty77o.leanline.engine.Achievements.badges(stats)
+            val pause = seizurePauseDays().filter { it <= t }.toSet()
             // Celebrate anything new since last time (the first look just records what's already earned).
             val prefs = ctx.getSharedPreferences("achievements", Context.MODE_PRIVATE)
             val seen = prefs.getStringSet("seen", null)
@@ -899,9 +905,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             prefs.edit().putStringSet("seen", earned).apply()
             badges to mapOf(
-                "Logging" to uk.matty77o.leanline.engine.Achievements.streak(logged, t),
-                "Weigh-ins" to uk.matty77o.leanline.engine.Achievements.streak(weighs, t),
-                "Water target" to uk.matty77o.leanline.engine.Achievements.streak(waterDays, t),
+                // Days in a seizure pause count as kept: logging was optional then.
+                "Logging" to uk.matty77o.leanline.engine.Achievements.streak(logged + pause, t),
+                "Weigh-ins" to uk.matty77o.leanline.engine.Achievements.streak(weighs + pause, t),
+                "Water target" to uk.matty77o.leanline.engine.Achievements.streak(waterDays + pause, t),
                 "Active days" to uk.matty77o.leanline.engine.Achievements.streak(ex.map { it.epochDay }.toSet(), t))
         }
 

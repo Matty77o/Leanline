@@ -204,6 +204,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
 
     /** At 5pm, at most every 3 days: What have I got is empty, or things have just been used up. */
     private suspend fun pantryCheck(ctx: Context, day: Long) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return // not a chore to nag about after a seizure
         val p = ctx.getSharedPreferences("pantry_nudge", Context.MODE_PRIVATE)
         if (!p.getBoolean("on", true) || day - p.getLong("last", 0) < 3) return
         val items = uk.matty77o.leanline.data.LeanDb.get(ctx).dao().pantryNow()
@@ -261,6 +262,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private suspend fun calorieNudge(ctx: Context, day: Long) {
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return // no calorie budget talk while there's no deficit after a seizure
         val dao = LeanDb.get(ctx).dao()
         val profile = dao.profileNow() ?: return
         val logs = dao.logsRange(day, day)
@@ -288,7 +290,9 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
-    private fun post(ctx: Context, id: Int, title: String, message: String, channelId: String = "meals_v2"): Boolean {
+    private fun post(ctx: Context, id: Int, title: String, rawMessage: String, channelId: String = "meals_v2"): Boolean {
+        // After a seizure, logging is optional: meal reminders say so.
+        val message = if (channelId == "meals_v2" && id != 27 && uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) "$rawMessage Only if you're up to it: logging is optional for now." else rawMessage
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
         uk.matty77o.leanline.track.ensureChannel(ctx)

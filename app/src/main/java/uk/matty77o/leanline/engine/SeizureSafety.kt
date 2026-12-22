@@ -15,6 +15,14 @@ data class SeizureEvent(
 
 object SeizureSafety {
     const val RESTRICTION_MS: Long = 48L * 60L * 60L * 1000L
+    /** Every calendar day touched by a 48-hour pause (from each seizure, and any extension up to [extendedEndMs]). */
+    fun pauseDays(events: List<SeizureEvent>, zone: java.time.ZoneId, extendedEndMs: Long = 0L): Set<Long> {
+        fun day(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().toEpochDay()
+        val spans = events.map { it.restrictionStartedAtMs to it.restrictionStartedAtMs + RESTRICTION_MS } +
+            (if (extendedEndMs > 0) listOf((extendedEndMs - RESTRICTION_MS) to extendedEndMs) else emptyList())
+        return spans.flatMap { (a, b) -> (day(a)..day(b)).toList() }.toSet()
+    }
+
     fun restrictionEndMs(events: List<SeizureEvent>): Long = events.maxOfOrNull { it.restrictionStartedAtMs + RESTRICTION_MS } ?: 0L
     fun isRestricted(events: List<SeizureEvent>, nowMs: Long): Boolean = nowMs < restrictionEndMs(events)
     fun remainingMs(events: List<SeizureEvent>, nowMs: Long): Long = (restrictionEndMs(events) - nowMs).coerceAtLeast(0L)
