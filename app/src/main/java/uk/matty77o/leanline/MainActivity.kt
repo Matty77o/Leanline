@@ -288,6 +288,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Shopping -> uk.matty77o.leanline.ui.screens.ShoppingScreen(vm)
                             Route.Takeaway -> uk.matty77o.leanline.ui.screens.TakeawayScreen(vm)
                             Route.Report -> uk.matty77o.leanline.ui.screens.ReportScreen(vm)
+                            Route.InRange -> uk.matty77o.leanline.ui.screens.InRangeScreen(vm)
                             is Route.GpView -> uk.matty77o.leanline.ui.screens.GpViewScreen(vm, route.days)
                             Route.RecipeLink -> uk.matty77o.leanline.ui.screens.RecipeLinkScreen(vm)
                             Route.NeedMore -> uk.matty77o.leanline.ui.screens.NeedMoreScreen(vm, m)

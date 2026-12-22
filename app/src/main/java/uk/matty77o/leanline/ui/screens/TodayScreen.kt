@@ -394,6 +394,12 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
         }
         // Lemy only speaks up when there's something to say.
         advice?.takeIf { it.kind != uk.matty77o.leanline.engine.GlucoseCoach.Kind.STEADY }?.let { LemyGlucoseLine(it.text) }
+        // High, with type 1 or type 2 diabetes: gentle exercise watched live, stopping at 7.5.
+        if (inRangeOffered(m.profile.healthProfile().diabetes, g.latest.mmol, g.latest.epochMs) && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) {
+            val nav = uk.matty77o.leanline.ui.LocalNav.current
+            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.InRange) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🚶 Exercise till I'm in range") }
+        }
         Spacer(Modifier.height(10.dp))
         ChartRangePills(hours) { hours = it }
         Spacer(Modifier.height(4.dp))
