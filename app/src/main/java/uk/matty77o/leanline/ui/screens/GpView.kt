@@ -225,7 +225,7 @@ private fun gpPages(d: ReportData, name: String): List<GpPageSpec> = buildList {
     add(GpPageSpec("At a glance") {
         Text(s.headline, color = GpColors.ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(14.dp))
-        Tiles(*s.keyNumbers.map { (v, l) -> Triple(v, l, null as Color?) }.toTypedArray())
+        Tiles(*s.keyNumbers.map { (l, v) -> Triple(v, l, null as Color?) }.toTypedArray())
         d.health?.let { h ->
             val bits = listOfNotNull(h.diabetes.label.takeIf { h.diabetes.name !in setOf("NOT_SET", "NONE") }, h.conditions.ifBlank { null })
             if (bits.isNotEmpty()) { Heading("Health background"); bits.forEach { Bullet(it) } }
