@@ -1,5 +1,10 @@
 package uk.matty77o.leanline.ui.screens
 
+import uk.matty77o.leanline.ui.bouncyClick
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 
 import androidx.compose.foundation.layout.Column
@@ -75,8 +80,57 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
     TabPage("Progress", "${f1(m.remainingKg)} kg to go to ${f1(m.profile.targetWeightKg)} kg", action = {
         IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
     }) {
-        item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Reports"), mode) { mode = it } } }
-        if (mode == 1) { reportsSection(vm, m, reports); return@TabPage }
+        item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Insights", "Reports"), mode) { mode = it } } }
+        if (mode == 2) {
+            item {
+                AppCard {
+                    CardTitle("Show my GP")
+                    Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)
+                    androidx.compose.material3.Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Show my GP (last 4 weeks)") }
+                }
+            }
+            reportsSection(vm, m, reports); return@TabPage
+        }
+        if (mode == 1) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val c = androidx.compose.ui.platform.LocalContext.current
+                    InsightTile("📅", "Lemy's week", "Your last 7 days", Modifier.weight(1f)) {
+                        c.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(c, uk.matty77o.leanline.engine.LemyStory.Kind.WEEK)) }
+                    InsightTile("🔍", "Patterns", "Bigger and smaller days", Modifier.weight(1f)) { nav.push(uk.matty77o.leanline.ui.Route.Insights) }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InsightTile("📊", "Food insights", "Charts and meal timing", Modifier.weight(1f)) { nav.push(uk.matty77o.leanline.ui.Route.FoodInsights) }
+                    InsightTile("✅", "Habits", "Streaks", Modifier.weight(1f)) { nav.push(uk.matty77o.leanline.ui.Route.Habits) }
+                }
+            }
+            item { AchievementsCard(vm) }
+            item {
+                AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Body) }) {
+                    val ms by vm.measurements.collectAsState()
+                    val ph by vm.photos.collectAsState()
+                    CardTitle("Waist and progress photos", "›")
+                    val w = ms.lastOrNull { it.waistCm != null }
+                    Text(if (w != null) "Waist ${String.format(java.util.Locale.UK, "%.1f", w.waistCm)} cm on ${Dates.uk(w.epochDay)} · ${ph.size} photo${if (ph.size == 1) "" else "s"}"
+                        else "Track your waist and take private progress photos.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            item {
+                val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)
+                AppCard {
+                    CardTitle("Milestones")
+                    if (ms.isEmpty()) Note("Your first milestone is 1 kg down on the trend line.")
+                    ms.takeLast(4).reversed().forEach { (kg, day) -> KeyValue("$kg kg lost", Dates.uk(day), null, OneUi.Green) }
+                    val total = (m.profile.startWeightKg - m.profile.targetWeightKg)
+                    listOf(0.25, 0.5, 0.75).forEach { q -> if (m.lostKg >= total * q) KeyValue("${f0(q * 100)}% of the way", "reached", null, OneUi.Green) }
+                }
+            }
+            item { GlucoseAfterMeals(vm) }
+            return@TabPage
+        }
         item {
             AppCard {
                 Row {
@@ -141,74 +195,20 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 CardTitle("Why the scales moved")
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
+                Expandable("See the breakdown") {
                 factors.forEach { f ->
                     KeyValue(f.label, f.kg?.let { signedKg(it) } ?: "unknown", f.note, when (f.kind) { "fat" -> OneUi.Green; "water" -> OneUi.Teal; "gut" -> OneUi.Amber; else -> Muted })
                 }
                 Note("Only the first line is fat or lean tissue. Everything else is water, food and waste moving through, which is why one day's reading says little about fat loss.")
+                }
             }
         } }
         item { WeightAverages(weights.map { it.epochDay to it.kg }, today) }
         item {
-            val c = androidx.compose.ui.platform.LocalContext.current
-            AppCard(onClick = { c.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(c, uk.matty77o.leanline.engine.LemyStory.Kind.WEEK)) }) {
-                CardTitle("📅 Lemy's week", "›")
-                Text("A detailed story of your last 7 days: food, movement, weight, sleep, mood and patterns. Save it as a PDF from the last page.", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item {
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Insights) }) {
-                CardTitle("🔍 Patterns in your data", "›")
-                Text("What tends to go with your bigger and smaller days.", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item { AchievementsCard(vm) }
-        item {
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Body) }) {
-                val ms by vm.measurements.collectAsState()
-                val ph by vm.photos.collectAsState()
-                CardTitle("Waist and progress photos", "›")
-                val w = ms.lastOrNull { it.waistCm != null }
-                Text(if (w != null) "Waist ${String.format(java.util.Locale.UK, "%.1f", w.waistCm)} cm on ${Dates.uk(w.epochDay)} · ${ph.size} photo${if (ph.size == 1) "" else "s"}"
-                    else "Track your waist and take private progress photos. Lemy gives you feedback on each one.",
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item { GlucoseAfterMeals(vm) }
-        item {
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.FoodInsights) }) {
-                CardTitle("Food insights", "›")
-                Text("Weekly and monthly charts for any nutrient, where it comes from, and your meal timing.", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item {
-            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Habits) }) {
-                CardTitle("Habits", "›")
-                Text("5 A Day, water, nothing after 8pm and your own, with streaks.", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item {
-            AppCard {
-                CardTitle("Show my GP")
-                Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)
-                androidx.compose.material3.Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Show my GP (last 4 weeks)") }
-                androidx.compose.material3.TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) }) { Text("Other periods or the PDF ›") }
-            }
-        }
-        item {
-            val ms = uk.matty77o.leanline.engine.Milestones.reached(m.profile.startWeightKg, m.trend)
-            AppCard {
-                CardTitle("Milestones")
-                if (ms.isEmpty()) Note("Your first milestone is 1 kg down on the trend line.")
-                ms.takeLast(8).reversed().forEach { (kg, day) -> KeyValue("$kg kg lost", Dates.uk(day), null, OneUi.Green) }
-                val total = (m.profile.startWeightKg - m.profile.targetWeightKg)
-                listOf(0.25, 0.5, 0.75).forEach { q -> if (m.lostKg >= total * q) KeyValue("${f0(q * 100)}% of the way", "reached", null, OneUi.Green) }
-            }
-        }
-        item {
             AppCard {
                 CardTitle("What the scales mean")
+                m.meaning?.let { w -> KeyValue("Fat ${uk.matty77o.leanline.ui.lostWord(w.estFatLostKg)} (estimate)", "${f1(kotlin.math.abs(w.estFatLostKg))} kg", null, uk.matty77o.leanline.ui.lostColor(w.estFatLostKg)) }
+                Expandable("More detail") {
                 m.meaning?.let { w ->
                     KeyValue("Scale reading", "${f1(w.actualKg)} kg", "Measured")
                     KeyValue("Smoothed average", "${f1(w.trendKg)} kg", "Only used behind the scenes for goal-date predictions")
@@ -226,12 +226,14 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                         "Real fat loss is slow and steady: about 7-9 kcal per gram, so a good deficit is only tens of grams a day."
                     ).forEach { Note("• $it") }
                 }
+                }
             }
         }
         item { SectionLabel("History") }
         item {
             GroupCard {
-                val list = weights.reversed().take(60)
+                var allW by remember { mutableStateOf(false) }
+                val list = weights.reversed().take(if (allW) 60 else 5)
                 if (list.isEmpty()) Note("No weigh-ins yet", Modifier.padding(20.dp))
                 list.forEachIndexed { i, w ->
                     var confirm by remember(w.id) { mutableStateOf(false) }
@@ -251,6 +253,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     }
                     if (i < list.size - 1) RowDivider(20.dp)
                 }
+                if (weights.size > 5) TextButton(onClick = { allW = !allW }, modifier = Modifier.padding(start = 8.dp)) { Text(if (allW) "Show fewer" else "Show all ${minOf(weights.size, 60)}") }
             }
         }
     }
@@ -363,3 +366,16 @@ private fun GlucoseAfterMeals(vm: AppViewModel) {
         Note("CGM readings shown for your information only. Not treatment or insulin advice; talk to your diabetes team about patterns.")
     }
 }
+
+/** A square-ish tile for the Insights page. */
+@Composable
+private fun InsightTile(emoji: String, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.height(112.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface)
+        .bouncyClick(onClick).padding(16.dp)) {
+        Text(emoji, fontSize = 24.sp)
+        Spacer(Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+

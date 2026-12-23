@@ -693,10 +693,10 @@ private fun FoodTools() {
         Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())), Triple("🎮", "Snack Match", Route.Cravings))
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         @Composable fun tile(emoji: String, label: String, mod: Modifier, onClick: () -> Unit) =
-            Column(mod.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface).bouncyClick(onClick).padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(emoji, fontSize = 22.sp)
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            Column(mod.height(84.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).bouncyClick(onClick).padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(emoji, fontSize = 24.sp)
+                uk.matty77o.leanline.ui.FitLine(label, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, minScale = 0.7f)
             }
         main.forEach { (e, l, r) -> tile(e, l, Modifier.weight(1f)) { nav.push(r) } }
         tile("✨", "More", Modifier.weight(1f)) { more = true }
@@ -707,11 +707,14 @@ private fun FoodTools() {
             (listOf(Triple("🧾", "Takeaway order", null as Route?)) + all).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (e, l, r) ->
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                            .bouncyClick { more = false; if (r == null) PhotoMealActivity.takeaway(ctx) else nav.push(r) }.padding(vertical = 14.dp, horizontal = 6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(e, fontSize = 24.sp)
-                            Text(l, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+                        // Every tile the same size, whether its name takes one line or two.
+                        Column(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                            .bouncyClick { more = false; if (r == null) PhotoMealActivity.takeaway(ctx) else nav.push(r) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(e, fontSize = 26.sp)
+                            Box(Modifier.height(36.dp).padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                                Text(l, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, lineHeight = 15.sp)
+                            }
                         }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
