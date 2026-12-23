@@ -26,10 +26,22 @@ class LemyBrainTest {
 
     @Test fun warnsWhenAnItemIsMoreThanWhatsLeft() {
         val s = DaySnapshot(2000.0, 1500.0, 200.0, 150.0, null, true)
-        val line = LemyBrain.takeaway("Uber Eats", listOf(MenuItem("Mega Feast", 1650), MenuItem("Wrap", 420), MenuItem("Salad", 300)), s, Random(1))!!
+        val line = LemyBrain.takeaway("Uber Eats", listOf(MenuItem("Mega Feast", 1650), MenuItem("Wrap", 420), MenuItem("Salad", 300)), s, Random(1), 12 * 60)!!
         assertEquals(Mood.SURPRISED, line.mood)
         assertTrue(line.text.contains("Mega Feast is 1,650"))
-        assertTrue(line.text.startsWith("Lightest ones I can see: Salad (300), Wrap (420)"))
+        // What fits what's left, most filling first.
+        assertTrue(line.text, line.text.startsWith("Fits your 500 kcal left: Wrap (420), Salad (300)."))
+        // Without today's numbers it falls back to the lightest.
+        assertTrue(LemyBrain.takeaway("Uber Eats", listOf(MenuItem("Mega Feast", 1650), MenuItem("Wrap", 420), MenuItem("Salad", 300)), null, Random(1), 12 * 60)!!
+            .text.startsWith("Lightest ones I can see: Salad (300), Wrap (420)"))
+    }
+
+    @Test fun suggestsAMainAndSideThatFit() {
+        val s = DaySnapshot(2000.0, 1300.0, 200.0, 150.0, null, true, focus = "SUGARS", focusEaten = 10.0, focusTarget = 30.0)
+        val line = LemyBrain.takeaway("Uber Eats", listOf(MenuItem("Chicken Burger", 540), MenuItem("Fries", 230), MenuItem("Side Salad", 90), MenuItem("Chocolate Milkshake", 480)), s, Random(1), 22 * 60)!!
+        assertTrue(line.text, line.text.contains("Or Chicken Burger with Side Salad = 630."))
+        assertTrue(line.text.contains("Give the Chocolate Milkshake a miss"))
+        assertTrue(line.text.contains("It's late"))
     }
 
     @Test fun greetingMoodFollowsWhatsLeft() {

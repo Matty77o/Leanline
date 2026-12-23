@@ -53,3 +53,26 @@ object MovePlan {
         else Decision(next, Action.NOTHING, HOUR_MIN, "$walked steps in the last hour")
     }
 }
+
+
+/**
+ * What the hourly alarm asks for, so it isn't "100 steps" every single time. All are counted by the phone's step
+ * counter, so there's nothing to fake and nothing to film.
+ */
+object MoveChallenges {
+    data class Challenge(val title: String, val detail: String, val steps: Int)
+    val ALL = listOf(
+        Challenge("Walk 100 steps", "Anywhere you like: round the room, the hall, the garden.", 100),
+        Challenge("Get a glass of water", "Walk to the kitchen, pour a glass, and walk it back. Drink it too.", 60),
+        Challenge("Stairs up and down twice", "Use the handrail. If there are no stairs, walk 80 steps instead.", 80),
+        Challenge("March on the spot", "Knees up, arms swinging, while you watch something. 150 steps.", 150),
+        Challenge("Lap of the house", "Every room once, and open a window while you're at it.", 120),
+        Challenge("Step outside", "Front door, a few houses down and back. Fresh air counts double (not really).", 200),
+        Challenge("Tidy as you walk", "Put five things back where they belong. Every step counts.", 100),
+        Challenge("Phone call on your feet", "Next call or voice note, pace while you talk. 120 steps.", 120)
+    )
+
+    /** A different one from last time, chosen at random from the rest. */
+    fun next(last: Int, rnd: kotlin.random.Random = kotlin.random.Random.Default): Int =
+        ALL.indices.filter { it != last }.random(rnd)
+}

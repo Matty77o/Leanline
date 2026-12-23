@@ -359,25 +359,49 @@ object LemyBrain {
         }
     }
 
-    /** React to a takeaway menu on screen. */
-    fun takeaway(app: String, items: List<MenuItem>, s: DaySnapshot?, rnd: Random = Random.Default): Line? {
+    private val sweetRe = Regex("(?i)\\b(milkshake|shake|cola|coke|fanta|sprite|lemonade|dessert|brownie|cookie|cake|donut|doughnut|ice cream|sundae|mcflurry|churros?|waffle|cheesecake|pudding)\\b")
+
+    /**
+     * React to a takeaway menu on screen, the smart way: what actually fits what's left today (the most filling
+     * options first, not just the tiniest), a main-plus-side pair that fits, the one to avoid, sugary bits when sugar
+     * is the focus, and a nudge late at night. Only calories printed on the menu are used.
+     */
+    fun takeaway(app: String, items: List<MenuItem>, s: DaySnapshot?, rnd: Random = Random.Default,
+                 minuteOfDay: Int = java.time.LocalTime.now().let { it.hour * 60 + it.minute }): Line? {
         if (items.isEmpty()) return null
         val mains = items.filter { it.kcal >= 250 }.ifEmpty { items }
+        val sides = items.filter { it.kcal in 60..249 }
         val heaviest = mains.maxBy { it.kcal }
-        val lightest = mains.sortedBy { it.kcal }.filter { mains.size == 1 || it != heaviest }.take(3)
         val left = s?.takeIf { it.isToday }?.kcalLeft
-        val light = lightest.joinToString(", ") { "${it.name} (${n(it.kcal)})" }
-        val heavyNote = when {
-            left != null && heaviest.kcal > left + 200 ->
-                " ${heaviest.name} is ${n(heaviest.kcal)} kcal. That's more than you've got left today, mate."
-            heaviest.kcal >= 1200 -> " ${heaviest.name} is ${n(heaviest.kcal)} kcal. That's not a meal, that's a lifestyle."
-            else -> ""
+        val parts = mutableListOf<String>()
+        if (left != null && left > 0) {
+            val fits = mains.filter { it.kcal <= left }.sortedByDescending { it.kcal }
+            if (fits.isNotEmpty()) {
+                parts += "Fits your ${n(left)} kcal left: " + fits.take(3).joinToString(", ") { "${it.name} (${n(it.kcal)})" } + "."
+                // The most filling main + side pair that still fits.
+                val pair = fits.flatMap { m -> sides.filter { it.name != m.name }.map { m to it } }.filter { it.first.kcal + it.second.kcal <= left }
+                    .maxByOrNull { it.first.kcal + it.second.kcal }
+                if (pair != null) parts += "Or ${pair.first.name} with ${pair.second.name} = ${n(pair.first.kcal + pair.second.kcal)}."
+            } else {
+                val light = mains.sortedBy { it.kcal }.take(2)
+                parts += "Nothing main-sized fits the ${n(left)} kcal you've got left. Lightest: " + light.joinToString(", ") { "${it.name} (${n(it.kcal)})" } + "."
+            }
+        } else {
+            val lightest = mains.sortedBy { it.kcal }.filter { mains.size == 1 || it != heaviest }.take(3)
+            parts += "Lightest ones I can see: " + lightest.joinToString(", ") { "${it.name} (${n(it.kcal)})" } + "."
         }
+        when {
+            left != null && heaviest.kcal > left + 200 -> parts += "${heaviest.name} is ${n(heaviest.kcal)} kcal. That's more than you've got left today, mate."
+            heaviest.kcal >= 1200 -> parts += "${heaviest.name} is ${n(heaviest.kcal)} kcal. That's not a meal, that's a lifestyle."
+        }
+        if (s?.focus == "SUGARS") items.firstOrNull { sweetRe.containsMatchIn(it.name) }?.let { parts += "Minding sugar? Give the ${it.name} a miss." }
+        if (minuteOfDay >= 21 * 60 || minuteOfDay < 4 * 60) parts += "It's late, so lighter will sit better."
         val mood = when {
             left != null && heaviest.kcal > left + 200 -> Mood.SURPRISED
+            left != null && left > 0 && mains.none { it.kcal <= left } -> Mood.WORRIED
             else -> Mood.CHEEKY
         }
-        return Line("Lightest ones I can see: $light.$heavyNote", mood)
+        return Line(parts.joinToString(" "), mood)
     }
 
     fun noCalories(app: String, rnd: Random = Random.Default): Line = Line(pick(rnd,

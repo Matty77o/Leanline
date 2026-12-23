@@ -25,11 +25,15 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     SKY_PUNCHES("sky punches", "Punch straight up above your head, one arm then the other. Every punch counts.", 5.0, 0.5, true),
     TOE_TOUCHES("toe touches", "Feet wider than your hips. Reach one hand down towards the opposite foot, then stand tall. Swap sides. Each touch counts.", 4.0, 1.5, true),
     SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true),
+    KNEE_TO_ELBOW("knee-to-elbow crunches", "Hands by your ears. Bring one knee up and the opposite elbow down to meet it, then swap. Every knee counts.", 5.0, 1.2, true),
+    SIDE_LUNGES("side lunges", "Feet wide. Bend one knee and sit your hips back over it, other leg straight, then push back up. Swap sides. Each one counts.", 4.5, 2.4, true),
+    SQUAT_JUMPS("squat jumps", "Squat down, then spring up off the floor and land softly back into the next squat. Lemy counts each squat.", 8.0, 2.8),
     // Gentle, low-impact moves (C-section recovery): no jumping, no twisting, nothing overhead or stretching the tummy.
     MARCHING("marching on the spot", "March on the spot, lifting each knee a little. No jumping. Every step counts.", 3.5, 0.6, true, gentle = true),
     MINI_SQUATS("mini squats", "Feet hip-width apart, bend your knees a little as if starting to sit in a chair, then stand. Hold a chair if you like.", 3.5, 3.0, gentle = true),
     SIDE_STEPS("side steps", "Step to one side, bring the other foot to meet it, then step back the other way. Every step counts.", 3.5, 1.2, true, gentle = true),
-    ARM_RAISES("front arm raises", "Lift both arms out in front of you to shoulder height, then lower them slowly. Not above your head.", 2.8, 2.0, gentle = true);
+    ARM_RAISES("front arm raises", "Lift both arms out in front of you to shoulder height, then lower them slowly. Not above your head.", 2.8, 2.0, gentle = true),
+    SIDE_ARM_RAISES("side arm raises", "Lift both arms out to the sides to shoulder height, like a T, then lower them slowly. Not above your head.", 2.8, 2.0, gentle = true);
 
     /** Calories above resting for one rep at this weight. */
     fun kcalPerRep(kg: Double) = (met - 1.0) * kg * (repSeconds / 3600.0)
@@ -136,7 +140,46 @@ class RepCounter(val move: Move) {
                 if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Knees up to hip height!"
             }
-            Move.SQUATS -> {
+            Move.KNEE_TO_ELBOW -> {
+                if (!ok(b.lKnee) || !ok(b.rKnee)) { hint = "Step back so I can see your knees."; return false }
+                val upLine = hipY + torso * 0.25f
+                val downLine = hipY + torso * 0.5f
+                val lUp = held("ke-lu", b.lKnee!!.y < upLine, 2); val lDown = held("ke-ld", b.lKnee.y > downLine, 2)
+                val rUp = held("ke-ru", b.rKnee!!.y < upLine, 2); val rDown = held("ke-rd", b.rKnee.y > downLine, 2)
+                if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
+                if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
+                next = "Knee up, opposite elbow down"
+            }
+            Move.SIDE_LUNGES -> {
+                val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)
+                if (!left || !right) { hint = "Step back so I can see both legs, feet included."; return false }
+                val la = angle(b.lHip, b.lKnee!!, b.lAnkle!!); val ra = angle(b.rHip, b.rKnee!!, b.rAnkle!!)
+                val kneeY = (b.lKnee.y + b.rKnee.y) / 2
+                if (la > 160 && ra > 160) {
+                    thigh = maxOf(thigh * 0.98f, abs(kneeY - hipY))
+                    val sh = standHipY
+                    standHipY = if (sh == null) hipY else sh * 0.9f + hipY * 0.1f
+                }
+                val drop = hipY - (standHipY ?: hipY)
+                val wide = abs(b.lAnkle.x - b.rAnkle.x) > sw * 1.6f
+                // Feet wide, one knee bent and the other straight, hips down.
+                val down = held("sl-down", wide && minOf(la, ra) < 130 && maxOf(la, ra) > 150 && thigh > 0f && drop > thigh * 0.2f)
+                val up = held("sl-up", la > 155 && ra > 155 && drop < thigh * 0.1f)
+                if (!phaseOpen && down) phaseOpen = true
+                else if (phaseOpen && up) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
+                next = if (phaseOpen) "Push back up to the middle" else "Sit back over one knee"
+            }
+            Move.SIDE_ARM_RAISES -> {
+                if (!ok(b.lWrist) || !ok(b.rWrist)) { hint = "Step back so I can see your hands."; return false }
+                val cx = (b.lShoulder.x + b.rShoulder.x) / 2
+                val wideArms = abs(b.lWrist!!.x - cx) > sw * 1.1f && abs(b.rWrist!!.x - cx) > sw * 1.1f
+                val up = held("sa-up", wideArms && b.lWrist.y < shoulderY + torso * 0.25f && b.rWrist.y < shoulderY + torso * 0.25f)
+                val down = held("sa-down", b.lWrist.y > shoulderY + torso * 0.7f && b.rWrist.y > shoulderY + torso * 0.7f)
+                if (!phaseOpen && up) phaseOpen = true
+                else if (phaseOpen && down) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
+                next = if (phaseOpen) "Lower them slowly" else "Arms out to a T"
+            }
+            Move.SQUATS, Move.SQUAT_JUMPS -> {
                 val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)
                 if (!left || !right) { hint = "Step back so I can see both legs, feet included."; return false }
                 // Both knees must bend, and the hips must really drop below standing height.

@@ -82,6 +82,19 @@ object MoveDemos {
             val a = Pose(34f, 20f, 36f, 30f, 40f, 56f, 46f, 44f, 54f, 52f, 28f, 44f, 24f, 56f, 38f, 74f, 36f, 94f, 46f, 78f, 58f, 92f)
             listOf(a, mirror(a))
         }
+        Move.KNEE_TO_ELBOW -> {
+            val hands = Pose(50f, 14f, 50f, 25f, 50f, 52f, 34f, 22f, 44f, 15f, 66f, 22f, 56f, 15f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f)
+            val a = Pose(49f, 18f, 50f, 29f, 50f, 52f, 34f, 24f, 44f, 17f, 52f, 44f, 56f, 30f, 46f, 52f, 46f, 70f, 54f, 72f, 55f, 94f)
+            listOf(hands, a, hands, mirror(a))
+        }
+        Move.SIDE_LUNGES -> {
+            val wide = Pose(50f, 13f, 50f, 24f, 50f, 52f, 40f, 38f, 44f, 48f, 60f, 38f, 56f, 48f, 40f, 72f, 30f, 94f, 60f, 72f, 70f, 94f)
+            val down = Pose(58f, 26f, 58f, 37f, 58f, 62f, 50f, 50f, 56f, 58f, 66f, 50f, 62f, 58f, 44f, 76f, 26f, 94f, 70f, 78f, 72f, 94f)
+            listOf(wide, down, wide, mirror(down))
+        }
+        Move.SQUAT_JUMPS -> listOf(Pose(50f, 33f, 50f, 44f, 50f, 70f, 40f, 52f, 44f, 50f, 60f, 52f, 56f, 50f, 38f, 76f, 42f, 94f, 62f, 76f, 58f, 94f),
+            lift(Pose(50f, 13f, 50f, 24f, 50f, 52f, 40f, 16f, 38f, 6f, 60f, 16f, 62f, 6f, 47f, 72f, 46f, 92f, 53f, 72f, 54f, 92f), 7f))
+        Move.SIDE_ARM_RAISES -> listOf(STAND, Pose(50f, 13f, 50f, 24f, 50f, 52f, 36f, 26f, 22f, 26f, 64f, 26f, 78f, 26f, 46f, 72f, 45f, 94f, 54f, 72f, 55f, 94f))
     }
 
     fun steps(m: Move): List<String> = when (m) {
@@ -99,16 +112,22 @@ object MoveDemos {
         Move.SIDE_STEPS -> listOf("Stand tall with your feet together.", "Step out to one side and bring the other foot to meet it.", "Step back the other way. Keep it gentle.")
         Move.ARM_RAISES -> listOf("Stand tall with your arms by your sides.", "Lift both arms out in front to shoulder height.", "Lower them slowly. Don't go above your head.")
         Move.SKATERS -> listOf("Stand on one foot, slightly bent.", "Leap sideways onto the other foot, swinging the back leg behind.", "Swing your arms across like a speed skater. Every leap counts.")
+        Move.KNEE_TO_ELBOW -> listOf("Stand tall, hands lightly by your ears.", "Lift one knee and twist so the opposite elbow comes down to meet it.", "Stand tall and swap sides. Every knee counts.")
+        Move.SIDE_LUNGES -> listOf("Stand with your feet wide, toes forward.", "Bend one knee and sit your hips back over it, keeping the other leg straight.", "Push back up to the middle, then do the other side.")
+        Move.SQUAT_JUMPS -> listOf("Feet shoulder-width apart.", "Squat down, hips back, arms behind you.", "Spring up off the floor with your arms up, then land softly into the next squat.")
+        Move.SIDE_ARM_RAISES -> listOf("Stand tall with your arms by your sides.", "Lift both arms out to the sides to shoulder height, like a T.", "Lower them slowly. Don't go above your head.")
     }
 
     fun tip(m: Move): String = when (m) {
-        Move.JUMPING_JACKS, Move.HIGH_KNEES, Move.BUTT_KICKS, Move.SKATERS -> "Land softly on the balls of your feet. Step instead of jumping if you need to."
+        Move.JUMPING_JACKS, Move.HIGH_KNEES, Move.BUTT_KICKS, Move.SKATERS, Move.SQUAT_JUMPS -> "Land softly on the balls of your feet. Step instead of jumping if you need to."
+        Move.KNEE_TO_ELBOW -> "Twist from your middle, not your neck. Keep your hands light."
+        Move.SIDE_LUNGES -> "Keep the bent knee over your toes and your chest up. Only go as low as is comfortable."
         Move.SQUATS -> "Keep your heels down and your knees pointing the same way as your toes."
         Move.BURPEES, Move.TUCK_JUMP_BURPEES -> "Step back and in instead of jumping to make it easier. Keep your back straight in the plank."
         Move.LUNGES -> "Keep your front knee over your ankle, not past your toes. Hold onto something for balance if needed."
         Move.SKY_PUNCHES -> "Don't lock your elbows. Brace your tummy."
         Move.TOE_TOUCHES -> "Soft knees. Only reach as far as is comfortable: your shin is fine."
-        Move.MARCHING, Move.MINI_SQUATS, Move.SIDE_STEPS, Move.ARM_RAISES -> "Breathe out as you move and stop if anything pulls or hurts around your scar."
+        Move.MARCHING, Move.MINI_SQUATS, Move.SIDE_STEPS, Move.ARM_RAISES, Move.SIDE_ARM_RAISES -> "Breathe out as you move and stop if anything pulls or hurts around your scar."
     }
     fun sideView(m: Move) = m in setOf(Move.BURPEES, Move.TUCK_JUMP_BURPEES, Move.LUNGES, Move.BUTT_KICKS, Move.ARM_RAISES)
 }

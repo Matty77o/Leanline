@@ -120,22 +120,16 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             // one from Health profile.
             val seizureRelevant = Regex("epilep|seizure", RegexOption.IGNORE_CASE).containsMatchIn(m.profile.healthProfile().conditions)
             if (seizureRelevant || seizureEvents.isNotEmpty() || exercisePaused) item(key = "seizure_safety") {
-                AppCard(padding = 16.dp) {
-                    if (exercisePaused) {
-                        Text("Exercise paused after a reported seizure", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
-                        val end = java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone)
-                        Text("No workouts, strength programmes, exercise challenges or exercise reminders until " + end.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                        Text("Logging is optional until then, and there's no calorie deficit: your target is your maintenance, nothing eaten now is balanced out later, and missed days won't break your streaks. Just eat, drink and keep an eye on your sugars. Workout apps you've chosen in Health profile are blocked, notifications included.",
-                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                        Text("This 48-hour pause is an automatic precaution, not medical clearance to exercise. Seek medical advice before returning, especially after a first, unusual or changed seizure.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                        Text("Call 999 for a first seizure, if a seizure lasts 5 minutes or longer, seizures repeat without recovery, there is serious injury, or breathing is difficult.", style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 6.dp))
-                        androidx.compose.material3.TextButton(onClick = { vm.extendSeizureRestriction() }) { Text("Extend exercise pause by 48 hours") }
-                    } else if (seizureEvents.isNotEmpty() && seizureEnd > 0L && safetyNow >= seizureEnd) {
-                        Text("Your automatic 48-hour exercise pause has ended", style = MaterialTheme.typography.titleMedium)
-                        Text("Consider medical advice before returning to exercise. The time limit ending does not mean you are medically cleared.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
-                    if (exercisePaused) seizureEvents.lastOrNull()?.let { SeizureRow(vm, it) }
-                    Button(onClick = { seizureDialog = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("I had a seizure") }
+                if (exercisePaused) SeizurePauseCard(vm, seizureEnd, seizureEvents.lastOrNull()) { seizureDialog = true }
+                else {
+                    // No seizure going on: just the button.
+                    androidx.compose.material3.FilledTonalButton(onClick = { seizureDialog = true },
+                        colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = OneUi.Red.copy(alpha = 0.14f), contentColor = OneUi.Red),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).height(52.dp)) {
+                        Text("I had a seizure", style = MaterialTheme.typography.titleMedium) }
+                    if (seizureEvents.isNotEmpty() && seizureEnd > 0L && safetyNow >= seizureEnd && safetyNow - seizureEnd < 24 * 3_600_000L)
+                        Text("Your 48-hour exercise pause has ended. That isn't medical clearance, so check with your doctor or epilepsy nurse if you're unsure.",
+                            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 26.dp, vertical = 2.dp))
                 }
             }
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
@@ -553,4 +547,42 @@ private fun Prediction(m: DashboardModel) = AppCard {
 internal fun TrendLine(m: DashboardModel) {
     Text("From ${f1(m.profile.startWeightKg)} kg at the start to ${f1(m.nowKg)} kg now, on your scales.",
         style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+}
+
+
+/** The 48-hour pause after a seizure, kept calm and short: when it ends, three plain lines, the details folded away. */
+@Composable
+private fun SeizurePauseCard(vm: AppViewModel, endMs: Long, last: uk.matty77o.leanline.engine.SeizureEvent?, onLog: () -> Unit) {
+    val end = java.time.Instant.ofEpochMilli(endMs).atZone(Dates.zone)
+    val left = ((endMs - System.currentTimeMillis()) / 3_600_000L).coerceAtLeast(0)
+    AppCard(padding = 20.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(OneUi.Red.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                Text("🛡️", fontSize = 22.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Resting after a seizure", style = MaterialTheme.typography.titleLarge)
+                Text("Exercise paused until " + end.format(java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.UK)),
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+            }
+            Text("${left}h", style = MaterialTheme.typography.labelLarge, color = OneUi.Red,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(OneUi.Red.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        listOf("🚫" to "No workouts, challenges or exercise reminders", "🍽️" to "Eat and drink normally. Logging is optional, no deficit", "📵" to "Workout apps you chose are blocked").forEach { (e, t) ->
+            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(e, fontSize = 16.sp); Spacer(Modifier.width(10.dp)); Text(t, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        last?.let { Spacer(Modifier.height(6.dp)); SeizureRow(vm, it) }
+        uk.matty77o.leanline.ui.Expandable("Safety and medical advice") {
+            Text("This pause is an automatic precaution, not medical clearance. Get medical advice before exercising again, especially after a first, unusual or changed seizure.",
+                style = MaterialTheme.typography.bodyMedium, color = Muted)
+            Text("Call 999 for a first seizure, one lasting 5 minutes or more, seizures that repeat without recovery, a serious injury or trouble breathing.",
+                style = MaterialTheme.typography.bodyMedium, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = { vm.extendSeizureRestriction() }, modifier = Modifier.weight(1f)) { Text("Extend 48 h") }
+            androidx.compose.material3.FilledTonalButton(onClick = onLog, modifier = Modifier.weight(1f)) { Text("Log another") }
+        }
+    }
 }

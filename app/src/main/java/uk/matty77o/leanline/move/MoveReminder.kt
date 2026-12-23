@@ -109,7 +109,7 @@ object MoveReminder {
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         runCatching {
             nm.notify(7102, NotificationCompat.Builder(ctx, "move_nudge_v1").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("Up you get: walk 100 steps").setContentText(reason).setContentIntent(open)
+                .setContentTitle("Time for a quick move").setContentText(reason).setContentIntent(open)
                 .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
                 .setDefaults(0).setAutoCancel(true).build())
         }
@@ -179,12 +179,20 @@ class MoveAlarmService : Service(), SensorEventListener {
     private var restoreVolume: Int? = null
     private val handler = Handler(Looper.getMainLooper())
     private val giveUp = Runnable { finish("Missed this one. I'll ask again next hour.") }
+    private var challenge = MoveChallenges.ALL.first()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { finish("Silenced. I'll ask again next hour."); return START_NOT_STICKY }
         MoveReminder.ensureChannel(this)
+        if (player == null) {
+            // A different little job each hour.
+            val prefs = getSharedPreferences("move", Context.MODE_PRIVATE)
+            val i = MoveChallenges.next(prefs.getInt("last_challenge", -1))
+            prefs.edit().putInt("last_challenge", i).apply()
+            challenge = MoveChallenges.ALL[i]
+        }
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0
         ServiceCompat.startForeground(this, NOTIF, notification(0), type)
         val audio = getSystemService(AudioManager::class.java)
@@ -220,7 +228,7 @@ class MoveAlarmService : Service(), SensorEventListener {
         lastTotal = total
         val start = startSteps ?: total.also { startSteps = it }
         steps = (total - start).coerceAtLeast(0)
-        if (steps >= MovePlan.STEPS) { finish("Nice one, 100 steps done. See you next hour."); return }
+        if (steps >= challenge.steps) { finish("Nice one, ${challenge.title.lowercase()} done. See you next hour."); return }
         getSystemService(NotificationManager::class.java).notify(NOTIF, notification(steps))
     }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
@@ -230,9 +238,10 @@ class MoveAlarmService : Service(), SensorEventListener {
         val stop = PendingIntent.getService(this, 1, Intent(this, MoveAlarmService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, MoveReminder.CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Up you get: walk 100 steps")
-            .setContentText("$done / ${MovePlan.STEPS} steps. The alarm stops when you get there.")
-            .setProgress(MovePlan.STEPS, done.toInt().coerceAtMost(MovePlan.STEPS), false)
+            .setContentTitle("Up you get: ${challenge.title.lowercase()}")
+            .setContentText("${challenge.detail} $done / ${challenge.steps} steps; the alarm stops when you get there.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("${challenge.detail}\n$done / ${challenge.steps} steps. The alarm stops when you get there."))
+            .setProgress(challenge.steps, done.toInt().coerceAtMost(challenge.steps), false)
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX).setContentIntent(open)
             .addAction(0, "Not now", stop).build()
@@ -251,7 +260,7 @@ class MoveAlarmService : Service(), SensorEventListener {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (notify) getSystemService(NotificationManager::class.java).notify(NOTIF + 1,
             NotificationCompat.Builder(this, MoveReminder.CHANNEL).setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("100 steps").setContentText(message).setAutoCancel(true).setTimeoutAfter(10 * 60_000L).build())
+                .setContentTitle(challenge.title).setContentText(message).setAutoCancel(true).setTimeoutAfter(10 * 60_000L).build())
         stopSelf()
     }
 
