@@ -136,7 +136,9 @@ object Calc {
         /** True during the 48 hours after a seizure: no calorie deficit, and logging is optional. */
         seizurePause: Boolean = false,
         /** Days touched by a seizure pause: they never feed the weekly balance. */
-        pauseDays: Set<Long> = emptySet()
+        pauseDays: Set<Long> = emptySet(),
+        /** Treats (+) and forfeits (−) from rewards, by day. The safe minimum still applies. */
+        rewardKcal: Map<Long, Double> = emptyMap()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
         val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
@@ -202,7 +204,7 @@ object Calc {
         // what goes beyond the planned bonus (never both). Rest days keep their planned reduction, but
         // unplanned activity still earns its measured bonus.
         val takeawayToday = (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today, takeaway, baseTargets.kcal) else 0.0) +
-            uk.matty77o.leanline.engine.CalorieBorrow.adjustment(today, borrows)
+            uk.matty77o.leanline.engine.CalorieBorrow.adjustment(today, borrows) + (rewardKcal[today] ?: 0.0)
         val combinedAdjustment = (if (weeklyAdjustment > 0) maxOf(bonus, weeklyAdjustment) else bonus + weeklyAdjustment) + takeawayToday
         val activityTargets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
@@ -225,7 +227,7 @@ object Calc {
                     .filter { it.counted }.sumOf { it.netKcal } / 0.9
                 val allowed = baseTargets.kcal + (if (plan > 0) maxOf(plan, workouts) else plan + workouts) +
                     (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0) +
-                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows)
+                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows) + (rewardKcal[d] ?: 0.0)
                 allowed - eaten
             }
         // Christmas Eve and Christmas Day are free days: they never reduce those days' targets

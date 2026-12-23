@@ -75,7 +75,8 @@ data class MoveData(
     val exercisePaused: Boolean = false,
     val suspensionEndsAtMs: Long? = null,
     val breakEndsAtMs: Long? = null,
-    val tailor: uk.matty77o.leanline.engine.MoveTailor.Plan = uk.matty77o.leanline.engine.MoveTailor.PLAIN
+    val tailor: uk.matty77o.leanline.engine.MoveTailor.Plan = uk.matty77o.leanline.engine.MoveTailor.PLAIN,
+    val breaksLeft: Int = 1
 )
 
 /** GPS walks folded into the Google Fit / Health Connect walk they sit inside (see WalkGroups). */
@@ -98,6 +99,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     val onBreak = System.currentTimeMillis() < breakEnd && !seizurePaused
     val exercisePaused = seizurePaused || onBreak
     val tailor by vm.moveTailor.collectAsState()
+    val rewardsNow by vm.rewards.collectAsState()
+    val breaksLeft = rewardsNow?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) ?: vm.tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
     androidx.compose.runtime.LaunchedEffect(m) { vm.refreshMoveTailor() }
     var editSteps by remember { mutableStateOf(false) }
     if (editSteps) StepsSleepDialog(vm, m.day, Dates.today()) { editSteps = false }
@@ -134,7 +137,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         weekFatShare = week.map { Exercise.evaluate(body, it.toInput()) to it }.filter { it.first.counted }.let { l ->
             val tot = l.sumOf { it.first.netKcal }; if (tot <= 0) 0.4 else l.sumOf { it.first.netKcal * uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(it.second.intensity) }.getOrNull()) } / tot },
         planToday = plan?.days?.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
-    MoveContent(d.copy(exercisePaused = exercisePaused, suspensionEndsAtMs = seizureEnd.takeIf { seizurePaused }, breakEndsAtMs = breakEnd.takeIf { onBreak }, tailor = tailor),
+    MoveContent(d.copy(exercisePaused = exercisePaused, suspensionEndsAtMs = seizureEnd.takeIf { seizurePaused }, breakEndsAtMs = breakEnd.takeIf { onBreak }, tailor = tailor, breaksLeft = breaksLeft),
         onBreak = { vm.startBreak() }, onEndBreak = { vm.endBreak() },
         onSteps = { editSteps = true },
         onAdd = { nav.push(Route.AddExercise(Dates.today())) },
@@ -243,7 +246,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         }
         // Only relevant once the lock or the hourly alarm is on.
         if (!d.exercisePaused && (d.hourlyOn || d.lockOn)) item { uk.matty77o.leanline.ui.screens.HomeOnlyCard(onSetHome = onWalk) }
-        if (!d.exercisePaused) item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), onBreak) }
+        if (!d.exercisePaused) item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), d.breaksLeft, onBreak) }
     }
 }
 

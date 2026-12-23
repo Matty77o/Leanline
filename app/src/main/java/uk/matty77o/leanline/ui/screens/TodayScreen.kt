@@ -106,6 +106,9 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val exercisePaused = safetyNow < seizureEnd
     val breakEnd by vm.breakEndMs.collectAsState()
     val onBreak = safetyNow < breakEnd && !exercisePaused
+    val rewardsState by vm.rewards.collectAsState()
+    LaunchedEffect(m.day?.steps, m.baseKcal, safetyNow) { vm.refreshMoveTailor(); vm.refreshRewards(m.baseKcal, m.day?.steps ?: 0) }
+    val breaksLeft = rewardsState?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) ?: vm.tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
     var seizureDialog by remember { mutableStateOf(false) }
     if (seizureDialog) SeizureDialog(vm, null) { seizureDialog = false }
     Box(Modifier.fillMaxSize()) {
@@ -137,6 +140,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
             // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
             if (onBreak) item(key = "break") { BreakCard(breakEnd) { vm.endBreak() } }
+            rewardsState?.forfeit?.takeIf { it.day == Dates.today() && (it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING || it.status == uk.matty77o.leanline.engine.Rewards.Status.APPLIED) }
+                ?.let { f -> if (!exercisePaused && !onBreak) item(key = "forfeit") { ForfeitCard(vm, f, m.day?.steps ?: 0, rewardsState?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.PASS) ?: 0) } }
             if (exercisePaused || onBreak) {
                 item(key = "rest_mode") { RestMode(m, vm, nav) }
                 if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))
@@ -185,7 +190,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
             // Need a day off? 24 hours with no exercise, alarms or calorie logging.
-            item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { vm.startBreak() } }
+            item(key = "rewards") { RewardsStrip(rewardsState?.tokens ?: mapOf(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF to breaksLeft)) }
+            item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), breaksLeft) { vm.startBreak() } }
             }
         }
     }

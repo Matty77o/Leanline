@@ -38,6 +38,7 @@ sealed interface Route {
     data object FoodInsights : Route
     data object Restaurant : Route
     data object TreatScheduler : Route
+    data object Rewards : Route
     data object Habits : Route
     data object WorldRecipes : Route
     data object WeekPlan : Route

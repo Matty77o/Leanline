@@ -310,6 +310,7 @@ private fun Root(vm: AppViewModel) {
                             Route.FoodInsights -> uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m)
                             Route.Restaurant -> uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m)
                             Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
+                            Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
                             Route.Habits -> uk.matty77o.leanline.ui.screens.HabitsScreen(vm)
                             Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m)
                             Route.WeekPlan -> uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm)

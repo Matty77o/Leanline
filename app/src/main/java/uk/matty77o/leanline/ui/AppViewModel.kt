@@ -77,6 +77,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val breakEndMs = MutableStateFlow(uk.matty77o.leanline.data.BreakPrefs.endMs(app))
     fun startBreak() {
         val ctx = getApplication<Application>()
+        // Breaks are earned: one comes with the update, the rest from the Day off reward.
+        if (tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) < 1) { message.value = "No breaks left. Earn one with the Day off reward."; return }
+        uk.matty77o.leanline.data.RewardsPrefs.spend(ctx, uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
+        rewards.value = rewards.value?.let { val k = uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF; it.copy(tokens = it.tokens + (k to ((it.tokens[k] ?: 1) - 1))) }
         breakEndMs.value = uk.matty77o.leanline.data.BreakPrefs.start(ctx)
         uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
         if (uk.matty77o.leanline.move.MoveReminder.enabled(ctx))
@@ -91,6 +95,73 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
         message.value = "Break ended. Everything's back on."
     }
+    // ---------- rewards and forfeits ----------
+    data class RewardsState(val progress: List<uk.matty77o.leanline.engine.Rewards.Progress>, val tokens: Map<uk.matty77o.leanline.engine.Rewards.Kind, Int>,
+                            val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit?, val stepsToday: Int, val forfeitsOn: Boolean)
+    val rewards = MutableStateFlow<RewardsState?>(null)
+    val rewardAdjust = MutableStateFlow(uk.matty77o.leanline.data.RewardsPrefs.adjust(app))
+    fun tokens(k: uk.matty77o.leanline.engine.Rewards.Kind): Int = rewards.value?.tokens?.get(k)
+        ?: (uk.matty77o.leanline.data.RewardsPrefs.starter(k) - uk.matty77o.leanline.data.RewardsPrefs.spent(getApplication(), k)).coerceAtLeast(0)
+
+    fun refreshRewards(baseKcal: Double, stepsToday: Int) = viewModelScope.launch {
+        val ctx = getApplication<Application>()
+        val R = uk.matty77o.leanline.data.RewardsPrefs
+        val today = Dates.today(); val from = today - 120
+        val adj = R.adjust(ctx)
+        val logs = dao.logsRange(from, today - 1).groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.kcal } }
+        val stepsBy = dao.daysRange(from, today - 1).associate { it.epochDay to it.steps }
+        val skip = seizurePauseDays()
+        val days = (from until today).map { d ->
+            uk.matty77o.leanline.engine.Rewards.Day(d, stepsBy[d], logs[d] ?: 0.0, baseKcal + (adj[d] ?: 0.0), skip = d in skip)
+        }.filter { it.epochDay >= (profile.value?.startEpochDay ?: from) }
+        val progress = uk.matty77o.leanline.engine.Rewards.progress(days)
+        val tokens = progress.associate { it.kind to (it.earned + R.starter(it.kind) - R.spent(ctx, it.kind)).coerceAtLeast(0) }
+
+        // Today's forfeit: made once in the morning after a slip, if it's safe to ask for steps.
+        var f = R.forfeit(ctx)?.takeIf { it.day == today }
+        if (f == null && R.forfeitsOn(ctx) && Dates.nowMinute() < 16 * 60 && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) &&
+            !uk.matty77o.leanline.lock.CSection.on(ctx) && moveTailor.value.level != uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE) {
+            uk.matty77o.leanline.engine.Rewards.slip(days.lastOrNull { it.epochDay == today - 1 })?.let { why ->
+                f = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(today, why, uk.matty77o.leanline.engine.Rewards.Status.PENDING)
+                R.setForfeit(ctx, f!!)
+                uk.matty77o.leanline.remind.ForfeitWorker.schedule(ctx)
+            }
+        }
+        f?.let { cur ->
+            val s = if (cur.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING && uk.matty77o.leanline.data.ExerciseGate.blocked(ctx))
+                uk.matty77o.leanline.engine.Rewards.Status.PASSED
+                else uk.matty77o.leanline.engine.Rewards.resolve(cur.status, stepsToday, Dates.nowMinute())
+            if (s != cur.status) { f = cur.copy(status = s); R.setForfeit(ctx, f!!) }
+        }
+        rewardAdjust.value = R.adjust(ctx)
+        rewards.value = RewardsState(progress, tokens, f, stepsToday, R.forfeitsOn(ctx))
+    }
+    fun useTreat() {
+        val ctx = getApplication<Application>(); val k = uk.matty77o.leanline.engine.Rewards.Kind.TREAT
+        if (tokens(k) < 1) return
+        if (uk.matty77o.leanline.data.RewardsPrefs.treatOn(ctx, Dates.today())) { message.value = "You've already got a treat today."; return }
+        uk.matty77o.leanline.data.RewardsPrefs.spend(ctx, k)
+        uk.matty77o.leanline.data.RewardsPrefs.setAdjust(ctx, Dates.today(), "treat", uk.matty77o.leanline.engine.Rewards.TREAT_KCAL)
+        rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(ctx)
+        rewards.value = rewards.value?.let { it.copy(tokens = it.tokens + (k to (it.tokens[k] ?: 1) - 1)) }
+        message.value = "Treat day: +250 kcal on today's budget."
+    }
+    fun usePass() {
+        val ctx = getApplication<Application>(); val k = uk.matty77o.leanline.engine.Rewards.Kind.PASS
+        val f = uk.matty77o.leanline.data.RewardsPrefs.forfeit(ctx)?.takeIf { it.day == Dates.today() } ?: return
+        if (tokens(k) < 1 || f.status == uk.matty77o.leanline.engine.Rewards.Status.DONE || f.status == uk.matty77o.leanline.engine.Rewards.Status.PASSED) return
+        uk.matty77o.leanline.data.RewardsPrefs.spend(ctx, k)
+        val nf = f.copy(status = uk.matty77o.leanline.engine.Rewards.Status.PASSED)
+        uk.matty77o.leanline.data.RewardsPrefs.setForfeit(ctx, nf)
+        rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(ctx)
+        rewards.value = rewards.value?.let { it.copy(forfeit = nf, tokens = it.tokens + (k to (it.tokens[k] ?: 1) - 1)) }
+        message.value = "Forfeit cancelled with your pass."
+    }
+    fun setForfeitsOn(on: Boolean) {
+        uk.matty77o.leanline.data.RewardsPrefs.setForfeitsOn(getApplication(), on)
+        rewards.value = rewards.value?.copy(forfeitsOn = on)
+    }
+
     /** Tailors moves to today's food, drinks, water and toilet log. */
     val moveTailor = MutableStateFlow(uk.matty77o.leanline.engine.MoveTailor.PLAIN)
     fun refreshMoveTailor() = viewModelScope.launch { moveTailor.value = uk.matty77o.leanline.data.MoveTailorData.plan(getApplication()) }
@@ -227,11 +298,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows, seizureEvents, breakEndMs) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
+        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust) { _, r -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
     ) { p, w, t, h, dts ->
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
-            seizurePause = isExerciseSuspended(), pauseDays = seizurePauseDays()) }
+            seizurePause = isExerciseSuspended(), pauseDays = seizurePauseDays(), rewardKcal = rewardAdjust.value) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
