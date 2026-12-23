@@ -221,7 +221,9 @@ private fun SeizureFrame(timing: Boolean, urgent: Boolean, onDismissRequest: () 
             val sky = MaterialTheme.colorScheme.copy(onSurface = uk.matty77o.leanline.ui.Immersive.Text, onSurfaceVariant = uk.matty77o.leanline.ui.Immersive.Sub,
                 primary = uk.matty77o.leanline.ui.Immersive.Accent, surface = androidx.compose.ui.graphics.Color.Transparent)
             MaterialTheme(colorScheme = sky, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-                uk.matty77o.leanline.ui.ImmersiveBackdrop(if (urgent) uk.matty77o.leanline.ui.Immersive.Mood.ALERT else uk.matty77o.leanline.ui.Immersive.Mood.CALM) { body(true) }
+                uk.matty77o.leanline.ui.ImmersiveBackdrop(if (urgent) uk.matty77o.leanline.ui.Immersive.Mood.ALERT else uk.matty77o.leanline.ui.Immersive.Mood.CALM) {
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides uk.matty77o.leanline.ui.Immersive.Text) { body(true) }
+                }
             }
         } else androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { body(false) }
     }
