@@ -174,7 +174,7 @@ class RepCounter(val move: Move) {
                 val cx = (b.lShoulder.x + b.rShoulder.x) / 2
                 val wideArms = abs(b.lWrist!!.x - cx) > sw * 1.1f && abs(b.rWrist!!.x - cx) > sw * 1.1f
                 val up = held("sa-up", wideArms && b.lWrist.y < shoulderY + torso * 0.25f && b.rWrist.y < shoulderY + torso * 0.25f)
-                val down = held("sa-down", b.lWrist.y > shoulderY + torso * 0.7f && b.rWrist.y > shoulderY + torso * 0.7f)
+                val down = held("sa-down", b.lWrist.y > shoulderY + torso * 0.7f && b.rWrist!!.y > shoulderY + torso * 0.7f)
                 if (!phaseOpen && up) phaseOpen = true
                 else if (phaseOpen && down) { phaseOpen = false; rep(MIN_FRAMES_SLOW) }
                 next = if (phaseOpen) "Lower them slowly" else "Arms out to a T"
