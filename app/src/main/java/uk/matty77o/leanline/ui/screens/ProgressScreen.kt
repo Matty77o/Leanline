@@ -148,21 +148,16 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 Spacer(Modifier.height(16.dp))
                 val days = listOf(30, 90, 365, 100000)[range]
                 val pts = m.trend.filter { it.epochDay >= today - days }
-                val base = (pts.firstOrNull()?.epochDay ?: today).toDouble()
-                val forecast = m.prediction.central.curve.map { (d, w) -> (today - base + d) to w }.filter { it.first <= today - base + days / 2.0 + 14 }
-                // Planned path: start weight, losing your chosen kg per week, levelling off at the goal.
                 val pr = m.profile
-                val planFrom = maxOf(pr.startEpochDay, today - days)
-                val plan = (planFrom..today step maxOf(1L, (today - planFrom) / 40)).toList().plus(today).distinct().map { d ->
-                    (d - base) to maxOf(pr.targetWeightKg, pr.startWeightKg - pr.goalKgPerWeek * (d - pr.startEpochDay) / 7.0)
+                val firstDay = pts.firstOrNull()?.epochDay ?: today
+                val forecast = m.prediction.central.curve.map { (d, w) -> (today + d.toLong()) to w }
+                // Planned path: start weight, losing your chosen kg per week, levelling off at the goal (into the look-ahead too).
+                val planFrom = maxOf(pr.startEpochDay, firstDay)
+                val plan = (planFrom..today + 30).filter { (it - planFrom) % maxOf(1L, (today + 30 - planFrom) / 40) == 0L || it == today }.map { d ->
+                    d to maxOf(pr.targetWeightKg, pr.startWeightKg - pr.goalKgPerWeek * (d - pr.startEpochDay) / 7.0)
                 }
-                LineChart(listOf(
-                    ChartSeries(plan, OneUi.Amber, dashed = true),
-                    ChartSeries(pts.map { (it.epochDay - base) to it.actual }, OneUi.Blue.copy(alpha = 0.45f), dots = true),
-                    ChartSeries(pts.map { (it.epochDay - base) to it.trend }, OneUi.Blue, width = 6f),
-                    ChartSeries(forecast, OneUi.Purple, dashed = true)
-                ), target = m.profile.targetWeightKg)
-                Legend(listOf("Scale" to OneUi.Blue.copy(alpha = 0.45f), "Trend" to OneUi.Blue, "Plan" to OneUi.Amber, "Forecast" to OneUi.Purple, "Goal" to OneUi.Green))
+                WeightChart3(pts.map { WeightDay(it.epochDay, it.actual, it.trend) }, plan, forecast, pr.targetWeightKg, today)
+                Legend(listOf("Weigh-ins" to OneUi.Blue.copy(alpha = 0.6f), "Trend" to OneUi.Blue, "Plan" to OneUi.Amber, "Forecast" to OneUi.Purple, "Goal" to OneUi.Green))
                 val planToday = maxOf(pr.targetWeightKg, pr.startWeightKg - pr.goalKgPerWeek * (today - pr.startEpochDay) / 7.0)
                 val vsPlan = m.trendKg - planToday
                 Note(when {
