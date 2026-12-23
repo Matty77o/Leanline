@@ -1,0 +1,99 @@
+package uk.matty77o.leanline.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import uk.matty77o.leanline.data.Dates
+import uk.matty77o.leanline.engine.MoveTailor
+import uk.matty77o.leanline.ui.AppCard
+import uk.matty77o.leanline.ui.OneUi
+import uk.matty77o.leanline.ui.Muted
+
+private val BreakBlue = androidx.compose.ui.graphics.Color(0xFF5B8DEF)
+
+fun breakEndText(endMs: Long): String =
+    java.time.Instant.ofEpochMilli(endMs).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("EEE HH:mm", java.util.Locale.UK))
+
+/** Shown while a break is on: what's off, when it ends, and a way to end it early. */
+@Composable
+fun BreakCard(endMs: Long, onEnd: () -> Unit) {
+    val left = ((endMs - System.currentTimeMillis()) / 3_600_000L).coerceAtLeast(0)
+    AppCard(padding = 20.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(BreakBlue.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                Text("🛋️", fontSize = 22.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("On a break", style = MaterialTheme.typography.titleLarge)
+                Text("Back to normal " + breakEndText(endMs), style = MaterialTheme.typography.bodyMedium, color = Muted)
+            }
+            Text("${left}h", style = MaterialTheme.typography.labelLarge, color = BreakBlue,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(BreakBlue.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        listOf("🚫" to "No exercise, exercise lock or hourly move alarm", "🍽️" to "No calorie logging needed. Today won't count against you",
+            "💧" to "Drinks still count if you want to log them").forEach { (e, t) ->
+            Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(e, fontSize = 16.sp); Spacer(Modifier.width(10.dp)); Text(t, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("End break early") }
+    }
+}
+
+/** The "I want a break" button, with a quick check first. */
+@Composable
+fun TakeBreakButton(modifier: Modifier = Modifier, onConfirm: () -> Unit) {
+    var ask by remember { mutableStateOf(false) }
+    FilledTonalButton(onClick = { ask = true },
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = BreakBlue.copy(alpha = 0.14f), contentColor = BreakBlue),
+        modifier = modifier.fillMaxWidth().height(52.dp)) { Text("I want a break", style = MaterialTheme.typography.titleMedium) }
+    if (ask) AlertDialog(onDismissRequest = { ask = false },
+        title = { Text("Take a 24-hour break?") },
+        text = { Text("For the next 24 hours: no exercise, no exercise lock, no hourly move alarm and no calorie logging. " +
+            "Today won't break your streak or count towards your weekly balance. You can end it early at any time.") },
+        confirmButton = { TextButton(onClick = { ask = false; onConfirm() }) { Text("Start break") } },
+        dismissButton = { TextButton(onClick = { ask = false }) { Text("Not now") } })
+}
+
+/** "Tailored to today": what's been logged and what it changed. */
+@Composable
+fun TailorCard(p: MoveTailor.Plan) {
+    if (!p.tailored) return
+    val tint = when (p.level) { MoveTailor.Level.GENTLE, MoveTailor.Level.NO_JUMPING -> BreakBlue; MoveTailor.Level.MORE -> OneUi.Orange; else -> OneUi.Green }
+    AppCard(padding = 18.dp) {
+        Text("Tailored to today", style = MaterialTheme.typography.labelLarge, color = tint)
+        Text(MoveTailor.headline(p), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            p.reasons.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = Muted) }
+        }
+        Text("From your food, drinks, water and toilet log. The hourly alarm and the lock follow this too.",
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
+    }
+}

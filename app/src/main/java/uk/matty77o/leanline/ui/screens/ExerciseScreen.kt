@@ -159,14 +159,17 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
     }
     val result = entity?.let { Exercise.evaluate(m.metabolic.body(m.trendKg), it.toInput()) }
     val seizureEvents by vm.seizureEvents.collectAsState()
-    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndSeizure by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndBreak by vm.breakEndMs.collectAsState()
+    val restrictionEnd = maxOf(restrictionEndSeizure, restrictionEndBreak)
+    val onBreakNow = System.currentTimeMillis() < restrictionEndBreak && System.currentTimeMillis() >= restrictionEndSeizure
     val exercisePaused = System.currentTimeMillis() < restrictionEnd
 
     SubPage("Add exercise", { nav.pop() }, Dates.friendly(r.day)) {
         if (exercisePaused) item {
             AppCard(padding = 16.dp) {
                 Text("Workout logging is paused", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
-                Text("Following your reported seizure, exercise is suspended until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium)
+                Text(if (onBreakNow) "You're on a break until " + uk.matty77o.leanline.ui.screens.breakEndText(restrictionEnd) + ". Exercise is off until then, or end the break early from Today." else "Following your reported seizure, exercise is suspended until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ".", style = MaterialTheme.typography.bodyMedium)
                 Text("The 48-hour pause is a precaution, not medical clearance. Seek medical advice before returning to exercise.", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }

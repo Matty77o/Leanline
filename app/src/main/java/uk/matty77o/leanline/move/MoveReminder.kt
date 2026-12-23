@@ -131,7 +131,7 @@ class MoveCheckReceiver : BroadcastReceiver() {
         if (!MoveReminder.enabled(ctx)) return
         val nowMs = System.currentTimeMillis()
         // A hypo lock holds the move alarm for 30 minutes at a time; a seizure pause until it ends.
-        val safetyEnd = maxOf(uk.matty77o.leanline.data.SeizureSafetyPrefs.restrictionEndMs(ctx),
+        val safetyEnd = maxOf(uk.matty77o.leanline.data.SeizureSafetyPrefs.pauseEndMs(ctx),
             if (uk.matty77o.leanline.data.HypoLock.active(ctx, nowMs)) nowMs + uk.matty77o.leanline.data.HypoLock.RECOVER_MS else 0L)
         if (nowMs < safetyEnd) {
             MoveReminder.cancel(ctx)
@@ -189,9 +189,10 @@ class MoveAlarmService : Service(), SensorEventListener {
         if (player == null) {
             // A different little job each hour.
             val prefs = getSharedPreferences("move", Context.MODE_PRIVATE)
-            val i = MoveChallenges.next(prefs.getInt("last_challenge", -1))
+            // Fitted to today's food, drinks, water and toilet log (gentler, a drink, or a walk after a big meal).
+            val (i, c) = MoveChallenges.pick(prefs.getInt("last_challenge", -1), uk.matty77o.leanline.data.MoveTailorData.planBlocking(this))
             prefs.edit().putInt("last_challenge", i).apply()
-            challenge = MoveChallenges.ALL[i]
+            challenge = c
         }
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0
         ServiceCompat.startForeground(this, NOTIF, notification(0), type)

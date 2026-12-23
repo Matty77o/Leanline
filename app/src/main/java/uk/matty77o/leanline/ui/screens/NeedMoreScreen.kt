@@ -70,9 +70,12 @@ internal fun minutesFor(move: Move, kcal: Double, kg: Double) = kcal / ((move.me
 @Composable
 fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
     val nav = LocalNav.current
-    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndSeizure by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndBreak by vm.breakEndMs.collectAsState()
+    val restrictionEnd = maxOf(restrictionEndSeizure, restrictionEndBreak)
+    val onBreakNow = System.currentTimeMillis() < restrictionEndBreak && System.currentTimeMillis() >= restrictionEndSeizure
     if (System.currentTimeMillis() < restrictionEnd) {
-        SubPage("Exercise paused", { nav.pop() }) { item { AppCard { Text("Exercise challenges and calorie-earning workouts are disabled following your reported seizure. The restriction ends " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". This is a precaution, not medical clearance; seek medical advice before returning to exercise.") } } }
+        SubPage("Exercise paused", { nav.pop() }) { item { AppCard { Text(if (onBreakNow) "You're on a break until " + uk.matty77o.leanline.ui.screens.breakEndText(restrictionEnd) + ". Exercise is off until then, or end the break early from Today." else "Exercise challenges and calorie-earning workouts are disabled following your reported seizure. The restriction ends " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". This is a precaution, not medical clearance; seek medical advice before returning to exercise.") } } }
         return
     }
     var text by remember { mutableStateOf("") }
@@ -219,9 +222,12 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
 @Composable
 fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     val nav = LocalNav.current
-    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndSeizure by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndBreak by vm.breakEndMs.collectAsState()
+    val restrictionEnd = maxOf(restrictionEndSeizure, restrictionEndBreak)
+    val onBreakNow = System.currentTimeMillis() < restrictionEndBreak && System.currentTimeMillis() >= restrictionEndSeizure
     if (System.currentTimeMillis() < restrictionEnd) {
-        SubPage("Exercise paused", { nav.pop() }) { item { AppCard { Text("This workout cannot start during the post-seizure safety pause. It ends " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". Seek medical advice before returning to exercise.") } } }
+        SubPage("Exercise paused", { nav.pop() }) { item { AppCard { Text(if (onBreakNow) "You're on a break until " + uk.matty77o.leanline.ui.screens.breakEndText(restrictionEnd) + ". Exercise is off until then, or end the break early from Today." else "This workout cannot start during the post-seizure safety pause. It ends " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". Seek medical advice before returning to exercise.") } } }
         return
     }
     val ctx = LocalContext.current

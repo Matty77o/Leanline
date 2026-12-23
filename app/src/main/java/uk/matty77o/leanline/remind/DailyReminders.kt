@@ -292,6 +292,8 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun post(ctx: Context, id: Int, title: String, rawMessage: String, channelId: String = "meals_v2"): Boolean {
+        // On a break there's no calorie logging at all, so no meal reminders.
+        if (channelId == "meals_v2" && id != 27 && uk.matty77o.leanline.data.BreakPrefs.active(ctx)) return false
         // After a seizure, logging is optional: meal reminders say so.
         val message = if (channelId == "meals_v2" && id != 27 && uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) "$rawMessage Only if you're up to it: logging is optional for now." else rawMessage
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false

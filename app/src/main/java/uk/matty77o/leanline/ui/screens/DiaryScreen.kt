@@ -100,7 +100,10 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     val total = Nutrients.sum(logs.map { it.nutrients() })
     val isToday = day == Dates.today()
     // Rest mode after a seizure: today's diary has no calorie summary, meal budgets, exercise or steps.
-    val restEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val restEndSeizure by vm.seizureRestrictionEndMs.collectAsState()
+    val restEndBreak by vm.breakEndMs.collectAsState()
+    val restEnd = maxOf(restEndSeizure, restEndBreak)
+    val onBreakNow = System.currentTimeMillis() < restEndBreak && System.currentTimeMillis() >= restEndSeizure
     val rest = isToday && restEnd > System.currentTimeMillis()
     var timeline by remember { mutableStateOf(false) }
 
@@ -124,7 +127,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         // Plan ahead: future days hold planned food (counted only once ticked); copy a day or a meal anywhere.
         item { PlanAndCopy(vm, m, day, logs.isNotEmpty()) }
         if (!rest) item { DiaryNutritionSummary(total, m) }
-        else item { uk.matty77o.leanline.ui.Note("Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
+        else item { uk.matty77o.leanline.ui.Note(if (onBreakNow) "On a break: no calories or targets until it ends. Logging is optional." else "Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 uk.matty77o.leanline.ui.PillRow(listOf("Diary", "Timeline"), if (timeline) 1 else 0) { timeline = it == 1 }

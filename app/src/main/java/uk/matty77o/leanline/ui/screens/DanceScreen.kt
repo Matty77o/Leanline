@@ -72,10 +72,13 @@ import uk.matty77o.leanline.ui.f0
 fun DanceScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
-    val restrictionEnd by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndSeizure by vm.seizureRestrictionEndMs.collectAsState()
+    val restrictionEndBreak by vm.breakEndMs.collectAsState()
+    val restrictionEnd = maxOf(restrictionEndSeizure, restrictionEndBreak)
+    val onBreakNow = System.currentTimeMillis() < restrictionEndBreak && System.currentTimeMillis() >= restrictionEndSeizure
     if (System.currentTimeMillis() < restrictionEnd) {
         uk.matty77o.leanline.ui.SubPage("Exercise paused", { nav.pop() }) {
-            item { uk.matty77o.leanline.ui.AppCard { Text("Dance workouts are suspended following your reported seizure until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". The 48-hour pause is a precaution, not medical clearance. Seek medical advice before returning to exercise.") } }
+            item { uk.matty77o.leanline.ui.AppCard { Text(if (onBreakNow) "You're on a break until " + uk.matty77o.leanline.ui.screens.breakEndText(restrictionEnd) + ". Exercise is off until then, or end the break early from Today." else "Dance workouts are suspended following your reported seizure until " + java.time.Instant.ofEpochMilli(restrictionEnd).atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) + ". The 48-hour pause is a precaution, not medical clearance. Seek medical advice before returning to exercise.") } }
         }
         return
     }

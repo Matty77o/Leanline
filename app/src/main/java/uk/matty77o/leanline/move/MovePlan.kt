@@ -69,10 +69,37 @@ object MoveChallenges {
         Challenge("Lap of the house", "Every room once, and open a window while you're at it.", 120),
         Challenge("Step outside", "Front door, a few houses down and back. Fresh air counts double (not really).", 200),
         Challenge("Tidy as you walk", "Put five things back where they belong. Every step counts.", 100),
-        Challenge("Phone call on your feet", "Next call or voice note, pace while you talk. 120 steps.", 120)
+        Challenge("Phone call on your feet", "Next call or voice note, pace while you talk. 120 steps.", 120),
+        Challenge("Walk after your meal", "A slow, easy walk to help your meal go down. Round the house or down the road.", 200)
     )
+    private const val WATER = 1
+    private const val STAIRS = 2
+    private const val MARCH = 3
+    private const val OUTSIDE = 5
+    private const val AFTER_MEAL = 8
 
     /** A different one from last time, chosen at random from the rest. */
     fun next(last: Int, rnd: kotlin.random.Random = kotlin.random.Random.Default): Int =
-        ALL.indices.filter { it != last }.random(rnd)
+        ALL.indices.filter { it != last && it != AFTER_MEAL }.random(rnd)
+
+    /**
+     * Picks this hour's job to fit today's log ([uk.matty77o.leanline.engine.MoveTailor]) and scales its steps.
+     * Returns the index (to remember for next time) and the challenge with its tailored step count.
+     */
+    fun pick(last: Int, plan: uk.matty77o.leanline.engine.MoveTailor.Plan,
+             rnd: kotlin.random.Random = kotlin.random.Random.Default): Pair<Int, Challenge> {
+        val gentle = plan.level == uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE
+        val preferred = when (plan.prefer) {
+            uk.matty77o.leanline.engine.MoveTailor.Prefer.WATER -> WATER
+            uk.matty77o.leanline.engine.MoveTailor.Prefer.WALK_AFTER_MEAL -> AFTER_MEAL
+            else -> null
+        }?.takeIf { it != last }
+        val i = preferred ?: ALL.indices.filter { i ->
+            i != last && i != AFTER_MEAL &&
+                !(plan.prefer == uk.matty77o.leanline.engine.MoveTailor.Prefer.STAY_NEAR_LOO && i in setOf(STAIRS, OUTSIDE)) &&
+                !(gentle && i in setOf(STAIRS, MARCH, OUTSIDE))
+        }.random(rnd)
+        val c = ALL[i]
+        return i to c.copy(steps = uk.matty77o.leanline.engine.MoveTailor.steps(c.steps, plan))
+    }
 }

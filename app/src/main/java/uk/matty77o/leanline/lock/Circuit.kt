@@ -42,6 +42,24 @@ object Circuit {
     fun forLock(rnd: Random, kg: Double, gentle: Boolean = false) =
         if (gentle) plan(rnd, kg, 5.0 + rnd.nextDouble(), 1.6..2.6, GENTLE) else plan(rnd, kg, 10.0 + rnd.nextDouble() * 2.0, 3.5..6.0)
 
+    /** Moves with no jumping or hopping: after a big meal or a drink. */
+    val NO_JUMP = listOf(Move.SQUATS, Move.LUNGES, Move.SKY_PUNCHES, Move.TOE_TOUCHES, Move.SIDE_LUNGES)
+
+    /**
+     * The lock fitted to today's log ([uk.matty77o.leanline.engine.MoveTailor]): gentle moves and a smaller target
+     * when going gentle, no jumping after a big meal or a drink, and a bit more when over today's calories.
+     */
+    fun forLock(rnd: Random, kg: Double, gentle: Boolean, tailor: uk.matty77o.leanline.engine.MoveTailor.Plan): List<Step> {
+        return when (tailor.level) {
+            uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE -> forLock(rnd, kg, gentle = true)
+            uk.matty77o.leanline.engine.MoveTailor.Level.NO_JUMPING ->
+                if (gentle) forLock(rnd, kg, gentle = true) else plan(rnd, kg, 10.0 + rnd.nextDouble() * 2.0, 3.5..6.0, NO_JUMP)
+            uk.matty77o.leanline.engine.MoveTailor.Level.MORE ->
+                if (gentle) forLock(rnd, kg, gentle = true) else plan(rnd, kg, (10.0 + rnd.nextDouble() * 2.0) * tailor.lockFactor, 3.5..6.0)
+            else -> forLock(rnd, kg, gentle)
+        }
+    }
+
     /** "I need more calories": bigger chunks of about 1½–3 minutes each. */
     fun forEarning(rnd: Random, kg: Double, kcal: Double, quick: Boolean = false, gentle: Boolean = false) =
         plan(rnd, kg, kcal, 12.0..22.0, movesFor(quick, gentle))

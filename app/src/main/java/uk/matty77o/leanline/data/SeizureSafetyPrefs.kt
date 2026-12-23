@@ -64,5 +64,9 @@ object SeizureSafetyPrefs {
         SeizureSafety.restrictionEndMs(load(ctx)),
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_EXTENDED_END, 0L)
     )
-    fun isRestricted(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean = nowMs < restrictionEndMs(ctx)
+    /** True during a seizure pause or a "take a break" day: both stop exercise, alarms and calorie logging. */
+    fun isRestricted(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean =
+        nowMs < restrictionEndMs(ctx) || BreakPrefs.active(ctx, nowMs)
+    /** When everything starts again: the later of the seizure pause and a break. */
+    fun pauseEndMs(ctx: Context): Long = maxOf(restrictionEndMs(ctx), BreakPrefs.endMs(ctx))
 }

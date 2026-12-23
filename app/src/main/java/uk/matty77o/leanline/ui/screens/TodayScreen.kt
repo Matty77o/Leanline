@@ -104,6 +104,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     LaunchedEffect(Unit) { while (true) { vm.refreshSeizureSafety(); safetyNow = System.currentTimeMillis(); kotlinx.coroutines.delay(30_000L) } }
     val seizureEnd by vm.seizureRestrictionEndMs.collectAsState()
     val exercisePaused = safetyNow < seizureEnd
+    val breakEnd by vm.breakEndMs.collectAsState()
+    val onBreak = safetyNow < breakEnd && !exercisePaused
     var seizureDialog by remember { mutableStateOf(false) }
     if (seizureDialog) SeizureDialog(vm, null) { seizureDialog = false }
     Box(Modifier.fillMaxSize()) {
@@ -134,7 +136,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
             // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
-            if (exercisePaused) {
+            if (onBreak) item(key = "break") { BreakCard(breakEnd) { vm.endBreak() } }
+            if (exercisePaused || onBreak) {
                 item(key = "rest_mode") { RestMode(m, vm, nav) }
                 if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))
                     item(key = "glucose") { GlucoseCard(m, vm) }
@@ -181,6 +184,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
                 item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
+            // Need a day off? 24 hours with no exercise, alarms or calorie logging.
+            item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { vm.startBreak() } }
             }
         }
     }

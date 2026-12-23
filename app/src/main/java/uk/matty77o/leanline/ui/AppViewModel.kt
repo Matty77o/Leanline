@@ -72,7 +72,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun isExerciseSuspended(nowMs: Long = System.currentTimeMillis()): Boolean = SeizureSafetyPrefs.isRestricted(getApplication(), nowMs)
     /** Days covered by a seizure pause: logging was optional, so they never break a streak or feed the weekly balance. */
     fun seizurePauseDays(): Set<Long> = uk.matty77o.leanline.engine.SeizureSafety.pauseDays(seizureEvents.value, Dates.zone,
-        SeizureSafetyPrefs.restrictionEndMs(getApplication()))
+        SeizureSafetyPrefs.restrictionEndMs(getApplication())) + uk.matty77o.leanline.data.BreakPrefs.days(getApplication())
+    /** "I want a break": 24 hours with no exercise, move alarm, lock or calorie logging. */
+    val breakEndMs = MutableStateFlow(uk.matty77o.leanline.data.BreakPrefs.endMs(app))
+    fun startBreak() {
+        val ctx = getApplication<Application>()
+        breakEndMs.value = uk.matty77o.leanline.data.BreakPrefs.start(ctx)
+        uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
+        if (uk.matty77o.leanline.move.MoveReminder.enabled(ctx))
+            uk.matty77o.leanline.move.MoveReminder.schedule(ctx, (uk.matty77o.leanline.data.BreakPrefs.MS / 60000L).toInt() + 1)
+        message.value = "Break started. Back to normal at " + java.time.Instant.ofEpochMilli(breakEndMs.value).atZone(Dates.zone)
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm 'tomorrow'", java.util.Locale.UK)) + "."
+    }
+    fun endBreak() {
+        val ctx = getApplication<Application>()
+        uk.matty77o.leanline.data.BreakPrefs.stop(ctx)
+        breakEndMs.value = uk.matty77o.leanline.data.BreakPrefs.endMs(ctx)
+        if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
+        message.value = "Break ended. Everything's back on."
+    }
+    /** Tailors moves to today's food, drinks, water and toilet log. */
+    val moveTailor = MutableStateFlow(uk.matty77o.leanline.engine.MoveTailor.PLAIN)
+    fun refreshMoveTailor() = viewModelScope.launch { moveTailor.value = uk.matty77o.leanline.data.MoveTailorData.plan(getApplication()) }
     fun seizureRestrictionEndsAtMs(): Long = SeizureSafetyPrefs.restrictionEndMs(getApplication())
     fun extendSeizureRestriction() {
         val ctx = getApplication<Application>()
@@ -206,7 +227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows, seizureEvents) { d, tp, b, se -> Triple(d, tp, b) to se }
+        combine(today, takeawayPlans, borrows, seizureEvents, breakEndMs) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
     ) { p, w, t, h, dts ->
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
@@ -732,7 +753,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.insertExercise(e)
     }
     suspend fun addExerciseNow(e: ExerciseEntity): Long {
-        check(!isExerciseSuspended()) { "Exercise is paused following your reported seizure. You cannot start or save a workout until the restriction ends." }
+        check(!isExerciseSuspended()) { "Exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(getApplication()) + ". You cannot start or save a workout until it ends." }
         return dao.insertExercise(e)
     }
     fun updateExercise(e: ExerciseEntity) = viewModelScope.launch { dao.updateExercise(e) }

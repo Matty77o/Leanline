@@ -114,7 +114,7 @@ class WalkTrackerService : Service() {
         if (intent?.action == ACTION_STOP) { finish(); return START_NOT_STICKY }
         if (intent?.action == ACTION_CANCEL) { cancelWithoutSaving(); return START_NOT_STICKY }
         if (uk.matty77o.leanline.data.ExerciseGate.blocked(this)) {
-            state.value = TrackState(result = "GPS exercise is paused following your reported seizure. No workout was started.")
+            state.value = TrackState(result = "GPS exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(this) + ". No workout was started.")
             stopSelf(); return START_NOT_STICKY
         }
         if (state.value.running) return START_STICKY
@@ -150,7 +150,7 @@ class WalkTrackerService : Service() {
     private fun cancelWithoutSaving() {
         runCatching { client.removeLocationUpdates(callback) }
         track.clear(); last = null
-        state.value = TrackState(result = "Walk cancelled following your reported seizure. No workout was saved.")
+        state.value = TrackState(result = "Walk cancelled " + uk.matty77o.leanline.data.ExerciseGate.reason(this) + ". No workout was saved.")
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

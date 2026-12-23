@@ -45,7 +45,7 @@ object LockPrefs {
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
         if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return
         val kg = uk.matty77o.leanline.lemy.LemyPrefs.weightKg(ctx)
-        p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg, CSection.on(ctx))))
+        p(ctx).edit().putBoolean("locked", true).putString("circuit", Circuit.encode(Circuit.forLock(rnd, kg, CSection.on(ctx), uk.matty77o.leanline.data.MoveTailorData.planBlocking(ctx))))
             .putLong("locked_at", System.currentTimeMillis()).apply()
     }
 
@@ -61,7 +61,7 @@ object LockPrefs {
         p(ctx).edit().putLong("next_at", System.currentTimeMillis() + minutes * 60_000L).apply()
 
     fun scheduleNext(ctx: Context, nowMs: Long, rnd: Random = Random.Default) {
-        val safetyEnd = SeizureSafetyPrefs.restrictionEndMs(ctx)
+        val safetyEnd = SeizureSafetyPrefs.pauseEndMs(ctx)
         val next = if (nowMs < safetyEnd) safetyEnd else nextLockTime(nowMs, perDay(ctx), ZoneId.systemDefault(), rnd)
         p(ctx).edit().putLong("next_at", next).apply()
     }
