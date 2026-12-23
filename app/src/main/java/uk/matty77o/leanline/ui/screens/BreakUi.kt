@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -110,7 +111,8 @@ fun FeastCard(today: Long) {
     val soon = if (now == null) uk.matty77o.leanline.engine.FeastDays.on(today + 1) else null
     val f = now ?: soon ?: return
     val gold = androidx.compose.ui.graphics.Color(0xFFE0A12E)
-    AppCard(padding = 18.dp) {
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
+    AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.FeastDays) }, padding = 18.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(gold.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                 Text(f.emoji, fontSize = 24.sp) }
@@ -120,6 +122,43 @@ fun FeastCard(today: Long) {
                      else "Calories are blocked off tomorrow. Eat and enjoy; any extra is shared gently over the week after.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
+        }
+    }
+}
+
+/** Tick the holidays you celebrate. On by default: the ones for your phone's region. */
+@Composable
+fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
+    val version by vm.feastVersion.collectAsState()
+    val region = uk.matty77o.leanline.data.FeastPrefs.region()
+    val regionName = java.util.Locale("", region).getDisplayCountry(java.util.Locale.UK).ifBlank { region }
+    val today = Dates.today()
+    uk.matty77o.leanline.ui.SubPage("Feast days", { nav.pop() }, "Calories off on the days you celebrate") {
+        item(key = "about") {
+            Text("On these days calories are blocked off: your target isn't cut, nothing counts against your week, Lemy keeps quiet about calories " +
+                "and there are no forfeits. Any extra is shared gently over the week after. Ticked to start with: the holidays for $regionName.",
+                style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        }
+        item(key = "list:$version") {
+            val on = uk.matty77o.leanline.engine.FeastDays.enabled()
+            AppCard(padding = 8.dp) {
+                uk.matty77o.leanline.engine.FeastDays.CATALOGUE.forEach { h ->
+                    val next = (0..2).flatMap { h.dates(java.time.LocalDate.ofEpochDay(today).year + it) }.map { it.toEpochDay() }.firstOrNull { it >= today }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(h.emoji, fontSize = 22.sp); Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(h.name, style = MaterialTheme.typography.titleMedium)
+                            Text(listOfNotNull(next?.let { "Next: " + Dates.friendly(it) }, h.note.ifBlank { null }).joinToString(" · ")
+                                .ifBlank { "Not available on this phone" }, style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        androidx.compose.material3.Switch(checked = h.id in on, onCheckedChange = { vm.setFeast(h.id, it) })
+                    }
+                }
+            }
+        }
+        item(key = "reset") {
+            TextButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the defaults for $regionName") }
         }
     }
 }

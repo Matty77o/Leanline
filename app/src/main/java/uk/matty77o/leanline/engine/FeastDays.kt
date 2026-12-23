@@ -14,7 +14,7 @@ import java.time.temporal.TemporalAdjusters
  * often marks Eid a day later after a moon sighting, so each Eid covers two days.
  */
 object FeastDays {
-    data class Feast(val name: String, val emoji: String, val day: Long)
+    data class Feast(val name: String, val emoji: String, val day: Long, val id: String = "")
 
     const val RECOVERY_DAYS = 7
     const val CAP_SHARE = 0.10
@@ -36,28 +36,69 @@ object FeastDays {
             .filter { it.year == y }
     }.getOrDefault(emptyList())
 
-    fun forYear(y: Int): List<Feast> {
-        val out = mutableListOf<Pair<String, LocalDate>>()
-        fun add(n: String, d: LocalDate) { out += n to d }
-        val e = easter(y)
-        add("🌅 New Year's Day", LocalDate.of(y, 1, 1))
-        add("🏴󠁧󠁢󠁳󠁣󠁴󠁿 Burns Night", LocalDate.of(y, 1, 25))
-        add("💘 Valentine's Day", LocalDate.of(y, 2, 14))
-        add("🥞 Pancake Day", e.minusDays(47))
-        add("💐 Mother's Day", e.minusDays(21))
-        add("🐣 Easter Sunday", e)
-        add("🐣 Easter Monday", e.plusDays(1))
-        add("👔 Father's Day", LocalDate.of(y, 6, 1).with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.SUNDAY)))
-        add("🏴󠁧󠁢󠁳󠁣󠁴󠁿 St Andrew's Day", LocalDate.of(y, 11, 30))
-        add("🎄 Christmas Eve", LocalDate.of(y, 12, 24))
-        add("🎅 Christmas Day", LocalDate.of(y, 12, 25))
-        add("🎁 Boxing Day", LocalDate.of(y, 12, 26))
-        add("🥂 Hogmanay", LocalDate.of(y, 12, 31))
-        hijri(y, 10, 1).forEach { add("🌙 Eid al-Fitr", it); add("🌙 Eid al-Fitr", it.plusDays(1)) }
-        hijri(y, 12, 10).forEach { add("🐑 Eid al-Adha", it); add("🐑 Eid al-Adha", it.plusDays(1)) }
-        return out.map { (n, d) -> Feast(n.substringAfter(' '), n.substringBefore(' '), d.toEpochDay()) }
-            .distinctBy { it.day }.sortedBy { it.day }
+    /** Lunar New Year from the phone's Chinese calendar (Android only; none where it isn't available). */
+    private fun lunarNewYear(y: Int): List<LocalDate> = runCatching {
+        val cal = Class.forName("android.icu.util.ChineseCalendar").getDeclaredConstructor().newInstance() as android.icu.util.Calendar
+        val g = android.icu.util.GregorianCalendar(android.icu.util.TimeZone.getTimeZone("Asia/Shanghai"))
+        g.set(y, 1, 28, 12, 0, 0)                      // 28 Feb is always after it
+        cal.timeInMillis = g.timeInMillis
+        cal.set(android.icu.util.Calendar.MONTH, 0); cal.set(android.icu.util.Calendar.DAY_OF_MONTH, 1)
+        cal.set(android.icu.util.Calendar.IS_LEAP_MONTH, 0)
+        val d = java.time.Instant.ofEpochMilli(cal.timeInMillis).atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate()
+        listOf(d).filter { it.year == y }
+    }.getOrDefault(emptyList())
+
+    private val MUSLIM = setOf("TR", "AE", "SA", "EG", "MA", "DZ", "TN", "PK", "BD", "ID", "MY", "JO", "KW", "QA", "BH", "OM", "IQ", "AZ", "SN", "NG")
+    private val LUNAR = setOf("CN", "HK", "TW", "SG", "MY", "VN", "KR", "MO")
+    private val UK = setOf("GB", "IM", "JE", "GG")
+
+    /** A holiday people can tick or untick. [regions] are the phone regions it's on by default for ("*" = everywhere). */
+    data class Holiday(val id: String, val name: String, val emoji: String, val regions: Set<String>, val note: String = "",
+                       val except: Set<String> = emptySet(), val dates: (Int) -> List<LocalDate>)
+
+    val CATALOGUE: List<Holiday> = listOf(
+        Holiday("new_year", "New Year's Day", "🌅", setOf("*")) { listOf(LocalDate.of(it, 1, 1)) },
+        Holiday("burns", "Burns Night", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", UK) { listOf(LocalDate.of(it, 1, 25)) },
+        Holiday("lunar_new_year", "Lunar New Year", "🧧", UK + LUNAR + setOf("US", "CA", "AU", "NZ")) { lunarNewYear(it) },
+        Holiday("valentines", "Valentine's Day", "💘", setOf("*")) { listOf(LocalDate.of(it, 2, 14)) },
+        Holiday("pancake", "Pancake Day", "🥞", UK + setOf("IE", "AU", "NZ", "CA")) { listOf(easter(it).minusDays(47)) },
+        Holiday("st_patricks", "St Patrick's Day", "☘️", UK + setOf("IE", "US", "CA", "AU", "NZ")) { listOf(LocalDate.of(it, 3, 17)) },
+        Holiday("mothers_uk", "Mother's Day", "💐", UK + setOf("IE")) { listOf(easter(it).minusDays(21)) },
+        Holiday("mothers_may", "Mother's Day (May)", "💐", setOf("US", "CA", "AU", "NZ", "DE", "TR", "IT", "JP", "CN")) {
+            listOf(LocalDate.of(it, 5, 1).with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.SUNDAY))) },
+        Holiday("easter", "Easter", "🐣", setOf("*"), "Sunday and Monday", except = MUSLIM) { listOf(easter(it), easter(it).plusDays(1)) },
+        Holiday("eid_fitr", "Eid al-Fitr", "🌙", UK + MUSLIM + setOf("IE", "FR", "DE", "NL", "BE", "SE", "US", "CA", "AU"),
+            "Two days, as the date depends on the moon") { y -> hijri(y, 10, 1).flatMap { listOf(it, it.plusDays(1)) } },
+        Holiday("eid_adha", "Eid al-Adha", "🐑", UK + MUSLIM + setOf("IE", "FR", "DE", "NL", "BE", "SE", "US", "CA", "AU"),
+            "Two days, as the date depends on the moon") { y -> hijri(y, 12, 10).flatMap { listOf(it, it.plusDays(1)) } },
+        Holiday("fathers", "Father's Day", "👔", UK + setOf("IE", "US", "CA", "TR", "JP", "CN")) {
+            listOf(LocalDate.of(it, 6, 1).with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.SUNDAY))) },
+        Holiday("july_4", "Independence Day", "🎆", setOf("US")) { listOf(LocalDate.of(it, 7, 4)) },
+        Holiday("thanksgiving", "Thanksgiving", "🦃", setOf("US")) {
+            listOf(LocalDate.of(it, 11, 1).with(TemporalAdjusters.dayOfWeekInMonth(4, DayOfWeek.THURSDAY))) },
+        Holiday("thanksgiving_ca", "Thanksgiving", "🦃", setOf("CA")) {
+            listOf(LocalDate.of(it, 10, 1).with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.MONDAY))) },
+        Holiday("st_andrews", "St Andrew's Day", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", UK) { listOf(LocalDate.of(it, 11, 30)) },
+        Holiday("christmas_eve", "Christmas Eve", "🎄", setOf("*"), except = MUSLIM) { listOf(LocalDate.of(it, 12, 24)) },
+        Holiday("christmas", "Christmas Day", "🎅", setOf("*"), except = MUSLIM) { listOf(LocalDate.of(it, 12, 25)) },
+        Holiday("boxing", "Boxing Day", "🎁", UK + setOf("IE", "AU", "NZ", "CA", "DE", "NL", "PL")) { listOf(LocalDate.of(it, 12, 26)) },
+        Holiday("hogmanay", "Hogmanay / New Year's Eve", "🥂", setOf("*")) { listOf(LocalDate.of(it, 12, 31)) },
+    )
+
+    /** The holidays on by default for a phone region (two-letter country code). */
+    fun defaultsFor(region: String): Set<String> {
+        val r = region.uppercase().ifBlank { "GB" }
+        return CATALOGUE.filter { ("*" in it.regions || r in it.regions) && r !in it.except }.map { it.id }.toSet()
     }
+
+    /** Which holidays count on this phone. Null means the defaults for the phone's region. */
+    @Volatile var chosen: Set<String>? = null
+        set(v) { field = v; cache.clear() }
+    fun enabled(): Set<String> = chosen ?: defaultsFor(java.util.Locale.getDefault().country)
+
+    fun forYear(y: Int, enabled: Set<String> = enabled()): List<Feast> =
+        CATALOGUE.filter { it.id in enabled }.flatMap { h -> h.dates(y).map { Feast(h.name, h.emoji, it.toEpochDay(), h.id) } }
+            .distinctBy { it.day }.sortedBy { it.day }
 
     private val cache = java.util.concurrent.ConcurrentHashMap<Int, List<Feast>>()
     private fun year(y: Int) = cache.getOrPut(y) { forYear(y) }

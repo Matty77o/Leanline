@@ -95,6 +95,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
         message.value = "Break ended. Everything's back on."
     }
+    /** Bumped when feast days are ticked or unticked, so today's target is worked out again. */
+    val feastVersion = MutableStateFlow(0)
+    fun setFeast(id: String, on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.set(getApplication(), id, on); feastVersion.value++ }
+    fun resetFeasts() { uk.matty77o.leanline.data.FeastPrefs.reset(getApplication()); feastVersion.value++ }
+
     // ---------- rewards and forfeits ----------
     data class RewardsState(val progress: List<uk.matty77o.leanline.engine.Rewards.Progress>, val tokens: Map<uk.matty77o.leanline.engine.Rewards.Kind, Int>,
                             val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit?, val check: uk.matty77o.leanline.engine.Rewards.TaskCheck,
@@ -354,7 +359,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust) { _, r -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
+        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust, feastVersion) { _, r, _ -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
     ) { p, w, t, h, dts ->
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,

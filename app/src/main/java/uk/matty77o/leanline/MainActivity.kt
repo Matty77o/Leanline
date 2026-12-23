@@ -1,5 +1,6 @@
 package uk.matty77o.leanline
 
+import uk.matty77o.leanline.ui.tourTarget
 import uk.matty77o.leanline.ui.bouncyClick
 import android.app.Application
 import android.os.Bundle
@@ -126,6 +127,7 @@ import java.io.File
 class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        uk.matty77o.leanline.data.FeastPrefs.apply(this)
         uk.matty77o.leanline.track.ensureChannel(this)
         uk.matty77o.leanline.track.AutoWalkDetection.register(this)
         uk.matty77o.leanline.remind.WaterPrefs.get(this).let { uk.matty77o.leanline.remind.WaterPrefs.schedule(this, it.remind); uk.matty77o.leanline.remind.WaterPrefs.scheduleMorning(this, it.morning, it.startHour) }
@@ -203,6 +205,8 @@ private fun Root(vm: AppViewModel) {
     val snack = remember { SnackbarHostState() }
     var quickAdd by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
+    var tourStep by remember { mutableStateOf(-1) }
+    var tourPending by remember { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
     val ctxWizard = androidx.compose.ui.platform.LocalContext.current
     var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
@@ -248,6 +252,8 @@ private fun Root(vm: AppViewModel) {
                         prefs.edit().putString("seen_major", major).apply()
                         nav.push(Route.WhatsNew)
                     }
+                    // Lemy's tour: after setup, or after an update with a newer tour (once What's new is closed).
+                    if (uk.matty77o.leanline.ui.Tour.due(appCtx)) tourPending = true
                     uk.matty77o.leanline.lemy.AskLemy.post(appCtx)
                     uk.matty77o.leanline.sleep.SleepCoachPrefs.schedule(appCtx)
                     uk.matty77o.leanline.remind.LemyTipsReminder.schedule(appCtx)
@@ -311,6 +317,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Restaurant -> uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m)
                             Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
                             Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
+                            Route.FeastDays -> uk.matty77o.leanline.ui.screens.FeastDaysScreen(vm)
                             Route.Habits -> uk.matty77o.leanline.ui.screens.HabitsScreen(vm)
                             Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m)
                             Route.WeekPlan -> uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm)
@@ -339,7 +346,21 @@ private fun Root(vm: AppViewModel) {
                         }
                     }
                 }
+                LaunchedEffect(nav.stack.size, tourPending) {
+                    if (tourPending && nav.stack.isEmpty()) { tourPending = false; nav.home(Tab.TODAY); tourStep = 0 }
+                }
+                LaunchedEffect(uk.matty77o.leanline.ui.Tour.requested) {
+                    if (uk.matty77o.leanline.ui.Tour.requested) { uk.matty77o.leanline.ui.Tour.requested = false; nav.home(Tab.TODAY); tourStep = 0 }
+                }
                 if (quickAdd) QuickAddSheet(vm, nav, onDismiss = { quickAdd = false }, onWeight = { quickAdd = false; logWeight = true })
+                if (tourStep >= 0) {
+                    fun finish() { uk.matty77o.leanline.ui.Tour.done(appCtx); tourStep = -1; nav.home(Tab.TODAY) }
+                    fun goTo(i: Int) { tourStep = i; nav.home(uk.matty77o.leanline.ui.Tour.STEPS[i].tab) }
+                    BackHandler { if (tourStep > 0) goTo(tourStep - 1) else finish() }
+                    uk.matty77o.leanline.ui.TourOverlay(tourStep,
+                        onNext = { if (tourStep >= uk.matty77o.leanline.ui.Tour.STEPS.lastIndex) finish() else goTo(tourStep + 1) },
+                        onBack = { if (tourStep > 0) goTo(tourStep - 1) }, onSkip = { finish() })
+                }
                 if (logWeight) LogWeightDialog(vm, Dates.today(), onDismiss = { logWeight = false }) { kg, bf, minute, c ->
                     vm.addWeight(kg, bf, Dates.today(), minute, c); logWeight = false
                 }
@@ -363,14 +384,14 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
             .clip(pill).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             fun go(t: Tab) { if (nav.tab != t) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); nav.home(t) }
-            NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, labels) { go(Tab.TODAY) }
-            NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, labels) { go(Tab.DIARY) }
-            NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, labels) { go(Tab.MOVE) }
-            NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, labels) { go(Tab.PROGRESS) }
-            NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, labels) { go(Tab.ME) }
+            NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, labels, Modifier.tourTarget("tab_TODAY")) { go(Tab.TODAY) }
+            NavItem(Icons.Rounded.CalendarMonth, "Diary", nav.tab == Tab.DIARY, labels, Modifier.tourTarget("tab_DIARY")) { go(Tab.DIARY) }
+            NavItem(Icons.AutoMirrored.Rounded.DirectionsRun, "Move", nav.tab == Tab.MOVE, labels, Modifier.tourTarget("tab_MOVE")) { go(Tab.MOVE) }
+            NavItem(Icons.AutoMirrored.Rounded.ShowChart, "Progress", nav.tab == Tab.PROGRESS, labels, Modifier.tourTarget("tab_PROGRESS")) { go(Tab.PROGRESS) }
+            NavItem(Icons.Rounded.Person, "Me", nav.tab == Tab.ME, labels, Modifier.tourTarget("tab_ME")) { go(Tab.ME) }
         }
         }
-        Box(Modifier.size(64.dp).shadow(24.dp, RoundedCornerShape(22.dp), clip = false).clip(RoundedCornerShape(22.dp))
+        Box(Modifier.size(64.dp).tourTarget("plus").shadow(24.dp, RoundedCornerShape(22.dp), clip = false).clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.primaryContainer).bouncyClick {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress); onAdd()
             }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp)) }
@@ -378,12 +399,12 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun NavItem(icon: ImageVector, label: String, selected: Boolean, showLabel: Boolean, onClick: () -> Unit) {
+private fun NavItem(icon: ImageVector, label: String, selected: Boolean, showLabel: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val reduced = uk.matty77o.leanline.ui.LocalReducedMotion.current
     val spring = androidx.compose.animation.core.spring<Color>(dampingRatio = 0.7f, stiffness = 500f)
     val bg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, spring, label = "navbg")
     val fg by androidx.compose.animation.animateColorAsState(if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, spring, label = "navfg")
-    Row(Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick)
+    Row(modifier.height(48.dp).clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick)
         .then(if (reduced) Modifier else Modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 450f)))
         .padding(horizontal = if (selected && showLabel) 14.dp else 11.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, label, tint = fg, modifier = Modifier.size(24.dp))

@@ -96,6 +96,17 @@ class LockScreenshotTest {
     @Test fun revealForfeitBurst() = shot("reveal-4-forfeit-burst") { uk.matty77o.leanline.ui.screens.RevealContent(forfeit, 0.45f, true, passes) }
     @Test fun revealForfeit() = shot("reveal-5-forfeit") { uk.matty77o.leanline.ui.screens.RevealContent(forfeit, 1f, true, passes) }
 
+    // Lemy's tour over a stand-in screen, with the spotlight on a tab.
+    @Composable private fun FakeApp() = Box(Modifier.fillMaxSize().background(Color(0xFFF3F1F8)))
+    private fun tour(step: Int) {
+        uk.matty77o.leanline.ui.Tour.targets["tab_DIARY"] = androidx.compose.ui.geometry.Rect(250f, 2420f, 400f, 2564f)
+        uk.matty77o.leanline.ui.Tour.targets["plus"] = androidx.compose.ui.geometry.Rect(1020f, 2412f, 1212f, 2572f)
+        shot("lemytour-$step") { Box { FakeApp(); uk.matty77o.leanline.ui.TourOverlay(step, none, none, none) } }
+    }
+    @Test fun tourWelcome() = tour(0)
+    @Test fun tourPlus() = tour(2)
+    @Test fun tourDiary() = tour(3)
+
     @Test fun locked() = shot("lock-1-locked") {
         LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges", stillDemo = true)
     }

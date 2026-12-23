@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bloodtype
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Download
@@ -198,6 +199,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Lemy", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
             ListRow("Lemy's insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
             ListRow("Reminders", "Water, alarms, pep talk", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = onReminders)
+            ListRow("Feast days", "Calories off on holidays you celebrate", androidx.compose.material.icons.Icons.Rounded.Celebration, OneUi.Pink, onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.FeastDays) } })
         } }
         item { SectionLabel("Setup") }
         item { GroupCard {
@@ -213,6 +215,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Updates", d.version, Icons.Rounded.SystemUpdate, OneUi.Blue, onClick = onUpdate)
             ListRow("What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), Icons.Rounded.Flag, OneUi.Pink, onClick = onWhatsNew)
             ListRow("How it works", "The science behind the numbers", Icons.Rounded.Info, OneUi.Teal, onClick = onAbout)
+            ListRow("Take the tour", "Lemy shows you round every screen", Icons.Rounded.Pets, OneUi.Orange, onClick = { uk.matty77o.leanline.ui.Tour.requested = true })
         } }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
