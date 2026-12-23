@@ -1,6 +1,14 @@
 package uk.matty77o.leanline.ui.screens
 
 import android.content.Intent
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,14 +119,22 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
         return
     }
 
-    AlertDialog(onDismissRequest = onClose, properties = DialogProperties(dismissOnClickOutside = false),
+    SeizureFrame(timing = timer > 0L, urgent = timer > 0L && (now - timer) / 1000 >= SeizureEnergy.EMERGENCY_SEC, onDismissRequest = onClose,
         title = { Text(if (timer > 0L) "Timing a seizure" else if (old == null) "Log a seizure" else "Seizure details") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (timer > 0L) {
                     val s = ((now - timer) / 1000).coerceAtLeast(0).toInt()
                     val urgent = s >= SeizureEnergy.EMERGENCY_SEC
-                    Text("%d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.displayMedium, color = if (urgent) OneUi.Red else MaterialTheme.colorScheme.onSurface)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        uk.matty77o.leanline.ui.Ring((s / SeizureEnergy.EMERGENCY_SEC.toDouble()).coerceIn(0.0, 1.0), 210.dp, 14.dp,
+                            if (urgent) uk.matty77o.leanline.ui.Immersive.Danger else uk.matty77o.leanline.ui.Immersive.Accent, track = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("%d:%02d".format(s / 60, s % 60), style = MaterialTheme.typography.displayLarge, color = if (urgent) uk.matty77o.leanline.ui.Immersive.Danger else MaterialTheme.colorScheme.onSurface)
+                                Text(if (urgent) "call 999 now" else "5 min = emergency", style = MaterialTheme.typography.labelMedium, color = Muted)
+                            }
+                        }
+                    }
                     Text(if (urgent) "It's been 5 minutes. Call 999 now." else "Call 999 if it's their first seizure, it reaches 5 minutes, lasts longer than usual for them, starts again without recovery, they're badly hurt or they're struggling to breathe.",
                         style = MaterialTheme.typography.bodyMedium, color = if (urgent) OneUi.Red else Muted)
                     Text("Cushion their head, move hard things away, and don't hold them down or put anything in their mouth. When the shaking stops, roll them onto their side.", style = MaterialTheme.typography.bodyMedium)
@@ -175,4 +191,38 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
             else TextButton(enabled = !future, onClick = { vm.recordSeizure(SeizureEvent(at, notes, seconds, convulsive), old); onClose() }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(if (timer > 0L) "Hide" else "Cancel") } })
+}
+
+/**
+ * The seizure screens fill the whole screen. While timing one it's a calm dark sky with a big ring counting to
+ * 5 minutes (turning red at 5); otherwise a clean full page with the form and big buttons at the bottom.
+ */
+@Composable
+private fun SeizureFrame(timing: Boolean, urgent: Boolean, onDismissRequest: () -> Unit, title: @Composable () -> Unit, text: @Composable () -> Unit,
+                         confirmButton: @Composable () -> Unit, dismissButton: @Composable () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)) {
+        @Composable fun body(dark: Boolean) = Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 22.dp, vertical = 16.dp)) {
+            androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.headlineLarge) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    Box(Modifier.padding(top = 12.dp, bottom = 16.dp)) { title() }
+                }
+            }
+            Box(Modifier.weight(1f)) {
+                if (dark) text()
+                else androidx.compose.material3.Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
+                    Box(Modifier.padding(20.dp)) { text() }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleMedium) { dismissButton(); Spacer(Modifier.width(8.dp)); confirmButton() }
+            }
+        }
+        if (timing) {
+            val sky = MaterialTheme.colorScheme.copy(onSurface = uk.matty77o.leanline.ui.Immersive.Text, onSurfaceVariant = uk.matty77o.leanline.ui.Immersive.Sub,
+                primary = uk.matty77o.leanline.ui.Immersive.Accent, surface = androidx.compose.ui.graphics.Color.Transparent)
+            MaterialTheme(colorScheme = sky, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                uk.matty77o.leanline.ui.ImmersiveBackdrop(if (urgent) uk.matty77o.leanline.ui.Immersive.Mood.ALERT else uk.matty77o.leanline.ui.Immersive.Mood.CALM) { body(true) }
+            }
+        } else androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { body(false) }
+    }
 }

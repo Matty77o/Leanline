@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import uk.matty77o.leanline.MainActivity
 import uk.matty77o.leanline.data.SeizureSafetyPrefs
 import uk.matty77o.leanline.ui.LeanTheme
+import uk.matty77o.leanline.ui.Immersive
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.OneUi
 
@@ -43,28 +44,34 @@ class SeizureBlockActivity : ComponentActivity() {
             .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK))
         setContent {
             LeanTheme {
-                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    androidx.compose.ui.viewinterop.AndroidView(factory = { c -> LemyView(c).apply { cave = false; mood = uk.matty77o.leanline.lemy.Mood.WORRIED; showInstantly() } },
-                        modifier = Modifier.size(150.dp))
-                    Spacer(Modifier.height(18.dp))
-                    Text("$app is paused", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(12.dp))
-                    Text(if (seizure) "You've had a seizure, so workouts and exercise apps are off until $end while you rest and recover."
-                        else "Your sugar is low, so workouts and exercise apps are off until it's back up and has stayed up for 30 minutes.",
-                        style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(10.dp))
-                    Text(if (seizure) "Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse."
-                        else "Treat the low the way your diabetes team has told you, then rest. You can turn the hypo lock off in your glucose settings.",
-                        style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(10.dp))
-                    if (seizure) Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
-                        style = MaterialTheme.typography.bodySmall, color = OneUi.Red, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(24.dp))
-                    Button(onClick = { goHome() }, modifier = Modifier.fillMaxWidth()) { Text("Go to home screen") }
-                    OutlinedButton(onClick = {
-                        startActivity(Intent(this@SeizureBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
-                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Open Leanline") }
+                uk.matty77o.leanline.ui.ImmersiveBackdrop(Immersive.Mood.CALM) {
+                    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        uk.matty77o.leanline.ui.LemyHalo(uk.matty77o.leanline.lemy.Mood.WORRIED, 168.dp, androidx.compose.ui.graphics.Color(0xFF6FA8FF))
+                        Spacer(Modifier.height(18.dp))
+                        Text("$app is paused", style = MaterialTheme.typography.headlineLarge, color = Immersive.Text, textAlign = TextAlign.Center)
+                        Text(if (seizure) "Until $end" else "Until your sugar's back up", style = MaterialTheme.typography.titleMedium, color = Immersive.Accent,
+                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                        Spacer(Modifier.height(20.dp))
+                        uk.matty77o.leanline.ui.GlassPanel {
+                            Text(if (seizure) "You've had a seizure, so workouts and exercise apps are off while you rest and recover."
+                                else "Your sugar is low, so workouts and exercise apps are off until it's back up and has stayed up for 30 minutes.",
+                                style = MaterialTheme.typography.bodyLarge, color = Immersive.Text)
+                            Text(if (seizure) "Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse."
+                                else "Treat the low the way your diabetes team has told you, then rest. You can turn the hypo lock off in your glucose settings.",
+                                style = MaterialTheme.typography.bodyMedium, color = Immersive.Sub, modifier = Modifier.padding(top = 10.dp))
+                            if (seizure) Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
+                                style = MaterialTheme.typography.bodySmall, color = Immersive.Danger, modifier = Modifier.padding(top = 10.dp))
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        Button(onClick = { goHome() }, modifier = Modifier.fillMaxWidth().height(56.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Immersive.Text, contentColor = androidx.compose.ui.graphics.Color(0xFF0A1024))) {
+                            Text("Go to home screen", style = MaterialTheme.typography.titleMedium) }
+                        OutlinedButton(onClick = {
+                            startActivity(Intent(this@SeizureBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
+                        }, modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Immersive.Sub.copy(alpha = 0.5f))) { Text("Open Leanline", color = Immersive.Text, style = MaterialTheme.typography.titleMedium) }
+                    }
                 }
             }
         }

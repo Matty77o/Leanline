@@ -17,6 +17,7 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -169,55 +170,55 @@ fun LockContent(
     next: String? = null, step: String? = null, stillDemo: Boolean = false
 ) {
     val done = doneKcal != null
+    uk.matty77o.leanline.ui.ImmersiveBackdrop(if (done) uk.matty77o.leanline.ui.Immersive.Mood.WIN else uk.matty77o.leanline.ui.Immersive.Mood.WARM) {
     Column(
         // Always one screen, never scrolls: the camera view takes whatever space is left.
-        Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Just Lemy in a round bubble: cross while he's got your phone, worried if he can't see you, proud when you're done.
-        Box(Modifier.padding(bottom = 8.dp).size(if (showCode) 84.dp else 120.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (done) Color(0xFF2E4A2E) else Color(0xFF4A2620)), contentAlignment = Alignment.Center) {
-            AndroidView(factory = { c -> LemyView(c).apply { cave = false; showInstantly(); mood = Mood.ANGRY } },
-                update = { v -> v.mood = if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.ANGRY },
-                modifier = Modifier.size(if (showCode) 74.dp else 106.dp))
-        }
+        uk.matty77o.leanline.ui.LemyHalo(if (done) Mood.PROUD else if (hint != null) Mood.WORRIED else Mood.ANGRY, if (showCode) 96.dp else 140.dp,
+            if (done) uk.matty77o.leanline.ui.Immersive.Good else Color(0xFFFF7A45), Modifier.padding(bottom = 4.dp))
         Text(if (done) "Go on then, have your phone back." else "Oi! I've pinched your phone.",
-            color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 28.sp)
+            color = uk.matty77o.leanline.ui.Immersive.Text, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         val fx = uk.matty77o.leanline.ui.focusNutrient()
         Text(if (done) "That burnt about ${uk.matty77o.leanline.engine.FuelBurn.label(fx, doneKcal ?: 0.0)}, and it's in your diary as a workout. You got up and moved, which is the whole point."
             else "Do $target ${move.label} to get it back. ${move.how}",
-            color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
-        if (!done && step != null) Text(step, color = Color(0xFFFFC56B), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 15.sp, textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(top = 6.dp))
+        if (!done && step != null) Text(step, color = uk.matty77o.leanline.ui.Immersive.Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp))
 
         if (!done) {
-            Box(Modifier.padding(top = 12.dp).fillMaxWidth().weight(1f).clip(RoundedCornerShape(24.dp)).background(Color.Black),
+            Box(Modifier.padding(top = 14.dp).fillMaxWidth().weight(1f).clip(RoundedCornerShape(32.dp)).background(Color.Black)
+                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(32.dp)),
                 contentAlignment = Alignment.Center) {
                 camera()
                 // How the move is done: a small looping demo in the corner; tap it for the full how-to.
                 var howTo by remember(move) { mutableStateOf(false) }
                 Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { MoveDemoThumb(move, { howTo = true }, still = stillDemo) }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x99000000)).padding(12.dp),
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))).padding(top = 28.dp, bottom = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${reps.coerceAtMost(target)} / $target", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                    if (hint != null) Text(hint, color = Color(0xFFFFC56B), fontSize = 14.sp, textAlign = TextAlign.Center)
-                    else next?.let { Text(it, color = Color(0xFF9EE6A0), fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                    Text("${reps.coerceAtMost(target)} / $target", color = Color.White, style = androidx.compose.material3.MaterialTheme.typography.displayMedium)
+                    if (hint != null) Text(hint, color = uk.matty77o.leanline.ui.Immersive.Accent, fontSize = 14.sp, textAlign = TextAlign.Center)
+                    else next?.let { Text(it, color = uk.matty77o.leanline.ui.Immersive.Good, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 }
                 if (howTo) MoveHowTo(move, { howTo = false }, still = stillDemo)
             }
         } else {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50)) {
+                Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(containerColor = uk.matty77o.leanline.ui.Immersive.Good, contentColor = Color(0xFF07160F))) {
                     Text("Unlock my phone", fontSize = 18.sp)
                 }
             }
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828)), modifier = Modifier.weight(1f)) {
+            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5394A)), modifier = Modifier.weight(1f).height(52.dp)) {
                 uk.matty77o.leanline.ui.ButtonText("Call 999")
             }
-            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f).height(52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) { uk.matty77o.leanline.ui.ButtonText("Emergency code") }
             }
         }
@@ -227,10 +228,11 @@ fun LockContent(
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.weight(1f))
-                TextButton(onClick = onCodeSubmit) { Text("Unlock", color = Color(0xFFFFC56B)) }
+                TextButton(onClick = onCodeSubmit) { Text("Unlock", color = uk.matty77o.leanline.ui.Immersive.Accent) }
             }
         }
-        Text("Calls coming in will always get through.", color = Color(0xFF9E9488), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Calls coming in will always get through.", color = uk.matty77o.leanline.ui.Immersive.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    }
     }
 }
 

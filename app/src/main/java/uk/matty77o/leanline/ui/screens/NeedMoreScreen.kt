@@ -265,7 +265,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
     }
     BackHandler { save(); nav.pop() }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+    Column(Modifier.fillMaxSize().background(uk.matty77o.leanline.ui.Immersive.brush(uk.matty77o.leanline.ui.Immersive.Mood.NIGHT)).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         val reached = earned >= goal
         LaunchedEffect(reached) { if (reached) save() }
@@ -275,13 +275,13 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             else if (r.burnGrams != null && burnWord != null) "Burn off ${f0(r.burnGrams)} g $burnWord"
             else if (r.quick) "Quick burn: ${r.kcal} kcal" else "Earn ${r.kcal} kcal",
             color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        if (r.burnGrams != null && burnWord != null) Text("≈${f0(uk.matty77o.leanline.engine.FuelBurn.grams(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) ?: 0.0)} of ${f0(r.burnGrams)} g $burnWord", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2),
+        if (r.burnGrams != null && burnWord != null) Text("≈${f0(uk.matty77o.leanline.engine.FuelBurn.grams(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) ?: 0.0)} of ${f0(r.burnGrams)} g $burnWord", color = if (reached) Color(0xFF2EB872) else uk.matty77o.leanline.ui.Immersive.Text,
             fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         // The big ring leads: grams of sugar, carbs or fat burnt first, calories underneath.
         val fuelNow = if (r.burnGrams == null) uk.matty77o.leanline.engine.FuelBurn.text(fxE, earned, uk.matty77o.leanline.engine.FuelBurn.CIRCUIT_SHARE) else null
-        if (fuelNow != null) Text("$fuelNow burnt", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2), fontSize = 34.sp, fontWeight = FontWeight.Bold,
+        if (fuelNow != null) Text("$fuelNow burnt", color = if (reached) Color(0xFF2EB872) else uk.matty77o.leanline.ui.Immersive.Text, fontSize = 34.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp))
-        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else Color(0xFFFFE7C2),
+        Text("${f0(earned)} of ${r.kcal} kcal", color = if (reached) Color(0xFF2EB872) else uk.matty77o.leanline.ui.Immersive.Text,
             fontSize = if (r.burnGrams != null || fuelNow != null) 18.sp else 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         LinearProgressIndicator(progress = { (earned / goal).coerceIn(0.0, 1.0).toFloat() },
             color = if (reached) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
@@ -289,11 +289,11 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
         if (!finished && !reached) {
             Text("Set ${stepIx + 1} of ${steps.size}: $stepReps / $stepTarget ${move.label}", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             paceLevel?.let { pl -> Text("Intensity: ${pl.label}" + if (pl == uk.matty77o.leanline.lock.RepPace.Level.EASY) " · speed up to burn more" else "",
-                color = when (pl) { uk.matty77o.leanline.lock.RepPace.Level.EASY -> Color(0xFFB9A98F); uk.matty77o.leanline.lock.RepPace.Level.STEADY -> Color(0xFF2EB872)
+                color = when (pl) { uk.matty77o.leanline.lock.RepPace.Level.EASY -> uk.matty77o.leanline.ui.Immersive.Faint; uk.matty77o.leanline.lock.RepPace.Level.STEADY -> Color(0xFF2EB872)
                     else -> Color(0xFFFF7A59) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-            Text(if (readyLeft > 0) "Get into position: starting in $readyLeft" else move.how, color = if (readyLeft > 0) Color(0xFFFFC56B) else Color(0xFFE8DCCB),
+            Text(if (readyLeft > 0) "Get into position: starting in $readyLeft" else move.how, color = if (readyLeft > 0) uk.matty77o.leanline.ui.Immersive.Accent else uk.matty77o.leanline.ui.Immersive.Sub,
                 fontSize = if (readyLeft > 0) 18.sp else 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
-            steps.getOrNull(stepIx + 1)?.let { n -> Text("Next: ${n.reps} ${n.move.label}", color = Color(0xFFB9A98F), fontSize = 13.sp) }
+            steps.getOrNull(stepIx + 1)?.let { n -> Text("Next: ${n.reps} ${n.move.label}", color = uk.matty77o.leanline.ui.Immersive.Faint, fontSize = 13.sp) }
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
                 if (camOk) PoseCamera { body ->
                     if (android.os.SystemClock.elapsedRealtime() < readyUntil) return@PoseCamera
@@ -331,16 +331,16 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 val mv = uk.matty77o.leanline.lock.Circuit.movesFor(r.quick, gentleMode).filter { it != cur.move && it != steps.getOrNull(stepIx + 1)?.move && it != steps.getOrNull(stepIx - 1)?.move }.random()
                 var n = maxOf(4, ceil(left / mv.kcalPerRep(kg)).toInt()); if (mv.paired && n % 2 == 1) n++
                 steps[stepIx] = uk.matty77o.leanline.lock.Circuit.Step(mv, n); stepReps = 0; counter = RepCounter(mv)
-            }) { Text("Swap this move", color = Color(0xFFFFC56B)) }
+            }) { Text("Swap this move", color = uk.matty77o.leanline.ui.Immersive.Accent) }
             OutlinedButton(onClick = { save() }, enabled = earned > 0, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) {
                 Text(if (earned > 0) "Stop and keep ${f0(earned)} kcal" else "Do a few reps first", color = Color.White)
             }
-            TextButton(onClick = { save(); nav.pop() }) { Text("Give up", color = Color(0xFFB9A98F)) }
+            TextButton(onClick = { save(); nav.pop() }) { Text("Give up", color = uk.matty77o.leanline.ui.Immersive.Faint) }
         } else {
             Text(reps.filterValues { it > 0 }.entries.joinToString(", ") { "${it.value} ${it.key.label}" }.ifBlank { "No reps counted" },
-                color = Color(0xFFE8DCCB), fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
-            Text("It's in your diary as a workout, and today's target goes up to match.", color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center)
+                color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
+            Text("It's in your diary as a workout, and today's target goes up to match.", color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 15.sp, textAlign = TextAlign.Center)
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             val short = r.wanted - earned
             val max = m?.maxBorrowKcal ?: 0.0

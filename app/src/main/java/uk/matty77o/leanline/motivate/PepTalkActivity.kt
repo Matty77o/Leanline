@@ -245,17 +245,15 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> micOk = ok; if (ok) listen() }
     DisposableEffect(Unit) { onDispose { runCatching { recognizer?.destroy() } } }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF15110E)).statusBarsPadding().navigationBarsPadding().imePadding()
+    uk.matty77o.leanline.ui.ImmersiveBackdrop(if (passed) uk.matty77o.leanline.ui.Immersive.Mood.WIN else uk.matty77o.leanline.ui.Immersive.Mood.NIGHT) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
         .padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.padding(top = 8.dp).size(120.dp).clip(CircleShape).background(if (passed) Color(0xFF2E4A2E) else Color(0xFF3A3020)),
-            contentAlignment = Alignment.Center) {
-            AndroidView(factory = { c -> LemyView(c).apply { cave = false; showInstantly(); mood = Mood.CHEEKY } },
-                update = { v -> v.mood = if (passed) Mood.PROUD else if (listening) Mood.HAPPY else Mood.CHEEKY }, modifier = Modifier.size(106.dp))
-        }
+        uk.matty77o.leanline.ui.LemyHalo(if (passed) Mood.PROUD else if (listening) Mood.HAPPY else Mood.CHEEKY, 150.dp,
+            if (passed) uk.matty77o.leanline.ui.Immersive.Good else uk.matty77o.leanline.ui.Immersive.Accent, Modifier.padding(top = 4.dp))
         Text(if (passed) "Lovely. Now go and live it." else "Morning pep talk. Say it like you mean it!",
-            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+            color = uk.matty77o.leanline.ui.Immersive.Text, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.weight(1f))
-        Text("\u201C$line\u201D", color = Color(0xFFFFE7C2), fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text("\u201C$line\u201D", color = uk.matty77o.leanline.ui.Immersive.Text, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.weight(1f))
         LinearProgressIndicator(progress = { (score / PepTalk.PASS).coerceIn(0.0, 1.0).toFloat() },
             color = if (passed) Color(0xFF2EB872) else Color(0xFFFF9F2E), trackColor = Color(0x33FFFFFF),
@@ -267,7 +265,7 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
             !canListen -> "Speech recognition on this phone isn't available offline, so type it out instead (or allow online recognition in Leanline's settings)."
             else -> "Tap the mic and read it out loud. I'll check you said it."
         }
-        Text(status, color = Color(0xFFE8DCCB), fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
+        Text(status, color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         when {
             passed -> Button(onClick = onDone, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2EB872)),
                 modifier = Modifier.fillMaxWidth().height(60.dp)) { Text("Done", fontSize = 18.sp) }
@@ -279,6 +277,7 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
                 OutlinedTextField(typed, { typed = it; check(it) }, label = { Text("Type it out") }, modifier = Modifier.fillMaxWidth())
             }
         }
-        if (!passed) TextButton(onClick = onLater) { Text("I can't talk right now (ask again in 30 min)", color = Color(0xFFB9A98F)) }
+        if (!passed) TextButton(onClick = onLater) { Text("I can't talk right now (ask again in 30 min)", color = uk.matty77o.leanline.ui.Immersive.Faint) }
     }
+}
 }

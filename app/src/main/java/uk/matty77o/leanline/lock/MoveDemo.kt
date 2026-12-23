@@ -115,14 +115,14 @@ object MoveDemos {
 
 /** The moving figure. [still] draws one key position (for reduced motion and screenshots). */
 @Composable
-fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B), stillIn: Boolean = false) {
+fun MoveFigure(move: Move, modifier: Modifier = Modifier, colour: Color = uk.matty77o.leanline.ui.Immersive.Accent, stillIn: Boolean = false) {
     val frames = remember(move) { MoveDemos.frames(move) }
     PoseFigure(frames, (move.repSeconds * 1000 / frames.size).toFloat().coerceIn(350f, 900f), MoveDemos.sideView(move), modifier, colour, stillIn, key = move)
 }
 
 /** Draws a figure moving through [frames], [segMs] per frame (also used for the dance steps). */
 @Composable
-fun PoseFigure(frames: List<MoveDemos.Pose>, segMs: Float, side: Boolean = false, modifier: Modifier = Modifier, colour: Color = Color(0xFFFFC56B),
+fun PoseFigure(frames: List<MoveDemos.Pose>, segMs: Float, side: Boolean = false, modifier: Modifier = Modifier, colour: Color = uk.matty77o.leanline.ui.Immersive.Accent,
                stillIn: Boolean = false, key: Any? = frames) {
     val still = stillIn || uk.matty77o.leanline.ui.LocalReducedMotion.current
     var t by remember(key) { mutableFloatStateOf(if (still) 1f else 0f) }
@@ -160,23 +160,23 @@ fun MoveDemoThumb(move: Move, onOpen: () -> Unit, still: Boolean = false) {
     Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xCC15110E)).clickable(onClick = onOpen).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         MoveFigure(move, Modifier.size(72.dp), stillIn = still)
-        Text("How to ▸", color = Color(0xFFFFC56B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("How to ▸", color = uk.matty77o.leanline.ui.Immersive.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 /** Full how-to over the camera: bigger figure, steps and a tip. Tap anywhere to go back. */
 @Composable
 fun MoveHowTo(move: Move, onClose: () -> Unit, still: Boolean = false) {
-    Column(Modifier.fillMaxSize().background(Color(0xF015110E)).clickable(onClick = onClose).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(uk.matty77o.leanline.ui.Immersive.brush(uk.matty77o.leanline.ui.Immersive.Mood.NIGHT)).clickable(onClick = onClose).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("How to do ${move.label}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         MoveFigure(move, Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp), stillIn = still)
         MoveDemos.steps(move).forEachIndexed { i, s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                Text("${i + 1}.", color = Color(0xFFFFC56B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(22.dp))
+                Text("${i + 1}.", color = uk.matty77o.leanline.ui.Immersive.Accent, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(22.dp))
                 Text(s, color = Color.White, fontSize = 15.sp)
             }
         }
-        Text("Tip: ${MoveDemos.tip(move)}", color = Color(0xFFB9A98F), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-        Text("Tap to go back to the camera", color = Color(0xFF9EE6A0), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Tip: ${MoveDemos.tip(move)}", color = uk.matty77o.leanline.ui.Immersive.Faint, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("Tap to go back to the camera", color = uk.matty77o.leanline.ui.Immersive.Good, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
