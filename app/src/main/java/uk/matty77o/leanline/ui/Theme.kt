@@ -105,7 +105,9 @@ fun LeanTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     val ctx = LocalContext.current
     val reduced = remember {
-        runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
+        // Tests (Robolectric) never settle with endless animations, so they run with motion off.
+        android.os.Build.FINGERPRINT == "robolectric" ||
+            runCatching { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
     val version = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val wallpaper = remember(version.intValue) { LookPrefs.wallpaper(ctx) }
