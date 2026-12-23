@@ -122,7 +122,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val adj = R.adjust(ctx)
         val logs = dao.logsRange(from, today - 1).groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.kcal } }
         val stepsBy = dao.daysRange(from, today - 1).associate { it.epochDay to it.steps }
-        val skip = seizurePauseDays() + R.shieldDays(ctx)
+        val skip = seizurePauseDays() + R.shieldDays(ctx) + uk.matty77o.leanline.engine.FeastDays.between(from, today).map { it.day }
         val days = (from until today).map { d -> uk.matty77o.leanline.engine.Rewards.Day(d, stepsBy[d], logs[d] ?: 0.0, baseKcal + (adj[d] ?: 0.0), skip = d in skip) }
             .filter { it.epochDay >= (profile.value?.startEpochDay ?: from) }
         val progress = uk.matty77o.leanline.engine.Rewards.progress(days)
@@ -130,7 +130,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         // Today's forfeit: made once, before 4pm, after a slip, if it's safe to ask.
         var f = R.forfeit(ctx)?.takeIf { it.day == today }
-        if (f == null && R.forfeitsOn(ctx) && Dates.nowMinute() < 16 * 60 && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) &&
+        if (f == null && R.forfeitsOn(ctx) && Dates.nowMinute() < 16 * 60 && !uk.matty77o.leanline.engine.FeastDays.isFeast(today) && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) &&
             !uk.matty77o.leanline.lock.CSection.on(ctx) && moveTailor.value.level != uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE) {
             uk.matty77o.leanline.engine.Rewards.slip(days.lastOrNull { it.epochDay == today - 1 })?.let { slip ->
                 uk.matty77o.leanline.engine.Rewards.pick(slip.kind, today, Dates.nowMinute(), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), tokens[uk.matty77o.leanline.engine.Rewards.Kind.TREAT] ?: 0)?.let { (task, pen) ->

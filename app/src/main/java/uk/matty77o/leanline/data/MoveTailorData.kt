@@ -15,7 +15,8 @@ object MoveTailorData {
         val toilet = dao.toiletRange(day, day).filter { !it.overnight }.map {
             MoveTailor.Visit(it.minuteOfDay, it.urine, it.bowel, it.bristol, it.urineColour, it.urgency)
         }
-        val target = uk.matty77o.leanline.lemy.LemyPrefs.snapshot(ctx)?.kcalTarget ?: 0.0
+        // On a feast day calories are blocked off, so food never changes the moves (no "over your calories").
+        val target = if (uk.matty77o.leanline.engine.FeastDays.isFeast(day)) 0.0 else uk.matty77o.leanline.lemy.LemyPrefs.snapshot(ctx)?.kcalTarget ?: 0.0
         return MoveTailor.Today(minute, target, meals, water, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).targetMl,
             extras.units, extras.caffeineMg, toilet)
     }

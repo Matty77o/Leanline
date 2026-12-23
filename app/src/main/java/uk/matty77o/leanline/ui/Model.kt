@@ -189,13 +189,12 @@ object Calc {
         val active = exp.kcalOf(Expenditure.STEPS) + exp.kcalOf(Expenditure.EXERCISE) + exp.kcalOf(Expenditure.NEAT_OTHER)
         val plannedActiveDays = p.activeDaysOfWeek.split(',').mapNotNull { it.toIntOrNull() }.toSet()
         val minimumKcal = if (p.sex == "MALE") 1500.0 else 1200.0
-        val christmasEve = java.time.LocalDate.of(2026, 12, 24).toEpochDay()
-        val christmasDay = java.time.LocalDate.of(2026, 12, 25).toEpochDay()
-        val christmasDays = setOf(christmasEve, christmasDay)
-        val recoveryWeekStart = java.time.LocalDate.of(2026, 12, 28).toEpochDay()
-        val recoveryWeekEnd = recoveryWeekStart + 6
-        val isChristmasExcused = today in christmasDays
-        val isChristmasRecoveryWeek = today in recoveryWeekStart..recoveryWeekEnd
+        // Feast days (Christmas, Hogmanay, Easter, Eid, Burns Night…): calories are blocked off. See FeastDays.
+        val feast = uk.matty77o.leanline.engine.FeastDays.on(today)
+        val isChristmasExcused = feast != null
+        val eatenByDay = allLogs.groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
+        val shareFeast = health.balanceOverspend && p.overrideKcal == null && deficitMode
+        fun feastRecovery(d: Long) = if (shareFeast) uk.matty77o.leanline.engine.FeastDays.recoveryKcal(d, eatenByDay, baseTargets.kcal) else 0.0
         val weeklyAdjustment = if (p.overrideKcal == null && !isChristmasExcused) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
             plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value,
             baseTargets.kcal, minimumKcal
@@ -217,7 +216,7 @@ object Calc {
         val todayDate = java.time.LocalDate.ofEpochDay(today)
         val monday = todayDate.with(java.time.DayOfWeek.MONDAY).toEpochDay()
         val bodyForEx = m.body(latest.trend)
-        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && it.epochDay !in christmasDays && it.epochDay !in pauseDays }
+        val rollingKcal = allLogs.filter { it.epochDay >= maxOf(monday, p.startEpochDay) && it.epochDay < today && !uk.matty77o.leanline.engine.FeastDays.isFeast(it.epochDay) && it.epochDay !in pauseDays }
             .groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
             .filterValues { it >= 800.0 }
             .entries.sumOf { (d, eaten) ->
@@ -227,31 +226,30 @@ object Calc {
                     .filter { it.counted }.sumOf { it.netKcal } / 0.9
                 val allowed = baseTargets.kcal + (if (plan > 0) maxOf(plan, workouts) else plan + workouts) +
                     (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0) +
-                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows) + (rewardKcal[d] ?: 0.0)
+                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows) + (rewardKcal[d] ?: 0.0) - feastRecovery(d)
                 allowed - eaten
             }
-        // Christmas Eve and Christmas Day are free days: they never reduce those days' targets
-        // or feed the normal rolling balance. Any logged intake above the normal baseline is
-        // instead carried into 28 Dec–3 Jan and shared over that recovery week.
-        val christmasOverage = if (isChristmasRecoveryWeek) allLogs.filter { it.epochDay in christmasDays }
-            .groupBy { it.epochDay }.mapValues { (_, entries) -> entries.sumOf { it.kcal } }
-            .filterValues { it >= 800.0 }
-            .values.sumOf { (it - baseTargets.kcal).coerceAtLeast(0.0) } else 0.0
-        val recoveryBalance = rollingKcal - christmasOverage
+        // Feast days never reduce their own target or feed the rolling balance. What was eaten above a normal
+        // day is shared over the week after (at most 10% a day); see FeastDays.recoveryKcal.
+        val recoveryToday = feastRecovery(today)
         val daysRemaining = 8 - todayDate.dayOfWeek.value
         val rollingShare = (if (p.overrideKcal == null && !isChristmasExcused && deficitMode) RollingNutritionPlan.dailyAdjustment(
-            RollingNutritionPlan.Amounts(kcal = if (isChristmasRecoveryWeek && health.balanceOverspend) recoveryBalance else rollingKcal),
+            RollingNutritionPlan.Amounts(kcal = rollingKcal),
             daysRemaining, RollingNutritionPlan.Amounts(kcal = activityTargets.kcal)
         ).kcal else 0.0).let { if (it < 0 && !health.balanceOverspend) 0.0 else it }
-        val finalKcal = (activityTargets.kcal + rollingShare).coerceAtLeast(minimumKcal)
+        val finalKcal = (activityTargets.kcal + rollingShare - recoveryToday).coerceAtLeast(minimumKcal)
         val applied = finalKcal - activityTargets.kcal
         val targetsBeforePause = if (kotlin.math.abs(applied) < 0.5) activityTargets else {
             val carbs = (activityTargets.carbs + applied / 4.0).coerceAtLeast(0.0)
             activityTargets.copy(kcal = finalKcal, carbs = carbs, sugars = minOf(90.0 * finalKcal / 2000.0, carbs),
-                notes = (activityTargets.notes + if (applied > 0)
-                    "+${f0(applied)} kcal today from food allowance left over earlier this week (spread over the $daysRemaining day(s) left; resets each Monday)."
-                else "−${f0(-applied)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10% a day; resets each Monday).").distinct())
-        }
+                notes = (activityTargets.notes + listOfNotNull(
+                    if (rollingShare > 0.5) "+${f0(rollingShare)} kcal today from food allowance left over earlier this week (spread over the $daysRemaining day(s) left; resets each Monday)."
+                    else if (rollingShare < -0.5) "−${f0(-rollingShare)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10% a day; resets each Monday)."
+                    else null,
+                    if (recoveryToday > 0.5) "−${f0(recoveryToday)} kcal today to share out the extra from " +
+                        uk.matty77o.leanline.engine.FeastDays.recoveringFrom(today).mapNotNull { uk.matty77o.leanline.engine.FeastDays.on(it)?.name }.distinct().joinToString(" and ") +
+                        " over the week after (at most 10% a day)." else null)).distinct())
+        }.let { t -> if (feast == null) t else t.copy(notes = (t.notes + "${feast.emoji} ${feast.name}: calories are blocked off today. Your target isn't cut, nothing counts against your week, and there are no forfeits.").distinct()) }
 
         // After a seizure: no deficit until the 48-hour pause ends. The target goes up to maintenance (plus today's
         // activity), never down, and nothing eaten now is balanced out later.

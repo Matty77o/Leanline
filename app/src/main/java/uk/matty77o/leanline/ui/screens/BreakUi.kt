@@ -102,3 +102,24 @@ fun TailorCard(p: MoveTailor.Plan) {
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
+
+/** Feast days: calories are blocked off today, or one's coming up tomorrow. */
+@Composable
+fun FeastCard(today: Long) {
+    val now = uk.matty77o.leanline.engine.FeastDays.on(today)
+    val soon = if (now == null) uk.matty77o.leanline.engine.FeastDays.on(today + 1) else null
+    val f = now ?: soon ?: return
+    val gold = androidx.compose.ui.graphics.Color(0xFFE0A12E)
+    AppCard(padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(gold.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Text(f.emoji, fontSize = 24.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(if (now != null) f.name else "${f.name} tomorrow", style = MaterialTheme.typography.titleMedium)
+                Text(if (now != null) "Calories are blocked off today. Your target isn't cut, nothing counts against your week and there are no forfeits. Enjoy it."
+                     else "Calories are blocked off tomorrow. Eat and enjoy; any extra is shared gently over the week after.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+            }
+        }
+    }
+}

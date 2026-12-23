@@ -141,6 +141,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
             // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
+            if (uk.matty77o.leanline.engine.FeastDays.on(Dates.today()) != null || uk.matty77o.leanline.engine.FeastDays.on(Dates.today() + 1) != null)
+                item(key = "feast") { FeastCard(Dates.today()) }
             if (onBreak) item(key = "break") { BreakCard(breakEnd) { vm.endBreak() } }
             rewardsState?.forfeit?.takeIf { it.day == Dates.today() && (it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING || it.status == uk.matty77o.leanline.engine.Rewards.Status.APPLIED) }
                 ?.let { f -> if (!exercisePaused && !onBreak) item(key = "forfeit") { ForfeitCard(vm, f, rewardsState?.check ?: uk.matty77o.leanline.engine.Rewards.TaskCheck(steps = m.day?.steps ?: 0), rewardsState?.tokens.orEmpty()) } }
