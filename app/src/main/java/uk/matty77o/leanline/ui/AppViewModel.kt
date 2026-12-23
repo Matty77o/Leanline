@@ -749,7 +749,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val cardOrder = MutableStateFlow((prefs.getString("cards2", null)?.split(',')?.filter { it in allCards } ?: emptyList()).let { saved ->
         saved + allCards.filter { it !in saved }
     })
-    val hiddenCards = MutableStateFlow(prefs.getStringSet("hidden2", emptySet())!!.toSet())
+    val hiddenCards = MutableStateFlow(prefs.getStringSet("hidden2", emptySet())!!.toSet().let { h ->
+        // 3.0: a calmer Today. Journey, nutrients and goal date already live on Progress and in the Diary; turn them back
+        // on in Today layout. Done once, so any later choice sticks.
+        if (prefs.getBoolean("calm30", false)) h else (h + setOf("journey", "nutrients", "prediction")).also {
+            prefs.edit().putStringSet("hidden2", it).putBoolean("calm30", true).apply() }
+    })
     fun moveCard(key: String, by: Int) {
         val l = cardOrder.value.toMutableList(); val i = l.indexOf(key); val j = i + by
         if (i < 0 || j !in l.indices) return

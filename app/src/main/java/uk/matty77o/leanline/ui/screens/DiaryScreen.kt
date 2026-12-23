@@ -36,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +71,7 @@ import uk.matty77o.leanline.ui.EmojiBadge
 import uk.matty77o.leanline.ui.Glucose
 import uk.matty77o.leanline.ui.IconBadge
 import uk.matty77o.leanline.ui.LocalNav
+import uk.matty77o.leanline.ui.bouncyClick
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
 import uk.matty77o.leanline.ui.NumField
@@ -116,7 +118,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
             (if (v <= t) "${uk.matty77o.leanline.engine.TodayRings.fmt(focus, t - v)} g left" else "${uk.matty77o.leanline.engine.TodayRings.fmt(focus, v - t)} g over")
             else "of ${uk.matty77o.leanline.engine.TodayRings.fmt(focus, t)} g") else "") + " · ${f0(total.kcal)} kcal"
     }
-    TabPage("Diary", headline) {
+    TabPage("Diary", Dates.friendly(day)) {
         item { WeekStrip(day) { vm.selectedDay.value = it } }
         item { FoodTools() }
         // Plan ahead: future days hold planned food (counted only once ticked); copy a day or a meal anywhere.
@@ -156,8 +158,6 @@ private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
     val first = if (focus == uk.matty77o.leanline.engine.TodayRings.Metric.WATER || focus == uk.matty77o.leanline.engine.TodayRings.Metric.STEPS) uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES else focus
     val second = if (first == uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES) uk.matty77o.leanline.engine.TodayRings.Metric.CARBS else uk.matty77o.leanline.engine.TodayRings.Metric.CALORIES
     AppCard(padding = 18.dp) {
-        Text("TODAY'S NUTRITION", style = MaterialTheme.typography.labelMedium, color = Muted, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(first, second).forEachIndexed { i, mt ->
                 val (v, t) = amount(mt)
@@ -193,7 +193,6 @@ private fun DiaryNutritionSummary(total: Nutrients, m: DashboardModel) {
                 Text("Target ${f0(m.targets.fibre)} g", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
-        Text("Today's calorie target includes any allowance left over (or overspent) earlier this week, spread over the days left. It resets every Monday.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -679,31 +678,44 @@ private fun WaterCard(vm: AppViewModel, manual: Int, hc: Int, day: Long, target:
 }
 
 
-/** Everything for planning and shopping, in one place: a row of One UI pill shortcuts. */
+/** Planning and shopping: four shortcuts, and More for everything else (so the Diary stays calm). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FoodTools() {
     val nav = LocalNav.current
-    val tools = listOf(
-        Triple("🍕", "Meal & exercise", Route.TreatScheduler), Triple("🍽️", "Eating out", Route.Restaurant), Triple("🗓️", "Week's meals", Route.WeekPlan), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
-        Triple("✅", "Habits", Route.Habits),
-        Triple("📅", "Meal plan", Route.MealPlan), Triple("🛒", "Shopping list", Route.Shopping), Triple("🥡", "Takeaway night", Route.Takeaway),
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var more by remember { mutableStateOf(false) }
+    val main = listOf(Triple("🗓️", "Week's meals", Route.WeekPlan), Triple("🛒", "Shopping", Route.Shopping), Triple("🍽️", "Eating out", Route.Restaurant))
+    val all = listOf(
+        Triple("🍕", "Meal & exercise", Route.TreatScheduler), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
+        Triple("✅", "Habits", Route.Habits), Triple("📅", "Meal plan", Route.MealPlan), Triple("🥡", "Takeaway night", Route.Takeaway),
         Triple("🔗", "Recipe from a link", Route.RecipeLink), Triple("⚖️", "Compare products", Route.ProductCompare),
-        Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())))
-    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
-            .clickable { PhotoMealActivity.takeaway(ctx) }
-            .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("🧾", fontSize = 16.sp); Spacer(Modifier.width(6.dp))
-            Text("Takeaway order", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-        }
-        tools.forEach { (emoji, label, route) ->
-            Row(Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surface)
-                .clickable { nav.push(route) }
-                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(emoji, fontSize = 16.sp); Spacer(Modifier.width(6.dp))
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())), Triple("🎮", "Snack Match", Route.Cravings))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        @Composable fun tile(emoji: String, label: String, mod: Modifier, onClick: () -> Unit) =
+            Column(mod.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface).bouncyClick(onClick).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(emoji, fontSize = 22.sp)
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+            }
+        main.forEach { (e, l, r) -> tile(e, l, Modifier.weight(1f)) { nav.push(r) } }
+        tile("✨", "More", Modifier.weight(1f)) { more = true }
+    }
+    if (more) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { more = false }, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text("Food tools", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
+            (listOf(Triple("🧾", "Takeaway order", null as Route?)) + all).chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (e, l, r) ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                            .bouncyClick { more = false; if (r == null) PhotoMealActivity.takeaway(ctx) else nav.push(r) }.padding(vertical = 14.dp, horizontal = 6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(e, fontSize = 24.sp)
+                            Text(l, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }

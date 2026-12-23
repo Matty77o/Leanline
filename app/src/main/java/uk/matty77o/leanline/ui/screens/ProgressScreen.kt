@@ -319,11 +319,12 @@ private fun WeightAverages(readings: List<Pair<Long, Double>>, today: Long) {
     AppCard {
         CardTitle("Weekly and monthly averages")
         val td = java.time.LocalDate.ofEpochDay(today)
-        val weeks = (0 until 6).map { i ->
+        var all by remember { mutableStateOf(false) }
+        val weeks = (0 until (if (all) 6 else 4)).map { i ->
             val start = td.with(java.time.DayOfWeek.MONDAY).minusWeeks(i.toLong()).toEpochDay()
             Triple(if (i == 0) "This week" else "w/c ${Dates.uk(start)}", start, start + 6)
         }
-        val months = (0 until 6).map { i ->
+        val months = (0 until (if (all) 6 else 3)).map { i ->
             val first = td.withDayOfMonth(1).minusMonths(i.toLong())
             Triple(first.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK) + " " + first.year,
                 first.toEpochDay(), first.plusMonths(1).toEpochDay() - 1)
@@ -339,7 +340,7 @@ private fun WeightAverages(readings: List<Pair<Long, Double>>, today: Long) {
                 }
             }
         }
-        Note("Averages of your actual weigh-ins, so one odd morning matters less. Periods with no weigh-ins are skipped.")
+        TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show more") }
     }
 }
 

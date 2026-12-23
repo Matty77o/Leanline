@@ -108,6 +108,7 @@ fun BmiCard(m: DashboardModel) {
         }
         Spacer(Modifier.height(8.dp))
         KeyValue("Healthy weight for your height", "${String.format(Locale.UK, "%.0f", healthy.start)}–${String.format(Locale.UK, "%.0f", healthy.endInclusive)} kg")
+        uk.matty77o.leanline.ui.Expandable("More about your BMI") {
         if (kotlin.math.abs(start - now) >= 0.05)
             KeyValue("Since you started", "${one(start)} → ${one(now)}", if (now < start) "Down ${one(start - now)} BMI points" else "Up ${one(now - start)}")
         KeyValue("At your goal of ${String.format(Locale.UK, "%.0f", m.profile.targetWeightKg)} kg", one(goal), "${Bmi.band(goal, lower).label} · the ring on the scale")
@@ -118,5 +119,6 @@ fun BmiCard(m: DashboardModel) {
         }
         Note("NHS adult bands" + (if (lower) " (overweight from 23, obese from 27.5, as NICE advises for these backgrounds)" else "") +
             ". BMI can't tell muscle from fat, so a waist under half your height is a useful second check.")
+        }
     }
 }

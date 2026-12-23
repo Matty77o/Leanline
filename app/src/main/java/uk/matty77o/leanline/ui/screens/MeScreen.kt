@@ -184,26 +184,36 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                     color = uk.matty77o.leanline.ui.Muted, modifier = Modifier.padding(top = 10.dp))
             }
         }
+        // 3.0: four big tiles for what you use most, everything else in calm grouped lists.
         item {
-            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 7.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
                 TilePair({ MeTile(Icons.Rounded.MonitorHeart, OneUi.Red, "Goals and health", d.goals, it, onHealth) },
-                    { MeTile(Icons.Rounded.Lightbulb, OneUi.Orange, "Lemy's insights", "Personal suggestions", it, onInsights) })
-                TilePair({ MeTile(Icons.Rounded.Tune, OneUi.Purple, "Focus and setup", d.focus, it, onSetup) },
-                    { MeTile(Icons.Rounded.Kitchen, OneUi.Green, "What have I got", "Fridge, freezer, cupboard", it, onPantry) })
-                TilePair({ MeTile(Icons.Rounded.Pets, OneUi.Orange, "Lemy", if (d.lemyOn) "On" else "Off", it, onLemy) },
-                    { MeTile(Icons.Rounded.WaterDrop, OneUi.Teal, "Reminders", "Water, alarms, pep talk", it, onReminders) })
-                TilePair({ MeTile(Icons.Rounded.Flag, OneUi.Green, "Goals and plan", "${f0(d.budget)} kcal a day", it, onGoals) },
-                    { MeTile(Icons.Rounded.HealthAndSafety, OneUi.Blue, "Health Connect", d.healthConnect, it, onConnections) })
-                TilePair({ MeTile(Icons.Rounded.Bloodtype, OneUi.Red, "Nightscout", d.nightscout, it, onConnections) },
-                    { MeTile(Icons.Rounded.Backup, OneUi.Purple, "Backup and data", "Back up, restore, export", it, onData) })
-                TilePair({ MeTile(Icons.Rounded.SpaceDashboard, OneUi.Amber, "Today layout", "Reorder or hide cards", it, onLayout) },
-                    { MeTile(Icons.Rounded.SystemUpdate, OneUi.Blue, "Updates", d.version, it, onUpdate) })
-                TilePair({ MeTile(Icons.Rounded.Info, OneUi.Teal, "How it works", "The science behind the numbers", it, onAbout) },
-                    { MeTile(Icons.Rounded.Flag, OneUi.Pink, "What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), it, onWhatsNew) })
-                TilePair({ MeTile(Icons.Rounded.Lock, OneUi.Amber, "Permissions", permissions.ifBlank { "Allow what Leanline needs" }, it, onPermissions) },
-                    { MeTile(Icons.Rounded.MonitorHeart, OneUi.Blue, "Show my GP", "Your summary for appointments", it, onGp) })
+                    { MeTile(Icons.Rounded.Flag, OneUi.Green, "Goals and plan", "${f0(d.budget)} kcal a day", it, onGoals) })
+                TilePair({ MeTile(Icons.Rounded.Kitchen, OneUi.Teal, "What have I got", "Fridge, freezer, cupboard", it, onPantry) },
+                    { MeTile(Icons.Rounded.MonitorHeart, OneUi.Blue, "Show my GP", "For appointments", it, onGp) })
             }
         }
+        item { SectionLabel("Lemy and reminders") }
+        item { GroupCard {
+            ListRow("Lemy", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
+            ListRow("Lemy's insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
+            ListRow("Reminders", "Water, alarms, pep talk", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = onReminders)
+        } }
+        item { SectionLabel("Setup") }
+        item { GroupCard {
+            ListRow("Focus and setup", d.focus, Icons.Rounded.Tune, OneUi.Purple, onClick = onSetup)
+            ListRow("Today layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Amber, onClick = onLayout)
+            ListRow("Health Connect", d.healthConnect, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = onConnections)
+            ListRow("Nightscout", d.nightscout, Icons.Rounded.Bloodtype, OneUi.Red, onClick = onConnections)
+            ListRow("Permissions", permissions.ifBlank { "Allow what Leanline needs" }, Icons.Rounded.Lock, OneUi.Amber, onClick = onPermissions)
+        } }
+        item { SectionLabel("App") }
+        item { GroupCard {
+            ListRow("Backup and data", "Back up, restore, export, look", Icons.Rounded.Backup, OneUi.Purple, onClick = onData)
+            ListRow("Updates", d.version, Icons.Rounded.SystemUpdate, OneUi.Blue, onClick = onUpdate)
+            ListRow("What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), Icons.Rounded.Flag, OneUi.Pink, onClick = onWhatsNew)
+            ListRow("How it works", "The science behind the numbers", Icons.Rounded.Info, OneUi.Teal, onClick = onAbout)
+        } }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
 }

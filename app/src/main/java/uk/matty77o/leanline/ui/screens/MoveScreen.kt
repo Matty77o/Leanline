@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -152,8 +153,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         if (!d.exercisePaused && d.planHeadline != null) item(key = "plan") {
             AppCard(onClick = onPlan) {
                 Text("🏋️ ${d.planHeadline}", style = MaterialTheme.typography.titleMedium)
-                d.planToday?.let { Text("Today: $it", style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 2) }
-                Text("Tap for your week, logging sets and safety tips", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue, modifier = Modifier.padding(top = 4.dp))
+                d.planToday?.let { Text("Today: $it", style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
             }
         }
         item {
@@ -177,13 +177,8 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Action(Icons.Rounded.FitnessCenter, OneUi.Blue, "Log a\nworkout", Modifier.weight(1f), onAdd)
                 Action(Icons.Rounded.MyLocation, OneUi.Green, "GPS\nwalk", Modifier.weight(1f), onWalk)
+                Action(Icons.Rounded.MusicNote, OneUi.Pink, "Dance\nworkout", Modifier.weight(1f), onDance)
                 Action(Icons.Rounded.Bolt, OneUi.Red, "Earn\ncalories", Modifier.weight(1f), onEarn)
-            }
-        }
-        if (!d.exercisePaused) item(key = "dance") {
-            AppCard(onClick = onDance) {
-                Text("💃 Dance workout", style = MaterialTheme.typography.titleMedium)
-                Text("Lemy times your dancing with the camera or the phone in your pocket, and works out the calories", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
         item {
@@ -192,8 +187,6 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                     (d.today.filter { it.kcal > 0 }.mapNotNull { uk.matty77o.leanline.engine.FuelBurn.grams(d.focus, it.kcal, it.fatShare) }.takeIf { uk.matty77o.leanline.engine.FuelBurn.word(d.focus) != null }?.sum()
                         ?.let { "≈" + (if (it < 10) String.format(java.util.Locale.UK, "%.1f", it) else f0(it)) + " g " + uk.matty77o.leanline.engine.FuelBurn.word(d.focus) } ?: "${f0(d.today.sumOf { it.kcal })} kcal"))
                 uk.matty77o.leanline.engine.FuelBurn.note(d.focus)?.let { if (d.today.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
-                if (d.today.any { it.inStepsKcal != null }) Text("Walks count through your steps, so their calories show in grey and aren't added again here.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (d.today.isEmpty()) Text(if (d.exercisePaused) "No new workouts can be started during this safety pause. Your previous workout records remain available." else "Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 d.today.forEach { w ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
@@ -237,8 +230,8 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                 Toggle(Icons.Rounded.Lock, OneUi.Purple, "Lemy's exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
             }
         }
-        if (!d.exercisePaused) item { uk.matty77o.leanline.ui.screens.HomeOnlyCard(onSetHome = onWalk) }
-        item { Note("Workout calories count towards today's target automatically. Steps come from Health Connect, or tap the ring to enter them.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
+        // Only relevant once the lock or the hourly alarm is on.
+        if (!d.exercisePaused && (d.hourlyOn || d.lockOn)) item { uk.matty77o.leanline.ui.screens.HomeOnlyCard(onSetHome = onWalk) }
     }
 }
 

@@ -187,17 +187,6 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
                 item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
-            item {
-                AppCard(onClick = { nav.push(Route.Cravings) }, padding = 16.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Craving a snack?", style = MaterialTheme.typography.titleMedium)
-                            Text("Play Snack Match — a quick memory game for a craving moment.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                        }
-                        Text("Play  →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
             }
         }
     }
@@ -283,12 +272,20 @@ private fun FastingCard(vm: AppViewModel, start: Int, hours: Int, label: String)
     }
 }
 
+/** Notices, kept to one slim line: tap to see them all. */
 @Composable
-private fun Banners(m: DashboardModel) = AppCard(padding = 18.dp) {
-    m.alerts.forEach {
-        Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Rounded.Info, null, tint = OneUi.Orange, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
-            Text(it, style = MaterialTheme.typography.bodyMedium)
+private fun Banners(m: DashboardModel) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(50)).background(OneUi.Orange.copy(alpha = 0.13f))
+        .clickable { open = !open }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Info, null, tint = OneUi.Orange, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
+        Text(if (m.alerts.size == 1) m.alerts.first() else "${m.alerts.size} things to keep an eye on", style = MaterialTheme.typography.labelLarge,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(if (open) "Hide" else "See", style = MaterialTheme.typography.labelMedium, color = OneUi.Orange)
+    }
+    androidx.compose.animation.AnimatedVisibility(open) {
+        AppCard(padding = 16.dp) {
+            m.alerts.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }
 }
