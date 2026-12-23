@@ -85,6 +85,17 @@ class LockScreenshotTest {
 
     private val none: () -> Unit = {}
 
+    // Rewards: the reveal at different moments (box, burst, card), for a reward and a forfeit.
+    private val treat = uk.matty77o.leanline.ui.AppViewModel.Reveal(uk.matty77o.leanline.engine.Rewards.Kind.TREAT, count = 1)
+    private val forfeit = uk.matty77o.leanline.ui.AppViewModel.Reveal(forfeit = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(20000, "Over by 420 kcal yesterday",
+        uk.matty77o.leanline.engine.Rewards.Task.WALK_5K, uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_TWO_DAYS, uk.matty77o.leanline.engine.Rewards.Status.PENDING))
+    private val passes = mapOf(uk.matty77o.leanline.engine.Rewards.Kind.PASS to 1)
+    @Test fun revealBox() = shot("reveal-1-box") { uk.matty77o.leanline.ui.screens.RevealContent(treat, 0f, false, emptyMap()) }
+    @Test fun revealBurst() = shot("reveal-2-burst") { uk.matty77o.leanline.ui.screens.RevealContent(treat, 0.3f, true, emptyMap()) }
+    @Test fun revealReward() = shot("reveal-3-reward") { uk.matty77o.leanline.ui.screens.RevealContent(treat, 1f, true, emptyMap()) }
+    @Test fun revealForfeitBurst() = shot("reveal-4-forfeit-burst") { uk.matty77o.leanline.ui.screens.RevealContent(forfeit, 0.45f, true, passes) }
+    @Test fun revealForfeit() = shot("reveal-5-forfeit") { uk.matty77o.leanline.ui.screens.RevealContent(forfeit, 1f, true, passes) }
+
     @Test fun locked() = shot("lock-1-locked") {
         LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges", stillDemo = true)
     }

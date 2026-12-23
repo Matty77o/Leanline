@@ -3,7 +3,7 @@ package uk.matty77o.leanline.data
 import android.content.Context
 import uk.matty77o.leanline.engine.Rewards
 
-/** Spent rewards, today's forfeit and the calorie changes they make. Kept on this phone only. */
+/** Spent rewards, today's forfeit, shielded days and the calorie changes they make. Kept on this phone only. */
 object RewardsPrefs {
     private const val PREFS = "rewards"
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -13,19 +13,49 @@ object RewardsPrefs {
     fun spent(ctx: Context, kind: Rewards.Kind) = p(ctx).getInt("spent_${kind.name}", 0)
     fun spend(ctx: Context, kind: Rewards.Kind) = p(ctx).edit().putInt("spent_${kind.name}", spent(ctx, kind) + 1).commit()
 
+    /** How many of each the reveal animation has already shown. */
+    fun seen(ctx: Context, kind: Rewards.Kind) = p(ctx).getInt("seen_${kind.name}", 0)
+    fun setSeen(ctx: Context, kind: Rewards.Kind, n: Int) = p(ctx).edit().putInt("seen_${kind.name}", n).apply()
+    fun forfeitSeen(ctx: Context) = p(ctx).getLong("forfeit_seen", -1L)
+    fun setForfeitSeen(ctx: Context, day: Long) = p(ctx).edit().putLong("forfeit_seen", day).apply()
+
     fun forfeitsOn(ctx: Context) = p(ctx).getBoolean("forfeits", true)
     fun setForfeitsOn(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("forfeits", on).apply()
 
-    data class Forfeit(val day: Long, val reason: String, val status: Rewards.Status)
+    data class Forfeit(val day: Long, val reason: String, val task: Rewards.Task, val penalty: Rewards.Penalty, val status: Rewards.Status)
     fun forfeit(ctx: Context): Forfeit? {
         val d = p(ctx).getLong("forfeit_day", -1L); if (d < 0) return null
+        fun <E : Enum<E>> e(key: String, values: Array<E>, def: E) = values.firstOrNull { it.name == p(ctx).getString(key, null) } ?: def
         return Forfeit(d, p(ctx).getString("forfeit_reason", "").orEmpty(),
-            runCatching { Rewards.Status.valueOf(p(ctx).getString("forfeit_status", "PENDING")!!) }.getOrDefault(Rewards.Status.PENDING))
+            e("forfeit_task", Rewards.Task.entries.toTypedArray(), Rewards.Task.WALK_5K),
+            e("forfeit_penalty", Rewards.Penalty.entries.toTypedArray(), Rewards.Penalty.KCAL_300),
+            e("forfeit_status", Rewards.Status.entries.toTypedArray(), Rewards.Status.PENDING))
     }
+
+    /**
+     * Saves the forfeit and carries out what its status means: the penalty when it's APPLIED (once), and calorie
+     * penalties taken back when a pass or shield cancels it.
+     */
     fun setForfeit(ctx: Context, f: Forfeit) {
-        p(ctx).edit().putLong("forfeit_day", f.day).putString("forfeit_reason", f.reason).putString("forfeit_status", f.status.name).commit()
-        setAdjust(ctx, f.day, "forfeit", if (f.status == Rewards.Status.APPLIED) -Rewards.FORFEIT_KCAL else 0.0)
+        val old = forfeit(ctx)?.takeIf { it.day == f.day }
+        p(ctx).edit().putLong("forfeit_day", f.day).putString("forfeit_reason", f.reason).putString("forfeit_task", f.task.name)
+            .putString("forfeit_penalty", f.penalty.name).putString("forfeit_status", f.status.name).commit()
+        val nowApplied = f.status == Rewards.Status.APPLIED && old?.status != Rewards.Status.APPLIED
+        when (f.penalty) {
+            Rewards.Penalty.KCAL_300 -> setAdjust(ctx, f.day, "forfeit", if (f.status == Rewards.Status.APPLIED) -Rewards.FORFEIT_KCAL else 0.0)
+            Rewards.Penalty.KCAL_TWO_DAYS -> {
+                val k = if (f.status == Rewards.Status.APPLIED) -150.0 else 0.0
+                setAdjust(ctx, f.day, "forfeit", k); setAdjust(ctx, f.day + 1, "forfeit2", k)
+            }
+            Rewards.Penalty.EXTRA_LOCK -> if (nowApplied && !ExerciseGate.blocked(ctx) && uk.matty77o.leanline.lock.LockPrefs.enabled(ctx))
+                runCatching { uk.matty77o.leanline.lock.LockPrefs.lockNow(ctx) }
+            Rewards.Penalty.LOSE_TREAT -> if (nowApplied) spend(ctx, Rewards.Kind.TREAT)
+        }
     }
+
+    /** Days covered by a streak shield: skipped, like pause days. */
+    fun shieldDays(ctx: Context): Set<Long> = p(ctx).getString("shield", "").orEmpty().split(';').mapNotNull { it.toLongOrNull() }.toSet()
+    fun addShield(ctx: Context, day: Long) = p(ctx).edit().putString("shield", (shieldDays(ctx) + day).sorted().takeLast(60).joinToString(";")).commit()
 
     /** Calorie changes by day: "day:kind:kcal;…". */
     fun adjust(ctx: Context): Map<Long, Double> = entries(ctx).groupBy({ it.first }, { it.third }).mapValues { it.value.sum() }
@@ -37,5 +67,20 @@ object RewardsPrefs {
             (if (kcal != 0.0) listOf(Triple(day, kind, kcal)) else emptyList())
         p(ctx).edit().putString("adjust", keep.joinToString(";") { "${it.first}:${it.second}:${it.third}" }).commit()
     }
-    fun treatOn(ctx: Context, day: Long) = entries(ctx).any { it.first == day && it.second == "treat" }
+    fun extraOn(ctx: Context, day: Long, kind: String) = entries(ctx).any { it.first == day && it.second == kind }
+}
+
+/** Reads today's log for checking a forfeit task. */
+object RewardsData {
+    suspend fun check(ctx: Context, day: Long, task: Rewards.Task): Rewards.TaskCheck {
+        val dao = LeanDb.get(ctx).dao()
+        val dl = task.deadlineMin
+        val logs = dao.logsRange(day, day).filter { it.minuteOfDay < dl }
+        return Rewards.TaskCheck(
+            steps = dao.daysRange(day, day).firstOrNull()?.steps ?: 0,
+            waterMl = dao.waterRange(day, day).filter { it.minuteOfDay < dl }.sumOf { it.ml },
+            snackEntriesBeforeDeadline = logs.count { it.meal == "SNACKS" },
+            breakfast = logs.any { it.meal == "BREAKFAST" }, lunch = logs.any { it.meal == "LUNCH" },
+            workoutMin = dao.exercisesRange(day, day).filter { it.minuteOfDay < dl }.sumOf { it.minutes })
+    }
 }

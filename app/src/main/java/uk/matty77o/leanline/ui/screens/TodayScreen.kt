@@ -108,6 +108,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val onBreak = safetyNow < breakEnd && !exercisePaused
     val rewardsState by vm.rewards.collectAsState()
     LaunchedEffect(m.day?.steps, m.baseKcal, safetyNow) { vm.refreshMoveTailor(); vm.refreshRewards(m.baseKcal, m.day?.steps ?: 0) }
+    val reveals by vm.reveals.collectAsState()
+    reveals.firstOrNull()?.let { RevealDialog(vm, it, rewardsState?.tokens.orEmpty()) }
     val breaksLeft = rewardsState?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) ?: vm.tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
     var seizureDialog by remember { mutableStateOf(false) }
     if (seizureDialog) SeizureDialog(vm, null) { seizureDialog = false }
@@ -141,7 +143,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
             if (onBreak) item(key = "break") { BreakCard(breakEnd) { vm.endBreak() } }
             rewardsState?.forfeit?.takeIf { it.day == Dates.today() && (it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING || it.status == uk.matty77o.leanline.engine.Rewards.Status.APPLIED) }
-                ?.let { f -> if (!exercisePaused && !onBreak) item(key = "forfeit") { ForfeitCard(vm, f, m.day?.steps ?: 0, rewardsState?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.PASS) ?: 0) } }
+                ?.let { f -> if (!exercisePaused && !onBreak) item(key = "forfeit") { ForfeitCard(vm, f, rewardsState?.check ?: uk.matty77o.leanline.engine.Rewards.TaskCheck(steps = m.day?.steps ?: 0), rewardsState?.tokens.orEmpty()) } }
             if (exercisePaused || onBreak) {
                 item(key = "rest_mode") { RestMode(m, vm, nav) }
                 if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))

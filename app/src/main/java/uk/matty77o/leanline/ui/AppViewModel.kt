@@ -97,65 +97,122 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     // ---------- rewards and forfeits ----------
     data class RewardsState(val progress: List<uk.matty77o.leanline.engine.Rewards.Progress>, val tokens: Map<uk.matty77o.leanline.engine.Rewards.Kind, Int>,
-                            val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit?, val stepsToday: Int, val forfeitsOn: Boolean)
+                            val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit?, val check: uk.matty77o.leanline.engine.Rewards.TaskCheck,
+                            val forfeitsOn: Boolean)
+    /** Something to open with the reveal animation: a reward just earned, or today's forfeit. */
+    data class Reveal(val kind: uk.matty77o.leanline.engine.Rewards.Kind? = null, val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit? = null,
+                      val count: Int = 0, val starter: Boolean = false)
     val rewards = MutableStateFlow<RewardsState?>(null)
+    val reveals = MutableStateFlow<List<Reveal>>(emptyList())
     val rewardAdjust = MutableStateFlow(uk.matty77o.leanline.data.RewardsPrefs.adjust(app))
+    private val RK = uk.matty77o.leanline.engine.Rewards.Kind.entries
     fun tokens(k: uk.matty77o.leanline.engine.Rewards.Kind): Int = rewards.value?.tokens?.get(k)
         ?: (uk.matty77o.leanline.data.RewardsPrefs.starter(k) - uk.matty77o.leanline.data.RewardsPrefs.spent(getApplication(), k)).coerceAtLeast(0)
+    private fun spendToken(k: uk.matty77o.leanline.engine.Rewards.Kind): Boolean {
+        if (tokens(k) < 1) return false
+        uk.matty77o.leanline.data.RewardsPrefs.spend(getApplication(), k)
+        rewards.value = rewards.value?.let { it.copy(tokens = it.tokens + (k to ((it.tokens[k] ?: 1) - 1))) }
+        return true
+    }
 
     fun refreshRewards(baseKcal: Double, stepsToday: Int) = viewModelScope.launch {
         val ctx = getApplication<Application>()
         val R = uk.matty77o.leanline.data.RewardsPrefs
+        val E = uk.matty77o.leanline.engine.Rewards
         val today = Dates.today(); val from = today - 120
         val adj = R.adjust(ctx)
         val logs = dao.logsRange(from, today - 1).groupBy { it.epochDay }.mapValues { (_, l) -> l.sumOf { it.kcal } }
         val stepsBy = dao.daysRange(from, today - 1).associate { it.epochDay to it.steps }
-        val skip = seizurePauseDays()
-        val days = (from until today).map { d ->
-            uk.matty77o.leanline.engine.Rewards.Day(d, stepsBy[d], logs[d] ?: 0.0, baseKcal + (adj[d] ?: 0.0), skip = d in skip)
-        }.filter { it.epochDay >= (profile.value?.startEpochDay ?: from) }
-        val progress = uk.matty77o.leanline.engine.Rewards.progress(days)
+        val skip = seizurePauseDays() + R.shieldDays(ctx)
+        val days = (from until today).map { d -> E.Day(d, stepsBy[d], logs[d] ?: 0.0, baseKcal + (adj[d] ?: 0.0), skip = d in skip) }
+            .filter { it.epochDay >= (profile.value?.startEpochDay ?: from) }
+        val progress = E.progress(days)
         val tokens = progress.associate { it.kind to (it.earned + R.starter(it.kind) - R.spent(ctx, it.kind)).coerceAtLeast(0) }
 
-        // Today's forfeit: made once in the morning after a slip, if it's safe to ask for steps.
+        // Today's forfeit: made once, before 4pm, after a slip, if it's safe to ask.
         var f = R.forfeit(ctx)?.takeIf { it.day == today }
         if (f == null && R.forfeitsOn(ctx) && Dates.nowMinute() < 16 * 60 && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) &&
             !uk.matty77o.leanline.lock.CSection.on(ctx) && moveTailor.value.level != uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE) {
-            uk.matty77o.leanline.engine.Rewards.slip(days.lastOrNull { it.epochDay == today - 1 })?.let { why ->
-                f = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(today, why, uk.matty77o.leanline.engine.Rewards.Status.PENDING)
-                R.setForfeit(ctx, f!!)
-                uk.matty77o.leanline.remind.ForfeitWorker.schedule(ctx)
+            E.slip(days.lastOrNull { it.epochDay == today - 1 })?.let { slip ->
+                E.pick(slip.kind, today, Dates.nowMinute(), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), tokens[E.Kind.TREAT] ?: 0)?.let { (task, pen) ->
+                    f = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(today, slip.reason, task, pen, E.Status.PENDING)
+                    R.setForfeit(ctx, f!!)
+                    uk.matty77o.leanline.remind.ForfeitWorker.schedule(ctx, task.deadlineMin)
+                }
             }
         }
+        val check = f?.let { uk.matty77o.leanline.data.RewardsData.check(ctx, today, it.task) }?.let { if (it.steps < stepsToday) it.copy(steps = stepsToday) else it }
+            ?: E.TaskCheck(steps = stepsToday)
         f?.let { cur ->
-            val s = if (cur.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING && uk.matty77o.leanline.data.ExerciseGate.blocked(ctx))
-                uk.matty77o.leanline.engine.Rewards.Status.PASSED
-                else uk.matty77o.leanline.engine.Rewards.resolve(cur.status, stepsToday, Dates.nowMinute())
+            val s = if (cur.status == E.Status.PENDING && uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) E.Status.PASSED
+                else E.resolve(cur.status, cur.task, check, Dates.nowMinute())
             if (s != cur.status) { f = cur.copy(status = s); R.setForfeit(ctx, f!!) }
         }
         rewardAdjust.value = R.adjust(ctx)
-        rewards.value = RewardsState(progress, tokens, f, stepsToday, R.forfeitsOn(ctx))
+        rewards.value = RewardsState(progress, tokens, f, check, R.forfeitsOn(ctx))
+
+        // New things to open. Tests never get the animation.
+        if (android.os.Build.FINGERPRINT != "robolectric") {
+            val queue = mutableListOf<Reveal>()
+            if (R.seen(ctx, E.Kind.DAY_OFF) == 0 && R.spent(ctx, E.Kind.DAY_OFF) == 0) {
+                queue += Reveal(E.Kind.DAY_OFF, count = 1, starter = true); R.setSeen(ctx, E.Kind.DAY_OFF, -1)
+            }
+            progress.forEach { p ->
+                val seen = R.seen(ctx, p.kind).coerceAtLeast(0)
+                if (p.earned > seen) { queue += Reveal(p.kind, count = p.earned - seen); R.setSeen(ctx, p.kind, p.earned) }
+            }
+            f?.takeIf { it.status == E.Status.PENDING && R.forfeitSeen(ctx) != today }?.let { queue += Reveal(forfeit = it); R.setForfeitSeen(ctx, today) }
+            if (queue.isNotEmpty()) reveals.value = reveals.value + queue
+        }
     }
-    fun useTreat() {
-        val ctx = getApplication<Application>(); val k = uk.matty77o.leanline.engine.Rewards.Kind.TREAT
-        if (tokens(k) < 1) return
-        if (uk.matty77o.leanline.data.RewardsPrefs.treatOn(ctx, Dates.today())) { message.value = "You've already got a treat today."; return }
-        uk.matty77o.leanline.data.RewardsPrefs.spend(ctx, k)
-        uk.matty77o.leanline.data.RewardsPrefs.setAdjust(ctx, Dates.today(), "treat", uk.matty77o.leanline.engine.Rewards.TREAT_KCAL)
-        rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(ctx)
-        rewards.value = rewards.value?.let { it.copy(tokens = it.tokens + (k to (it.tokens[k] ?: 1) - 1)) }
-        message.value = "Treat day: +250 kcal on today's budget."
+    fun dismissReveal() { reveals.value = reveals.value.drop(1) }
+
+    private fun refreshAdjust() { rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(getApplication()) }
+
+    fun useTreat(kind: uk.matty77o.leanline.engine.Rewards.Kind = uk.matty77o.leanline.engine.Rewards.Kind.TREAT) {
+        val ctx = getApplication<Application>(); val R = uk.matty77o.leanline.data.RewardsPrefs
+        val key = kind.name.lowercase()
+        if (R.extraOn(ctx, Dates.today(), key)) { message.value = "You've already used one of those today."; return }
+        if (!spendToken(kind)) return
+        val kcal = if (kind == uk.matty77o.leanline.engine.Rewards.Kind.TAKEAWAY) uk.matty77o.leanline.engine.Rewards.TAKEAWAY_KCAL else uk.matty77o.leanline.engine.Rewards.TREAT_KCAL
+        R.setAdjust(ctx, Dates.today(), key, kcal); refreshAdjust()
+        message.value = "${kind.title}: +${kcal.toInt()} kcal on today's budget."
     }
-    fun usePass() {
-        val ctx = getApplication<Application>(); val k = uk.matty77o.leanline.engine.Rewards.Kind.PASS
-        val f = uk.matty77o.leanline.data.RewardsPrefs.forfeit(ctx)?.takeIf { it.day == Dates.today() } ?: return
-        if (tokens(k) < 1 || f.status == uk.matty77o.leanline.engine.Rewards.Status.DONE || f.status == uk.matty77o.leanline.engine.Rewards.Status.PASSED) return
-        uk.matty77o.leanline.data.RewardsPrefs.spend(ctx, k)
-        val nf = f.copy(status = uk.matty77o.leanline.engine.Rewards.Status.PASSED)
-        uk.matty77o.leanline.data.RewardsPrefs.setForfeit(ctx, nf)
-        rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(ctx)
-        rewards.value = rewards.value?.let { it.copy(forfeit = nf, tokens = it.tokens + (k to (it.tokens[k] ?: 1) - 1)) }
-        message.value = "Forfeit cancelled with your pass."
+    /** Cancels today's forfeit with a pass, or with a streak shield (which also covers yesterday). */
+    fun usePass(kind: uk.matty77o.leanline.engine.Rewards.Kind = uk.matty77o.leanline.engine.Rewards.Kind.PASS) {
+        val ctx = getApplication<Application>(); val R = uk.matty77o.leanline.data.RewardsPrefs; val S = uk.matty77o.leanline.engine.Rewards.Status
+        val f = R.forfeit(ctx)?.takeIf { it.day == Dates.today() }
+        val cancellable = f != null && (f.status == S.PENDING || (f.status == S.APPLIED &&
+            (f.penalty == uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_300 || f.penalty == uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_TWO_DAYS)))
+        if (kind == uk.matty77o.leanline.engine.Rewards.Kind.PASS && !cancellable) { message.value = "There's no forfeit to cancel."; return }
+        if (!spendToken(kind)) return
+        if (kind == uk.matty77o.leanline.engine.Rewards.Kind.SHIELD) R.addShield(ctx, Dates.today() - 1)
+        if (cancellable) { val nf = f!!.copy(status = S.PASSED); R.setForfeit(ctx, nf); rewards.value = rewards.value?.copy(forfeit = nf) }
+        refreshAdjust()
+        message.value = if (kind == uk.matty77o.leanline.engine.Rewards.Kind.SHIELD) "Yesterday's covered. Your runs carry on." else "Forfeit cancelled."
+    }
+    fun useLockSkip() {
+        val ctx = getApplication<Application>()
+        if (!uk.matty77o.leanline.lock.LockPrefs.enabled(ctx)) { message.value = "The exercise lock isn't on."; return }
+        if (!spendToken(uk.matty77o.leanline.engine.Rewards.Kind.LOCK_SKIP)) return
+        uk.matty77o.leanline.lock.LockPrefs.unlock(ctx)   // ends a lock now, or pushes the next one back
+        message.value = "Lock skipped. The next one is at least 2 hours away."
+    }
+    fun useQuiet() {
+        val ctx = getApplication<Application>()
+        if (!uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) { message.value = "The hourly move alarm isn't on."; return }
+        if (!spendToken(uk.matty77o.leanline.engine.Rewards.Kind.QUIET)) return
+        uk.matty77o.leanline.move.MoveReminder.cancel(ctx)
+        ctx.stopService(android.content.Intent(ctx, uk.matty77o.leanline.move.MoveAlarmService::class.java))
+        uk.matty77o.leanline.move.MoveReminder.schedule(ctx, uk.matty77o.leanline.engine.Rewards.QUIET_MINUTES)
+        message.value = "Quiet hours: no move alarm for 4 hours."
+    }
+    fun useReward(k: uk.matty77o.leanline.engine.Rewards.Kind) = when (k) {
+        uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF -> startBreak()
+        uk.matty77o.leanline.engine.Rewards.Kind.TREAT, uk.matty77o.leanline.engine.Rewards.Kind.TAKEAWAY -> useTreat(k)
+        uk.matty77o.leanline.engine.Rewards.Kind.PASS, uk.matty77o.leanline.engine.Rewards.Kind.SHIELD -> usePass(k)
+        uk.matty77o.leanline.engine.Rewards.Kind.LOCK_SKIP -> useLockSkip()
+        uk.matty77o.leanline.engine.Rewards.Kind.QUIET -> useQuiet()
     }
     fun setForfeitsOn(on: Boolean) {
         uk.matty77o.leanline.data.RewardsPrefs.setForfeitsOn(getApplication(), on)
