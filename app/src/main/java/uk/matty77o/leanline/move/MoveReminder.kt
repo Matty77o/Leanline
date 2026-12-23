@@ -101,7 +101,7 @@ object MoveReminder {
     fun fallback(ctx: Context, reason: String) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("move_nudge_v1") == null) nm.createNotificationChannel(
-            NotificationChannel("move_nudge_v1", "100 steps nudge", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel("move_nudge_v1", "Hourly move nudge", NotificationManager.IMPORTANCE_HIGH).apply {
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
                 enableVibration(true)
@@ -118,8 +118,8 @@ object MoveReminder {
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "100 steps alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "The hourly alarm to get up and walk 100 steps. The app plays the alarm sound itself."
+            NotificationChannel(CHANNEL, "Hourly move alarm", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "The hourly alarm to get up and move. The app plays the alarm sound itself."
                 setSound(null, null)
             })
     }

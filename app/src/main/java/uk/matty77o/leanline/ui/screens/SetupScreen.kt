@@ -309,7 +309,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                         card { MoodSettingsCard() }
                         card { ToggleCard("💧 Water reminders" + rec(focus, AppSetup.Focus.WEIGHT, AppSetup.Focus.BOTH), "A nudge every couple of hours until you hit your water goal.",
                             uk.matty77o.leanline.remind.WaterPrefs.get(ctx).remind) { on -> uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = on)) } }
-                        card { ToggleCard("🚶 100 steps every hour" + rec(focus, AppSetup.Focus.WEIGHT), "From when you get up until 10pm. A loud alarm keeps going until you've walked them.",
+                        card { ToggleCard("🚶 A quick move every hour" + rec(focus, AppSetup.Focus.WEIGHT), "From when you get up until 10pm. A loud alarm keeps going until you've walked them.",
                             uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) { uk.matty77o.leanline.move.MoveReminder.setEnabled(ctx, it) } }
                         card { ToggleCard("📣 Daily pep talk", "A full-screen pep talk late morning that you read out loud.",
                             uk.matty77o.leanline.motivate.PepTalkPrefs.enabled(ctx)) { uk.matty77o.leanline.motivate.PepTalkPrefs.setEnabled(ctx, it) } }
@@ -407,7 +407,7 @@ private fun PicksCard(focus: AppSetup.Focus?, name: String) {
         Text(when (focus) {
             AppSetup.Focus.SUGAR_SLEEP -> "Mood check-ins, snack heads-up, 3 tips a day and falling-sugar warnings."
             AppSetup.Focus.BOTH -> "Mood check-ins, water, snack heads-up and 2 tips a day."
-            else -> "Water, 100 steps an hour, snack heads-up, mood check-ins and 2 tips a day."
+            else -> "Water, a quick move every hour, snack heads-up, mood check-ins and 2 tips a day."
         }, color = Muted)
         TextButton(enabled = !done, onClick = {
             uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, true)

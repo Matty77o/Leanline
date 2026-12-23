@@ -25,7 +25,6 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     SKY_PUNCHES("sky punches", "Punch straight up above your head, one arm then the other. Every punch counts.", 5.0, 0.5, true),
     TOE_TOUCHES("toe touches", "Feet wider than your hips. Reach one hand down towards the opposite foot, then stand tall. Swap sides. Each touch counts.", 4.0, 1.5, true),
     SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true),
-    KNEE_TO_ELBOW("knee-to-elbow crunches", "Hands by your ears. Bring one knee up and the opposite elbow down to meet it, then swap. Every knee counts.", 5.0, 1.2, true),
     SIDE_LUNGES("side lunges", "Feet wide. Bend one knee and sit your hips back over it, other leg straight, then push back up. Swap sides. Each one counts.", 4.5, 2.4, true),
     SQUAT_JUMPS("squat jumps", "Squat down, then spring up off the floor and land softly back into the next squat. Lemy counts each squat.", 8.0, 2.8),
     // Gentle, low-impact moves (C-section recovery): no jumping, no twisting, nothing overhead or stretching the tummy.
@@ -139,16 +138,6 @@ class RepCounter(val move: Move) {
                 if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
                 if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Knees up to hip height!"
-            }
-            Move.KNEE_TO_ELBOW -> {
-                if (!ok(b.lKnee) || !ok(b.rKnee)) { hint = "Step back so I can see your knees."; return false }
-                val upLine = hipY + torso * 0.25f
-                val downLine = hipY + torso * 0.5f
-                val lUp = held("ke-lu", b.lKnee!!.y < upLine, 2); val lDown = held("ke-ld", b.lKnee.y > downLine, 2)
-                val rUp = held("ke-ru", b.rKnee!!.y < upLine, 2); val rDown = held("ke-rd", b.rKnee.y > downLine, 2)
-                if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
-                if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
-                next = "Knee up, opposite elbow down"
             }
             Move.SIDE_LUNGES -> {
                 val left = ok(b.lKnee) && ok(b.lAnkle); val right = ok(b.rKnee) && ok(b.rAnkle)

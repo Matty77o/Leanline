@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -397,38 +398,44 @@ private fun QuickAddSheet(vm: AppViewModel, nav: Nav, onDismiss: () -> Unit, onW
     var toilet by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("Add food", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+            Text("Add food", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Meal.entries.forEach { meal ->
-                    SheetButton({ EmojiBadge(meal.emoji, meal.tint, 54.dp) }, meal.label, Modifier.weight(1f)) { onDismiss(); nav.push(Route.AddFood(meal, today)) }
+                    SheetButton({ EmojiBadge(meal.emoji, meal.tint, 46.dp) }, meal.label, Modifier.weight(1f)) { onDismiss(); nav.push(Route.AddFood(meal, today)) }
                 }
             }
-            Text("Log", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 12.dp))
+            Text("Log", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton({ IconBadge(Icons.Rounded.QrCodeScanner, OneUi.Blue, 54.dp) }, "Scan\nbarcode", Modifier.weight(1f)) {
+                SheetButton({ IconBadge(Icons.Rounded.QrCodeScanner, OneUi.Blue, 46.dp) }, "Scan\nbarcode", Modifier.weight(1f)) {
                     onDismiss(); nav.push(Route.AddFood(mealForNow(), today, scan = true))
                 }
-                SheetButton({ IconBadge(Icons.Rounded.MonitorWeight, OneUi.Purple, 54.dp) }, "Weigh-in", Modifier.weight(1f)) { onWeight() }
-                SheetButton({ IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 54.dp) }, "250 ml\nwater", Modifier.weight(1f)) {
+                SheetButton({ IconBadge(Icons.Rounded.MonitorWeight, OneUi.Purple, 46.dp) }, "Weigh-in", Modifier.weight(1f)) { onWeight() }
+                SheetButton({ IconBadge(Icons.Rounded.WaterDrop, OneUi.Teal, 46.dp) }, "250 ml\nwater", Modifier.weight(1f)) {
                     vm.addWater(250, today); vm.message.value = "Added 250 ml water"; onDismiss()
                 }
-                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 54.dp) }, "Toilet", Modifier.weight(1f)) { toilet = true }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 46.dp) }, "Toilet", Modifier.weight(1f)) { toilet = true }
             }
             if (toilet) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 54.dp) }, "Wee", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = false)) }
-                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Amber, 54.dp) }, "Poo", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = false, bowel = true)) }
-                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Purple, 54.dp) }, "Both", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = true)) }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Blue, 46.dp) }, "Wee", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = false)) }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Amber, 46.dp) }, "Poo", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = false, bowel = true)) }
+                SheetButton({ IconBadge(Icons.Rounded.Wc, OneUi.Purple, 46.dp) }, "Both", Modifier.weight(1f)) { onDismiss(); nav.push(Route.ToiletEdit(today, null, urine = true, bowel = true)) }
             }
         }
     }
 }
 
+/** 3.0: every option is the same rounded tile, like the Food tools sheet. */
 @Composable
 private fun SheetButton(icon: @Composable () -> Unit, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.height(112.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+        .bouncyClick(onClick).padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         icon()
         Spacer(Modifier.height(8.dp))
-        uk.matty77o.leanline.ui.FitText(label, MaterialTheme.typography.labelLarge, MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.height(34.dp), contentAlignment = Alignment.Center) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
+        }
     }
 }
 

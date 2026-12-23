@@ -31,7 +31,7 @@ import uk.matty77o.leanline.ui.ButtonText
 @Composable
 fun PantryShareMenu(vm: AppViewModel, open: Boolean, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    DropdownMenu(open, onClose) {
+    DropdownMenu(open, onClose, shape = androidx.compose.foundation.shape.RoundedCornerShape(androidx.compose.ui.unit.Dp(20f)), containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh) {
         DropdownMenuItem(text = { Text("Share as spreadsheet (CSV)") }, leadingIcon = { Icon(Icons.Rounded.TableChart, null) }, onClick = {
             onClose()
             val f = vm.pantryCsv()

@@ -739,8 +739,8 @@ internal fun HourlyStepsCard() {
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Hourly 100 steps alarm", style = MaterialTheme.typography.titleMedium)
-                Text("A loud alarm each hour you haven't walked 100 steps, until you do.",
+                Text("Hourly move alarm", style = MaterialTheme.typography.titleMedium)
+                Text("A loud alarm each hour you haven't moved, with a different little job each time (water, stairs, a lap of the house…). It stops once your steps count it.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
             }
             Switch(on, { want ->
@@ -759,7 +759,7 @@ internal fun HourlyStepsCard() {
         }
         if (on) androidx.compose.material3.OutlinedButton(onClick = {
             runCatching { uk.matty77o.leanline.move.MoveAlarmService.start(ctx) }
-            msg = "Test alarm playing: walk 100 steps or tap \"Not now\" to stop it."
+            msg = "Test alarm playing: do the job it shows or tap \"Not now\" to stop it."
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the alarm") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
     }

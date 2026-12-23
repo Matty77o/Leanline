@@ -176,8 +176,8 @@ fun HomeOnlyCard(onSetHome: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CardTitle("🏠 Only at home")
-                Text(if (hasHome) "The exercise lock and the hourly 100 steps alarm only go off when you're at home (the home you saved for GPS walks)."
-                    else "Save your home on the GPS walk page first, then the exercise lock and the hourly 100 steps alarm can stay quiet when you're out.",
+                Text(if (hasHome) "The exercise lock and the hourly move alarm only go off when you're at home (the home you saved for GPS walks)."
+                    else "Save your home on the GPS walk page first, then the exercise lock and the hourly move alarm can stay quiet when you're out.",
                     color = Muted, style = MaterialTheme.typography.bodySmall)
             }
             androidx.compose.material3.Switch(on, { v -> H.setEnabled(ctx, v); on = H.enabled(ctx) }, enabled = hasHome)
