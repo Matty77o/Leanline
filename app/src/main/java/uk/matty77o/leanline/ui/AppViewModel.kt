@@ -63,6 +63,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val profileLoaded = MutableStateFlow(false)
     val seizureEvents = MutableStateFlow(SeizureSafetyPrefs.load(app))
+    init {
+        viewModelScope.launch {
+            dao.profileNow()?.let { pr -> val h = pr.healthProfile()
+                uk.matty77o.leanline.data.SeizureAppBlock.syncConditions(app, h.hasEpilepsy, pr.glucoseRelevant())
+                uk.matty77o.leanline.ui.Tour.showSeizure = h.hasEpilepsy }
+        }
+    }
     val seizureRestrictionEndMs = MutableStateFlow(SeizureSafetyPrefs.restrictionEndMs(app))
     fun refreshSeizureSafety() {
         val ctx = getApplication<Application>()
@@ -1426,6 +1433,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveHealth(h: uk.matty77o.leanline.engine.HealthProfile) = viewModelScope.launch {
         val p = dao.profileNow() ?: return@launch
         dao.saveProfile(p.copy(health = h.encode(), usesInsulin = h.usesInsulin(p.usesInsulin)))
+        uk.matty77o.leanline.data.SeizureAppBlock.syncConditions(getApplication(), h.hasEpilepsy, h.glucoseRelevant)
+        uk.matty77o.leanline.ui.Tour.showSeizure = h.hasEpilepsy
         refreshWidget()
     }
 

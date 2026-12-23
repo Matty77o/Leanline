@@ -72,9 +72,9 @@ object AppPermissions {
             open = { go(it, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg(it))) }))
         add(Item("overlay", "Display over other apps", "Lemy's bubble and glucose pop-ups", false, Kind.SETTINGS,
             isOn = { Settings.canDrawOverlays(it) }, open = { go(it, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(it))) }))
-        add(Item("lemy", "Lemy (accessibility)", "Lemy in food apps, the exercise lock, and blocking workout apps after a seizure", false, Kind.SETTINGS,
+        add(Item("lemy", "Lemy (accessibility)", "Lemy in food apps, the exercise lock, and blocking workout apps when exercise isn't safe", false, Kind.SETTINGS,
             isOn = { uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(it) }, open = { go(it, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }))
-        add(Item("listener", "Notification access", "Reading CamAPS FX glucose, and clearing workout app reminders after a seizure", false, Kind.SETTINGS,
+        add(Item("listener", "Notification access", "Reading CamAPS FX glucose, and clearing workout app reminders when exercise isn't safe", false, Kind.SETTINGS,
             isOn = { androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(it).contains(it.packageName) },
             open = { go(it, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }))
         add(Item("usage", "Usage access", "Estimates sleep from when the phone was last used", false, Kind.SETTINGS,

@@ -31,17 +31,18 @@ import uk.matty77o.leanline.ui.OneUi
 
 /** Choose the workout apps that are blocked (opening and notifications) for 48 hours after a seizure. */
 @Composable
-fun SeizureAppPicker(onClose: () -> Unit) {
+fun SeizureAppPicker(title: String = "Block after a seizure", onClose: () -> Unit) {
     val ctx = LocalContext.current
     val apps = remember { SeizureAppBlock.installedApps(ctx).sortedWith(compareBy({ !SeizureAppBlock.looksLikeFitness(it) }, { it.label.lowercase() })) }
     var chosen by remember { mutableStateOf(SeizureAppBlock.blocked(ctx)) }
     val lemyOn = remember { uk.matty77o.leanline.lemy.LemyService.running }
     val notifOn = remember { notificationAccess(ctx) }
     AlertDialog(onDismissRequest = onClose,
-        title = { Text("Block after a seizure") },
+        title = { Text(title) },
         text = {
             Column {
-                Text("For 48 hours after a seizure, ticked apps go straight back to the home screen if opened, and their notifications and reminders are cleared.",
+                Text(if (title == "Block after a seizure") "For 48 hours after a seizure (and while your sugar is low, if you have diabetes), ticked apps go straight back to the home screen if opened, and their notifications and reminders are cleared."
+                    else "While your sugar is low and for 30 minutes after, ticked apps go straight back to the home screen if opened, and their notifications and reminders are cleared.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
                 if (!lemyOn) Text("Turn on Lemy (accessibility) to block opening them.", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange,
                     modifier = Modifier.padding(top = 6.dp).clickable { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })

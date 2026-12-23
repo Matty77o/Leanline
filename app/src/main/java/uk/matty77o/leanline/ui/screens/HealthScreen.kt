@@ -73,9 +73,9 @@ fun HealthScreen(vm: AppViewModel) {
         item { FoodPrefsCard(h) { set(it) } }
         item { SectionLabel("Exercise") }
         item { ExerciseBackgroundCard(h) { set(it) } }
-        item {
+        if (h.hasEpilepsy || seizureEnd > System.currentTimeMillis()) item {
             AppCard {
-                CardTitle("Seizure safety history")
+                CardTitle("Epilepsy and seizures")
                 if (seizureEvents.isEmpty()) Text("No seizure events have been recorded in Leanline.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 else {
                     Text("${seizureEvents.size} user-reported event(s). These are not medically verified diagnoses.", color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -85,7 +85,8 @@ fun HealthScreen(vm: AppViewModel) {
                 if (recordSeizure) SeizureDialog(vm, null) { recordSeizure = false }
                 androidx.compose.material3.TextButton(onClick = { recordSeizure = true }) { Text("Record a seizure") }
                 var pickApps by remember { mutableStateOf(false) }
-                androidx.compose.material3.TextButton(onClick = { pickApps = true }) { Text("Workout apps to block after a seizure") }
+                androidx.compose.material3.TextButton(onClick = { pickApps = true }) {
+                    Text(if (h.glucoseRelevant) "Workout apps to block after a seizure or when your sugar is low" else "Workout apps to block after a seizure") }
                 if (pickApps) SeizureAppPicker { pickApps = false }
                 if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
             }
@@ -152,6 +153,7 @@ fun DiabetesCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
             Diabetes.NONE -> Note("No diabetes features, glucose cards or hypo warnings will be shown.")
             Diabetes.NOT_SET -> Note("Answering this lets Leanline show (or hide) diabetes features.")
         }
+        if (h.glucoseRelevant) DiabetesAppLock(h)
         if (h.hasDiabetes) Note("These answers are for context and your doctor's report. Leanline never suggests insulin doses or changes to ratios or medication.")
     }
 }
@@ -201,7 +203,8 @@ private fun Type2Questions(h: HealthProfile, onChange: (HealthProfile) -> Unit) 
 @Composable
 private fun OtherHealthCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
     AppCard {
-        TextFieldRow("Other health conditions (optional)", h.conditions, { onChange(h.copy(conditions = it)) })
+        TextFieldRow("Other health conditions (optional, e.g. epilepsy)", h.conditions, { onChange(h.copy(conditions = it)) })
+        if (h.hasEpilepsy) Note("Epilepsy: the \"I had a seizure\" button, the 48-hour safety pause and workout app blocking are switched on. They're hidden for everyone else.")
         MedicineList(h.medications) { onChange(h.copy(medications = it)) }
         TextFieldRow("Injuries or physical limitations (optional)", h.limitations, { onChange(h.copy(limitations = it)) })
         ToggleRow("Pregnant", null, h.pregnant) { onChange(h.copy(pregnant = it)) }
@@ -386,4 +389,21 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
     }
     androidx.compose.material3.TextButton(onClick = { rows.add(uk.matty77o.leanline.engine.MedWeight.Entry("")) }) { Text("+ Add a medicine") }
     Note("Or paste a list like \"Sertraline 50 mg once a day, Humalog\" into the first box and it's split up when you come back.")
+}
+
+/** Under the diabetes question: block workout apps while sugar is low. Epilepsy's own list covers this when it's set. */
+@Composable
+private fun DiabetesAppLock(h: HealthProfile) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    if (h.hasEpilepsy) {
+        Note("Workout apps are blocked from your epilepsy settings below, which also cover low sugar.")
+        return
+    }
+    var on by remember { mutableStateOf(uk.matty77o.leanline.data.SeizureAppBlock.hypoOn(ctx)) }
+    var pick by remember { mutableStateOf(false) }
+    ToggleRow("Block workout apps when my sugar is low", "While you're low and for 30 minutes after, chosen workout apps can't be opened.", on) {
+        on = it; uk.matty77o.leanline.data.SeizureAppBlock.setHypoOn(ctx, it)
+    }
+    if (on) androidx.compose.material3.TextButton(onClick = { pick = true }) { Text("Choose workout apps to block") }
+    if (pick) SeizureAppPicker(title = "Block when sugar is low") { pick = false }
 }

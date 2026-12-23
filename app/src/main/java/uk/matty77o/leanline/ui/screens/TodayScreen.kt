@@ -122,11 +122,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 else uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.Sync, "Sync now") { vm.syncAll(true) }
             }
         }) {
-            // The seizure card (and its "I had a seizure" button) shows when epilepsy or seizures are in your other
-            // health conditions, when you've recorded one before, or while exercise is paused. Anyone can still record
-            // one from Health profile.
-            val seizureRelevant = Regex("epilep|seizure", RegexOption.IGNORE_CASE).containsMatchIn(m.profile.healthProfile().conditions)
-            if (seizureRelevant || seizureEvents.isNotEmpty() || exercisePaused) item(key = "seizure_safety") {
+            // The seizure card (and its "I had a seizure" button) only shows when epilepsy or seizures are in your other
+            // health conditions, or while a seizure pause is running.
+            val seizureRelevant = m.profile.healthProfile().hasEpilepsy
+            if (seizureRelevant || exercisePaused) item(key = "seizure_safety") {
                 if (exercisePaused) SeizurePauseCard(vm, seizureEnd, seizureEvents.lastOrNull()) { seizureDialog = true }
                 else {
                     // No seizure going on: just the button.

@@ -33,6 +33,25 @@ object SeizureAppBlock {
 
     fun set(ctx: Context, apps: Set<String>) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", apps).apply()
 
+    // Who it's for. Epilepsy is the parent: its list covers seizures, breaks and low sugar. Without epilepsy, people
+    // with diabetes get their own "block workout apps when my sugar is low" switch, using the same list.
+    fun epilepsy(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("epilepsy", false)
+    fun diabetes(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("diabetes", false)
+    fun hypoOn(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("hypo_on", true)
+    fun setHypoOn(ctx: Context, on: Boolean) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("hypo_on", on).apply()
+    /** Kept in step with the health profile so Lemy's service (which can't read the database quickly) knows. */
+    fun syncConditions(ctx: Context, epilepsy: Boolean, diabetes: Boolean) =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("epilepsy", epilepsy).putBoolean("diabetes", diabetes).apply()
+
     /** True when this app should be blocked right now. */
-    fun shouldBlock(ctx: Context, pkg: String): Boolean = pkg in blocked(ctx) && ExerciseGate.blocked(ctx)
+    fun shouldBlock(ctx: Context, pkg: String): Boolean {
+        if (pkg !in blocked(ctx)) return false
+        // A seizure pause that's running is always honoured, even if the condition was removed since.
+        if (SeizureSafetyPrefs.restrictionEndMs(ctx) > System.currentTimeMillis()) return true
+        return when {
+            epilepsy(ctx) -> ExerciseGate.blocked(ctx)
+            diabetes(ctx) && hypoOn(ctx) -> HypoLock.active(ctx)
+            else -> false
+        }
+    }
 }

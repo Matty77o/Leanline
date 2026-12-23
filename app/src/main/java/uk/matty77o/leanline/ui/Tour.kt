@@ -66,6 +66,9 @@ object Tour {
     fun due(ctx: android.content.Context) = p(ctx).getInt("done", 0) < VERSION && android.os.Build.FINGERPRINT != "robolectric"
     fun done(ctx: android.content.Context) = p(ctx).edit().putInt("done", VERSION).apply()
 
+    /** Only people with epilepsy hear about the seizure button. */
+    @Volatile var showSeizure = false
+
     /** Set from Me → Take the tour. */
     var requested by androidx.compose.runtime.mutableStateOf(false)
 
@@ -165,7 +168,7 @@ fun TourOverlay(step: Int, onNext: () -> Unit, onBack: () -> Unit, onSkip: () ->
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                st.lines.forEach { Text(it, color = Color(0xFFCFCBE0), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 3.dp)) }
+                st.lines.filter { Tour.showSeizure || !it.contains("seizure") }.forEach { Text(it, color = Color(0xFFCFCBE0), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 3.dp)) }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                     Tour.STEPS.indices.forEach { d ->

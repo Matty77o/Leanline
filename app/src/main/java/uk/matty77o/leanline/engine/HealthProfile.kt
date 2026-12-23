@@ -95,6 +95,8 @@ data class HealthProfile(
     // ---------- derived ----------
     val hasDiabetes get() = diabetes == Diabetes.TYPE1 || diabetes == Diabetes.TYPE2 || diabetes == Diabetes.GESTATIONAL
     val glucoseRelevant get() = hasDiabetes || diabetes == Diabetes.PREDIABETES || Goal.GLUCOSE in goals
+    /** Epilepsy (or seizures) typed into "Other health conditions": only then are seizure features shown. */
+    val hasEpilepsy get() = Regex("epilep|seizure", RegexOption.IGNORE_CASE).containsMatchIn(conditions)
 
     /** Insulin users. [legacyInsulin] is the older yes/no question, used until the diabetes type is answered. */
     fun usesInsulin(legacyInsulin: Boolean) = when (diabetes) {
