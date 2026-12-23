@@ -98,6 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Bumped when feast days are ticked or unticked, so today's target is worked out again. */
     val feastVersion = MutableStateFlow(0)
     fun setFeast(id: String, on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.set(getApplication(), id, on); feastVersion.value++ }
+    fun setFeastRecovery(on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.setRecoveryOn(getApplication(), on); feastVersion.value++ }
     fun resetFeasts() { uk.matty77o.leanline.data.FeastPrefs.reset(getApplication()); feastVersion.value++ }
 
     // ---------- rewards and forfeits ----------
@@ -225,6 +226,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Tailors moves to today's food, drinks, water and toilet log. */
     val moveTailor = MutableStateFlow(uk.matty77o.leanline.engine.MoveTailor.PLAIN)
+    fun syncFeastRecovery(r: uk.matty77o.leanline.engine.FeastDays.Recovery?) {
+        uk.matty77o.leanline.data.FeastPrefs.setRecovery(getApplication(), Dates.today(), r?.let { "day ${it.dayNo} of ${it.days}" })
+    }
     fun refreshMoveTailor() = viewModelScope.launch { moveTailor.value = uk.matty77o.leanline.data.MoveTailorData.plan(getApplication()) }
     fun seizureRestrictionEndsAtMs(): Long = SeizureSafetyPrefs.restrictionEndMs(getApplication())
     fun extendSeizureRestriction() {

@@ -104,7 +104,8 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
     val restEndBreak by vm.breakEndMs.collectAsState()
     val restEnd = maxOf(restEndSeizure, restEndBreak)
     val onBreakNow = System.currentTimeMillis() < restEndBreak && System.currentTimeMillis() >= restEndSeizure
-    val rest = isToday && restEnd > System.currentTimeMillis()
+    val feastDay = uk.matty77o.leanline.engine.FeastDays.on(day)
+    val rest = isToday && restEnd > System.currentTimeMillis() || feastDay != null
     var timeline by remember { mutableStateOf(false) }
 
     val focus = uk.matty77o.leanline.ui.RingPrefs.load(androidx.compose.ui.platform.LocalContext.current).collectAsState().value.hero
@@ -127,7 +128,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         // Plan ahead: future days hold planned food (counted only once ticked); copy a day or a meal anywhere.
         item { PlanAndCopy(vm, m, day, logs.isNotEmpty()) }
         if (!rest) item { DiaryNutritionSummary(total, m) }
-        else item { uk.matty77o.leanline.ui.Note(if (onBreakNow) "On a break: no calories or targets until it ends. Logging is optional." else "Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
+        else item { uk.matty77o.leanline.ui.Note(if (feastDay != null && !onBreakNow && restEnd <= System.currentTimeMillis()) "${feastDay.emoji} ${feastDay.name}: unlimited, no need to log. Anything you do log is just for you." else if (onBreakNow) "On a break: no calories or targets until it ends. Logging is optional." else "Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 uk.matty77o.leanline.ui.PillRow(listOf("Diary", "Timeline"), if (timeline) 1 else 0) { timeline = it == 1 }

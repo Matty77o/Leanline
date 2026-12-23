@@ -78,7 +78,9 @@ data class DashboardModel(
     /** Scales, like for like: first vs latest weigh-in before noon not flagged as after eating. (change kg, first day, latest day) */
     val scaleChange: Triple<Double, Long, Long>? = null,
     /** Real loss on the scales: starting weight minus your latest normal weigh-in (not one flagged as after eating). */
-    val actualLostKg: Double = 0.0
+    val actualLostKg: Double = 0.0,
+    /** After a holiday season: lower food and more moving until it's burned off. */
+    val feastRecovery: uk.matty77o.leanline.engine.FeastDays.Recovery? = null
 ) {
     /** Your weight as the scales say it (latest clean, else latest normal weigh-in). This is what's shown as "your weight". */
     val nowKg get() = profile.startWeightKg - actualLostKg
@@ -193,8 +195,13 @@ object Calc {
         val feast = uk.matty77o.leanline.engine.FeastDays.on(today)
         val isChristmasExcused = feast != null
         val eatenByDay = allLogs.groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
-        val shareFeast = health.balanceOverspend && p.overrideKcal == null && deficitMode
-        fun feastRecovery(d: Long) = if (shareFeast) uk.matty77o.leanline.engine.FeastDays.recoveryKcal(d, eatenByDay, baseTargets.kcal) else 0.0
+        // Never with a history of eating disorders (no hard cuts), when maintaining (pregnancy) or with a fixed target.
+        val shareFeast = uk.matty77o.leanline.engine.FeastDays.recoveryOn && !health.eatingDisorderHistory && p.overrideKcal == null && deficitMode
+        // After a holiday season: food at the safe minimum and more moving until the (assumed) extra is burned off.
+        fun feastRecovery(d: Long) = if (shareFeast && d !in pauseDays)
+            uk.matty77o.leanline.engine.FeastDays.recoveryKcal(d, eatenByDay, baseTargets.kcal, minimumKcal, p.insulin()) else 0.0
+        val recovery = if (shareFeast && today !in pauseDays)
+            uk.matty77o.leanline.engine.FeastDays.recovery(today, eatenByDay, baseTargets.kcal, minimumKcal, p.insulin()) else null
         val weeklyAdjustment = if (p.overrideKcal == null && !isChristmasExcused) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(
             plannedActiveDays, p.activeDayBonusKcal, java.time.LocalDate.ofEpochDay(today).dayOfWeek.value,
             baseTargets.kcal, minimumKcal
@@ -246,9 +253,9 @@ object Calc {
                     if (rollingShare > 0.5) "+${f0(rollingShare)} kcal today from food allowance left over earlier this week (spread over the $daysRemaining day(s) left; resets each Monday)."
                     else if (rollingShare < -0.5) "−${f0(-rollingShare)} kcal today to balance going over earlier this week (spread over the $daysRemaining day(s) left, at most 10% a day; resets each Monday)."
                     else null,
-                    if (recoveryToday > 0.5) "−${f0(recoveryToday)} kcal today to share out the extra from " +
-                        uk.matty77o.leanline.engine.FeastDays.recoveringFrom(today).mapNotNull { uk.matty77o.leanline.engine.FeastDays.on(it)?.name }.distinct().joinToString(" and ") +
-                        " over the week after (at most 10% a day)." else null)).distinct())
+                    recovery?.let { r -> "Burning off ${r.feastNames.joinToString(" and ")}: day ${r.dayNo} of ${r.days}. Food is down by ${f0(r.cutKcal)} kcal " +
+                        (if (p.insulin()) "(kept small because you use insulin) " else "(to the safe minimum, never below) ") +
+                        "and the Move goals are higher to burn about ${f0(r.extraBurnKcal)} kcal more a day." })).distinct())
         }.let { t -> if (feast == null) t else t.copy(notes = (t.notes + "${feast.emoji} ${feast.name}: calories are blocked off today. Your target isn't cut, nothing counts against your week, and there are no forfeits.").distinct()) }
 
         // After a seizure: no deficit until the 48-hour pause ends. The target goes up to maintenance (plus today's
@@ -308,6 +315,7 @@ object Calc {
             borrows.filter { it.day == today }.sumOf { it.kcal },
             borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
             scaleChange = scaleChange,
+            feastRecovery = recovery,
             // Your latest clean weigh-in if you've done one in the last 4 days, else your latest normal one.
             actualLostKg = p.startWeightKg - (weights.filter { uk.matty77o.leanline.engine.WeighContext.decode(it.context).clean && it.epochDay >= today - 3 }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
                 ?: weights.filter { it.morningKg == null && uk.matty77o.leanline.engine.WeighContext.decode(it.context).emptyStomach != false }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg

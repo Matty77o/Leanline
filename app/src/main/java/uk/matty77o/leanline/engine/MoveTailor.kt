@@ -23,7 +23,9 @@ object MoveTailor {
         val waterTargetMl: Int,
         val alcoholUnits: Double,
         val caffeineMg: Double,
-        val toilet: List<Visit>
+        val toilet: List<Visit>,
+        /** "day 3 of 9" while burning off a holiday season, or null. */
+        val feastRecovery: String? = null
     )
 
     data class Plan(
@@ -94,6 +96,12 @@ object MoveTailor {
         if (t.kcalTarget > 0 && eaten > t.kcalTarget * 1.05 && !gentle) {
             more = true
             reasons += "Over today's calories by ${(eaten - t.kcalTarget).toInt()} kcal: a bit more moving to help balance it"
+        }
+
+        // After a holiday season: more moving, unless anything above asked for gentler.
+        if (t.feastRecovery != null && !gentle) {
+            more = true
+            reasons += "Burning off the holidays (${t.feastRecovery}): more steps and a bigger lock workout"
         }
 
         // Lots of caffeine: fine to move, just add a drink of water.

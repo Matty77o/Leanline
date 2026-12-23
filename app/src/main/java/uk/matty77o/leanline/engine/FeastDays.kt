@@ -91,6 +91,9 @@ object FeastDays {
         return CATALOGUE.filter { ("*" in it.regions || r in it.regions) && r !in it.except }.map { it.id }.toSet()
     }
 
+    /** "Burn it off after the holidays" (Me → Feast days). On unless switched off on this phone. */
+    @Volatile var recoveryOn: Boolean = true
+
     /** Which holidays count on this phone. Null means the defaults for the phone's region. */
     @Volatile var chosen: Set<String>? = null
         set(v) { field = v; cache.clear() }
@@ -117,31 +120,55 @@ object FeastDays {
     /** The next feast from [epochDay] on. */
     fun next(epochDay: Long): Feast? = between(epochDay, epochDay + 400).firstOrNull()
 
+    /** A feast day nobody logged is assumed to be this much over a normal day. Logged days use the higher of the two. */
+    const val ASSUMED_FACTOR = 1.5
+    /** Extra a day to burn by moving more while recovering (about 4,000–5,000 extra steps). */
+    const val EXTRA_BURN = 250.0
+    const val MAX_RECOVERY_DAYS = 14
+    /** With insulin, food changes stay smaller (at most 10% a day): bigger swings can upset sugars. */
+    const val INSULIN_CUT_SHARE = 0.10
+
+    /** What a feast day counts as: what was logged, or 1.5 × a normal day, whichever is more. */
+    fun assumedEaten(d: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double): Double =
+        maxOf(eatenByDay[d] ?: 0.0, baselineKcal * ASSUMED_FACTOR)
+
     /**
-     * Feasts close together (within a week) share one recovery week, which starts the day after the last one.
-     * Returns the feast days whose recovery covers [day], or empty.
+     * The feast days (one holiday season) whose recovery could cover [day]: feasts within a week of each other count
+     * as one season, and recovery only starts once the season is over. Empty on a feast day or mid-season.
      */
-    fun recoveringFrom(day: Long): List<Long> {
+    fun season(day: Long): List<Long> {
         if (isFeast(day)) return emptyList()
-        val recent = between(day - 60, day - 1).map { it.day }
+        val recent = between(day - 90, day - 1).map { it.day }
         if (recent.isEmpty()) return emptyList()
-        // Walk back from the last feast to group the cluster.
         val cluster = mutableListOf(recent.last())
         for (d in recent.dropLast(1).reversed()) { if (cluster.last() - d <= 7) cluster += d else break }
         val last = cluster.first()
         // A gap between feasts a few days apart (27–30 Dec) isn't recovery yet: it waits until after the last one.
-        val nextFeast = between(day + 1, day + RECOVERY_DAYS).firstOrNull()
+        val nextFeast = between(day + 1, day + 7).firstOrNull()
         if (nextFeast != null && nextFeast.day - last <= 7) return emptyList()
-        return if (day - last in 1..RECOVERY_DAYS) cluster.sorted() else emptyList()
+        return cluster.sorted()
     }
 
+    data class Recovery(val cutKcal: Double, val extraBurnKcal: Double, val dayNo: Int, val days: Int, val overKcal: Double,
+                        val feastNames: List<String>)
+
     /**
-     * How much to take off [day] to share out feast overeating: what was eaten above [baselineKcal] on the feast
-     * days (only days with a real log, 800+ kcal), spread over the recovery week, capped at 10% of the budget.
+     * After a holiday season: food goes down to the safe minimum ([floorKcal], never below) and moving goes up, until
+     * the assumed extra is burned off (at most two weeks). With insulin the food change is capped at 10% a day.
      */
-    fun recoveryKcal(day: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double): Double {
-        val feasts = recoveringFrom(day); if (feasts.isEmpty()) return 0.0
-        val over = feasts.sumOf { d -> eatenByDay[d]?.takeIf { it >= 800.0 }?.let { (it - baselineKcal).coerceAtLeast(0.0) } ?: 0.0 }
-        return minOf(over / RECOVERY_DAYS, baselineKcal * CAP_SHARE)
+    fun recovery(day: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double, floorKcal: Double, insulin: Boolean = false): Recovery? {
+        val feasts = season(day); if (feasts.isEmpty()) return null
+        val over = feasts.sumOf { (assumedEaten(it, eatenByDay, baselineKcal) - baselineKcal).coerceAtLeast(0.0) }
+        if (over < 1.0) return null
+        var cut = (baselineKcal - floorKcal).coerceAtLeast(0.0)
+        if (insulin) cut = minOf(cut, baselineKcal * INSULIN_CUT_SHARE)
+        val days = kotlin.math.ceil(over / (cut + EXTRA_BURN)).toInt().coerceIn(1, MAX_RECOVERY_DAYS)
+        val dayNo = (day - feasts.last()).toInt()
+        if (dayNo !in 1..days) return null
+        return Recovery(cut, EXTRA_BURN, dayNo, days, over, feasts.mapNotNull { on(it)?.name }.distinct())
     }
+
+    /** Old name: today's food cut while recovering. */
+    fun recoveryKcal(day: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double, floorKcal: Double = 0.0, insulin: Boolean = false): Double =
+        recovery(day, eatenByDay, baselineKcal, floorKcal, insulin)?.cutKcal ?: 0.0
 }

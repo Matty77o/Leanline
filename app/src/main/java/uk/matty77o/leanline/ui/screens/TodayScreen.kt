@@ -107,7 +107,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val breakEnd by vm.breakEndMs.collectAsState()
     val onBreak = safetyNow < breakEnd && !exercisePaused
     val rewardsState by vm.rewards.collectAsState()
-    LaunchedEffect(m.day?.steps, m.baseKcal, safetyNow) { vm.refreshMoveTailor(); vm.refreshRewards(m.baseKcal, m.day?.steps ?: 0) }
+    LaunchedEffect(m.day?.steps, m.baseKcal, safetyNow, m.feastRecovery) { vm.syncFeastRecovery(m.feastRecovery); vm.refreshMoveTailor(); vm.refreshRewards(m.baseKcal, m.day?.steps ?: 0) }
     val reveals by vm.reveals.collectAsState()
     reveals.firstOrNull()?.let { RevealDialog(vm, it, rewardsState?.tokens.orEmpty()) }
     val breaksLeft = rewardsState?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) ?: vm.tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
@@ -141,13 +141,20 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
             // matters for 48 hours: food (optional), drinks and, with diabetes, glucose and sugars.
-            if (uk.matty77o.leanline.engine.FeastDays.on(Dates.today()) != null || uk.matty77o.leanline.engine.FeastDays.on(Dates.today() + 1) != null)
+            if (uk.matty77o.leanline.engine.FeastDays.on(Dates.today()) == null && uk.matty77o.leanline.engine.FeastDays.on(Dates.today() + 1) != null)
                 item(key = "feast") { FeastCard(Dates.today()) }
+            m.feastRecovery?.let { r -> if (!exercisePaused && !onBreak) item(key = "feast_recovery") { FeastRecoveryCard(r, m.targets.kcal) } }
             if (onBreak) item(key = "break") { BreakCard(breakEnd) { vm.endBreak() } }
             rewardsState?.forfeit?.takeIf { it.day == Dates.today() && (it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING || it.status == uk.matty77o.leanline.engine.Rewards.Status.APPLIED) }
                 ?.let { f -> if (!exercisePaused && !onBreak) item(key = "forfeit") { ForfeitCard(vm, f, rewardsState?.check ?: uk.matty77o.leanline.engine.Rewards.TaskCheck(steps = m.day?.steps ?: 0), rewardsState?.tokens.orEmpty()) } }
-            if (exercisePaused || onBreak) {
-                item(key = "rest_mode") { RestMode(m, vm, nav) }
+            val feastToday = uk.matty77o.leanline.engine.FeastDays.on(Dates.today())
+            if (exercisePaused || onBreak || feastToday != null) {
+                item(key = "rest_mode") {
+                    if (feastToday != null && !exercisePaused && !onBreak) RestMode(m, vm, nav, "${feastToday.emoji} ${feastToday.name}: unlimited today",
+                        "No calories, no targets and no need to log. We'll assume you had a feast (about 1.5× a normal day) and burn it off " +
+                            "once the holidays are over. Log things only if you want to.")
+                    else RestMode(m, vm, nav)
+                }
                 if (m.profile.glucoseRelevant() && (m.glucose != null || AppSetup.source(ctxSetup) == AppSetup.GlucoseSource.CAMAPS || uk.matty77o.leanline.net.Nightscout.config(ctxSetup) != null))
                     item(key = "glucose") { GlucoseCard(m, vm) }
             } else {
@@ -203,12 +210,13 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
 
 /** Rest mode after a seizure: logging is optional, nothing counts calories or sets targets. */
 @Composable
-private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanline.ui.Nav) {
+private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanline.ui.Nav, title: String = "Rest mode",
+                     text: String = "No calories, targets or reminders to do things until the pause ends. Log food and drinks only if you want to.") {
     val water by vm.water.collectAsState()
     val haptic = LocalHapticFeedback.current
     AppCard(padding = 18.dp) {
-        Text("Rest mode", style = MaterialTheme.typography.titleLarge)
-        Text("No calories, targets or reminders to do things until the pause ends. Log food and drinks only if you want to.",
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(text,
             style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(14.dp))
         val ml = m.day?.totalWaterMl ?: 0

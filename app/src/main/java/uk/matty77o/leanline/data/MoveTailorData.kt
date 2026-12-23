@@ -18,7 +18,7 @@ object MoveTailorData {
         // On a feast day calories are blocked off, so food never changes the moves (no "over your calories").
         val target = if (uk.matty77o.leanline.engine.FeastDays.isFeast(day)) 0.0 else uk.matty77o.leanline.lemy.LemyPrefs.snapshot(ctx)?.kcalTarget ?: 0.0
         return MoveTailor.Today(minute, target, meals, water, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).targetMl,
-            extras.units, extras.caffeineMg, toilet)
+            extras.units, extras.caffeineMg, toilet, FeastPrefs.recovery(ctx, day))
     }
 
     suspend fun plan(ctx: Context): MoveTailor.Plan =

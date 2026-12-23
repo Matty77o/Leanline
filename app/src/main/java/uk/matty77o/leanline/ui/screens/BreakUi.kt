@@ -118,8 +118,8 @@ fun FeastCard(today: Long) {
                 Text(f.emoji, fontSize = 24.sp) }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(if (now != null) f.name else "${f.name} tomorrow", style = MaterialTheme.typography.titleMedium)
-                Text(if (now != null) "Calories are blocked off today. Your target isn't cut, nothing counts against your week and there are no forfeits. Enjoy it."
-                     else "Calories are blocked off tomorrow. Eat and enjoy; any extra is shared gently over the week after.",
+                Text(if (now != null) "Unlimited today: no calories and no need to log. No forfeits either. Enjoy it."
+                     else "Unlimited tomorrow: eat and enjoy, no need to log. Once the holidays are over, food goes down and moving goes up for a little while to burn it off.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }
@@ -136,9 +136,23 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
     val today = Dates.today()
     uk.matty77o.leanline.ui.SubPage("Feast days", { nav.pop() }, "Calories off on the days you celebrate") {
         item(key = "about") {
-            Text("On these days calories are blocked off: your target isn't cut, nothing counts against your week, Lemy keeps quiet about calories " +
-                "and there are no forfeits. Any extra is shared gently over the week after. Ticked to start with: the holidays for $regionName.",
+            Text("On these days it's unlimited: no calories, no need to log, Lemy keeps quiet about calories and there are no forfeits. " +
+                "Ticked to start with: the holidays for $regionName.",
                 style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        }
+        item(key = "recovery:$version") {
+            AppCard(padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("🔥 Burn it off afterwards", style = MaterialTheme.typography.titleMedium)
+                        Text("Feast days are unlimited with no need to log, and count as about 1.5× a normal day (or what you logged, if more). " +
+                            "Once the holidays are over, food goes down to the safe minimum and the Move goals go up until it's burned off (two weeks at most). " +
+                            "Smaller food changes if you use insulin; never with a history of eating disorders.",
+                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    androidx.compose.material3.Switch(checked = uk.matty77o.leanline.engine.FeastDays.recoveryOn, onCheckedChange = { vm.setFeastRecovery(it) })
+                }
+            }
         }
         item(key = "list:$version") {
             val on = uk.matty77o.leanline.engine.FeastDays.enabled()
@@ -160,5 +174,29 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
         item(key = "reset") {
             TextButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the defaults for $regionName") }
         }
+    }
+}
+
+/** After the holidays: food at the safe minimum and more moving, until it's burned off. */
+@Composable
+fun FeastRecoveryCard(r: uk.matty77o.leanline.engine.FeastDays.Recovery, targetKcal: Double) {
+    val orange = OneUi.Orange
+    AppCard(padding = 18.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(orange.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Text("🔥", fontSize = 24.sp) }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Burning off the holidays", style = MaterialTheme.typography.titleMedium)
+                Text("Day ${r.dayNo} of ${r.days} · after ${r.feastNames.joinToString(", ")}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        androidx.compose.material3.LinearProgressIndicator(progress = { r.dayNo.toFloat() / r.days }, color = orange, trackColor = orange.copy(alpha = 0.15f),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(RoundedCornerShape(50)))
+        Text("🍽️ Food is down by ${r.cutKcal.toInt()} kcal a day (today's target ${targetKcal.toInt()} kcal, never below the safe minimum).",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+        Text("🏃 Moving goes up: more steps on the hourly alarm and a bigger lock workout, about ${r.extraBurnKcal.toInt()} kcal more a day.",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        Text("Feeling unwell, dizzy or very hungry? Eat something and take it easy. You can turn this off in Me → Feast days.",
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
