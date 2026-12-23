@@ -85,10 +85,10 @@ object Tour {
             "🏆 Rewards, forfeits and your break, plus feast days when they're near.",
             "🛟 The \"I had a seizure\" button pauses exercise and calories safely."), uk.matty77o.leanline.lemy.Mood.PROUD),
         Step(Tab.TODAY, "plus", "The + button", listOf(
-            "Add anything from anywhere: food, barcode scan, a photo of your plate, weight, water, the loo or a workout.",
+            "Add from anywhere: food for any meal, a barcode scan, a weigh-in, a glass of water or a trip to the loo.",
             "It's the quickest way to log."), uk.matty77o.leanline.lemy.Mood.CHEEKY),
         Step(Tab.DIARY, "tab_DIARY", "Diary", listOf(
-            "📒 Everything you've eaten, meal by meal. Swipe or tap the date to change day.",
+            "📒 Everything you've eaten, meal by meal, for any day.",
             "🗓️ Week's meals: a plan for every meal with a shopping list and PDF.",
             "🛒 Shopping, 🍴 Eating out, and More: recipes, what's in your cupboards, plan tomorrow and the meal & exercise scheduler."), uk.matty77o.leanline.lemy.Mood.HAPPY),
         Step(Tab.MOVE, "tab_MOVE", "Move", listOf(
