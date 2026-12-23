@@ -270,9 +270,15 @@ private fun Root(vm: AppViewModel) {
                         targetState = PageKey(nav.stack.lastOrNull(), nav.tab, nav.stack.size), label = "page",
                         transitionSpec = {
                             when {
-                                reduced || targetState.depth == initialState.depth -> fadeIn() togetherWith fadeOut()
-                                targetState.depth > initialState.depth -> (slideInHorizontally { it / 4 } + fadeIn()) togetherWith fadeOut()
-                                else -> fadeIn() togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
+                                reduced -> fadeIn() togetherWith fadeOut()
+                                // Tabs: a quick cross-fade with a gentle zoom. Deeper pages slide in on a spring, the page behind eases back.
+                                targetState.depth == initialState.depth -> (fadeIn(androidx.compose.animation.core.tween(220)) +
+                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f), initialScale = 0.97f)) togetherWith
+                                    fadeOut(androidx.compose.animation.core.tween(120))
+                                targetState.depth > initialState.depth -> (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeIn()) togetherWith
+                                    (fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.96f))
+                                else -> (fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.96f)) togetherWith
+                                    (slideOutHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeOut())
                             }
                         },
                         modifier = Modifier.padding(bottom = if (nav.stack.isEmpty()) 0.dp else pad.calculateBottomPadding())

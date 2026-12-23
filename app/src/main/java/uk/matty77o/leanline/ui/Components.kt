@@ -106,8 +106,10 @@ val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 /** Top-level tab page: One UI large title that sits low, then content. */
 @Composable
 fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, compact: Boolean = false, content: LazyListScope.() -> Unit) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
     // Extra space at the bottom so the floating nav bar never covers the last card.
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 120.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 26.dp, end = 14.dp, top = if (compact) 12.dp else 64.dp, bottom = if (compact) 8.dp else 22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -120,12 +122,30 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
         }
         content()
     }
+    CollapsedBar(title, state, null)
+    }
+}
+
+/** When the big title scrolls away, a slim bar with the title fades in at the top (Android 17 style). */
+@Composable
+private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.LazyListState, onBack: (() -> Unit)?) {
+    val show by remember { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex > 0 } }
+    androidx.compose.animation.AnimatedVisibility(show, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 3 },
+        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { -it / 3 }) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f)).statusBarsPadding()
+            .padding(start = if (onBack != null) 12.dp else 26.dp, end = 16.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) { HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.size(40.dp), onBack); Spacer(Modifier.width(12.dp)) }
+            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** Sub-page with a back arrow. */
 @Composable
 fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
                 HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(start = 16.dp, top = 4.dp), onBack)
@@ -135,6 +155,8 @@ fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content
             }
         }
         content()
+    }
+    CollapsedBar(title, state, onBack)
     }
 }
 
@@ -150,8 +172,12 @@ fun SectionLabel(text: String, action: String? = null, onAction: (() -> Unit)? =
 @Composable
 fun AppCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit) {
     // 3.0: tonal cards on a tinted background, no outlines; they settle in with a soft spring.
+    val reduced = LocalReducedMotion.current
+    val appear = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 300f)) }
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(CardShape)
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+            .graphicsLayer { alpha = 0.4f + 0.6f * appear.value; translationY = (1f - appear.value) * 18.dp.toPx() }.clip(CardShape)
             .then(if (onClick != null) Modifier.bouncyClick(onClick) else Modifier),
         color = MaterialTheme.colorScheme.surface, shape = CardShape
     ) { Column(Modifier.padding(padding), content = content) }
@@ -571,8 +597,10 @@ fun Modifier.bouncyClick(onClick: () -> Unit): Modifier = this.composed {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
-    val scale by animateFloatAsState(if (pressed && !reduced) 0.94f else 1f,
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scale by animateFloatAsState(if (pressed && !reduced) 0.95f else 1f,
         androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f), label = "press")
     Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = onClick)
+        .clickable(interactionSource = source, indication = androidx.compose.material3.ripple(), onClick = {
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onClick() })
 }

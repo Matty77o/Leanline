@@ -4,6 +4,7 @@ package uk.matty77o.leanline.ui.screens
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("✨", "Leanline 3.0: a fresh new look", listOf(
         "A whole new look for Android 17: Material 3 Expressive design with colours taken from your wallpaper (switch it off in Me → Look), calm tinted backgrounds with soft tonal cards instead of outlines, bigger rounder corners, and confident new headings and numbers",
+        "Feels alive: pages slide in on a spring while the one behind eases back, tabs cross-fade with a gentle zoom, cards settle into place as you scroll, every tap gives a light buzz, and when a page's big title scrolls away a slim title bar fades in at the top",
         "A new floating navigation bar: the tab you're on grows into a pill with its name, with a springy feel and a gentle tick as you switch; + is now a rounded square button beside it",
         "A brand-new glucose chart: a smooth line that changes colour with your range (red low, green in range, yellow high, orange very high) over a soft glow, your target band, meals with their carbs, exercise as green bars, and a pulsing dot for now. Press and drag to read any moment",
         "Under the chart: time in range as one colourful bar (very low, low, in range, high, very high), plus the average, variability, lowest and highest for the time shown",
