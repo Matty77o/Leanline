@@ -115,6 +115,8 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val ctx = applicationContext
         val s = WaterPrefs.get(ctx)
         if (!s.remind) return Result.success()
+        // Feast days are a day off: no reminders at all.
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.feastNow()) return Result.success()
         val now = Dates.nowMinute()
         // Hard quiet hours: never between 23:00 and 08:00, whatever the settings say
         if (now < QUIET_END * 60 || now >= QUIET_START * 60) return Result.success()
