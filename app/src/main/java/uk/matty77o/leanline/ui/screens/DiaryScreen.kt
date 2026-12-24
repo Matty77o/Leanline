@@ -694,7 +694,7 @@ private fun FoodTools() {
         Triple("🍕", "Meal & exercise", Route.TreatScheduler), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
         Triple("✅", "Habits", Route.Habits), Triple("📅", "Meal plan", Route.MealPlan), Triple("🥡", "Takeaway night", Route.Takeaway),
         Triple("🔗", "Recipe from a link", Route.RecipeLink), Triple("⚖️", "Compare products", Route.ProductCompare),
-        Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())), Triple("🎮", "Snack Match", Route.Cravings))
+        Triple("🔎", "UK foods", Route.CofidFoods(uk.matty77o.leanline.ui.mealForNow(), Dates.today())), Triple("🎮", "Snack games", Route.Cravings))
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         @Composable fun tile(emoji: String, label: String, mod: Modifier, onClick: () -> Unit) =
             Column(mod.height(84.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).bouncyClick(onClick).padding(horizontal = 6.dp, vertical = 10.dp),

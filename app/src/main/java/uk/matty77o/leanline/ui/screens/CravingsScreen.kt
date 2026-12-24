@@ -63,8 +63,13 @@ fun CravingsScreen() {
         }
     }
 
-    SubPage("Craving Quest", { nav.pop() }, "A proper little memory game for a craving moment. Play for fun — food is never a failure.") {
-        item {
+    var game by remember { androidx.compose.runtime.mutableStateOf<SnackGame?>(null) }
+    androidx.activity.compose.BackHandler(enabled = game != null) { game = null }
+    SubPage(game?.title ?: "Snack games", { if (game != null) game = null else nav.pop() },
+        if (game == null) "Quick games for a craving moment. Just for fun: food is never a failure." else null) {
+        if (game == null) item(key = "hub") { SnackGamesHub { game = it } }
+        else if (game != SnackGame.MATCH) item(key = "game_${game!!.name}") { SnackGameCard(game!!) }
+        if (game == SnackGame.MATCH) item {
             AppCard {
                 CardTitle("Snack Match", "Round $round")
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
