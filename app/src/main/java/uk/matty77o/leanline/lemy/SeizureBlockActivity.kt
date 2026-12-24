@@ -39,25 +39,35 @@ class SeizureBlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = intent.getStringExtra(EXTRA_APP) ?: "That app"
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = goHome() })
-        val seizure = SeizureSafetyPrefs.restrictionEndMs(this) > System.currentTimeMillis()
+        val now = System.currentTimeMillis()
+        val seizure = SeizureSafetyPrefs.restrictionEndMs(this) > now
+        // Why it's blocked: a seizure first, then a feast day, then a break; otherwise it's low sugar.
+        val feast = if (!seizure && SeizureSafetyPrefs.feastNow(now)) uk.matty77o.leanline.engine.FeastDays.on(uk.matty77o.leanline.data.Dates.today()) else null
+        val onBreak = !seizure && feast == null && uk.matty77o.leanline.data.BreakPrefs.active(this, now)
+        val dayOffEnd = java.time.Instant.ofEpochMilli(if (feast != null) SeizureSafetyPrefs.feastEndMs(now) else uk.matty77o.leanline.data.BreakPrefs.endMs(this))
+            .atZone(uk.matty77o.leanline.data.Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK))
         val end = java.time.Instant.ofEpochMilli(SeizureSafetyPrefs.restrictionEndMs(this)).atZone(uk.matty77o.leanline.data.Dates.zone)
             .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK))
         setContent {
             LeanTheme {
-                uk.matty77o.leanline.ui.ImmersiveBackdrop(Immersive.Mood.CALM) {
+                uk.matty77o.leanline.ui.ImmersiveBackdrop(if (feast != null) Immersive.Mood.WIN else Immersive.Mood.CALM) {
                     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        uk.matty77o.leanline.ui.LemyHalo(uk.matty77o.leanline.lemy.Mood.WORRIED, 168.dp, androidx.compose.ui.graphics.Color(0xFF6FA8FF))
+                        uk.matty77o.leanline.ui.LemyHalo(if (feast != null || onBreak) uk.matty77o.leanline.lemy.Mood.HAPPY else uk.matty77o.leanline.lemy.Mood.WORRIED, 168.dp, androidx.compose.ui.graphics.Color(0xFF6FA8FF))
                         Spacer(Modifier.height(18.dp))
                         Text("$app is paused", style = MaterialTheme.typography.headlineLarge, color = Immersive.Text, textAlign = TextAlign.Center)
-                        Text(if (seizure) "Until $end" else "Until your sugar's back up", style = MaterialTheme.typography.titleMedium, color = Immersive.Accent,
+                        Text(if (seizure) "Until $end" else if (feast != null || onBreak) "Until $dayOffEnd" else "Until your sugar's back up", style = MaterialTheme.typography.titleMedium, color = Immersive.Accent,
                             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.height(20.dp))
                         uk.matty77o.leanline.ui.GlassPanel {
                             Text(if (seizure) "You've had a seizure, so workouts and exercise apps are off while you rest and recover."
+                                else if (feast != null) "It's ${feast.name}: a whole day off. Workouts and exercise apps are off until the holidays are over."
+                                else if (onBreak) "You're on a break: workouts and exercise apps are off until it ends."
                                 else "Your sugar is low, so workouts and exercise apps are off until it's back up and has stayed up for 30 minutes.",
                                 style = MaterialTheme.typography.bodyLarge, color = Immersive.Text)
                             Text(if (seizure) "Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse."
+                                else if (feast != null) "Enjoy it. Everything picks back up once the holidays are over."
+                                else if (onBreak) "Enjoy the rest. You can end the break early from Today in Leanline."
                                 else "Treat the low the way your diabetes team has told you, then rest. You can turn the hypo lock off in your glucose settings.",
                                 style = MaterialTheme.typography.bodyMedium, color = Immersive.Sub, modifier = Modifier.padding(top = 10.dp))
                             if (seizure) Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
