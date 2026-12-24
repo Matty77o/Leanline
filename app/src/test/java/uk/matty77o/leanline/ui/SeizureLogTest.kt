@@ -27,6 +27,7 @@ class SeizureLogTest {
     @Test fun savedCorrectedAndDeleted() {
         val ctx = RuntimeEnvironment.getApplication()
         val now = System.currentTimeMillis()
+        uk.matty77o.leanline.engine.FeastDays.chosen = emptySet()   // feast days pause things too; keep this test date-proof
         // An entry saved before lengths existed still loads.
         ctx.getSharedPreferences("seizure_safety", 0).edit().putString("events", "[{\"recordedAtMs\":1000,\"notes\":\"\"}]").commit()
         assertEquals(listOf(SeizureEvent(1000)), SeizureSafetyPrefs.load(ctx))
@@ -39,6 +40,7 @@ class SeizureLogTest {
         assertTrue(SeizureSafetyPrefs.isRestricted(ctx, now))
         SeizureSafetyPrefs.remove(ctx, fixed.last())
         assertFalse(SeizureSafetyPrefs.isRestricted(ctx, now))
+        uk.matty77o.leanline.engine.FeastDays.chosen = null
     }
 
     /** Pictures of the dialog for checking the layout, with fictional data. They go in ui-tour.zip. */
