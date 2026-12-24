@@ -374,7 +374,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     ) { p, w, t, h, dts ->
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
-            seizurePause = isExerciseSuspended(), pauseDays = seizurePauseDays(), rewardKcal = rewardAdjust.value) }
+            seizurePause = isExerciseSuspended() && !(SeizureSafetyPrefs.feastNow() && SeizureSafetyPrefs.restrictionEndMs(getApplication()) <= System.currentTimeMillis() && !uk.matty77o.leanline.data.BreakPrefs.active(getApplication())), pauseDays = seizurePauseDays(), rewardKcal = rewardAdjust.value) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)

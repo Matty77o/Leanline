@@ -107,6 +107,10 @@ class LockScreenshotTest {
     @Test fun tourPlus() = tour(2)
     @Test fun tourDiary() = tour(3)
 
+    @Test fun feastLockout() = shot("feast-lockout") {
+        uk.matty77o.leanline.ui.screens.FeastLockout(uk.matty77o.leanline.engine.FeastDays.Feast("Christmas Day", "🎅", 0, "christmas")) {}
+    }
+
     @Test fun locked() = shot("lock-1-locked") {
         LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges", stillDemo = true)
     }

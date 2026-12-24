@@ -103,6 +103,8 @@ class LemyService : AccessibilityService() {
         runCatching { lockTick(pkg, event) }
         if (pkg == packageName || pkg in ignorePackages || pkg.contains("inputmethod") || pkg.contains("honeyboard") || pkg.contains("keyboard")) return
         if (!LemyPrefs.enabled(this)) { removeStage(); return }
+        // Feast days: Lemy takes the day off in other apps too.
+        if (uk.matty77o.leanline.data.SeizureSafetyPrefs.feastNow()) { removeStage(); return }
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 if (pkg in LemyBrain.apps) {

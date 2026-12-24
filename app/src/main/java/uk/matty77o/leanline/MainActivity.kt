@@ -206,6 +206,9 @@ private fun Root(vm: AppViewModel) {
     var quickAdd by remember { mutableStateOf(false) }
     var logWeight by remember { mutableStateOf(false) }
     var tourStep by remember { mutableStateOf(-1) }
+    var feastOpened by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val feastCover = uk.matty77o.leanline.engine.FeastDays.on(uk.matty77o.leanline.data.Dates.today())
+        .takeIf { android.os.Build.FINGERPRINT != "robolectric" }
     var tourPending by remember { mutableStateOf(false) }
     val reduced = LocalReducedMotion.current
     val ctxWizard = androidx.compose.ui.platform.LocalContext.current
@@ -241,6 +244,9 @@ private fun Root(vm: AppViewModel) {
                 uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { wizard = false })
             } else if (m == null) {
                 Box(Modifier.padding(top = 120.dp, start = 24.dp, end = 24.dp)) { SkeletonRows(6) }
+            } else if (feastCover != null && !feastOpened) {
+                // Feast days: the whole app is locked out with a festive cover (glucose alerts still run).
+                uk.matty77o.leanline.ui.screens.FeastLockout(feastCover) { feastOpened = true }
             } else {
                 BackHandler(nav.stack.isNotEmpty() || nav.tab != Tab.TODAY) { if (!nav.pop()) nav.home(Tab.TODAY) }
                 // First open after updating to a new major version: show what's new once.

@@ -26,5 +26,7 @@ object HypoLock {
 /** Anything that stops exercise right now: the 48 hours after a seizure, or a hypo lock. */
 object ExerciseGate {
     fun blocked(ctx: Context, nowMs: Long = System.currentTimeMillis()) = SeizureSafetyPrefs.isRestricted(ctx, nowMs) || HypoLock.active(ctx, nowMs)
-    fun reason(ctx: Context): String = if (BreakPrefs.active(ctx)) "while you're on a break" else if (SeizureSafetyPrefs.isRestricted(ctx)) "following your reported seizure" else "while your sugar is low"
+    fun reason(ctx: Context): String = if (SeizureSafetyPrefs.feastNow() && SeizureSafetyPrefs.restrictionEndMs(ctx) <= System.currentTimeMillis())
+        "for the holiday (" + (uk.matty77o.leanline.engine.FeastDays.on(Dates.today())?.name ?: "feast day") + ")"
+        else if (BreakPrefs.active(ctx)) "while you're on a break" else if (SeizureSafetyPrefs.isRestricted(ctx)) "following your reported seizure" else "while your sugar is low"
 }

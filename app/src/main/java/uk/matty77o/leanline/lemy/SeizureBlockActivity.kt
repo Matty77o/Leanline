@@ -39,7 +39,7 @@ class SeizureBlockActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = intent.getStringExtra(EXTRA_APP) ?: "That app"
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = goHome() })
-        val seizure = SeizureSafetyPrefs.isRestricted(this)
+        val seizure = SeizureSafetyPrefs.restrictionEndMs(this) > System.currentTimeMillis()
         val end = java.time.Instant.ofEpochMilli(SeizureSafetyPrefs.restrictionEndMs(this)).atZone(uk.matty77o.leanline.data.Dates.zone)
             .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM 'at' HH:mm", java.util.Locale.UK))
         setContent {

@@ -66,7 +66,18 @@ object SeizureSafetyPrefs {
     )
     /** True during a seizure pause or a "take a break" day: both stop exercise, alarms and calorie logging. */
     fun isRestricted(ctx: Context, nowMs: Long = System.currentTimeMillis()): Boolean =
-        nowMs < restrictionEndMs(ctx) || BreakPrefs.active(ctx, nowMs)
-    /** When everything starts again: the later of the seizure pause and a break. */
-    fun pauseEndMs(ctx: Context): Long = maxOf(restrictionEndMs(ctx), BreakPrefs.endMs(ctx))
+        nowMs < restrictionEndMs(ctx) || BreakPrefs.active(ctx, nowMs) || feastNow(nowMs)
+    /** When everything starts again: the later of the seizure pause, a break and today's feast days. */
+    fun pauseEndMs(ctx: Context): Long = maxOf(restrictionEndMs(ctx), BreakPrefs.endMs(ctx), feastEndMs())
+
+    /** Feast days are a whole day off: no exercise, lock, move alarm, nudges or reminders (glucose alerts carry on). */
+    fun feastNow(nowMs: Long = System.currentTimeMillis()): Boolean =
+        uk.matty77o.leanline.engine.FeastDays.isFeast(java.time.Instant.ofEpochMilli(nowMs).atZone(Dates.zone).toLocalDate().toEpochDay())
+    /** Midnight after the last feast day in a row starting today, or 0 when today isn't one. */
+    fun feastEndMs(nowMs: Long = System.currentTimeMillis()): Long {
+        var d = java.time.Instant.ofEpochMilli(nowMs).atZone(Dates.zone).toLocalDate().toEpochDay()
+        if (!uk.matty77o.leanline.engine.FeastDays.isFeast(d)) return 0L
+        while (uk.matty77o.leanline.engine.FeastDays.isFeast(d)) d++
+        return java.time.LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
+    }
 }

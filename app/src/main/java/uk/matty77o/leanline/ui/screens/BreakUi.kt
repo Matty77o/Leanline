@@ -200,3 +200,53 @@ fun FeastRecoveryCard(r: uk.matty77o.leanline.engine.FeastDays.Recovery, targetK
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
     }
 }
+
+/** What Lemy says on a feast day. */
+fun feastGreeting(f: uk.matty77o.leanline.engine.FeastDays.Feast): String = when (f.id) {
+    "christmas", "christmas_eve" -> "Merry Christmas!"
+    "boxing" -> "Happy Boxing Day!"
+    "hogmanay" -> "Happy Hogmanay!"
+    "new_year" -> "Happy New Year!"
+    "eid_fitr", "eid_adha" -> "Eid Mubarak!"
+    "burns" -> "Happy Burns Night!"
+    "easter" -> "Happy Easter!"
+    "thanksgiving", "thanksgiving_ca" -> "Happy Thanksgiving!"
+    "lunar_new_year" -> "Happy Lunar New Year!"
+    "st_andrews" -> "Happy St Andrew's Day!"
+    "st_patricks" -> "Happy St Patrick's Day!"
+    else -> "Happy ${f.name}!"
+}
+
+/**
+ * Feast days lock the whole app out: a festive cover instead of the app. Everything that asks something of you is
+ * off for the day. Glucose alerts carry on, and "Open Leanline anyway" is always there.
+ */
+@Composable
+fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, onOpen: () -> Unit) {
+    uk.matty77o.leanline.ui.ImmersiveBackdrop(uk.matty77o.leanline.ui.Immersive.Mood.WIN) {
+        Column(Modifier.matchParentSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(90.dp))
+            Text(f.emoji, fontSize = 84.sp)
+            Text(feastGreeting(f), color = uk.matty77o.leanline.ui.Immersive.Text, style = MaterialTheme.typography.displaySmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+            Text("Leanline's having the day off too.", color = uk.matty77o.leanline.ui.Immersive.Sub, style = MaterialTheme.typography.titleMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(28.dp))
+            uk.matty77o.leanline.ui.GlassPanel {
+                listOf("🍽️" to "No calories, targets or logging", "🚫" to "No exercise, exercise lock or hourly move alarm",
+                    "🔕" to "No reminders, nudges or forfeits", "🐆" to "Lemy's off duty in other apps",
+                    "🩸" to "Glucose alerts still work").forEach { (e, t) ->
+                    Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(e, fontSize = 18.sp); Spacer(Modifier.width(12.dp))
+                        Text(t, color = uk.matty77o.leanline.ui.Immersive.Text, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Text("Enjoy it. We'll pick things back up once the holidays are over.", color = uk.matty77o.leanline.ui.Immersive.Faint,
+                style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            TextButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
+                Text("Open Leanline anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }
+        }
+    }
+}

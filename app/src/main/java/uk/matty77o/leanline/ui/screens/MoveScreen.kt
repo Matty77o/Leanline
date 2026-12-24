@@ -75,6 +75,8 @@ data class MoveData(
     val exercisePaused: Boolean = false,
     val suspensionEndsAtMs: Long? = null,
     val breakEndsAtMs: Long? = null,
+    /** "🎅 Christmas Day" on a feast day: exercise is off for the day. */
+    val feast: String? = null,
     val tailor: uk.matty77o.leanline.engine.MoveTailor.Plan = uk.matty77o.leanline.engine.MoveTailor.PLAIN,
     val breaksLeft: Int = 1
 )
@@ -97,7 +99,8 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
     val breakEnd by vm.breakEndMs.collectAsState()
     val seizurePaused = System.currentTimeMillis() < seizureEnd
     val onBreak = System.currentTimeMillis() < breakEnd && !seizurePaused
-    val exercisePaused = seizurePaused || onBreak
+    val feastToday = uk.matty77o.leanline.engine.FeastDays.on(Dates.today()).takeIf { !seizurePaused && !onBreak }
+    val exercisePaused = seizurePaused || onBreak || feastToday != null
     val tailor by vm.moveTailor.collectAsState()
     val rewardsNow by vm.rewards.collectAsState()
     val breaksLeft = rewardsNow?.tokens?.get(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF) ?: vm.tokens(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF)
@@ -137,7 +140,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         weekFatShare = week.map { Exercise.evaluate(body, it.toInput()) to it }.filter { it.first.counted }.let { l ->
             val tot = l.sumOf { it.first.netKcal }; if (tot <= 0) 0.4 else l.sumOf { it.first.netKcal * uk.matty77o.leanline.engine.FuelBurn.fatShare(runCatching { uk.matty77o.leanline.engine.Intensity.valueOf(it.second.intensity) }.getOrNull()) } / tot },
         planToday = plan?.days?.getOrNull(java.time.LocalDate.ofEpochDay(Dates.today()).dayOfWeek.value - 1)?.let { day -> "${day.title} · " + day.items.joinToString(", ") { it.name.substringBefore(" (") } })
-    MoveContent(d.copy(exercisePaused = exercisePaused, suspensionEndsAtMs = seizureEnd.takeIf { seizurePaused }, breakEndsAtMs = breakEnd.takeIf { onBreak }, tailor = tailor, breaksLeft = breaksLeft),
+    MoveContent(d.copy(exercisePaused = exercisePaused, suspensionEndsAtMs = seizureEnd.takeIf { seizurePaused }, breakEndsAtMs = breakEnd.takeIf { onBreak }, feast = feastToday?.let { "${it.emoji} ${it.name}" }, tailor = tailor, breaksLeft = breaksLeft),
         onBreak = { vm.startBreak() }, onEndBreak = { vm.endBreak() },
         onSteps = { editSteps = true },
         onAdd = { nav.push(Route.AddExercise(Dates.today())) },
@@ -157,7 +160,14 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
     TabPage("Move", "Steps, workouts and Lemy's challenges") {
         d.breakEndsAtMs?.let { end -> item(key = "break") { BreakCard(end, onEndBreak) } }
         if (!d.exercisePaused && d.tailor.tailored) item(key = "tailor") { TailorCard(d.tailor) }
-        if (d.exercisePaused && d.breakEndsAtMs == null) item(key = "exercise_paused") {
+        d.feast?.let { f -> item(key = "feast") {
+            AppCard(padding = 18.dp) {
+                Text("$f: the day off", style = MaterialTheme.typography.titleMedium)
+                Text("No exercise, exercise lock, hourly move alarm or nudges today. It all comes back once the holidays are over, with a bit more moving to burn them off.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+            }
+        } }
+        if (d.exercisePaused && d.breakEndsAtMs == null && d.feast == null) item(key = "exercise_paused") {
             AppCard(padding = 16.dp) {
                 Text("Exercise and programmes are paused", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
                 Text("Your reported seizure triggered a full 48-hour precaution. The restriction ends at " + (d.suspensionEndsAtMs?.let { java.time.Instant.ofEpochMilli(it).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'at' HH:mm", java.util.Locale.UK)) } ?: "the recorded expiry time") + ".", style = MaterialTheme.typography.bodyMedium)
