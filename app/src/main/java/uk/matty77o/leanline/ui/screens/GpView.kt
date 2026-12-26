@@ -143,7 +143,7 @@ private fun GpIntro(name: String, days: Long, onDone: () -> Unit) {
                 modifier = Modifier.size(150.dp))
         }
         AnimatedVisibility(words, enter = fadeIn(tween(400))) {
-            Text("Hi, I'm Lemy. Here's ${if (name.isNotBlank()) "$name's" else "a"} summary of the last ${periodWords(days)}, from what's been recorded in Leanline.",
+            Text("Hi, I'm ${uk.matty77o.leanline.lemy.LemyName.value}. Here's ${if (name.isNotBlank()) "$name's" else "a"} summary of the last ${periodWords(days)}, from what's been recorded in Leanline.",
                 color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.10f)).padding(16.dp))
         }

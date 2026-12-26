@@ -25,7 +25,8 @@ import uk.matty77o.leanline.lemy.Mood
  */
 @Composable
 fun LemyIcon(size: Dp, modifier: Modifier = Modifier, mood: Mood = Mood.HAPPY, headOnly: Boolean = true,
-             item: uk.matty77o.leanline.lemy.LemyItem = LemySeason.outfit(), look: uk.matty77o.leanline.lemy.LemyLook? = null) {
+             item: uk.matty77o.leanline.lemy.LemyItem = LemySeason.outfit(), look: uk.matty77o.leanline.lemy.LemyLook? = null,
+             bodyItem: uk.matty77o.leanline.lemy.LemyItem? = null, neckItem: uk.matty77o.leanline.lemy.LemyItem? = null) {
     Canvas(modifier.size(size)) {
         drawIntoCanvas { cv ->
             val c = cv.nativeCanvas
@@ -38,7 +39,8 @@ fun LemyIcon(size: Dp, modifier: Modifier = Modifier, mood: Mood = Mood.HAPPY, h
                 val sc = this.size.minDimension / 116f
                 c.scale(sc, sc); c.translate(8f, 12f)
             }
-            LemyArt.draw(c, LemyArt.Pose(mood = mood, item = item, headOnly = headOnly, look = look))
+            LemyArt.draw(c, LemyArt.Pose(mood = mood, item = item, headOnly = headOnly, look = look,
+                bodyItem = bodyItem ?: (look ?: uk.matty77o.leanline.lemy.LemyLook.current).body, neckItem = neckItem ?: (look ?: uk.matty77o.leanline.lemy.LemyLook.current).neck))
             c.restore()
         }
     }

@@ -156,7 +156,7 @@ private fun PhotoFlow(vm: AppViewModel, menu: Boolean, close: () -> Unit) {
             "reading" -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 PhotoThumb(photo, 220)
                 Spacer(Modifier.height(16.dp)); CircularProgressIndicator()
-                Text(if (menu) "Lemy's reading the menu…" else "Lemy's having a look…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                Text(if (menu) "${uk.matty77o.leanline.lemy.LemyName.value}'s reading the menu…" else "${uk.matty77o.leanline.lemy.LemyName.value}'s having a look…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
             }
             "error" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Couldn't do that", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -196,7 +196,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
             Text(if (takeaway != null) (if (rows.isEmpty()) "I couldn't find any items in that" else "Your takeaway") else if (rows.isEmpty()) "I couldn't spot any food in that one" else "Here's what I think I can see",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
             Note(if (takeaway != null) "No calories on the menu, so each item is matched to UK food data with a typical portion weight. The weights are assumptions: change them to what you actually ate."
-                else "Weights are Lemy's guesses from the photo: please check them. Calories come from UK food data, not the photo.", Modifier.padding(horizontal = 20.dp))
+                else "Weights are ${uk.matty77o.leanline.lemy.LemyName.value}'s guesses from the photo: please check them. Calories come from UK food data, not the photo.", Modifier.padding(horizontal = 20.dp))
         }
         rows.forEachIndexed { i, r ->
             item(key = "row$i") {

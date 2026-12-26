@@ -121,7 +121,7 @@ private fun LockScreen(onDone: () -> Unit) {
         if (finishedSeconds == null) return@LaunchedEffect
         steps.forEach { s -> val p = paces[s.move]
             logCameraWorkout(ctx, s.move, p?.seconds ?: (s.reps * s.move.repSeconds), p?.kcal ?: s.kcal(kg),
-                "Lemy's lock: ${s.reps} ${s.move.label}" + (p?.let { " (${it.level.label.lowercase()})" } ?: "")) }
+                "${uk.matty77o.leanline.lemy.LemyName.value}'s lock: ${s.reps} ${s.move.label}" + (p?.let { " (${it.level.label.lowercase()})" } ?: "")) }
     }
     val after = steps.getOrNull(stepIx + 1)
     LockContent(
@@ -293,6 +293,6 @@ internal suspend fun logCameraWorkout(ctx: android.content.Context, move: Move, 
                 type = uk.matty77o.leanline.engine.ExerciseType.HOME_WORKOUT.name,
                 intensity = (if (move == Move.SQUATS) uk.matty77o.leanline.engine.Intensity.MODERATE else uk.matty77o.leanline.engine.Intensity.VIGOROUS).name,
                 minutes = (seconds / 60.0).coerceAtLeast(0.5), claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE",
-                countedInSteps = false, notes = notes, source = "Lemy", verifiedBy = "Reps counted by camera"))
+                countedInSteps = false, notes = notes, source = "${uk.matty77o.leanline.lemy.LemyName.value}", verifiedBy = "Reps counted by camera"))
         }
     }

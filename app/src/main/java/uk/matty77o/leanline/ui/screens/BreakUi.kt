@@ -136,7 +136,7 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
     val today = Dates.today()
     uk.matty77o.leanline.ui.SubPage("Feast days", { nav.pop() }, "Calories off on the days you celebrate") {
         item(key = "about") {
-            Text("On these days it's unlimited: no calories, no need to log, Lemy keeps quiet about calories and there are no forfeits. " +
+            Text("On these days it's unlimited: no calories, no need to log, ${uk.matty77o.leanline.lemy.LemyName.value} keeps quiet about calories and there are no forfeits. " +
                 "Ticked to start with: the holidays for $regionName.",
                 style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         }
@@ -232,12 +232,12 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = 
             Text(f.emoji, fontSize = 84.sp)
             Text(feastGreeting(f), color = uk.matty77o.leanline.ui.Immersive.Text, style = MaterialTheme.typography.displaySmall,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-            Text("Lemy's having the day off too.", color = uk.matty77o.leanline.ui.Immersive.Sub, style = MaterialTheme.typography.titleMedium,
+            Text("${uk.matty77o.leanline.lemy.LemyName.value}'s having the day off too.", color = uk.matty77o.leanline.ui.Immersive.Sub, style = MaterialTheme.typography.titleMedium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(28.dp))
             uk.matty77o.leanline.ui.GlassPanel {
                 listOf("🍽️" to "No calories, targets or logging", "🚫" to "No exercise, exercise lock or hourly move alarm",
-                    "🔕" to "No reminders, nudges or forfeits", "LEMY" to "Lemy's off duty in other apps",
+                    "🔕" to "No reminders, nudges or forfeits", "LEMY" to "${uk.matty77o.leanline.lemy.LemyName.value}'s off duty in other apps",
                     "🩸" to "Glucose alerts still work").forEach { (e, t) ->
                     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (e == "LEMY") uk.matty77o.leanline.ui.LemyIcon(24.dp, mood = uk.matty77o.leanline.lemy.Mood.SLEEPY) else Text(e, fontSize = 18.sp)
@@ -247,7 +247,7 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = 
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text(if (back != null) "Enjoy it! Lemy's back on $back to help with your mission." else "Enjoy it! Lemy's back once the holidays are over to help with your mission.", color = uk.matty77o.leanline.ui.Immersive.Faint,
+            Text(if (back != null) "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back on $back to help with your mission." else "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back once the holidays are over to help with your mission.", color = uk.matty77o.leanline.ui.Immersive.Faint,
                 style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             TextButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
                 Text("Open Leanline anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }

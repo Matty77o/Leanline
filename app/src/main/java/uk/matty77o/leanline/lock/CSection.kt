@@ -57,7 +57,7 @@ object CSection {
         val text = "It's been 6 months with gentle exercises for your C-section recovery. Keep them for another 6 months, or turn them off if you're ready (check with your GP, midwife or physio if you're unsure)."
         val open = PendingIntent.getActivity(ctx, 7902, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(NOTE_ID, NotificationCompat.Builder(ctx, "csection_v1").setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy).setColor(0xFFCD781E.toInt())
-            .setContentTitle("Lemy: still recovering from your C-section?").setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}: still recovering from your C-section?").setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(0, "Keep 6 more months", pending(ctx, ACTION_EXTEND, 7903)).addAction(0, "Turn off", pending(ctx, ACTION_OFF, 7904))
             .setContentIntent(open).setAutoCancel(false).build())
     }

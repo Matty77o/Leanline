@@ -48,13 +48,16 @@ object LemyWardrobe {
         Colourway("Midnight", 0f, 2, special = 1), Colourway("Ghost", 0f, 2, special = 2), Colourway("Golden", 0f, 2, special = 3))
 
     private val tier0 = setOf(LemyOutfit.SHADES, LemyOutfit.BOW, LemyOutfit.CAP, LemyOutfit.SWEATBAND, LemyOutfit.BOBBLE, LemyOutfit.CHEF,
-        LemyOutfit.GLASSES, LemyOutfit.FLOWER, LemyOutfit.BOWTIE, LemyOutfit.HEADPHONES)
-    private val tier2 = setOf(LemyOutfit.HALO, LemyOutfit.VIKING, LemyOutfit.TIARA, LemyOutfit.GRAD) + LemyUnlocks.HOLIDAY
-    fun baseTier(o: LemyOutfit) = when (o) { LemyOutfit.NONE -> 0; LemyOutfit.CROWN -> 3; in tier0 -> 0; in tier2 -> 2; else -> 1 }
+        LemyOutfit.GLASSES, LemyOutfit.FLOWER, LemyOutfit.BOWTIE, LemyOutfit.HEADPHONES,
+        LemyOutfit.TSHIRT, LemyOutfit.HOODIE, LemyOutfit.PYJAMAS, LemyOutfit.RAINCOAT, LemyOutfit.APRON)
+    private val tier2 = setOf(LemyOutfit.HALO, LemyOutfit.VIKING, LemyOutfit.TIARA, LemyOutfit.GRAD,
+        LemyOutfit.SUPERHERO, LemyOutfit.ASTRONAUT, LemyOutfit.DINO, LemyOutfit.TUXEDO, LemyOutfit.XMAS_JUMPER) + LemyUnlocks.HOLIDAY
+    fun baseTier(o: LemyOutfit) = when (o) {
+        LemyOutfit.NONE -> 0; LemyOutfit.CROWN, LemyOutfit.ROYAL_ROBE, LemyOutfit.NAME_TAG -> 3; in tier0 -> 0; in tier2 -> 2; else -> 1 }
 
     /** Every item there is. */
     val ALL: List<LemyItem> by lazy {
-        LemyOutfit.entries.filter { it != LemyOutfit.NONE }.flatMap { o -> COLOURS.indices.flatMap { c -> Finish.entries.map { f -> LemyItem(o, c, f) } } }
+        LemyOutfit.entries.filter { it != LemyOutfit.NONE && it != LemyOutfit.NAME_TAG }.flatMap { o -> COLOURS.indices.flatMap { c -> Finish.entries.map { f -> LemyItem(o, c, f) } } }
     }
 
     /** Recolours an outfit layer: hue turn, or Midnight / Ghost / Golden tints. Null for the original. */
@@ -107,8 +110,14 @@ object LemyWardrobe {
         intArrayOf(0, 120, 330, 330, 160, 60)   // luck 3
     )
 
-    /** Rolls a drop (trying for something you don't have yet), saves it and returns it. */
+    val NAME_TAG = LemyItem(LemyOutfit.NAME_TAG)
+    fun hasNameTag(ctx: Context) = NAME_TAG.id in dropped(ctx)
+    /** Gives the name tag (once). */
+    fun giveNameTag(ctx: Context): LemyItem? = if (hasNameTag(ctx)) null else NAME_TAG.also { add(ctx, it.id) }
+
+    /** Rolls a drop (trying for something you don't have yet), saves it and returns it. 1 in 25 is the name tag until you have it. */
     fun roll(ctx: Context, src: Source, rnd: java.util.Random = java.util.Random()): LemyItem {
+        if (!hasNameTag(ctx) && rnd.nextInt(25) == 0) return NAME_TAG.also { add(ctx, it.id) }
         val odds = ODDS[src.luck.coerceIn(0, ODDS.lastIndex)]
         var pick = rnd.nextInt(odds.sum()); var tier = 0
         while (pick >= odds[tier]) { pick -= odds[tier]; tier++ }

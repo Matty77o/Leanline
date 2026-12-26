@@ -55,7 +55,7 @@ object LemyYear {
     fun story(i: Input): LemyStory.Story {
         val pages = mutableListOf<Page>()
         val since = if (i.firstDay > LocalDate.of(i.year, 1, 1).toEpochDay()) "Since ${day(i.firstDay)}" else "This year"
-        pages += Page(Tone.CHRISTMAS, "🎄", "Lemy Wrapped ${i.year}", "Your ${i.year}${hi(i.name)}!",
+        pages += Page(Tone.CHRISTMAS, "🎄", "${uk.matty77o.leanline.lemy.LemyName.value} Wrapped ${i.year}", "Your ${i.year}${hi(i.name)}!",
             "$since you've been busy. Let's look back at it together. Turn your sound on 🔔", effect = Effect.SNOW, sound = Sound.JINGLE)
         if (i.daysLogged > 0) pages += Page(Tone.FOOD, "📒", "You showed up", "${i.daysLogged} days logged",
             "${f0(i.mealsLogged.toDouble())} things logged in all, adding up to ${f0(i.kcalLogged)} kcal tracked." +
@@ -90,7 +90,7 @@ object LemyYear {
             "Your average across the days with readings. Shown for context only: your diabetes team guide any treatment changes.", sound = Sound.CHIME)
         if (i.longestStreak >= 2) pages += Page(Tone.WIN, "🔥", "Longest streak", "${i.longestStreak} days in a row", "Your longest run of logging without a break.",
             stat = i.longestStreak.toString(), statLabel = "days", effect = Effect.CONFETTI, sound = Sound.SPARKLE)
-        i.pattern?.let { p -> pages += Page(Tone.PATTERN, "🔍", "Lemy noticed", p.title, p.detail, bullets = listOf(p.tip), sound = Sound.CHIME) }
+        i.pattern?.let { p -> pages += Page(Tone.PATTERN, "🔍", "${uk.matty77o.leanline.lemy.LemyName.value} noticed", p.title, p.detail, bullets = listOf(p.tip), sound = Sound.CHIME) }
         val per = persona(i)
         pages += Page(Tone.PERSONA, per.emoji, "Your ${i.year} title", per.title, per.why, effect = Effect.SPARKLE, sound = Sound.FANFARE)
         pages += Page(Tone.CHRISTMAS, "🎅", "From me to you", "Merry Christmas${hi(i.name)}!",
@@ -99,7 +99,7 @@ object LemyYear {
             "Let's make ${i.year + 1} your best yet. " + (i.nextFocus?.let { "One thing to carry into ${i.year + 1}: $it" } ?: "My wish for you: keep logging, keep moving, and keep being kind to yourself."),
             effect = Effect.FIREWORKS, sound = Sound.FIREWORKS)
         pages += Page(Tone.OUTRO, "🐆", "That's a wrap", "Proud of you${hi(i.name)} 🧡", "Save your Wrapped as a PDF or share it.", effect = Effect.CONFETTI, sound = Sound.FANFARE)
-        return LemyStory.Story(LemyStory.Kind.YEAR, "Lemy Wrapped ${i.year}", if (i.firstDay > LocalDate.of(i.year, 1, 1).toEpochDay()) "${day(i.firstDay)} – ${day(i.lastDay)}" else "Your ${i.year}", pages)
+        return LemyStory.Story(LemyStory.Kind.YEAR, "${uk.matty77o.leanline.lemy.LemyName.value} Wrapped ${i.year}", if (i.firstDay > LocalDate.of(i.year, 1, 1).toEpochDay()) "${day(i.firstDay)} – ${day(i.lastDay)}" else "Your ${i.year}", pages)
     }
 
     /** Wrapped is shown from 1 December to 15 January (in January, for the year just gone). */

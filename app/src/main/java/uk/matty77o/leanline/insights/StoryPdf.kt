@@ -134,7 +134,7 @@ object StoryPdf {
         val pages = s.pages.filter { it.tone != LemyStory.Tone.OUTRO }
         val intro = pages.firstOrNull()
         pen.text("Hi${if (name.isNotBlank()) " $name" else ""},", tp(15f, INK, true), after = 8f)
-        // The first page's headline is a title ("Lemy's week, Sam"), so the letter opens with its words instead.
+        // The first page's headline is a title ("${uk.matty77o.leanline.lemy.LemyName.value}'s week, Sam"), so the letter opens with its words instead.
         val opening = intro?.body?.takeIf { it.isNotBlank() }.orEmpty()
         if (opening.isNotBlank()) pen.text(opening, tp(11.5f, INK), after = 10f)
         pen.text(summarySentence(s, logged, days, focus), tp(11.5f, INK), after = 16f)
@@ -208,7 +208,7 @@ object StoryPdf {
         // ---------- Sign-off ----------
         pen.room(70f); pen.y += 6f
         pen.text(closing(s), tp(11.5f, INK), after = 10f)
-        pen.text("Lemy", tp(16f, DEEP, true), after = 2f)
+        pen.text("${uk.matty77o.leanline.lemy.LemyName.value}", tp(16f, DEEP, true), after = 2f)
         pen.text("Your Leanline leopard", tp(9f, MUTED))
         pen.footer()
     }

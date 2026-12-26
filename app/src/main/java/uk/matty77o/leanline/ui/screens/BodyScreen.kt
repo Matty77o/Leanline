@@ -156,13 +156,13 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
         item {
             AppCard {
                 CardTitle("Progress photos")
-                Text("Kept only on this phone, in Leanline's private storage: not in your gallery, not backed up, never uploaded. Lemy reads each one on the phone and tells you how it compares and what to do next.",
+                Text("Kept only on this phone, in Leanline's private storage: not in your gallery, not backed up, never uploaded. ${uk.matty77o.leanline.lemy.LemyName.value} reads each one on the phone and tells you how it compares and what to do next.",
                     style = MaterialTheme.typography.bodyMedium)
                 PillRow(listOf("Front", "Side"), view) { view = it }
                 Note(if (view == 0) "Front on, arms a little out from your sides, phone propped at waist height 2–3 m away. Same spot, light and clothes each time."
                     else "Side on, standing tall and relaxed (no sucking in!), arms by your sides is fine.")
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText(if (busy) "Lemy's looking…" else "Take photo") }
+                    Button(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText(if (busy) "${uk.matty77o.leanline.lemy.LemyName.value}'s looking…" else "Take photo") }
                     OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy,
                         modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("From gallery") }
                 }
@@ -192,7 +192,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
 
     shown?.let { p ->
         AlertDialog(onDismissRequest = { shown = null },
-            title = { Text("Lemy's take · ${Dates.uk(p.epochDay)}") },
+            title = { Text("${uk.matty77o.leanline.lemy.LemyName.value}'s take · ${Dates.uk(p.epochDay)}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Thumb(File(vm.progressDir(), p.file), Modifier.fillMaxWidth().height(260.dp))
@@ -204,7 +204,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                         color = Muted, modifier = Modifier.padding(top = 10.dp))
                 }
             },
-            confirmButton = { TextButton(onClick = { shown = null }) { Text("Cheers, Lemy") } },
+            confirmButton = { TextButton(onClick = { shown = null }) { Text("Cheers, ${uk.matty77o.leanline.lemy.LemyName.value}") } },
             dismissButton = { TextButton(onClick = { vm.deletePhoto(p); shown = null }) { Text("Delete photo", color = OneUi.Red) } })
     }
 

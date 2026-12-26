@@ -359,6 +359,8 @@ private fun Root(vm: AppViewModel) {
                 LaunchedEffect(nav.stack.size, tourPending) {
                     if (tourPending && nav.stack.isEmpty()) { tourPending = false; nav.home(Tab.TODAY); tourStep = 0 }
                 }
+                val tagFound by vm.nameTagFound.collectAsState()
+                LaunchedEffect(tagFound) { if (tagFound) { vm.nameTagFound.value = false; nav.push(Route.LemyDesigner) } }
                 LaunchedEffect(uk.matty77o.leanline.ui.Tour.requested) {
                     if (uk.matty77o.leanline.ui.Tour.requested) { uk.matty77o.leanline.ui.Tour.requested = false; nav.home(Tab.TODAY); tourStep = 0 }
                 }

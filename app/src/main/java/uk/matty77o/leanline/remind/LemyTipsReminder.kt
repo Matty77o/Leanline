@@ -83,10 +83,10 @@ object LemyTipsReminder {
         }
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Lemy Tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Healthy-habit tips at sensible times of day" })
+            NotificationChannel(CHANNEL, "${uk.matty77o.leanline.lemy.LemyName.value} Tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Healthy-habit tips at sensible times of day" })
         val open = PendingIntent.getActivity(ctx, 7702, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(7703, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
-            .setContentTitle("Lemy tip · ${slot.label.lowercase().replaceFirstChar { it.uppercase() }}").setContentText(text)
+            .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value} tip · ${slot.label.lowercase().replaceFirstChar { it.uppercase() }}").setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setColor(0xFFCD781E.toInt())
             .setContentIntent(open).setAutoCancel(true).build())
     }

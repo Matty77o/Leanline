@@ -96,7 +96,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
     }
     fun applyToggle(id: Long) { if (id in picked) picked.remove(id) else picked.add(id); applyPicked() }
     SubPage(if (fxB != null) "Burn it off" else "I need more calories", { nav.pop() },
-        if (fxB != null) "Burn off ${uk.matty77o.leanline.engine.FuelBurn.word(fxB)} or calories with Lemy's moves" else "Earn them now, or move some from tomorrow") {
+        if (fxB != null) "Burn off ${uk.matty77o.leanline.engine.FuelBurn.word(fxB)} or calories with ${uk.matty77o.leanline.lemy.LemyName.value}'s moves" else "Earn them now, or move some from tomorrow") {
         item {
             AppCard {
                 CardTitle("How many do you need?")
@@ -159,7 +159,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
             item {
                 AppCard {
                     CardTitle("Option 1: Earn them back")
-                    Text("A mixed workout of different moves in a random order, with Lemy counting your reps on the camera until you've burnt $kcal kcal. It goes in your diary and today's target goes up to match.",
+                    Text("A mixed workout of different moves in a random order, with ${uk.matty77o.leanline.lemy.LemyName.value} counting your reps on the camera until you've burnt $kcal kcal. It goes in your diary and today's target goes up to match.",
                         style = MaterialTheme.typography.bodyMedium)
                     val kg = m.trendKg
                     val gentleCtx = androidx.compose.ui.platform.LocalContext.current
@@ -321,7 +321,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                     }
                     hint = c.hint
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Lemy needs the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                    Text("${uk.matty77o.leanline.lemy.LemyName.value} needs the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
                     Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
                 }
                 // How the move is done: small looping demo in the corner, tap for the full how-to.

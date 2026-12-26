@@ -57,7 +57,7 @@ object LemyStory {
         pages += Page(Tone.FOCUS, "🎯", "Today's focus", focus?.let { "One thing for today" } ?: "Keep it simple today",
             focus?.text ?: "Log your meals as you go and get some daylight early. The more you log, the more I can tailor this to you.")
         pages += Page(Tone.OUTRO, "🐆", "That's your morning", "Have a good day${hi(c.name)}", "I'll be back this evening with how today went.")
-        return Story(Kind.MORNING, "Lemy's morning insights", LocalDate.ofEpochDay(today).format(dm), pages)
+        return Story(Kind.MORNING, "${uk.matty77o.leanline.lemy.LemyName.value}'s morning insights", LocalDate.ofEpochDay(today).format(dm), pages)
     }
 
     // ---------- Evening ----------
@@ -89,14 +89,14 @@ object LemyStory {
         pages += Page(Tone.SLEEP, "🛏️", "Wind down", bed?.let { "Aim for bed around ${hm(it)}" } ?: "Wind down soon",
             "Stop eating a couple of hours before bed, dim the lights and put the phone down 30 minutes before. Better sleep makes tomorrow's food easier.")
         pages += Page(Tone.OUTRO, "🐆", "That's your day", "Night${hi(c.name)}", "See you in the morning.")
-        return Story(Kind.EVENING, "Lemy's evening insights", LocalDate.ofEpochDay(today).format(dm), pages)
+        return Story(Kind.EVENING, "${uk.matty77o.leanline.lemy.LemyName.value}'s evening insights", LocalDate.ofEpochDay(today).format(dm), pages)
     }
 
     // ---------- Week ----------
     fun week(days: List<DayData>, w: WeekSummary.Week, c: Context): Story {
         val pages = mutableListOf<Page>()
         val range = "${LocalDate.ofEpochDay(w.from).format(dm)} – ${LocalDate.ofEpochDay(w.to).format(dm)}"
-        pages += Page(Tone.WELCOME, "📅", "Your week", "Lemy's week${hi(c.name)}", "A look back at $range from everything you logged: food, movement, weight, sleep and mood${if (c.glucose) ", plus glucose" else ""}.",
+        pages += Page(Tone.WELCOME, "📅", "Your week", "${uk.matty77o.leanline.lemy.LemyName.value}'s week${hi(c.name)}", "A look back at $range from everything you logged: food, movement, weight, sleep and mood${if (c.glucose) ", plus glucose" else ""}.",
             stat = "${w.loggedDays}/7", statLabel = "days logged")
         if (w.avgKcal != null) {
             val vs = w.prev?.avgKcal?.let { p -> val d = w.avgKcal - p; if (abs(d) >= 30) " That's ${f0(abs(d))} kcal ${if (d < 0) "less" else "more"} a day than the week before." else " About the same as the week before." } ?: ""
@@ -157,7 +157,7 @@ object LemyStory {
         val next = c.tips.take(3).map { it.text }
         pages += Page(Tone.FOCUS, "🎯", "Next week", "Focus for next week", if (next.isEmpty()) gapTip(days, w.to, c) else "", bullets = next)
         pages += Page(Tone.OUTRO, "🐆", "That's your week", "Proud of you${hi(c.name)}", "Export this as a PDF or share it, and I'll have a new one next Sunday.")
-        return Story(Kind.WEEK, "Lemy's week", range, pages)
+        return Story(Kind.WEEK, "${uk.matty77o.leanline.lemy.LemyName.value}'s week", range, pages)
     }
 
     // ---------- Shared pieces ----------

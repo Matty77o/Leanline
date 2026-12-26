@@ -217,7 +217,7 @@ class MealReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWork
         val usedUp = items.filter { it.uid in allUsed && it.uid !in told }.map { it.name }
         val sent = when {
             inStock == 0 -> post(ctx, 27, "What have I got is empty",
-                "Scan or add what's in your fridge, freezer and cupboard so Lemy can suggest snacks and meals from it.")
+                "Scan or add what's in your fridge, freezer and cupboard so ${uk.matty77o.leanline.lemy.LemyName.value} can suggest snacks and meals from it.")
             usedUp.isNotEmpty() -> post(ctx, 27, "Used up: " + usedUp.take(3).joinToString(", ") + (if (usedUp.size > 3) " and more" else ""),
                 "Restock them in What have I got when you buy more, or remove them.")
             else -> false

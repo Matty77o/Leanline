@@ -87,7 +87,7 @@ fun PantryScreen(vm: AppViewModel) {
         }
     }, onError = { status = it })
 
-    SubPage("What have I got", { nav.pop() }, "Fridge, freezer and cupboard, so Lemy can suggest from what's in") {
+    SubPage("What have I got", { nav.pop() }, "Fridge, freezer and cupboard, so ${uk.matty77o.leanline.lemy.LemyName.value} can suggest from what's in") {
         // Top: search, then where, then add and share. One block so the spacing is even, all at the same height.
         item {
             var shareOpen by remember { mutableStateOf(false) }
@@ -171,7 +171,7 @@ fun PantryScreen(vm: AppViewModel) {
         if (usedUp.isNotEmpty()) item {
             AppCard {
                 CardTitle("Used up")
-                Text("Lemy won't suggest these. Restock when you buy more, or remove them.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("${uk.matty77o.leanline.lemy.LemyName.value} won't suggest these. Restock when you buy more, or remove them.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 usedUp.forEach { i ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         Text(i.name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -184,11 +184,11 @@ fun PantryScreen(vm: AppViewModel) {
         val snacks = vm.snacksInStock()
         if (snacks.isNotEmpty()) item {
             AppCard {
-                CardTitle("Lemy's lightest snacks in")
+                CardTitle("${uk.matty77o.leanline.lemy.LemyName.value}'s lightest snacks in")
                 snacks.sortedBy { it.sugars }.take(4).forEach { s ->
                     Text("${s.name}: ${f0(s.kcal)} kcal, ${"%.1f".format(s.sugars)} g sugar", modifier = Modifier.padding(vertical = 3.dp))
                 }
-                Text("Ask Lemy when a craving hits and he'll pick a swap from these.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text("Ask ${uk.matty77o.leanline.lemy.LemyName.value} when a craving hits and ${uk.matty77o.leanline.lemy.LemyP.theyll} pick a swap from these.", color = Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -233,7 +233,7 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
                     NumField("Amount left", left, { left = it }, Modifier.weight(1f), suffix = "g") } }
                 item { Text("Leave Amount left empty to go by the count. Logging food, and recipes you eat, take it off automatically.",
                     style = MaterialTheme.typography.bodySmall, color = Muted) }
-                item { Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(snack, { snack = it }); Text("It's a snack (Lemy can suggest it)") } }
+                item { Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(snack, { snack = it }); Text("It's a snack (${uk.matty77o.leanline.lemy.LemyName.value} can suggest it)") } }
             }
         },
         confirmButton = {

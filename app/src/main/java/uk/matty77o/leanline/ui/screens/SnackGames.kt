@@ -62,8 +62,8 @@ import kotlin.random.Random
 enum class SnackGame(val title: String, val emoji: String, val blurb: String) {
     MATCH("Snack Match", "🃏", "Find the pairs"),
     POP("Fruit Pop", "🫧", "Tap the fruit before it floats away"),
-    CATCH("Catch the Drops", "💧", "Slide Lemy to catch the water"),
-    WHACK("Whack-a-Lemy", "🐆", "Tap Lemy when he pops up"),
+    CATCH("Catch the Drops", "💧", "Slide ${uk.matty77o.leanline.lemy.LemyName.value} to catch the water"),
+    WHACK("Whack-a-${uk.matty77o.leanline.lemy.LemyName.value}", "🐆", "Tap ${uk.matty77o.leanline.lemy.LemyName.value} when ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("pop", "pops")} up"),
     SEQUENCE("Fruit Sequence", "🧠", "Remember the order and repeat it"),
     SCRAMBLE("Word Scramble", "🔤", "Unscramble fruit and veg"),
     BREATHE("Calm Breaths", "🌬️", "Five slow breaths. No score")
@@ -206,7 +206,7 @@ fun CatchGame() {
                 modifier = Modifier.offset { IntOffset((d.x * w).toInt() - 40, (d.y * h).toInt() - 40) })
         }
         uk.matty77o.leanline.ui.LemyIcon(64.dp, headOnly = false, modifier = Modifier.offset { IntOffset((lemyX * w).toInt() - (32.dp).roundToPx(), (0.9f * h).toInt() - (50.dp).roundToPx()) })
-        if (!running && !over) Text("Drag to slide Lemy. Catch 💧 (+1) and ⭐ (+3).\nLeaves don't count. Miss 3 drops and it's over.",
+        if (!running && !over) Text("Drag to slide ${uk.matty77o.leanline.lemy.LemyName.value}. Catch 💧 (+1) and ⭐ (+3).\nLeaves don't count. Miss 3 drops and it's over.",
             textAlign = TextAlign.Center, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(20.dp))
     }
     if (over) EndPanel(score, newBest) { score = 0; lives = 3; over = false; running = true }
@@ -261,7 +261,7 @@ fun WhackGame() {
             }
         }
     }
-    Text("Tap cheeky Lemy for a point. Leave sleepy Lemy alone: he's napping (−1).", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    Text("Tap cheeky ${uk.matty77o.leanline.lemy.LemyName.value} for a point. Leave sleepy ${uk.matty77o.leanline.lemy.LemyName.value} alone: ${uk.matty77o.leanline.lemy.LemyP.theyre} napping (−1).", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
     if (over) EndPanel(score, newBest) { score = 0; timeLeft = 30; over = false; running = true }
     else if (!running) StartButton { score = 0; timeLeft = 30; running = true }
 }

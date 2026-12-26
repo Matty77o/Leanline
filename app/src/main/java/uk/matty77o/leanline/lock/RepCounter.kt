@@ -26,7 +26,7 @@ enum class Move(val label: String, val how: String, val met: Double, val repSeco
     TOE_TOUCHES("toe touches", "Feet wider than your hips. Reach one hand down towards the opposite foot, then stand tall. Swap sides. Each touch counts.", 4.0, 1.5, true),
     SKATERS("skaters", "Leap sideways from one foot to the other, like a speed skater. Every leap counts.", 7.0, 1.0, true),
     SIDE_LUNGES("side lunges", "Feet wide. Bend one knee and sit your hips back over it, other leg straight, then push back up. Swap sides. Each one counts.", 4.5, 2.4, true),
-    SQUAT_JUMPS("squat jumps", "Squat down, then spring up off the floor and land softly back into the next squat. Lemy counts each squat.", 8.0, 2.8),
+    SQUAT_JUMPS("squat jumps", "Squat down, then spring up off the floor and land softly back into the next squat. ${uk.matty77o.leanline.lemy.LemyName.value} counts each squat.", 8.0, 2.8),
     // Gentle, low-impact moves (C-section recovery): no jumping, no twisting, nothing overhead or stretching the tummy.
     MARCHING("marching on the spot", "March on the spot, lifting each knee a little. No jumping. Every step counts.", 3.5, 0.6, true, gentle = true),
     MINI_SQUATS("mini squats", "Feet hip-width apart, bend your knees a little as if starting to sit in a chair, then stand. Hold a chair if you like.", 3.5, 3.0, gentle = true),

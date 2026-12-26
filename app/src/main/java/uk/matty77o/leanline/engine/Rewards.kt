@@ -89,7 +89,7 @@ object Rewards {
     enum class Penalty(val text: String, val emoji: String) {
         KCAL_300("300 kcal comes off today's budget", "🔥"),
         KCAL_TWO_DAYS("150 kcal comes off today and tomorrow", "📉"),
-        EXTRA_LOCK("Lemy locks your phone for an extra workout", "🔒"),
+        EXTRA_LOCK("${uk.matty77o.leanline.lemy.LemyName.value} locks your phone for an extra workout", "🔒"),
         LOSE_TREAT("You lose a Treat day", "🍰");
     }
 

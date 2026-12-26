@@ -6,7 +6,7 @@ import uk.matty77o.leanline.engine.GlucoseWatch
 /** What this person mainly wants from Leanline, and where their glucose comes from. Set by the setup wizard. */
 object AppSetup {
     enum class Focus(val title: String, val detail: String) {
-        WEIGHT("Lose weight and get fit", "Calories, weight trend, workouts and Lemy's challenges up front"),
+        WEIGHT("Lose weight and get fit", "Calories, weight trend, workouts and ${uk.matty77o.leanline.lemy.LemyName.value}'s challenges up front"),
         SUGAR_SLEEP("Sugar, exercise and sleep", "Glucose, activity and the sleep coach up front"),
         BOTH("A bit of everything", "Weight, sugar, activity and sleep together")
     }

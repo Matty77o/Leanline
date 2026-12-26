@@ -113,7 +113,7 @@ fun DanceScreen(vm: AppViewModel) {
                         type = ExerciseType.DANCING.name,
                         intensity = when (lvl) { DanceTracker.Level.VIGOROUS -> Intensity.VIGOROUS; DanceTracker.Level.MODERATE -> Intensity.MODERATE; else -> Intensity.LOW }.name,
                         minutes = secs / 60.0, claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE", countedInSteps = false,
-                        notes = "Dance: ${rt.name} (${secs / 60} min ${secs % 60} s)", source = "Lemy",
+                        notes = "Dance: ${rt.name} (${secs / 60} min ${secs % 60} s)", source = "${uk.matty77o.leanline.lemy.LemyName.value}",
                         verifiedBy = if (useTracked) "Movement tracked by camera" else "Routine estimate"))
                 }
                 vm.message.value = "Saved: ${rt.name}, " + uk.matty77o.leanline.engine.FuelBurn.label(focusD, kcal)
@@ -160,7 +160,7 @@ fun DanceScreen(vm: AppViewModel) {
                     type = ExerciseType.DANCING.name,
                     intensity = when (main) { DanceTracker.Level.VIGOROUS -> Intensity.VIGOROUS; DanceTracker.Level.MODERATE -> Intensity.MODERATE; else -> Intensity.LOW }.name,
                     minutes = secs / 60.0, claimedKcal = kcal, useClaimed = true, claimedType = "ACTIVE", countedInSteps = false,
-                    notes = "Dance: ${secs / 60} min ${secs % 60} s" + (if (pocket) " (phone in pocket)" else ""), source = "Lemy",
+                    notes = "Dance: ${secs / 60} min ${secs % 60} s" + (if (pocket) " (phone in pocket)" else ""), source = "${uk.matty77o.leanline.lemy.LemyName.value}",
                     verifiedBy = if (pocket) "Movement tracked by phone" else "Movement tracked by camera"))
             }
             vm.message.value = "Saved: ${secs / 60} min of dancing, " + uk.matty77o.leanline.engine.FuelBurn.label(focusD, kcal)
@@ -192,11 +192,11 @@ fun DanceScreen(vm: AppViewModel) {
             }
             if (gentleOnly) Text("Showing gentle routines only, as your C-section setting is on.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Text("Or dance your own way", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
-            Text("Put some music on and dance. Lemy times only the time you're actually moving, and works out calories from how hard you go.",
+            Text("Put some music on and dance. ${uk.matty77o.leanline.lemy.LemyName.value} times only the time you're actually moving, and works out calories from how hard you go.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
             Button(onClick = { if (camOk) mode = "camera" else askCam.launch(Manifest.permission.CAMERA) }, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("📷 Prop the phone up (camera)") }
-            Text("Most accurate. Stand back so Lemy can see all of you. Nothing is recorded or saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+            Text("Most accurate. Stand back so ${uk.matty77o.leanline.lemy.LemyName.value} can see all of you. Nothing is recorded or saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
             OutlinedButton(onClick = { mode = "pocket" }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text("📱 Phone in my pocket", color = MaterialTheme.colorScheme.onSurface) }
@@ -204,7 +204,7 @@ fun DanceScreen(vm: AppViewModel) {
             if (WorkoutMusic.installed(ctx)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Play Spotify", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    Text("Carries on from your last song and queue, then pauses when you stop. Also for Lemy's exercises.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text("Carries on from your last song and queue, then pauses when you stop. Also for ${uk.matty77o.leanline.lemy.LemyName.value}'s exercises.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
                 Switch(music, { music = it; WorkoutMusic.setEnabled(ctx, it) })
             }

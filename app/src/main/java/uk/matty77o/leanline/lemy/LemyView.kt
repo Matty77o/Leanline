@@ -43,6 +43,9 @@ class LemyView(context: Context) : View(context) {
         set(v) { field = v; if (v) setOnClickListener { pet() } else { setOnClickListener(null); isClickable = false } }
     /** What he's wearing; null = his chosen item, or his holiday outfit. */
     var item: LemyItem? = null
+    /** Outfit and neck items; null = his own. */
+    var bodyItem: LemyItem? = null
+    var neckItem: LemyItem? = null
     /** Fur and eyes; null = this phone's Lemy. */
     var look: LemyLook? = null
     var onHidden: (() -> Unit)? = null
@@ -186,7 +189,7 @@ class LemyView(context: Context) : View(context) {
         val sec = (t % 1_000_000L) / 1000f
         val m = mood
         val since = (t - moodSince) / 1000f
-        if (reduced) return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), time = sec, look = look)
+        if (reduced) return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: (look ?: LemyLook.current).body, neckItem = neckItem ?: (look ?: LemyLook.current).neck, time = sec, look = look)
         // Blinks (sometimes twice), not while his eyes are already shut
         if (t >= nextBlink) { blinkStart = t; doubleBlink = rnd.nextFloat() < 0.2f; nextBlink = t + 2200 + rnd.nextInt(3200) }
         val bt = (t - blinkStart).toFloat()
@@ -230,8 +233,10 @@ class LemyView(context: Context) : View(context) {
         if (phase == Phase.OUT && t - phaseStart in 0..1800 && cave) { val w = (t - phaseStart) / 1000f; wave = minOf(1f, w * 5f, (1.8f - w) * 5f); swing = kotlin.math.sin(w * 14f) * 22f }
         lastSpin = spin
         val talk = if (t < talkingUntil) kotlin.math.abs(kotlin.math.sin(sec * 14f)) else 0f
-        return LemyArt.Pose(m, item ?: LemySeason.outfit(), blink, lookX, lookY, talk, bounce, stretch, tilt, wag,
-            if (earSide > 0) twitch else 0f, if (earSide < 0) -twitch else 0f, wave, swing, cheer, sec, look = look)
+        val lk = look ?: LemyLook.current
+        return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: lk.body, neckItem = neckItem ?: lk.neck,
+            blink = blink, lookX = lookX, lookY = lookY, talk = talk, bounce = bounce, stretch = stretch, headTilt = tilt, tailWag = wag,
+            earL = if (earSide > 0) twitch else 0f, earR = if (earSide < 0) -twitch else 0f, wave = wave, waveSwing = swing, cheer = cheer, time = sec, look = look)
     }
     private var lastSpin = 0f
     private var landed = false

@@ -44,12 +44,12 @@ object Achievements {
             out += b("kg$kg", "$kg kg down", "Trend weight down $kg kg", "⚖️", s.kgLostOnTrend, kg.toDouble())
         }
         if (s.goalKg > 0) out += b("goal", "Goal reached!", "Lose ${"%.1f".format(java.util.Locale.UK, s.goalKg)} kg on the trend", "🏆", s.kgLostOnTrend, s.goalKg)
-        listOf(10, 50, 100, 250).forEach { n -> out += b("lock$n", "$n lock workouts", "Earn your phone back from Lemy $n times", "🐆", s.lockWorkouts.toDouble(), n.toDouble()) }
+        listOf(10, 50, 100, 250).forEach { n -> out += b("lock$n", "$n lock workouts", "Earn your phone back from ${uk.matty77o.leanline.lemy.LemyName.value} $n times", "🐆", s.lockWorkouts.toDouble(), n.toDouble()) }
         out += b("earn1", "Earned it", "Earn extra calories with a workout", "💪", s.earnWorkouts.toDouble(), 1.0)
         listOf(7, 30).forEach { n -> out += b("water$n", "$n days hydrated", "Hit your water target $n days in a row", "💧", water.best.toDouble(), n.toDouble()) }
         listOf(7, 30).forEach { n -> out += b("weigh$n", "$n-day weigh-in streak", "Weigh in $n days in a row", "📈", weigh.best.toDouble(), n.toDouble()) }
         listOf(10, 50).forEach { n -> out += b("move$n", "$n active days", "Log exercise on $n different days", "🏃", s.workoutDays.size.toDouble(), n.toDouble()) }
-        listOf(7, 30).forEach { n -> out += b("pep$n", "$n pep talks in a row", "Read Lemy's pep talk $n days running", "📣", s.pepTalkStreak.toDouble(), n.toDouble()) }
+        listOf(7, 30).forEach { n -> out += b("pep$n", "$n pep talks in a row", "Read ${uk.matty77o.leanline.lemy.LemyName.value}'s pep talk $n days running", "📣", s.pepTalkStreak.toDouble(), n.toDouble()) }
         out += b("tape", "Tape measure out", "Log your waist", "📏", s.measurements.toDouble(), 1.0)
         out += b("photo4", "Then and now", "Take 4 progress photos", "📸", s.photos.toDouble(), 4.0)
         listOf(1, 10).forEach { n -> out += b("10k$n", if (n == 1) "10,000 steps" else "10k steps x10", "Walk 10,000 steps in a day" + if (n > 1) " $n times" else "", "👟", s.stepDays10k.size.toDouble(), n.toDouble()) }

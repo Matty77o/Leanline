@@ -44,7 +44,7 @@ fun SeizureAppPicker(title: String = "Block after a seizure", onClose: () -> Uni
                 Text(if (title == "Block after a seizure") "For 48 hours after a seizure (and while your sugar is low, if you have diabetes), ticked apps go straight back to the home screen if opened, and their notifications and reminders are cleared."
                     else "While your sugar is low and for 30 minutes after, ticked apps go straight back to the home screen if opened, and their notifications and reminders are cleared.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                if (!lemyOn) Text("Turn on Lemy (accessibility) to block opening them.", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange,
+                if (!lemyOn) Text("Turn on ${uk.matty77o.leanline.lemy.LemyName.value} (accessibility) to block opening them.", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange,
                     modifier = Modifier.padding(top = 6.dp).clickable { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
                 if (!notifOn) Text("Allow notification access to block their notifications.", style = MaterialTheme.typography.bodySmall, color = OneUi.Orange,
                     modifier = Modifier.padding(top = 6.dp).clickable { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })

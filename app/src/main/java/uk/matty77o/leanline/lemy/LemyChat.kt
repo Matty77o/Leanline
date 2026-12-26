@@ -5,7 +5,7 @@ import uk.matty77o.leanline.engine.SnackAdvisor
 import java.util.Locale
 
 /**
- * Lemy's snack chat (the "Ask Lemy" pop-up). Mostly about cravings: what you fancy, what it'll do to your sugar,
+ * Lemy's snack chat (the "Ask ${uk.matty77o.leanline.lemy.LemyName.value}" pop-up). Mostly about cravings: what you fancy, what it'll do to your sugar,
  * and something better you've already got in. Pure logic so it can be tested; never gives treatment advice.
  */
 object LemyChat {

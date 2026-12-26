@@ -31,7 +31,7 @@ import java.time.LocalDate
 object HealthWrite {
     val PERMISSIONS: Map<String, String> = linkedMapOf(
         HealthPermission.getWritePermission(NutritionRecord::class) to "Write: food you log (calories, protein, carbs, sugar, fat, fibre, salt)",
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class) to "Write: workouts done in Leanline (Lemy's lock, workouts you add, GPS walks)"
+        HealthPermission.getWritePermission(ExerciseSessionRecord::class) to "Write: workouts done in Leanline (${uk.matty77o.leanline.lemy.LemyName.value}'s lock, workouts you add, GPS walks)"
     )
 
     private fun mealType(m: String) = when (m.uppercase()) {

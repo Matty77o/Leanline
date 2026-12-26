@@ -45,6 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -216,6 +219,7 @@ private val FORFEIT_COLOURS = listOf(Color(0xFFFF4D5E), Color(0xFFFF9F2E), Color
 /** Full-screen: a box shakes, you tap it, it bursts open with light and confetti and the card flips in. */
 @Composable
 fun RevealDialog(vm: AppViewModel, r: AppViewModel.Reveal, tokens: Map<Rewards.Kind, Int>) {
+    if (r.drops.size >= 2) { ToyBoxDialog(vm, r); return }
     val reduced = LocalReducedMotion.current
     val t = remember(r) { Animatable(if (reduced) 1f else 0f) }
     var opened by remember(r) { mutableStateOf(reduced) }
@@ -312,7 +316,7 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
             }
             Spacer(Modifier.weight(0.4f))
             if (!opened) {
-                Text(if (forfeit) "A forfeit has landed" else if (r.drop != null) "Something for Lemy's wardrobe" else "You've earned something", color = Immersive.Text, style = MaterialTheme.typography.headlineSmall,
+                Text(if (forfeit) "A forfeit has landed" else if (r.drop != null) "Something for ${uk.matty77o.leanline.lemy.LemyName.value}'s wardrobe" else "You've earned something", color = Immersive.Text, style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center)
                 Text("Tap the box to open it", color = Immersive.Sub, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
             } else {
@@ -328,7 +332,8 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
                     } else {
                         Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Immersive.Good, contentColor = Color(0xFF07160F))) { Text("Brilliant", fontSize = 17.sp) }
-                        if (r.drop != null) TextButton(onClick = { onWear(r.drop) }, modifier = Modifier.fillMaxWidth()) { Text("Put it on Lemy now", color = Immersive.Text) }
+                        if (r.drop != null) TextButton(onClick = { onWear(r.drop) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (r.drop.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) "Choose a new name" else "Put it on ${uk.matty77o.leanline.lemy.LemyName.value} now", color = Immersive.Text) }
                         else if (k != null && k != Rewards.Kind.PASS && k != Rewards.Kind.SHIELD && k != Rewards.Kind.DAY_OFF)
                             TextButton(onClick = { onUse(k) }, modifier = Modifier.fillMaxWidth()) { Text("Use it now", color = Immersive.Text) }
                     }
@@ -346,10 +351,13 @@ private fun RevealCard(r: AppViewModel.Reveal) {
         val drop = r.drop
         if (drop != null) {
             val rc = Color(drop.rarity.color)
-            uk.matty77o.leanline.ui.LemyIcon(120.dp, item = drop)
+            if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(120.dp, item = drop)
+            else uk.matty77o.leanline.ui.LemyIcon(130.dp, headOnly = false, bodyItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) drop else null,
+                neckItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) drop else null)
             Text(drop.rarity.label.uppercase() + " FIND", color = rc, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Text(drop.name, color = Immersive.Text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-            Text(r.dropWhy + ". Dress Lemy in it from Me → Lemy → Design your Lemy.", color = Immersive.Faint, style = MaterialTheme.typography.bodySmall,
+            Text(if (drop.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) r.dropWhy + ". You can give ${uk.matty77o.leanline.lemy.LemyName.value} a new name now."
+                else r.dropWhy + ". Dress ${uk.matty77o.leanline.lemy.LemyName.value} in it from Me → ${uk.matty77o.leanline.lemy.LemyName.value} → Design your ${uk.matty77o.leanline.lemy.LemyName.value}.", color = Immersive.Faint, style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         } else if (f != null) {
             Text("😈", fontSize = 54.sp)
@@ -394,4 +402,109 @@ private fun GiftBox(forfeit: Boolean, tint: Color? = null) {
         drawRoundRect(Color.White.copy(alpha = 0.18f), Offset(w * 0.16f, top + lidH + h * 0.06f), Size(w * 0.08f, h * 0.3f), CornerRadius(w * 0.04f))
     }
     if (forfeit) Box(Modifier.fillMaxSize().padding(top = 92.dp), contentAlignment = Alignment.Center) { Text("😈", fontSize = 40.sp) }
+}
+
+
+// ---------- the toy box (two or more finds at once) ----------
+
+/** Lemy hops over to a toy box, dives in (the box jiggles and rattles), and pulls each find out one by one. */
+@Composable
+fun ToyBoxDialog(vm: AppViewModel, r: AppViewModel.Reveal) {
+    val reduced = LocalReducedMotion.current
+    val t = remember(r) { Animatable(if (reduced) 1f else 0f) }
+    var started by remember(r) { mutableStateOf(reduced) }
+    LaunchedEffect(started) { if (started && t.value < 1f) t.animateTo(1f, tween(2200 + 650 * r.drops.size, easing = LinearEasing)) }
+    LaunchedEffect(r) { if (!reduced) { kotlinx.coroutines.delay(350); started = true } }
+    androidx.compose.ui.window.Dialog(onDismissRequest = { if (t.value >= 1f) vm.dismissReveal() },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        ToyBoxContent(r, t.value, onClose = { vm.dismissReveal() }, onWear = { vm.dismissReveal(); vm.wearItem(it) })
+    }
+}
+
+@Composable
+fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, onWear: (uk.matty77o.leanline.lemy.LemyItem) -> Unit = {}) {
+    val n = r.drops.size
+    // Timeline: 0–.12 Lemy hops over, .12–.3 dives in (box jiggles), .3–.85 finds fly out, .85–1 Lemy pops back up
+    val hop = (t / 0.12f).coerceIn(0f, 1f)
+    val dive = ((t - 0.12f) / 0.18f).coerceIn(0f, 1f)
+    val out = ((t - 0.85f) / 0.15f).coerceIn(0f, 1f)
+    val rattle = if (t in 0.2f..0.85f) kotlin.math.sin(t * 160f) * 4f * (1f - ((t - 0.2f) / 0.65f)) else 0f
+    val best = r.drops.maxByOrNull { it.first.rarity.ordinal }?.first
+    ImmersiveBackdrop(Immersive.Mood.WIN) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+            val density = androidx.compose.ui.platform.LocalDensity.current.density
+            val boxW = 190f * density; val boxH = 130f * density
+            val boxX = w / 2f - boxW / 2f; val boxY = h * 0.56f
+            // Where each find lands: a row (or two) above the box
+            val cols = minOf(n, 3); val rows = (n + 2) / 3
+            fun slot(i: Int): Offset {
+                val row = i / 3; val inRow = minOf(3, n - row * 3); val col = i % 3
+                val cell = 104f * density
+                return Offset(w / 2f + (col - (inRow - 1) / 2f) * cell, h * 0.2f + row * 130f * density)
+            }
+            // The finds, flying out in arcs
+            r.drops.forEachIndexed { i, (item, _) ->
+                val start = 0.3f + i * (0.55f / n); val k = ((t - start) / 0.22f).coerceIn(0f, 1f)
+                if (k > 0f) {
+                    val from = Offset(w / 2f, boxY + 20f * density); val to = slot(i)
+                    val e = 1f - (1f - k) * (1f - k)
+                    val x = from.x + (to.x - from.x) * e
+                    val y = from.y + (to.y - from.y) * e - kotlin.math.sin(k * PI.toFloat()) * 120f * density
+                    val rc = Color(item.rarity.color)
+                    Box(Modifier.offset { IntOffset((x - 48f * density).toInt(), (y - 48f * density).toInt()) }.size(96.dp)
+                        .graphicsLayer { scaleX = 0.4f + 0.6f * e; scaleY = 0.4f + 0.6f * e; rotationZ = (1f - e) * 360f * (if (i % 2 == 0) 1f else -1f) },
+                        contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(92.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(rc.copy(alpha = 0.55f), Color.Transparent))))
+                        if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(70.dp, item = item)
+                        else uk.matty77o.leanline.ui.LemyIcon(80.dp, headOnly = false, bodyItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) item else null,
+                            neckItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) item else null)
+                    }
+                    if (k >= 1f) Text(item.rarity.label.uppercase(), color = rc, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                        modifier = Modifier.offset { IntOffset((to.x - 50f * density).toInt(), (to.y + 44f * density).toInt()) }.size(100.dp, 16.dp))
+                }
+            }
+            // Lemy: hops in from the left, dives into the box, pops back up wearing the best find
+            val lemyX = if (dive < 1f) (w * 0.12f + (w / 2f - w * 0.12f) * hop) else w / 2f
+            val lemyY = when {
+                dive <= 0f -> boxY - 70f * density - kotlin.math.sin(hop * PI.toFloat()) * 60f * density
+                out <= 0f -> boxY - 70f * density + (dive * dive) * 120f * density - kotlin.math.sin(dive * PI.toFloat()) * 50f * density
+                else -> boxY - 70f * density + (1f - out) * 120f * density - kotlin.math.sin(out * PI.toFloat()) * 40f * density
+            }
+            val showLemy = dive < 0.98f || out > 0f
+            if (showLemy) Box(Modifier.offset { IntOffset((lemyX - 60f * density).toInt(), (lemyY - 60f * density).toInt()) }.size(120.dp)
+                .graphicsLayer { rotationZ = if (dive in 0.01f..0.99f) dive * 160f else 0f; scaleX = if (dive in 0.01f..0.99f) 1f - dive * 0.3f else 1f; scaleY = scaleX }) {
+                uk.matty77o.leanline.ui.LemyIcon(120.dp, headOnly = false, mood = if (out > 0f) uk.matty77o.leanline.lemy.Mood.PROUD else uk.matty77o.leanline.lemy.Mood.HAPPY,
+                    item = if (out > 0f && best?.outfit?.slot == uk.matty77o.leanline.lemy.Slot.HEAD) best else uk.matty77o.leanline.lemy.LemySeason.outfit())
+            }
+            // The toy box (front drawn over Lemy so he disappears inside)
+            Canvas(Modifier.offset { IntOffset(boxX.toInt(), boxY.toInt()) }.size(190.dp, 130.dp).graphicsLayer { rotationZ = rattle }) {
+                val bw = size.width; val bh = size.height
+                val lidOpen = if (t in 0.1f..0.9f) 1f else 0f
+                drawRoundRect(Color(0xFF2E7DD1), Offset(0f, bh * 0.25f), androidx.compose.ui.geometry.Size(bw, bh * 0.75f), androidx.compose.ui.geometry.CornerRadius(18f, 18f))
+                drawRoundRect(Color(0xFF1F5FA8), Offset(0f, bh * 0.25f), androidx.compose.ui.geometry.Size(bw, bh * 0.75f), androidx.compose.ui.geometry.CornerRadius(18f, 18f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
+                // Stars and a stripe
+                drawRect(Color(0xFFFFC83D), Offset(0f, bh * 0.52f), androidx.compose.ui.geometry.Size(bw, bh * 0.1f))
+                listOf(0.2f, 0.5f, 0.8f).forEach { fx -> drawCircle(Color.White.copy(alpha = 0.9f), 7f, Offset(bw * fx, bh * 0.8f)) }
+                // The lid: flips up while Lemy's rummaging
+                rotate(-110f * lidOpen, Offset(6f, bh * 0.25f)) {
+                    drawRoundRect(Color(0xFF3B8EE6), Offset(-6f, bh * 0.12f), androidx.compose.ui.geometry.Size(bw + 12f, bh * 0.16f), androidx.compose.ui.geometry.CornerRadius(12f, 12f))
+                }
+            }
+            // Title and buttons
+            Column(Modifier.fillMaxWidth().padding(top = 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (t < 0.3f) Text("$n finds for ${uk.matty77o.leanline.lemy.LemyName.value}!", color = Immersive.Text, style = MaterialTheme.typography.headlineSmall)
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(24.dp).navigationBarsPadding().graphicsLayer { alpha = out },
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(r.drops.map { it.second }.distinct().joinToString(" · "), color = Immersive.Faint, style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Button(onClick = onClose, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth().height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Immersive.Good, contentColor = Color(0xFF07160F))) { Text("Brilliant", fontSize = 17.sp) }
+                if (best != null) TextButton(onClick = { onWear(best) }, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth()) {
+                    Text("Put on the ${best.rarity.label.lowercase()} one: ${best.name}", color = Immersive.Text) }
+            }
+        }
+    }
 }

@@ -139,6 +139,30 @@ class LockScreenshotTest {
             listOf(@Composable { uk.matty77o.leanline.ui.LemyIcon(110.dp) }, @Composable { uk.matty77o.leanline.ui.LemyIcon(60.dp) }, @Composable { uk.matty77o.leanline.ui.LemyIcon(32.dp) }))
     }
 
+    private val box = uk.matty77o.leanline.ui.AppViewModel.Reveal(drops = listOf(
+        uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.WIZARD, 9, uk.matty77o.leanline.lemy.Finish.SPARKLE) to "For logging today",
+        uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.DINO) to "For your workout",
+        uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.CROWN, 13, uk.matty77o.leanline.lemy.Finish.GLOW) to "For your streak"))
+    @Test fun toyBoxMid() = shot("toybox-1-mid") { uk.matty77o.leanline.ui.screens.ToyBoxContent(box, 0.55f) }
+    @Test fun toyBoxEnd() = shot("toybox-2-end") { uk.matty77o.leanline.ui.screens.ToyBoxContent(box, 1f) }
+    @Test fun lemyOutfits() = shot("lemy-sheet-4-outfits") {
+        val o = listOf("HOODIE", "FOOTY", "KILT", "SUPERHERO", "ASTRONAUT", "DINO", "TUXEDO", "TUTU", "ROYAL_ROBE", "PYJAMAS", "KARATE", "SCRUBS")
+        Sheet(o.map { n -> @Composable { uk.matty77o.leanline.ui.LemyIcon(140.dp, headOnly = false, item = uk.matty77o.leanline.lemy.LemyItem.PLAIN,
+            bodyItem = uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.valueOf(n)), neckItem = uk.matty77o.leanline.lemy.LemyItem.PLAIN,
+            look = uk.matty77o.leanline.lemy.LemyLook()) } })
+    }
+
+    /** The "Show off my Lemy" GIF: written to the previews so it's on the release page. */
+    @Test fun showOffGif() {
+        val dir = File("build/lemy-preview").apply { mkdirs() }
+        val look = uk.matty77o.leanline.lemy.LemyLook(uk.matty77o.leanline.lemy.LemyFur.CLASSIC, uk.matty77o.leanline.lemy.LemyEyes.AMBER,
+            uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.WIZARD, 9, uk.matty77o.leanline.lemy.Finish.SPARKLE), true,
+            uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.HOODIE), uk.matty77o.leanline.lemy.LemyItem.PLAIN, "Biscuit")
+        val bytes = uk.matty77o.leanline.lemy.LemyGif.render(look, look.wear)
+        File(dir, "lemy-showoff.gif").writeBytes(bytes)
+        org.junit.Assert.assertTrue(bytes.size > 1000 && String(bytes, 0, 6) == "GIF89a")
+    }
+
     @Test fun locked() = shot("lock-1-locked") {
         LockContent(Move.JUMPING_JACKS, 24, 19, null, null, { FakeCamera() }, false, "", null, none, {}, none, none, none, next = "Now back together", step = "Move 1 of 3 · then 16 lunges", stillDemo = true)
     }

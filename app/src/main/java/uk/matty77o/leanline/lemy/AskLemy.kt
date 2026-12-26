@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 
-/** The "Ask Lemy" notification that sits quietly in the tray. Tap it and Lemy pops out over whatever you're doing. */
+/** The "Ask ${uk.matty77o.leanline.lemy.LemyName.value}" notification that sits quietly in the tray. Tap it and Lemy pops out over whatever you're doing. */
 object AskLemy {
     private const val CHANNEL = "ask_lemy_v1"
     private const val ID = 7601
@@ -20,13 +20,13 @@ object AskLemy {
         if (!enabled(ctx)) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Ask Lemy", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Stays in the notification tray so Lemy's one tap away when a craving hits"; setShowBadge(false) })
+            NotificationChannel(CHANNEL, "Ask ${uk.matty77o.leanline.lemy.LemyName.value}", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Stays in the notification tray so ${uk.matty77o.leanline.lemy.LemyName.value}'s one tap away when a craving hits"; setShowBadge(false) })
         val open = PendingIntent.getActivity(ctx, ID, Intent(ctx, AskLemyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         runCatching {
             nm.notify(ID, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
-                .setContentTitle("Ask Lemy").setContentText("Fancy a snack? Tap and I'll come out of my cave.")
+                .setContentTitle("Ask ${uk.matty77o.leanline.lemy.LemyName.value}").setContentText("Fancy a snack? Tap and I'll come out of my cave.")
                 .setColor(0xFFCD781E.toInt()).setOngoing(true).setSilent(true).setShowWhen(false)
                 .setPriority(NotificationCompat.PRIORITY_LOW).setCategory(NotificationCompat.CATEGORY_STATUS)
                 .setContentIntent(open).build())

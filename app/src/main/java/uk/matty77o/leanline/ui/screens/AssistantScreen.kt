@@ -79,7 +79,7 @@ fun AssistantScreen(vm: AppViewModel) {
         }
     }
 
-    SubPage("Ask Lemy", { nav.pop() }, "Your weight-loss data, explained privately on this device") {
+    SubPage("Ask ${uk.matty77o.leanline.lemy.LemyName.value}", { nav.pop() }, "Your weight-loss data, explained privately on this device") {
         item {
             LemyCave({ stage = it }, Modifier.height(230.dp),
                 uk.matty77o.leanline.lemy.Line("Go on then, ask me anything about your food, weight or week.", uk.matty77o.leanline.lemy.Mood.HAPPY))
@@ -112,7 +112,7 @@ fun AssistantScreen(vm: AppViewModel) {
                 ) {
                     if (loading) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
                     else Icon(Icons.Rounded.Send, null, modifier = Modifier.padding(end = 8.dp))
-                    Text(if (loading) "Lemy is thinking…" else "Ask Lemy")
+                    Text(if (loading) "${uk.matty77o.leanline.lemy.LemyName.value} is thinking…" else "Ask ${uk.matty77o.leanline.lemy.LemyName.value}")
                 }
             }
         }

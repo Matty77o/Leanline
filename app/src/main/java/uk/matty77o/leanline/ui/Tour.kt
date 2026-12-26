@@ -78,7 +78,7 @@ object Tour {
     data class Step(val tab: Tab, val target: String?, val title: String, val lines: List<String>, val mood: uk.matty77o.leanline.lemy.Mood)
 
     val STEPS = listOf(
-        Step(Tab.TODAY, null, "Hi, I'm Lemy!", listOf(
+        Step(Tab.TODAY, null, "Hi, I'm ${uk.matty77o.leanline.lemy.LemyName.value}!", listOf(
             "I'll show you round. It takes about a minute.",
             "Tap Next to follow me, or Skip if you'd rather explore."), uk.matty77o.leanline.lemy.Mood.HAPPY),
         Step(Tab.TODAY, "tab_TODAY", "Today", listOf(

@@ -47,26 +47,26 @@ object GlucoseCoach {
             ?.let { "Your plan says: $it." } ?: "Follow the hypo plan from your diabetes team."
 
         // 1. Low
-        if (g < 3.9) return Advice(Kind.LOW, "Lemy: you're low ($now)",
+        if (g < 3.9) return Advice(Kind.LOW, "${uk.matty77o.leanline.lemy.LemyName.value}: you're low ($now)",
             "Sugar is ${f1(g)} mmol/L$arr. ${planText(true)} I'll keep watching.")
         // 2. Falling towards a low (existing rule, with the arrow taken into account)
         val falling = t?.let { it.copy(perMin = minOf(it.perMin, perMin), falling = it.falling || perMin <= -0.06, fast = it.fast || perMin <= -0.11,
             minutesTo4 = if (perMin < -0.02 && g > 4) ((g - 4) / -minOf(it.perMin, perMin)).toInt() else it.minutesTo4) }
             ?: if (perMin <= -0.06) GlucoseWatch.Trend(g, perMin, if (g > 4) ((g - 4) / -perMin).toInt() else 0, true, perMin <= -0.11) else null
-        falling?.let { ft -> GlucoseWatch.fallingMessage(ft, meals.filter { it.minutesAgo <= 120 }.sumOf { it.carbs }, plan)?.let { return Advice(Kind.FALLING, "Lemy: sugar's dropping ($now)", it) } }
+        falling?.let { ft -> GlucoseWatch.fallingMessage(ft, meals.filter { it.minutesAgo <= 120 }.sumOf { it.carbs }, plan)?.let { return Advice(Kind.FALLING, "${uk.matty77o.leanline.lemy.LemyName.value}: sugar's dropping ($now)", it) } }
         // 3. High for a long time
         val last2h = r.filter { last.first - it.first <= 120 * 60_000L }
         if (g > 13.9 && last2h.size >= 6 && last2h.all { it.second > 13.9 } && last.first - last2h.first().first >= 100 * 60_000L)
-            return Advice(Kind.HIGH_LONG, "Lemy: high for 2 hours ($now)",
+            return Advice(Kind.HIGH_LONG, "${uk.matty77o.leanline.lemy.LemyName.value}: high for 2 hours ($now)",
                 "Sugar has been over 13.9 mmol/L for about 2 hours. Follow the plan from your diabetes team for high glucose, and drink some water. Ask them if you're unsure.")
         // 4. High and rising after a meal
         if (g > 10 && perMin > 0.02 && lastMeal != null && lastMeal.minutesAgo <= 150)
-            return Advice(Kind.HIGH_AFTER_MEAL, "Lemy: rising after ${lastMeal.mealLabel.lowercase()} ($now)",
+            return Advice(Kind.HIGH_AFTER_MEAL, "${uk.matty77o.leanline.lemy.LemyName.value}: rising after ${lastMeal.mealLabel.lowercase()} ($now)",
                 "${f1(g)} and rising, ${ago(lastMeal.minutesAgo)} after ${lastMeal.name} (${lastMeal.carbs.toInt()} g carbs across that ${lastMeal.mealLabel.lowercase().removeSuffix("s")}). Rises after carb-heavy meals are common. " +
                     "Next time, eating the veg or protein first, or a short walk after eating, can soften the rise. If it keeps climbing, follow your diabetes team's plan for highs.")
         // 5. Rising fast with nothing logged
         if (perMin >= 0.1 && g > 7 && meals.none { it.minutesAgo <= 120 })
-            return Advice(Kind.RISING_NO_FOOD, "Lemy: rising quickly ($now)",
+            return Advice(Kind.RISING_NO_FOOD, "${uk.matty77o.leanline.lemy.LemyName.value}: rising quickly ($now)",
                 "Sugar is rising quickly and there's no food logged in the last 2 hours. Did you have something? Log it and I'll learn how it affects you.")
         // 6. Back in range after a high
         val hadHigh = r.any { last.first - it.first <= 60 * 60_000L && it.second > 10.5 }
@@ -75,7 +75,7 @@ object GlucoseCoach {
         // 7. Steady after a meal: praise, and remember what worked
         val mealTwoHours = carbMeals.firstOrNull { it.minutesAgo in 100..170 }
         if (mealTwoHours != null && g in 4.0..8.5 && abs(perMin) < 0.06)
-            return Advice(Kind.STEADY_AFTER_MEAL, "Lemy: nice and steady ($now)",
+            return Advice(Kind.STEADY_AFTER_MEAL, "${uk.matty77o.leanline.lemy.LemyName.value}: nice and steady ($now)",
                 "${f1(g)} and steady about 2 hours after ${mealTwoHours.name} (${mealTwoHours.carbs.toInt()} g carbs). That meal seems to suit you.")
         if (perMin > 0.06) return Advice(Kind.RISING, "Rising ($now)", if (lastMeal != null) "Rising ${ago(lastMeal.minutesAgo)} after ${lastMeal.name}. I'll keep an eye on it." else "On the way up. I'll keep an eye on it.")
         if (g in 4.0..10.0) return Advice(Kind.STEADY, "In range ($now)", if (abs(perMin) < 0.03) "Steady in range. Nothing to flag." else "In range. I'll keep an eye on it.")

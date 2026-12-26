@@ -145,17 +145,17 @@ object LemyInsights {
     fun post(ctx: Context, kind: LemyStory.Kind) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Lemy's insights", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Lemy's daily and weekly look at your data" })
+            NotificationChannel(CHANNEL, "${uk.matty77o.leanline.lemy.LemyName.value}'s insights", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "${uk.matty77o.leanline.lemy.LemyName.value}'s daily and weekly look at your data" })
         val (title, text) = when (kind) {
-            LemyStory.Kind.MORNING -> "Lemy's morning insights" to "How yesterday went and one thing to focus on today. Tap to watch."
-            LemyStory.Kind.EVENING -> "Lemy's evening insights" to "Your day in numbers, your wins and a plan for tomorrow. Tap to watch."
-            LemyStory.Kind.WEEK -> "Lemy's week is ready" to "A detailed look back at your week. Watch it or save it as a PDF."
+            LemyStory.Kind.MORNING -> "${uk.matty77o.leanline.lemy.LemyName.value}'s morning insights" to "How yesterday went and one thing to focus on today. Tap to watch."
+            LemyStory.Kind.EVENING -> "${uk.matty77o.leanline.lemy.LemyName.value}'s evening insights" to "Your day in numbers, your wins and a plan for tomorrow. Tap to watch."
+            LemyStory.Kind.WEEK -> "${uk.matty77o.leanline.lemy.LemyName.value}'s week is ready" to "A detailed look back at your week. Watch it or save it as a PDF."
             LemyStory.Kind.YEAR -> {
                 val d = LocalDate.ofEpochDay(Dates.today())
                 when {
-                    d.monthValue == 12 && d.dayOfMonth == 25 -> "🎄 Merry Christmas from Lemy!" to "Your Lemy Wrapped is ready: your whole year in one story. Sound on!"
-                    d.monthValue == 1 -> "🎆 Happy New Year from Lemy!" to "Before we start the new year, here's a look back at the last one. Sound on!"
-                    else -> "🎁 Your Lemy Wrapped is ready" to "Your year with Leanline: top foods, steps, streaks and your title for the year."
+                    d.monthValue == 12 && d.dayOfMonth == 25 -> "🎄 Merry Christmas from ${uk.matty77o.leanline.lemy.LemyName.value}!" to "Your ${uk.matty77o.leanline.lemy.LemyName.value} Wrapped is ready: your whole year in one story. Sound on!"
+                    d.monthValue == 1 -> "🎆 Happy New Year from ${uk.matty77o.leanline.lemy.LemyName.value}!" to "Before we start the new year, here's a look back at the last one. Sound on!"
+                    else -> "🎁 Your ${uk.matty77o.leanline.lemy.LemyName.value} Wrapped is ready" to "Your year with Leanline: top foods, steps, streaks and your title for the year."
                 }
             }
         }

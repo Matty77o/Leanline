@@ -27,7 +27,9 @@ enum class LemyEyes(val label: String, val iris: Int, val deep: Int, val unlockD
  * Unlocks come from days logged (and the rewards), so everyone starts with plain Lemy.
  */
 data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = LemyEyes.AMBER, val wear: LemyItem = LemyItem.PLAIN,
-                    val seasonal: Boolean = true) {
+                    val seasonal: Boolean = true, val body: LemyItem = LemyItem.PLAIN, val neck: LemyItem = LemyItem.PLAIN,
+                    /** He's always Lemy until you find the name tag. */
+                    val name: String = "Lemy") {
     companion object {
         /** What every drawing of Lemy uses. Loaded when the app starts. */
         @Volatile var current = LemyLook()
@@ -37,16 +39,18 @@ data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = Lem
             val s = p(ctx)
             fun <E : Enum<E>> e(key: String, values: Array<E>, def: E) = values.firstOrNull { it.name == s.getString(key, null) } ?: def
             return LemyLook(e("fur", LemyFur.entries.toTypedArray(), LemyFur.CLASSIC), e("eyes", LemyEyes.entries.toTypedArray(), LemyEyes.AMBER),
-                LemyItem.parse(s.getString("wear", null)) ?: LemyItem.PLAIN, s.getBoolean("seasonal", true)).also { current = it }
+                LemyItem.parse(s.getString("wear", null)) ?: LemyItem.PLAIN, s.getBoolean("seasonal", true),
+                LemyItem.parse(s.getString("body", null)) ?: LemyItem.PLAIN, LemyItem.parse(s.getString("neck", null)) ?: LemyItem.PLAIN,
+                s.getString("name", null)?.takeIf { it.isNotBlank() } ?: "Lemy").also { current = it; LemyName.value = it.name }
         }
         fun save(ctx: Context, l: LemyLook) {
-            p(ctx).edit().putString("fur", l.fur.name).putString("eyes", l.eyes.name).putString("wear", l.wear.id)
+            p(ctx).edit().putString("fur", l.fur.name).putString("eyes", l.eyes.name).putString("wear", l.wear.id).putString("body", l.body.id).putString("neck", l.neck.id).putString("name", l.name)
                 .putBoolean("seasonal", l.seasonal).putInt("designed", DESIGN_VERSION).apply()
-            current = l
+            current = l; LemyName.value = l.name
         }
 
         /** Bump to show "Design your Lemy" again after an update. */
-        const val DESIGN_VERSION = 1
+        const val DESIGN_VERSION = 2
         fun designDue(ctx: Context) = p(ctx).getInt("designed", 0) < DESIGN_VERSION && android.os.Build.FINGERPRINT != "robolectric"
         fun markDesigned(ctx: Context) = p(ctx).edit().putInt("designed", DESIGN_VERSION).apply()
 
@@ -98,7 +102,13 @@ object LemyUnlocks {
         LemyOutfit.MEDAL to stepsDay(15_000), LemyOutfit.PARTY to days(21), LemyOutfit.HEARTS to streak(14), LemyOutfit.WIZARD to rewards(1),
         LemyOutfit.TOP_HAT to lost(3), LemyOutfit.COWBOY to workouts(25), LemyOutfit.PIRATE to stepsTotal(250_000), LemyOutfit.TAM to days(30),
         LemyOutfit.FLOWER_CROWN to water(30), LemyOutfit.HALO to streak(30), LemyOutfit.VIKING to workouts(50), LemyOutfit.TIARA to lost(5),
-        LemyOutfit.ANTENNAE to stepsTotal(500_000), LemyOutfit.GRAD to days(100), LemyOutfit.CROWN to rewards(3))
+        LemyOutfit.ANTENNAE to stepsTotal(500_000), LemyOutfit.GRAD to days(100), LemyOutfit.CROWN to rewards(3),
+        // Full outfits
+        LemyOutfit.TSHIRT to days(2), LemyOutfit.GYM_VEST to workouts(3), LemyOutfit.PYJAMAS to streak(5), LemyOutfit.RAINCOAT to water(5),
+        LemyOutfit.FOOTY to stepsDay(8_000), LemyOutfit.HOODIE to days(12), LemyOutfit.APRON to days(15), LemyOutfit.KARATE to workouts(15),
+        LemyOutfit.XMAS_JUMPER to days(20), LemyOutfit.SCRUBS to water(20), LemyOutfit.PARTY_DRESS to streak(21), LemyOutfit.DUNGAREES to days(25),
+        LemyOutfit.TUTU to stepsTotal(100_000), LemyOutfit.SUPERHERO to stepsDay(20_000), LemyOutfit.TUXEDO to lost(4), LemyOutfit.DINO to workouts(40),
+        LemyOutfit.KILT to days(40), LemyOutfit.LAB_COAT to days(50), LemyOutfit.ASTRONAUT to stepsTotal(1_000_000), LemyOutfit.ROYAL_ROBE to rewards(5))
     val HOLIDAY = listOf(LemyOutfit.SANTA, LemyOutfit.BUNNY, LemyOutfit.CRESCENT, LemyOutfit.LANTERN, LemyOutfit.WITCH,
         LemyOutfit.SHAMROCK, LemyOutfit.SALTIRE)
 
@@ -114,4 +124,55 @@ object LemyUnlocks {
     fun wearHow(o: LemyOutfit): String = WEAR.firstOrNull { it.first == o }?.second?.how ?: "Wear it on its holiday first"
     fun furHow(f: LemyFur) = FUR[f]?.how ?: ""
     fun eyesHow(e: LemyEyes) = EYES[e]?.how ?: ""
+}
+
+/** Lemy's name, as shown everywhere in the app. "Lemy" until you find the name tag and rename him. */
+object LemyName {
+    @Volatile var value: String = "Lemy"
+    /** "Lemy's" (or "Biscuit's"). */
+    val possessive get() = value + "'s"
+    const val MAX = 14
+    fun clean(s: String) = s.replace(Regex("[^\\p{L}\\p{N} '\\-]"), "").trim().take(MAX).ifBlank { "Lemy" }
+}
+
+/**
+ * Lemy's pronouns. Lemy starts as "they"; some outfits change that (a tutu or a party dress: she; a tuxedo or a
+ * top hat: he). Lemy just mentions it once, casually, when it changes.
+ */
+enum class LemyGender(val they: String, val them: String, val their: String, val theyre: String, val theyll: String, val self: String) {
+    NEUTRAL("they", "them", "their", "they're", "they'll", "themself"),
+    HE("he", "him", "his", "he's", "he'll", "himself"),
+    SHE("she", "her", "her", "she's", "she'll", "herself");
+    companion object {
+        private val FEM = setOf(LemyOutfit.TUTU, LemyOutfit.PARTY_DRESS, LemyOutfit.TIARA, LemyOutfit.BOW, LemyOutfit.FLOWER_CROWN)
+        private val MASC = setOf(LemyOutfit.TUXEDO, LemyOutfit.TOP_HAT, LemyOutfit.BOWTIE)
+        fun of(l: LemyLook): LemyGender {
+            val worn = listOf(l.wear.outfit, l.body.outfit, l.neck.outfit)
+            val f = worn.count { it in FEM }; val m = worn.count { it in MASC }
+            return if (f > m) SHE else if (m > f) HE else NEUTRAL
+        }
+        /** What Lemy says when it changes (once). */
+        fun line(g: LemyGender) = when (g) {
+            SHE -> "Ooh, I like this. I'm going by she now."
+            HE -> "Looking sharp. I'm going by he now."
+            NEUTRAL -> "Back to my usual self."
+        }
+    }
+}
+
+/** Pronouns for text about Lemy, in step with what Lemy's wearing. */
+object LemyP {
+    private val g get() = LemyGender.of(LemyLook.current)
+    val they get() = g.they
+    val They get() = g.they.replaceFirstChar { it.uppercase() }
+    val them get() = g.them
+    val their get() = g.their
+    val Their get() = g.their.replaceFirstChar { it.uppercase() }
+    val theyre get() = g.theyre
+    val Theyre get() = g.theyre.replaceFirstChar { it.uppercase() }
+    val theyll get() = g.theyll
+    val Theyll get() = g.theyll.replaceFirstChar { it.uppercase() }
+    val self get() = g.self
+    /** Verb that agrees: v("point", "points"). */
+    fun v(plural: String, singular: String) = if (g == LemyGender.NEUTRAL) plural else singular
 }

@@ -194,10 +194,10 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
                     { MeTile(Icons.Rounded.MonitorHeart, OneUi.Blue, "Show my GP", "For appointments", it, onGp) })
             }
         }
-        item { SectionLabel("Lemy and reminders") }
+        item { SectionLabel("${uk.matty77o.leanline.lemy.LemyName.value} and reminders") }
         item { GroupCard {
-            ListRow("Lemy", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
-            ListRow("Lemy's insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
+            ListRow("${uk.matty77o.leanline.lemy.LemyName.value}", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
+            ListRow("${uk.matty77o.leanline.lemy.LemyName.value}'s insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
             ListRow("Reminders", "Water, alarms, pep talk", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = onReminders)
             ListRow("Feast days", "Calories off on holidays you celebrate", androidx.compose.material.icons.Icons.Rounded.Celebration, OneUi.Pink, onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.FeastDays) } })
         } }
@@ -215,7 +215,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Updates", d.version, Icons.Rounded.SystemUpdate, OneUi.Blue, onClick = onUpdate)
             ListRow("What's new", "Everything in " + uk.matty77o.leanline.BuildConfig.VERSION_NAME.substringBeforeLast('.'), Icons.Rounded.Flag, OneUi.Pink, onClick = onWhatsNew)
             ListRow("How it works", "The science behind the numbers", Icons.Rounded.Info, OneUi.Teal, onClick = onAbout)
-            ListRow("Take the tour", "Lemy shows you round every screen", Icons.Rounded.Pets, OneUi.Orange, onClick = { uk.matty77o.leanline.ui.Tour.requested = true })
+            ListRow("Take the tour", "${uk.matty77o.leanline.lemy.LemyName.value} shows you round every screen", Icons.Rounded.Pets, OneUi.Orange, onClick = { uk.matty77o.leanline.ui.Tour.requested = true })
         } }
         item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
@@ -785,7 +785,7 @@ internal fun PepTalkCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Daily pep talk", style = MaterialTheme.typography.titleMedium)
-                Text("Lemy pops up between 10 and 11am with a line for you to say out loud.",
+                Text("${uk.matty77o.leanline.lemy.LemyName.value} pops up between 10 and 11am with a line for you to say out loud.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
             }
             Switch(on, { want ->
@@ -824,7 +824,7 @@ internal fun SnackAlertsCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Snack heads-up", style = MaterialTheme.typography.titleMedium)
-                Text("Lemy spots when you usually have a snack and nudges you 10 minutes before, with a lighter idea you've had before. He keeps quiet if you've just eaten.",
+                Text("${uk.matty77o.leanline.lemy.LemyName.value} spots when you usually have a snack and nudges you 10 minutes before, with a lighter idea you've had before. ${uk.matty77o.leanline.lemy.LemyP.They} ${uk.matty77o.leanline.lemy.LemyP.v("keep", "keeps")} quiet if you've just eaten.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
             }
             Switch(on, { want -> on = want; S.setEnabled(ctx, want) })

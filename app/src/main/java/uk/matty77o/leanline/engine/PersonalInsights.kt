@@ -89,7 +89,7 @@ object Patterns {
         compare(logged, { it.lowMoods > 0 }, { it.moodCheckins > 0 && it.lowMoods == 0 }, { it.snackKcal }, minN = 3)?.let { (a, b, n) ->
             if (a - b >= 100) out += Pattern("mood_snacks", "Low moods and snacks",
                 "On days you checked in feeling low, stressed or anxious, snacks were about ${f0(a - b)} kcal higher (${n.first} vs ${n.second} days).",
-                "When a low moment hits, try Lemy's movement suggestion first: it gives the same lift without the snack.", a - b)
+                "When a low moment hits, try ${uk.matty77o.leanline.lemy.LemyName.value}'s movement suggestion first: it gives the same lift without the snack.", a - b)
         }
         // Breakfast protein → snacks
         compare(logged, { it.breakfastProtein >= 20 }, { it.breakfastProtein < 10 }, { it.snackKcal })?.let { (a, b, n) ->

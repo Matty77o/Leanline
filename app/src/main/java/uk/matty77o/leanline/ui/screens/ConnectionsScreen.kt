@@ -190,7 +190,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
             val hasKey = uk.matty77o.leanline.net.FoodPhoto.hasKey(ctx)
             AppCard {
                 CardTitle("📷 Food photos")
-                Text("Snap a meal or a menu from Ask Lemy. Photos go only to your own Cloudflare Worker, and only when you take one. It names the foods; calories always come from UK food data and you check everything before it's logged.",
+                Text("Snap a meal or a menu from Ask ${uk.matty77o.leanline.lemy.LemyName.value}. Photos go only to your own Cloudflare Worker, and only when you take one. It names the foods; calories always come from UK food data and you check everything before it's logged.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
                 TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
                 TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())

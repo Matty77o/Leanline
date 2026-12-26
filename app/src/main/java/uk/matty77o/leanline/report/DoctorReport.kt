@@ -620,7 +620,7 @@ object DoctorReport {
 
         // ======================= PAGE 2: Lemy's one-page summary =======================
         run {
-            pageTitle = "Lemy's summary and suggestions"
+            pageTitle = "${uk.matty77o.leanline.lemy.LemyName.value}'s summary and suggestions"
             startPage()
             val s = lemySummary(d)
             // Lemy and his headline
@@ -628,7 +628,7 @@ object DoctorReport {
             val head = p.text(12.5f, NAVY, bold = true)
             var hy = y + 16f
             wrap(s.headline, W - 2 * M - 70f, head).forEach { c.drawText(it, M + 62f, hy, head); hy += 16f }
-            c.drawText("Lemy is Leanline's coach. He sums up the numbers in this report and suggests everyday habits only.", M + 62f, hy + 2f, p.text(7.6f, MUTED))
+            c.drawText("${uk.matty77o.leanline.lemy.LemyName.value} is Leanline's coach. ${uk.matty77o.leanline.lemy.LemyP.They} ${uk.matty77o.leanline.lemy.LemyP.v("sum", "sums")} up the numbers in this report and ${uk.matty77o.leanline.lemy.LemyP.v("suggest", "suggests")} everyday habits only.", M + 62f, hy + 2f, p.text(7.6f, MUTED))
             y = maxOf(y + 62f, hy + 14f)
             // Key numbers strip
             val keys = s.keyNumbers.take(5)
@@ -665,7 +665,7 @@ object DoctorReport {
             val b1 = box("Going well", s.goingWell, GREEN, Color.rgb(237, 248, 241), M, half, rowTop, rowTop + 220f)
             val b2 = box("To work on", s.workOn, AMBER, Color.rgb(255, 247, 232), M + half + 10f, half, rowTop, rowTop + 220f)
             y = maxOf(b1, b2) + 10f
-            val b3 = box("Lemy's suggestions for the next 4 weeks", s.suggestions, BLUE, Color.rgb(236, 243, 253), M, W - 2 * M, y, minOf(limit - 120f, y + 190f))
+            val b3 = box("${uk.matty77o.leanline.lemy.LemyName.value}'s suggestions for the next 4 weeks", s.suggestions, BLUE, Color.rgb(236, 243, 253), M, W - 2 * M, y, minOf(limit - 120f, y + 190f))
             y = b3 + 10f
             val b4 = box("Questions you might ask your GP or diabetes team", s.questions, NAVY, PANEL, M, W - 2 * M, y, limit - 14f)
             y = b4 + 10f
@@ -1274,7 +1274,7 @@ object DoctorReport {
             val recent = d.moods.sortedByDescending { it.epochMs }.take(8)
             need(30f + recent.size * 13f)
             c.drawRect(M, y, W - M, y + 15f, p.fill(NAVY))
-            listOf("When" to M + 6f, "Mood" to M + 110f, "Lemy suggested" to M + 190f, "Outcome" to W - M - 90f).forEach { (h, x) -> c.drawText(h, x, y + 10.5f, p.text(7.6f, Color.WHITE, bold = true)) }
+            listOf("When" to M + 6f, "Mood" to M + 110f, "${uk.matty77o.leanline.lemy.LemyName.value} suggested" to M + 190f, "Outcome" to W - M - 90f).forEach { (h, x) -> c.drawText(h, x, y + 10.5f, p.text(7.6f, Color.WHITE, bold = true)) }
             y += 15f
             recent.forEachIndexed { i, r ->
                 if (i % 2 == 0) c.drawRect(M, y, W - M, y + 13f, p.fill(PANEL))
@@ -1287,7 +1287,7 @@ object DoctorReport {
                 y += 13f
             }
             y += 4f
-            c.drawText("Self-reported at Lemy's check-ins. Walks outside are confirmed by GPS and steps; indoor moves by steps.", M, y + 6f, p.text(7f, MUTED)); y += 12f
+            c.drawText("Self-reported at ${uk.matty77o.leanline.lemy.LemyName.value}'s check-ins. Walks outside are confirmed by GPS and steps; indoor moves by steps.", M, y + 6f, p.text(7f, MUTED)); y += 12f
         }
 
         // Data completeness

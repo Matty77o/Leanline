@@ -36,11 +36,11 @@ object GlucoseLemy {
             GlucoseCoach.Kind.RISING_NO_FOOD -> uk.matty77o.leanline.lemy.Mood.SURPRISED; else -> uk.matty77o.leanline.lemy.Mood.WORRIED }
         val svc = uk.matty77o.leanline.lemy.LemyService.instance
         if (svc != null) {
-            svc.glucoseAlert(uk.matty77o.leanline.lemy.Line(a.title.removePrefix("Lemy: ").replaceFirstChar { it.uppercase() } + "\n" + a.text, mood)) {
+            svc.glucoseAlert(uk.matty77o.leanline.lemy.Line(a.title.removePrefix("${uk.matty77o.leanline.lemy.LemyName.value}: ").replaceFirstChar { it.uppercase() } + "\n" + a.text, mood)) {
                 ctx.startActivity(Intent(ctx, uk.matty77o.leanline.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return true
         }
-        if (canDrawOver(ctx)) return runCatching { ctx.startActivity(GlucoseAlertActivity.intent(ctx, a.title.removePrefix("Lemy: ").replaceFirstChar { it.uppercase() }, a.text, mood)) }.isSuccess
+        if (canDrawOver(ctx)) return runCatching { ctx.startActivity(GlucoseAlertActivity.intent(ctx, a.title.removePrefix("${uk.matty77o.leanline.lemy.LemyName.value}: ").replaceFirstChar { it.uppercase() }, a.text, mood)) }.isSuccess
         return false
     }
 
@@ -87,8 +87,8 @@ object GlucoseLemy {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val ch = if (a.kind.urgent) "lemy_sugar_v1" else "lemy_sugar_tips_v1"
         if (nm.getNotificationChannel(ch) == null) nm.createNotificationChannel(
-            if (a.kind.urgent) NotificationChannel(ch, "Lemy: sugar dropping or low", NotificationManager.IMPORTANCE_HIGH).apply { description = "When glucose is low or falling towards a low" }
-            else NotificationChannel(ch, "Lemy: glucose tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Lemy's comments on rises after meals and steady readings" })
+            if (a.kind.urgent) NotificationChannel(ch, "${uk.matty77o.leanline.lemy.LemyName.value}: sugar dropping or low", NotificationManager.IMPORTANCE_HIGH).apply { description = "When glucose is low or falling towards a low" }
+            else NotificationChannel(ch, "${uk.matty77o.leanline.lemy.LemyName.value}: glucose tips", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "${uk.matty77o.leanline.lemy.LemyName.value}'s comments on rises after meals and steady readings" })
         val open = PendingIntent.getActivity(ctx, 7401, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val shown = kotlinx.coroutines.withContext(Dispatchers.Main) { showLemy(ctx, a) }
         val b = NotificationCompat.Builder(ctx, ch).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
@@ -96,7 +96,7 @@ object GlucoseLemy {
             .setPriority(if (a.kind.urgent) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT).setContentIntent(open).setAutoCancel(true)
         // Lows and drops: if Lemy couldn't pop up over the app, use a full-screen alert (shows over the lock screen too).
         if (a.kind.urgent && !shown && popUp(ctx)) b.setCategory(NotificationCompat.CATEGORY_ALARM).setFullScreenIntent(
-            PendingIntent.getActivity(ctx, 7404, GlucoseAlertActivity.intent(ctx, a.title.removePrefix("Lemy: "), a.text, uk.matty77o.leanline.lemy.Mood.WORRIED),
+            PendingIntent.getActivity(ctx, 7404, GlucoseAlertActivity.intent(ctx, a.title.removePrefix("${uk.matty77o.leanline.lemy.LemyName.value}: "), a.text, uk.matty77o.leanline.lemy.Mood.WORRIED),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE), true)
         nm.notify(if (a.kind.urgent) 7402 else 7403, b.build())
     }

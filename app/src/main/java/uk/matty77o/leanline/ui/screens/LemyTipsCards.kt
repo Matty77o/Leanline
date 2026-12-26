@@ -48,7 +48,7 @@ fun LemyTipCard() {
             excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     } ?: return
     AppCard {
-        CardTitle("Lemy tip", slot.label)
+        CardTitle("${uk.matty77o.leanline.lemy.LemyName.value} tip", slot.label)
         Text(tip.text, style = MaterialTheme.typography.bodyLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { LemyTipsReminder.remember(ctx, tip.id); bump++ }) { ButtonText("Another tip") }
@@ -105,7 +105,7 @@ fun LemyTipsSettingsCard() {
     val ctx = LocalContext.current
     var n by remember { mutableIntStateOf(LemyTipsReminder.perDay(ctx)) }
     AppCard {
-        CardTitle("Lemy Tips")
+        CardTitle("${uk.matty77o.leanline.lemy.LemyName.value} Tips")
         Text("${LemyTips.count()} healthy-habit tips, picked for the time of day and your focus: morning, before lunch, afternoon and an hour before bed.", color = Muted)
         Column(Modifier.padding(top = 6.dp)) {
             Text("Notifications a day", style = MaterialTheme.typography.labelLarge)
@@ -125,7 +125,7 @@ fun MoodSettingsCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CardTitle("😊 Mood check-ins")
-                Text("Lemy asks how you feel at 10am, 3pm and 10pm and suggests a bit of movement. Say you'll do it and he checks: steps for indoor moves, GPS for anything outside.", color = Muted)
+                Text("${uk.matty77o.leanline.lemy.LemyName.value} asks how you feel at 10am, 3pm and 10pm and suggests a bit of movement. Say you'll do it and ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("check", "checks")}: steps for indoor moves, GPS for anything outside.", color = Muted)
             }
             androidx.compose.material3.Switch(on, { on = it; uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, it) })
         }
@@ -184,7 +184,7 @@ fun HomeOnlyCard(onSetHome: () -> Unit) {
         }
         if (!hasHome) TextButton(onClick = onSetHome) { ButtonText("Set home on the GPS walk page") }
         else if (on && !H.hasBackground(ctx)) {
-            Text("To know you're out while Leanline is closed, location needs \"Allow all the time\". Without it, Lemy assumes you're at home.",
+            Text("To know you're out while Leanline is closed, location needs \"Allow all the time\". Without it, ${uk.matty77o.leanline.lemy.LemyName.value} assumes you're at home.",
                 style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Orange)
             TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
                 ButtonText("Open settings: Permissions → Location") }

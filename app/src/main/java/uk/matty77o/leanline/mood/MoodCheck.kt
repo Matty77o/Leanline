@@ -51,7 +51,7 @@ object MoodCheck {
     private fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Lemy: how are you feeling?", NotificationManager.IMPORTANCE_HIGH).apply { description = "Mood check-ins at 10am, 3pm and 10pm" })
+            NotificationChannel(CHANNEL, "${uk.matty77o.leanline.lemy.LemyName.value}: how are you feeling?", NotificationManager.IMPORTANCE_HIGH).apply { description = "Mood check-ins at 10am, 3pm and 10pm" })
     }
 
     fun ask(ctx: Context) {
@@ -61,7 +61,7 @@ object MoodCheck {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         ctx.getSystemService(NotificationManager::class.java).notify(ASK_ID, NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy).setColor(0xFFCD781E.toInt())
-            .setContentTitle("Lemy: how are you feeling this ${slot.label.lowercase()}?").setContentText("Tap to tell me. It takes 5 seconds.")
+            .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}: how are you feeling this ${slot.label.lowercase()}?").setContentText("Tap to tell me. It takes 5 seconds.")
             .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open).setAutoCancel(true).build())
     }
 
@@ -89,10 +89,10 @@ object MoodCheck {
         val gps = if (move.outside) WalkTrackerService.state.value.takeIf { it.running }?.distanceM else null
         if (move.outside && WalkTrackerService.state.value.running) runCatching { WalkTrackerService.stop(ctx) }   // saves the walk
         when (MoodCoach.done(move, since, gps)) {
-            true -> { dao.updateMood(m.copy(done = true, checkedMs = System.currentTimeMillis())); result(ctx, "Lemy is proud", MoodCoach.doneLine(move), false, moodId) }
+            true -> { dao.updateMood(m.copy(done = true, checkedMs = System.currentTimeMillis())); result(ctx, "${uk.matty77o.leanline.lemy.LemyName.value} is proud", MoodCoach.doneLine(move), false, moodId) }
             false -> { dao.updateMood(m.copy(done = false, checkedMs = System.currentTimeMillis()))
-                result(ctx, "Lemy is a bit upset", (if (move.outside && (gps ?: 0.0) < (move.outsideMetres ?: 0)) "That didn't look like you went outside. " else "") + MoodCoach.GIVE_UP, false, moodId) }
-            null -> result(ctx, "Lemy: did you do it?", "Did you manage ${move.text}? I couldn't read your steps.", true, moodId)
+                result(ctx, "${uk.matty77o.leanline.lemy.LemyName.value} is a bit upset", (if (move.outside && (gps ?: 0.0) < (move.outsideMetres ?: 0)) "That didn't look like you went outside. " else "") + MoodCoach.GIVE_UP, false, moodId) }
+            null -> result(ctx, "${uk.matty77o.leanline.lemy.LemyName.value}: did you do it?", "Did you manage ${move.text}? I couldn't read your steps.", true, moodId)
         }
     }
 
@@ -102,7 +102,7 @@ object MoodCheck {
         val m = dao.mood(moodId) ?: return
         dao.updateMood(m.copy(done = yes, checkedMs = System.currentTimeMillis()))
         val move = MoodCoach.ALL.firstOrNull { it.id == p(ctx).getString("move_$moodId", null) } ?: MoodCoach.STROLL
-        result(ctx, if (yes) "Lemy is proud" else "Lemy is a bit upset", if (yes) MoodCoach.doneLine(move) else MoodCoach.GIVE_UP, false, moodId)
+        result(ctx, if (yes) "${uk.matty77o.leanline.lemy.LemyName.value} is proud" else "${uk.matty77o.leanline.lemy.LemyName.value} is a bit upset", if (yes) MoodCoach.doneLine(move) else MoodCoach.GIVE_UP, false, moodId)
     }
 
     private fun result(ctx: Context, title: String, text: String, askYesNo: Boolean, moodId: Long) {

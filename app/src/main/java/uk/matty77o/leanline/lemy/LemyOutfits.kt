@@ -9,13 +9,24 @@ import java.time.LocalDate
 import java.time.MonthDay
 
 /** What Lemy's wearing. */
-enum class LemyOutfit(val label: String) {
+/** Where an item goes. */
+enum class Slot(val label: String) { HEAD("Hats & more"), BODY("Outfits"), NECK("Neck") }
+
+enum class LemyOutfit(val label: String, val slot: Slot = Slot.HEAD) {
     NONE("No outfit"), SANTA("Santa hat and scarf"), PARTY("Party hat"), TAM("Tartan tam"), HEARTS("Heart headband"),
     CHEF("Chef's hat"), SHAMROCK("Shamrock"), BUNNY("Bunny ears"), CRESCENT("Eid crescent"), LANTERN("Red lantern"),
     WITCH("Halloween hat"), SHADES("Sunglasses"), BOBBLE("Bobble hat"), SALTIRE("Saltire scarf"), BOW("Bow"), CROWN("Crown"),
-    CAP("Cap"), SWEATBAND("Sweatband"), HEADPHONES("Headphones"), GLASSES("Glasses"), FLOWER("Flower"), BOWTIE("Bow tie"),
-    MEDAL("Gold medal"), WIZARD("Wizard hat"), TOP_HAT("Top hat"), COWBOY("Cowboy hat"), PIRATE("Pirate hat"), FLOWER_CROWN("Flower crown"),
-    HALO("Halo"), VIKING("Viking helmet"), TIARA("Tiara"), ANTENNAE("Bee antennae"), GRAD("Graduation cap")
+    CAP("Cap"), SWEATBAND("Sweatband"), HEADPHONES("Headphones"), GLASSES("Glasses"), FLOWER("Flower"), BOWTIE("Bow tie", Slot.NECK),
+    MEDAL("Gold medal", Slot.NECK), WIZARD("Wizard hat"), TOP_HAT("Top hat"), COWBOY("Cowboy hat"), PIRATE("Pirate hat"), FLOWER_CROWN("Flower crown"),
+    HALO("Halo"), VIKING("Viking helmet"), TIARA("Tiara"), ANTENNAE("Bee antennae"), GRAD("Graduation cap"),
+    // Full outfits
+    TSHIRT("T-shirt", Slot.BODY), HOODIE("Hoodie", Slot.BODY), XMAS_JUMPER("Christmas jumper", Slot.BODY), FOOTY("Football kit", Slot.BODY),
+    GYM_VEST("Gym vest", Slot.BODY), DUNGAREES("Dungarees", Slot.BODY), TUTU("Tutu", Slot.BODY), KILT("Kilt", Slot.BODY),
+    SUPERHERO("Superhero suit", Slot.BODY), ASTRONAUT("Astronaut suit", Slot.BODY), DINO("Dino onesie", Slot.BODY), APRON("Chef's apron", Slot.BODY),
+    LAB_COAT("Lab coat", Slot.BODY), PARTY_DRESS("Party dress", Slot.BODY), PYJAMAS("Pyjamas", Slot.BODY), RAINCOAT("Raincoat", Slot.BODY),
+    TUXEDO("Tuxedo", Slot.BODY), KARATE("Karate gi", Slot.BODY), ROYAL_ROBE("Royal robe", Slot.BODY), SCRUBS("Scrubs", Slot.BODY),
+    /** Find this and you can rename him. */
+    NAME_TAG("Name tag", Slot.NECK)
 }
 
 /** Picks what Lemy wears: his holiday outfit (by the date and the feast days this phone celebrates), else what you chose. */
@@ -87,6 +98,11 @@ object LemyOutfits {
                 both(c, "M30,62 Q50,72 70,62 L72,68 Q50,78 28,68 Z", Color.rgb(61, 123, 224), Color.rgb(34, 72, 154), 1f)
                 both(c, "M60,70 L66,86 L59,87 L55,72 Z", Color.rgb(61, 123, 224), Color.rgb(34, 72, 154), 1f)
             }
+            LemyOutfit.NAME_TAG -> {
+                line(c, "M31,64 Q50,72 69,64", 0xFFE5484D.toInt(), 3f)
+                circle(c, 50f, 72f, 4.2f, 0xFFFFC83D.toInt(), 0xFFB07818.toInt())
+                line(c, "M48,71 H52 M48,73 H51", 0xFFB07818.toInt(), 0.8f)
+            }
             LemyOutfit.BOWTIE -> {
                 both(c, "M50,66 L40,61 Q38,66 40,71 Z", 0xFFE5333B.toInt(), 0xFF8E1C22.toInt(), 1f)
                 both(c, "M50,66 L60,61 Q62,66 60,71 Z", 0xFFE5333B.toInt(), 0xFF8E1C22.toInt(), 1f)
@@ -96,6 +112,166 @@ object LemyOutfits {
                 line(c, "M38,60 L48,74 M62,60 L52,74", 0xFF2D6BE0.toInt(), 2.6f)
                 circle(c, 50f, 77f, 5.4f, 0xFFFFC83D.toInt(), 0xFFB07818.toInt())
                 fill(c, "M50,73.6 l1,2 2.2,0.3 -1.6,1.6 0.4,2.2 -2,-1.05 -2,1.05 0.4,-2.2 -1.6,-1.6 2.2,-0.3z", 0xFFFFF2B8.toInt())
+            }
+            else -> {}
+        }
+    }
+
+    private val torso = Path().apply { addOval(android.graphics.RectF(28f, 58f, 72f, 94f), Path.Direction.CW) }
+
+    /** Clothes on his body: clipped to his tummy, then his outline drawn again on top. */
+    fun drawBody(c: Canvas, o: LemyOutfit, outline: Int) {
+        if (o.slot != Slot.BODY) return
+        c.save(); c.clipPath(torso)
+        when (o) {
+            LemyOutfit.TSHIRT -> {
+                fill(c, "M20,56 H80 V88 H20 Z", 0xFF4D9BFF.toInt())
+                fill(c, "M50,77 c-3,-4.5 -8.5,-1 -4.5,3.5 l4.5,4 4.5,-4 c4,-4.5 -1.5,-8 -4.5,-3.5z", 0xFFFFFFFF.toInt())
+            }
+            LemyOutfit.HOODIE -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF8E6BFF.toInt())
+                both(c, "M40,82 H60 Q61,82 61,84 V90 H39 V84 Q39,82 40,82 Z", 0xFF7A57EE.toInt(), 0xFF5B3FC4.toInt(), 0.8f)
+                line(c, "M45,64 V72 M55,64 V72", 0xFFFFFFFF.toInt(), 1f)
+                circle(c, 45f, 73f, 1f, 0xFFFFFFFF.toInt())
+                circle(c, 55f, 73f, 1f, 0xFFFFFFFF.toInt())
+            }
+            LemyOutfit.XMAS_JUMPER -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFD7263D.toInt())
+                fill(c, "M20,70 H80 V74 H20 Z M20,86 H80 V90 H20 Z", 0xFF2F8F4E.toInt())
+                line(c, "M50,76 v8 M46,78 l8,4 M54,78 l-8,4", 0xFFFFFFFF.toInt(), 1.2f)
+                circle(c, 34f, 80f, 1.4f, 0xFFFFFFFF.toInt())
+                circle(c, 66f, 80f, 1.4f, 0xFFFFFFFF.toInt())
+            }
+            LemyOutfit.FOOTY -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFE5484D.toInt())
+                fill(c, "M44,56 H56 V94 H44 Z", 0xFFFFFFFF.toInt())
+                fill(c, "M40,62 Q50,67 60,62 L58,60 Q50,64 42,60 Z", 0xFFFFFFFF.toInt())
+                line(c, "M47,74 h5 l-3,9", 0xFFE5484D.toInt(), 1.6f)
+            }
+            LemyOutfit.GYM_VEST -> {
+                fill(c, "M30,60 Q40,70 50,70 Q60,70 70,60 L74,94 H26 Z", 0xFF2DB34A.toInt())
+                line(c, "M42,80 H58 M42,77 V83 M58,77 V83 M40,78.5 V81.5 M60,78.5 V81.5", 0xFFFFFFFF.toInt(), 1.6f)
+            }
+            LemyOutfit.DUNGAREES -> {
+                fill(c, "M20,80 H80 V94 H20 Z M38,66 H62 V82 H38 Z", 0xFF3D7BE0.toInt())
+                line(c, "M38,66 L32,60 M62,66 L68,60", 0xFF3D7BE0.toInt(), 3f)
+                circle(c, 40f, 68f, 1.4f, 0xFFFFC83D.toInt())
+                circle(c, 60f, 68f, 1.4f, 0xFFFFC83D.toInt())
+                both(c, "M45,71 H55 V77 H45 Z", 0xFF356CC8.toInt(), 0xFF24509B.toInt(), 0.7f)
+            }
+            LemyOutfit.TUTU -> {
+                fill(c, "M20,56 H80 V80 H20 Z", 0xFFFF8FB1.toInt())
+                both(c, "M24,80 Q28,74 32,80 Q36,74 40,80 Q44,74 48,80 Q52,74 56,80 Q60,74 64,80 Q68,74 72,80 Q76,74 80,80 L82,88 Q50,96 18,88 Z", 0xFFFFC2D6.toInt(), 0xFFFF8FB1.toInt(), 0.8f)
+            }
+            LemyOutfit.KILT -> {
+                fill(c, "M20,56 H80 V80 H20 Z", 0xFFFFFFFF.toInt())
+                fill(c, "M20,80 H80 V94 H20 Z", 0xFF2F6B3A.toInt())
+                line(c, "M24,80 V94 M32,80 V94 M40,80 V94 M48,80 V94 M56,80 V94 M64,80 V94 M72,80 V94", 0xFFC8343B.toInt(), 1f)
+                line(c, "M20,84 H80 M20,90 H80", 0xFF1E3F8A.toInt(), 1.4f)
+                fill(c, "M20,78 H80 V81 H20 Z", 0xFF5A3A1E.toInt())
+                both(c, "M46,82 H54 Q55,82 55,84 V89 Q50,92 45,89 V84 Q45,82 46,82 Z", 0xFFA86A33.toInt(), 0xFF6B3F1D.toInt(), 0.8f)
+            }
+            LemyOutfit.SUPERHERO -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF3D7BE0.toInt())
+                both(c, "M42,70 L58,70 L50,82 Z", 0xFFFFC83D.toInt(), 0xFFB07818.toInt(), 0.8f)
+                fill(c, "M20,84 H80 V87 H20 Z", 0xFFFFC83D.toInt())
+            }
+            LemyOutfit.ASTRONAUT -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFF2F4F8.toInt())
+                both(c, "M42,70 H58 Q60,70 60,72 V80 Q60,82 58,82 H42 Q40,82 40,80 V72 Q40,70 42,70 Z", 0xFFC9D2E3.toInt(), 0xFF8E99B0.toInt(), 0.8f)
+                circle(c, 45f, 74f, 1.4f, 0xFFE5484D.toInt())
+                circle(c, 50f, 74f, 1.4f, 0xFF2DB34A.toInt())
+                circle(c, 55f, 74f, 1.4f, 0xFF3D7BE0.toInt())
+                fill(c, "M43,77.5 H57 V79 H43 Z", 0xFF8E99B0.toInt())
+                line(c, "M20,88 H80", 0xFFFF8A1F.toInt(), 2f)
+            }
+            LemyOutfit.DINO -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF5FBF5A.toInt())
+                fill(c, "M38,68 Q50,64 62,68 L62,92 L38,92 Z", 0xFFD8F2B5.toInt())
+                line(c, "M40,74 H60 M40,80 H60 M40,86 H60", 0xFF9BD47A.toInt(), 1f)
+            }
+            LemyOutfit.APRON -> {
+                fill(c, "M36,60 H64 V94 H36 Z", 0xFFFFFFFF.toInt())
+                line(c, "M36,60 L30,58 M64,60 L70,58", 0xFFFFFFFF.toInt(), 2f)
+                both(c, "M43,80 H57 V88 H43 Z", 0xFFF4F4F8.toInt(), 0xFFC9C9D6.toInt(), 0.8f)
+                line(c, "M36,72 L24,74 M64,72 L76,74", 0xFFFFFFFF.toInt(), 1.6f)
+            }
+            LemyOutfit.LAB_COAT -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFFFFFFF.toInt())
+                fill(c, "M44,60 L50,70 L56,60 L56,94 L44,94 Z", 0xFF7FB3FF.toInt())
+                line(c, "M44,60 L50,74 L56,60 M50,74 V94", 0xFFC9C9D6.toInt(), 1f)
+                both(c, "M60,76 H68 V84 H60 Z", 0xFFF4F4F8.toInt(), 0xFFC9C9D6.toInt(), 0.7f)
+                line(c, "M62,74 V79", 0xFF3D7BE0.toInt(), 1.2f)
+            }
+            LemyOutfit.PARTY_DRESS -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFB98CFF.toInt())
+                fill(c, "M20,76 H80 V79 H20 Z", 0xFFFFD34D.toInt())
+                circle(c, 34f, 86f, 1.4f, 0xFFFFFFFF.toInt())
+                circle(c, 44f, 90f, 1.4f, 0xFFFFFFFF.toInt())
+                circle(c, 56f, 90f, 1.4f, 0xFFFFFFFF.toInt())
+                circle(c, 66f, 86f, 1.4f, 0xFFFFFFFF.toInt())
+                circle(c, 50f, 84f, 1.4f, 0xFFFFFFFF.toInt())
+            }
+            LemyOutfit.PYJAMAS -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFAFC8FF.toInt())
+                line(c, "M20,62 H80 M20,68 H80 M20,74 H80 M20,80 H80 M20,86 H80 M20,92 H80", 0xFFFFFFFF.toInt(), 1.6f)
+                circle(c, 50f, 70f, 1.2f, 0xFF6B7FD6.toInt())
+                circle(c, 50f, 78f, 1.2f, 0xFF6B7FD6.toInt())
+                circle(c, 50f, 86f, 1.2f, 0xFF6B7FD6.toInt())
+            }
+            LemyOutfit.RAINCOAT -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFFFD034.toInt())
+                line(c, "M50,62 V94", 0xFFD9A800.toInt(), 1.2f)
+                circle(c, 46f, 70f, 1.3f, 0xFFD9A800.toInt())
+                circle(c, 46f, 78f, 1.3f, 0xFFD9A800.toInt())
+                circle(c, 46f, 86f, 1.3f, 0xFFD9A800.toInt())
+                line(c, "M30,84 H38 M62,84 H70", 0xFFD9A800.toInt(), 1.2f)
+            }
+            LemyOutfit.TUXEDO -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF24212E.toInt())
+                fill(c, "M42,60 L50,66 L58,60 L56,94 H44 Z", 0xFFFFFFFF.toInt())
+                both(c, "M50,66 L45,63 Q44,66 45,69 Z M50,66 L55,63 Q56,66 55,69 Z", 0xFF24212E.toInt(), 0xFF000000.toInt(), 0.6f)
+                circle(c, 50f, 75f, 1f, 0xFF24212E.toInt())
+                circle(c, 50f, 81f, 1f, 0xFF24212E.toInt())
+                circle(c, 50f, 87f, 1f, 0xFF24212E.toInt())
+            }
+            LemyOutfit.KARATE -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFFFFFFFF.toInt())
+                line(c, "M40,60 L56,80 M60,60 L48,72", 0xFFD9D9E3.toInt(), 1.2f)
+                fill(c, "M20,80 H80 V84 H20 Z", 0xFF24212E.toInt())
+                line(c, "M47,84 L44,92 M53,84 L56,92", 0xFF24212E.toInt(), 2.4f)
+            }
+            LemyOutfit.ROYAL_ROBE -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF7B1FA2.toInt())
+                fill(c, "M20,60 Q50,70 80,60 V64 Q50,74 20,64 Z", 0xFFFFFFFF.toInt())
+                circle(c, 34f, 63f, 0.9f, 0xFF24212E.toInt())
+                circle(c, 50f, 68f, 0.9f, 0xFF24212E.toInt())
+                circle(c, 66f, 63f, 0.9f, 0xFF24212E.toInt())
+                fill(c, "M48,72 H52 V94 H48 Z", 0xFFFFC83D.toInt())
+            }
+            LemyOutfit.SCRUBS -> {
+                fill(c, "M20,56 H80 V94 H20 Z", 0xFF3AA39A.toInt())
+                line(c, "M44,60 L50,68 L56,60", 0xFF2B7D76.toInt(), 1.4f)
+                both(c, "M56,74 H64 V81 H56 Z", 0xFF34958D.toInt(), 0xFF2B7D76.toInt(), 0.7f)
+                line(c, "M58,73 V77", 0xFFFFFFFF.toInt(), 1f)
+            }
+            else -> {}
+        }
+        c.restore()
+        s.color = outline; s.strokeWidth = 1.6f; s.alpha = 255; s.pathEffect = null; c.drawOval(28f, 58f, 72f, 94f, s)
+    }
+
+    /** Capes and spikes behind his body. */
+    fun drawBack(c: Canvas, o: LemyOutfit) {
+        when (o) {
+            LemyOutfit.SUPERHERO -> {
+                both(c, "M30,64 Q20,80 18,96 Q50,100 82,96 Q80,80 70,64 Z", 0xFFE5333B.toInt(), 0xFF8E1C22.toInt(), 1.2f)
+            }
+            LemyOutfit.DINO -> {
+                fill(c, "M70,64 l5,-3 -1,6 5,-1 -3,5 5,1 -4,3 Z", 0xFF3E9A3A.toInt())
+            }
+            LemyOutfit.ROYAL_ROBE -> {
+                both(c, "M28,64 Q16,84 14,98 Q50,102 86,98 Q84,84 72,64 Z", 0xFF7B1FA2.toInt(), 0xFF4A0E63.toInt(), 1.2f)
             }
             else -> {}
         }

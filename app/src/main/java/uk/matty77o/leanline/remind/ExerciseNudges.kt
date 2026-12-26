@@ -25,7 +25,7 @@ object ExerciseNudges {
     fun setEnabled(ctx: Context, on: Boolean) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("on", on).apply()
 
     private val DAILY = listOf(
-        Triple("Why not try a dance today? 💃", "Pick a routine or freestyle to your own music. Lemy tracks how hard you're going.", "dance"),
+        Triple("Why not try a dance today? 💃", "Pick a routine or freestyle to your own music. ${uk.matty77o.leanline.lemy.LemyName.value} tracks how hard you're going.", "dance"),
         Triple("Fancy a quick strength session? 💪", "A few sets at home is enough to keep muscle while you lose fat.", "strength"),
         Triple("How about a walk later? 🚶", "Track it with GPS and see your route on the map.", "track"),
         Triple("Dance break? 🎶", "Ten minutes of dancing to your favourite songs counts as exercise.", "dance"))
@@ -47,7 +47,7 @@ object ExerciseNudges {
         if (latest != null && uk.matty77o.leanline.ui.screens.inRangeOffered(diabetes, latest.mmol, latest.epochMs) && now - p.getLong("high_at", 0L) > 3 * 3_600_000L) {
             val v = String.format(java.util.Locale.UK, "%.1f", latest.mmol)
             if (post(ctx, 7301, "You're at $v. Exercise till you're in range?",
-                    "Gentle exercise watched on your CGM. Lemy will stop you at 7.5 and no lower." +
+                    "Gentle exercise watched on your CGM. ${uk.matty77o.leanline.lemy.LemyName.value} will stop you at 7.5 and no lower." +
                         if (latest.mmol >= uk.matty77o.leanline.engine.InRangeSession.KETONE_CHECK) " Check ketones first." else "", "in_range"))
                 p.edit().putLong("high_at", now).apply()
             return

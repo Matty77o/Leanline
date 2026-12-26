@@ -88,9 +88,9 @@ class SleepCoachReceiver : BroadcastReceiver() {
             try {
                 val pl = SleepCoachPrefs.refresh(ctx)
                 if (pl != null) when (intent.action) {
-                    "WIND_DOWN" -> SleepCoachPrefs.notify(ctx, "Lemy: wind-down time",
+                    "WIND_DOWN" -> SleepCoachPrefs.notify(ctx, "${uk.matty77o.leanline.lemy.LemyName.value}: wind-down time",
                         "Bedtime tonight is ${SleepCoach.hhmm(pl.bed)}. Screens down, lights low, maybe a warm drink (no caffeine). Wake-up is ${SleepCoach.hhmm(pl.wake)}.", pl.wake)
-                    "BEDTIME" -> SleepCoachPrefs.notify(ctx, "Lemy: bedtime",
+                    "BEDTIME" -> SleepCoachPrefs.notify(ctx, "${uk.matty77o.leanline.lemy.LemyName.value}: bedtime",
                         "It's ${SleepCoach.hhmm(pl.bed)}: time for bed. Tomorrow's wake-up is ${SleepCoach.hhmm(pl.wake)}." +
                             if (pl.reachedGoal) " You've reached your goal times. Keep them steady." else " ${pl.nightsToGo} nights to your goal.", pl.wake)
                 }

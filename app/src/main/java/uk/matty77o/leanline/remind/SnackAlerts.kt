@@ -80,10 +80,10 @@ object SnackAlerts {
         }
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Lemy's snack heads-up", NotificationManager.IMPORTANCE_HIGH).apply { description = "A nudge just before the time you usually snack" })
+            NotificationChannel(CHANNEL, "${uk.matty77o.leanline.lemy.LemyName.value}'s snack heads-up", NotificationManager.IMPORTANCE_HIGH).apply { description = "A nudge just before the time you usually snack" })
         val open = PendingIntent.getActivity(ctx, 7301, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(7302, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Lemy: snack o'clock's coming").setContentText(text)
+            .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}: snack o'clock's coming").setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true).build())
     }
 }

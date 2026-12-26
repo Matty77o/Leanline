@@ -310,7 +310,7 @@ fun CSectionCard() {
             on) { v -> if (v) uk.matty77o.leanline.lock.CSection.turnOn(ctx) else uk.matty77o.leanline.lock.CSection.turnOff(ctx); refresh() }
         until?.let { u ->
             val due = u <= Dates.today()
-            Text(if (due) "Your 6 months are up. Keep it on for another 6 months, or turn it off if you're ready." else "On until ${Dates.uk(u)}. Lemy will ask you then whether to keep it for another 6 months.",
+            Text(if (due) "Your 6 months are up. Keep it on for another 6 months, or turn it off if you're ready." else "On until ${Dates.uk(u)}. ${uk.matty77o.leanline.lemy.LemyName.value} will ask you then whether to keep it for another 6 months.",
                 style = MaterialTheme.typography.bodySmall, color = if (due) uk.matty77o.leanline.ui.OneUi.Orange else Muted, modifier = Modifier.padding(top = 6.dp))
             androidx.compose.material3.TextButton(onClick = { uk.matty77o.leanline.lock.CSection.extend(ctx); refresh() }) { uk.matty77o.leanline.ui.ButtonText("Keep for 6 more months") }
         }

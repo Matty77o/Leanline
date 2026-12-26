@@ -19,6 +19,8 @@ object LemyArt {
     data class Pose(
         val mood: Mood = Mood.HAPPY,
         val item: LemyItem = LemyItem.PLAIN,
+        /** Full outfit on his body, and something round his neck. */
+        val bodyItem: LemyItem = LemyItem.PLAIN, val neckItem: LemyItem = LemyItem.PLAIN,
         /** 0 = eyes open, 1 = shut. */
         val blink: Float = 0f,
         /** Where the pupils look, about −1..1 each way. */
@@ -121,12 +123,14 @@ object LemyArt {
         oval(c, 80.4f, 59.4f, 3.3f, 3.3f, SPOT)
         stroke(c, p("M86.5,70 l3,1.5 M88.6,62 l3.2,-0.6"), SPOT, 2f)
         c.restore()
+        outfitLayer(c, pose, item = pose.bodyItem) { LemyOutfits.drawBack(c, pose.bodyItem.outfit) }
 
         // Body
         fill.shader = bodyShader; fill.alpha = 255; c.drawOval(RectF(28f, 58f, 72f, 94f), fill); fill.shader = null
         ovalLine(c, 50f, 76f, 22f, 18f, LINE, 1.6f)
         oval(c, 50f, 80f, 13f, 12f, CREAM)
         rosette(c, 34f, 72f, 0.9f, -20f); rosette(c, 66f, 71f, 0.9f, 25f); rosette(c, 37f, 85f, 0.7f, 10f)
+        outfitLayer(c, pose, item = pose.bodyItem) { LemyOutfits.drawBody(c, pose.bodyItem.outfit, LINE) }
 
         // Feet
         for (x in listOf(39f, 61f)) {
@@ -136,6 +140,7 @@ object LemyArt {
         }
         // Scarf-type outfits sit on the neck, under the head
         outfitLayer(c, pose) { LemyOutfits.drawNeck(c, pose.item.outfit) }
+        outfitLayer(c, pose, item = pose.neckItem) { LemyOutfits.drawNeck(c, pose.neckItem.outfit) }
 
         // Arms: left one (his right) can cheer; right one can wave or cheer
         drawArm(c, 33f, 1f, maxOf(pose.cheer, 0f), 0f)
@@ -192,8 +197,7 @@ object LemyArt {
 
     private val layerPaint = Paint()
     /** Draws an outfit part in its colourway (and with a glow for Glowing items). */
-    private inline fun outfitLayer(c: Canvas, pose: Pose, glow: Boolean = false, draw: () -> Unit) {
-        val item = pose.item
+    private inline fun outfitLayer(c: Canvas, pose: Pose, glow: Boolean = false, item: LemyItem = pose.item, draw: () -> Unit) {
         if (item.outfit == LemyOutfit.NONE) return
         if (glow && item.finish == Finish.GLOW) {
             val pulse = 0.75f + 0.25f * kotlin.math.sin(pose.time * 3f)

@@ -157,7 +157,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
                 onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}, onDance: () -> Unit = {},
                 onBreak: () -> Unit = {}, onEndBreak: () -> Unit = {}) {
-    TabPage("Move", "Steps, workouts and Lemy's challenges") {
+    TabPage("Move", "Steps, workouts and ${uk.matty77o.leanline.lemy.LemyName.value}'s challenges") {
         d.breakEndsAtMs?.let { end -> item(key = "break") { BreakCard(end, onEndBreak) } }
         if (!d.exercisePaused && d.tailor.tailored) item(key = "tailor") { TailorCard(d.tailor) }
         d.feast?.let { f -> item(key = "feast") {
@@ -211,7 +211,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                     (d.today.filter { it.kcal > 0 }.mapNotNull { uk.matty77o.leanline.engine.FuelBurn.grams(d.focus, it.kcal, it.fatShare) }.takeIf { uk.matty77o.leanline.engine.FuelBurn.word(d.focus) != null }?.sum()
                         ?.let { "≈" + (if (it < 10) String.format(java.util.Locale.UK, "%.1f", it) else f0(it)) + " g " + uk.matty77o.leanline.engine.FuelBurn.word(d.focus) } ?: "${f0(d.today.sumOf { it.kcal })} kcal"))
                 uk.matty77o.leanline.engine.FuelBurn.note(d.focus)?.let { if (d.today.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
-                if (d.today.isEmpty()) Text(if (d.exercisePaused) "No new workouts can be started during this safety pause. Your previous workout records remain available." else "Nothing yet. Lemy's lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                if (d.today.isEmpty()) Text(if (d.exercisePaused) "No new workouts can be started during this safety pause. Your previous workout records remain available." else "Nothing yet. ${uk.matty77o.leanline.lemy.LemyName.value}'s lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 d.today.forEach { w ->
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -251,7 +251,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         if (!d.exercisePaused) item {
             AppCard(padding = 8.dp) {
                 Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly move alarm", if (d.hourlyOn) "On: resumes after the safety pause" else "Off", onHourly)
-                Toggle(Icons.Rounded.Lock, OneUi.Purple, "Lemy's exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
+                Toggle(Icons.Rounded.Lock, OneUi.Purple, "${uk.matty77o.leanline.lemy.LemyName.value}'s exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
             }
         }
         // Only relevant once the lock or the hourly alarm is on.

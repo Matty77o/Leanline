@@ -86,6 +86,6 @@ fun TakeawayScreen(vm: AppViewModel) {
                 }
             }
         }
-        item { Note("Lemy knows about it, so on the night he'll tell you what you've got to play with when you open Uber Eats, Deliveroo or Just Eat.", Modifier.padding(horizontal = 24.dp)) }
+        item { Note("${uk.matty77o.leanline.lemy.LemyName.value} knows about it, so on the night ${uk.matty77o.leanline.lemy.LemyP.theyll} tell you what you've got to play with when you open Uber Eats, Deliveroo or Just Eat.", Modifier.padding(horizontal = 24.dp)) }
     }
 }

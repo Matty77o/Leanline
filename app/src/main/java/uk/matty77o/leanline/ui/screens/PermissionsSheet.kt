@@ -52,7 +52,7 @@ object AppPermissions {
     private fun pkg(ctx: Context) = Uri.parse("package:${ctx.packageName}")
 
     fun all(ctx: Context): List<Item> = buildList {
-        if (Build.VERSION.SDK_INT >= 33) add(Item("notif", "Notifications", "Reminders, Lemy, glucose alerts and the exercise lock", true, Kind.RUNTIME,
+        if (Build.VERSION.SDK_INT >= 33) add(Item("notif", "Notifications", "Reminders, ${uk.matty77o.leanline.lemy.LemyName.value}, glucose alerts and the exercise lock", true, Kind.RUNTIME,
             listOf(Manifest.permission.POST_NOTIFICATIONS), { has(it, Manifest.permission.POST_NOTIFICATIONS) }))
         if (Build.VERSION.SDK_INT >= 29) add(Item("activity", "Physical activity", "Counts steps when Health Connect can't", true, Kind.RUNTIME,
             listOf(Manifest.permission.ACTIVITY_RECOGNITION), { has(it, Manifest.permission.ACTIVITY_RECOGNITION) }))
@@ -60,7 +60,7 @@ object AppPermissions {
             listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), { has(it, Manifest.permission.ACCESS_FINE_LOCATION) }))
         add(Item("camera", "Camera", "Scanning barcodes, food labels and photos", false, Kind.RUNTIME,
             listOf(Manifest.permission.CAMERA), { has(it, Manifest.permission.CAMERA) }))
-        add(Item("mic", "Microphone", "Speaking to Lemy", false, Kind.RUNTIME, listOf(Manifest.permission.RECORD_AUDIO), { has(it, Manifest.permission.RECORD_AUDIO) }))
+        add(Item("mic", "Microphone", "Speaking to ${uk.matty77o.leanline.lemy.LemyName.value}", false, Kind.RUNTIME, listOf(Manifest.permission.RECORD_AUDIO), { has(it, Manifest.permission.RECORD_AUDIO) }))
         if (Build.VERSION.SDK_INT >= 31) add(Item("alarms", "Alarms and reminders", "So reminders and the move alarm arrive on time", true, Kind.SETTINGS,
             isOn = { it.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() },
             open = { go(it, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg(it))) }))
@@ -70,9 +70,9 @@ object AppPermissions {
         if (Build.VERSION.SDK_INT >= 34) add(Item("fullscreen", "Full-screen alerts", "The move alarm, pep talk and urgent glucose alerts", false, Kind.SETTINGS,
             isOn = { it.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent() },
             open = { go(it, Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg(it))) }))
-        add(Item("overlay", "Display over other apps", "Lemy's bubble and glucose pop-ups", false, Kind.SETTINGS,
+        add(Item("overlay", "Display over other apps", "${uk.matty77o.leanline.lemy.LemyName.value}'s bubble and glucose pop-ups", false, Kind.SETTINGS,
             isOn = { Settings.canDrawOverlays(it) }, open = { go(it, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(it))) }))
-        add(Item("lemy", "Lemy (accessibility)", "Lemy in food apps, the exercise lock, and blocking workout apps when exercise isn't safe", false, Kind.SETTINGS,
+        add(Item("lemy", "${uk.matty77o.leanline.lemy.LemyName.value} (accessibility)", "${uk.matty77o.leanline.lemy.LemyName.value} in food apps, the exercise lock, and blocking workout apps when exercise isn't safe", false, Kind.SETTINGS,
             isOn = { uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(it) }, open = { go(it, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }))
         add(Item("listener", "Notification access", "Reading CamAPS FX glucose, and clearing workout app reminders when exercise isn't safe", false, Kind.SETTINGS,
             isOn = { androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(it).contains(it.packageName) },

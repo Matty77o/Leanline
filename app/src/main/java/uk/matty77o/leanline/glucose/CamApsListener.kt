@@ -149,10 +149,10 @@ class CamApsListener : NotificationListenerService() {
             prefs.edit().putLong("last_alert", now).apply()
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel("lemy_sugar_v1") == null) nm.createNotificationChannel(
-                NotificationChannel("lemy_sugar_v1", "Lemy: sugar dropping", NotificationManager.IMPORTANCE_HIGH).apply { description = "When glucose is falling towards a low" })
+                NotificationChannel("lemy_sugar_v1", "${uk.matty77o.leanline.lemy.LemyName.value}: sugar dropping", NotificationManager.IMPORTANCE_HIGH).apply { description = "When glucose is falling towards a low" })
             val open = PendingIntent.getActivity(ctx, 7401, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             nm.notify(7402, NotificationCompat.Builder(ctx, "lemy_sugar_v1").setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
-                .setContentTitle("Lemy: sugar's dropping").setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg))
+                .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}: sugar's dropping").setContentText(msg).setStyle(NotificationCompat.BigTextStyle().bigText(msg))
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open).setAutoCancel(true).build())
         }
     }

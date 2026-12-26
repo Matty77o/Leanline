@@ -118,13 +118,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             kgLost = if (start != null && latest != null) (start - latest).coerceAtLeast(0.0) else 0.0,
             rewards = rewards.value?.progress?.sumOf { it.earned } ?: 0)
     }
+    /** "Show off my Lemy": makes the animated GIF (a second or two) and hands back the file. */
+    val gifBusy = MutableStateFlow(false)
+    fun makeLemyGif(look: uk.matty77o.leanline.lemy.LemyLook? = null, done: (java.io.File) -> Unit) {
+        if (gifBusy.value) return
+        gifBusy.value = true
+        viewModelScope.launch {
+            val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val l = look ?: uk.matty77o.leanline.lemy.LemyLook.current
+                val bytes = uk.matty77o.leanline.lemy.LemyGif.render(l, if (look != null) l.wear else uk.matty77o.leanline.lemy.LemySeason.outfit())
+                val dir = java.io.File(getApplication<Application>().cacheDir, "exports").apply { mkdirs() }
+                java.io.File(dir, "${uk.matty77o.leanline.lemy.LemyName.clean(l.name).replace(' ', '_')}.gif").apply { writeBytes(bytes) }
+            }
+            gifBusy.value = false
+            done(f)
+        }
+    }
+
+    /** Set when the name tag is found and "Put it on" is pressed: opens the designer to rename. */
+    val nameTagFound = MutableStateFlow(false)
     /** Bumped when Lemy's look changes, so pictures of him redraw. */
     val lemyVersion = MutableStateFlow(0)
     fun lemyLookChanged() { lemyVersion.value++ }
     fun wearItem(item: uk.matty77o.leanline.lemy.LemyItem) {
         val ctx = getApplication<Application>()
-        uk.matty77o.leanline.lemy.LemyLook.save(ctx, uk.matty77o.leanline.lemy.LemyLook.load(ctx).copy(wear = item))
-        message.value = "Lemy's wearing his ${item.name}."; lemyVersion.value++
+        if (uk.matty77o.leanline.lemy.LemyNameFilter.locked(ctx)) { message.value = uk.matty77o.leanline.lemy.LemyNameFilter.LOCKED; return }
+        if (item.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) { nameTagFound.value = true; return }
+        val old = uk.matty77o.leanline.lemy.LemyLook.load(ctx)
+        val new = when (item.outfit.slot) { uk.matty77o.leanline.lemy.Slot.HEAD -> old.copy(wear = item); uk.matty77o.leanline.lemy.Slot.BODY -> old.copy(body = item); else -> old.copy(neck = item) }
+        uk.matty77o.leanline.lemy.LemyLook.save(ctx, new)
+        val g = uk.matty77o.leanline.lemy.LemyGender.of(new)
+        if (g != uk.matty77o.leanline.lemy.LemyGender.of(old)) { message.value = "${uk.matty77o.leanline.lemy.LemyName.value}: " + uk.matty77o.leanline.lemy.LemyGender.line(g); lemyVersion.value++; return }
+        message.value = "${uk.matty77o.leanline.lemy.LemyName.value}'s wearing ${uk.matty77o.leanline.lemy.LemyP.their} ${item.name}."; lemyVersion.value++
     }
 
     /** Bumped when feast days are ticked or unticked, so today's target is worked out again. */
@@ -141,7 +166,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     data class Reveal(val kind: uk.matty77o.leanline.engine.Rewards.Kind? = null, val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit? = null,
                       val count: Int = 0, val starter: Boolean = false,
                       /** A wardrobe drop for Lemy, and what earned it. */
-                      val drop: uk.matty77o.leanline.lemy.LemyItem? = null, val dropWhy: String = "")
+                      val drop: uk.matty77o.leanline.lemy.LemyItem? = null, val dropWhy: String = "",
+                      /** Two or more finds at once: Lemy dives into the toy box and pulls them out. */
+                      val drops: List<Pair<uk.matty77o.leanline.lemy.LemyItem, String>> = emptyList())
     val rewards = MutableStateFlow<RewardsState?>(null)
     val reveals = MutableStateFlow<List<Reveal>>(emptyList())
     val rewardAdjust = MutableStateFlow(uk.matty77o.leanline.data.RewardsPrefs.adjust(app))
@@ -201,7 +228,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.earned > seen) { queue += Reveal(p.kind, count = p.earned - seen); R.setSeen(ctx, p.kind, p.earned) }
             }
             f?.takeIf { it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING && R.forfeitSeen(ctx) != today }?.let { queue += Reveal(forfeit = it); R.setForfeitSeen(ctx, today) }
-            queue += wardrobeDrops(stepsToday, progress.sumOf { it.earned })
+            val found = wardrobeDrops(stepsToday, progress.sumOf { it.earned })
+            queue += if (found.size >= 2) listOf(Reveal(drops = found.map { it.drop!! to it.dropWhy })) else found
             if (queue.isNotEmpty()) reveals.value = reveals.value + queue
         }
     }
@@ -225,8 +253,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val logged = dao.logsRange(today - 400, today).map { it.epochDay }.toSet()
         var run = 0; var d = today; if (d !in logged) d--
         while (d in logged) { run++; d-- }
+        // The name tag: a lucky find any time, and guaranteed after 21 days logged
+        if (!W.claimed(ctx, "nametag") && logged.size >= 21) { W.claim(ctx, "nametag"); W.giveNameTag(ctx)?.let { out += Reveal(drop = it, dropWhy = "For logging 21 days") } }
         listOf(7, 14, 30, 60, 100, 200, 365).filter { run >= it }.forEach { give("streak:$it:${today - run + 1}", uk.matty77o.leanline.lemy.LemyWardrobe.Source.STREAK) }
-        return out.take(4)
+        return out.take(6)
     }
 
     fun dismissReveal() { reveals.value = reveals.value.drop(1) }
@@ -1301,7 +1331,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val ex = dao.allExercises()
             val p = dashboard.value?.profile
             val stats = uk.matty77o.leanline.engine.Achievements.Stats(t, logged, weighs, waterDays,
-                ex.count { it.notes.startsWith("Lemy's lock") }, ex.count { it.notes.startsWith("I need more calories") },
+                ex.count { it.notes.startsWith("${uk.matty77o.leanline.lemy.LemyName.value}'s lock") }, ex.count { it.notes.startsWith("I need more calories") },
                 ex.map { it.epochDay }.toSet(), dashboard.value?.lostKg ?: 0.0, uk.matty77o.leanline.motivate.PepTalkPrefs.streak(ctx),
                 dao.allMeasurements().size, dao.photosNow().size, days.filter { (it.steps ?: 0) >= 10_000 }.map { it.epochDay }.toSet(),
                 p?.let { it.startWeightKg - it.targetWeightKg } ?: 0.0)

@@ -300,7 +300,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                     }
                     SetupStep.LEMY -> {
                         card { LemyCompanionStep() }
-                        card { ToggleCard("Ask Lemy in the notification tray", "Tap it when a craving hits and I'll pop out over any app.", AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
+                        card { ToggleCard("Ask ${uk.matty77o.leanline.lemy.LemyName.value} in the notification tray", "Tap it when a craving hits and I'll pop out over any app.", AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
                         card { LemyTipsSettingsCard() }
                         card { GuideLink("Exercise lock and more", "Opens my page") { detour.push(Route.Lemy) } }
                     }
@@ -332,7 +332,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                                 "Glucose" to (source?.title ?: "None"),
                                 "Sleep coach" to (SleepCoachPrefs.plan(ctx)?.let { "Tonight ${SleepCoach.hhmm(it.bed)}" } ?: "Off"),
                                 "Mood check-ins" to if (uk.matty77o.leanline.mood.MoodCheck.enabled(ctx)) "10am, 3pm, 10pm" else "Off",
-                                "Lemy Tips" to "${uk.matty77o.leanline.remind.LemyTipsReminder.perDay(ctx)} a day").forEach { (k, v) ->
+                                "${uk.matty77o.leanline.lemy.LemyName.value} Tips" to "${uk.matty77o.leanline.remind.LemyTipsReminder.perDay(ctx)} a day").forEach { (k, v) ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { Text(k, Modifier.weight(1f), color = Muted); Text(v, fontWeight = FontWeight.SemiBold) }
                             }
                         } }
@@ -374,7 +374,7 @@ private enum class SetupStep(val emoji: String, val mood: Mood) {
 }
 
 private fun lemyLine(s: SetupStep, name: String, focus: AppSetup.Focus?, age: Int?) = when (s) {
-    SetupStep.HELLO -> "Hi! I'm Lemy, your leopard cub coach. What should I call you?"
+    SetupStep.HELLO -> "Hi! I'm ${uk.matty77o.leanline.lemy.LemyName.value}, your leopard cub coach. What should I call you?"
     SetupStep.ABOUT -> "Lovely to meet you, $name! These help me work out your calories properly."
     SetupStep.BODY -> "No judgement here, ever. This is just our starting line."
     SetupStep.DAY -> "Tell me how active a normal day is. Honest answers give the best numbers."
@@ -403,7 +403,7 @@ private fun PicksCard(focus: AppSetup.Focus?, name: String) {
     val ctx = LocalContext.current
     var done by remember { mutableStateOf(false) }
     AppCard {
-        CardTitle("★ Lemy's picks for you")
+        CardTitle("★ ${uk.matty77o.leanline.lemy.LemyName.value}'s picks for you")
         Text(when (focus) {
             AppSetup.Focus.SUGAR_SLEEP -> "Mood check-ins, snack heads-up, 3 tips a day and falling-sugar warnings."
             AppSetup.Focus.BOTH -> "Mood check-ins, water, snack heads-up and 2 tips a day."
@@ -420,7 +420,7 @@ private fun PicksCard(focus: AppSetup.Focus?, name: String) {
                     uk.matty77o.leanline.remind.WaterPrefs.save(ctx, uk.matty77o.leanline.remind.WaterPrefs.get(ctx).copy(remind = true)) }
             }
             done = true
-        }) { ButtonText(if (done) "Done! Nice one, $name" else "Turn on Lemy's picks") }
+        }) { ButtonText(if (done) "Done! Nice one, $name" else "Turn on ${uk.matty77o.leanline.lemy.LemyName.value}'s picks") }
         if (done) Text("Switches below update next time you open this page.", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -513,7 +513,7 @@ private fun LemyCompanionStep() {
         val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) on = uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(ctx) }
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
-    if (on) AppCard { CardTitle("✅ Lemy is on"); Text("He'll pop up in shopping and takeaway apps with lighter swaps.", color = Muted) }
+    if (on) AppCard { CardTitle("✅ ${uk.matty77o.leanline.lemy.LemyName.value} is on"); Text("${uk.matty77o.leanline.lemy.LemyP.Theyll} pop up in shopping and takeaway apps with lighter swaps.", color = Muted) }
     else {
         Guide(listOf("Tap Open accessibility settings", "Tap Installed apps (on Samsung), then Leanline", "Switch it on and tap Allow", "Come back here: this card turns green"))
         FilledTonalButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
@@ -527,7 +527,7 @@ private fun PermissionsStep() {
     val ctx = LocalContext.current
     fun has(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(ctx, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
     val items = buildList {
-        if (android.os.Build.VERSION.SDK_INT >= 33) add(Triple(android.Manifest.permission.POST_NOTIFICATIONS, "Notifications", "For Lemy, reminders, tips and mood check-ins"))
+        if (android.os.Build.VERSION.SDK_INT >= 33) add(Triple(android.Manifest.permission.POST_NOTIFICATIONS, "Notifications", "For ${uk.matty77o.leanline.lemy.LemyName.value}, reminders, tips and mood check-ins"))
         if (android.os.Build.VERSION.SDK_INT >= 29) add(Triple(android.Manifest.permission.ACTIVITY_RECOGNITION, "Physical activity", "Counts steps for the hourly walk and mood check-ins"))
         add(Triple(android.Manifest.permission.ACCESS_FINE_LOCATION, "Precise location", "Only while tracking a walk outside (GPS walks and outdoor strolls)"))
     }
@@ -601,7 +601,7 @@ fun HypoPlanCard() {
     var saved by remember { mutableStateOf(false) }
     AppCard {
         CardTitle("Your hypo plan")
-        Text("Type in what your diabetes team told you. When your sugar's dropping fast, Lemy shows the fast-acting one; when it's drifting down, the slower one. He won't suggest amounts of his own.", color = Muted)
+        Text("Type in what your diabetes team told you. When your sugar's dropping fast, ${uk.matty77o.leanline.lemy.LemyName.value} shows the fast-acting one; when it's drifting down, the slower one. ${uk.matty77o.leanline.lemy.LemyP.They} won't suggest amounts of ${uk.matty77o.leanline.lemy.LemyP.their} own.", color = Muted)
         TextFieldRow("Fast-acting (e.g. what and how much)", fast, { fast = it; saved = false })
         TextFieldRow("Slower-acting follow-up", slow, { slow = it; saved = false })
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -619,16 +619,16 @@ fun HypoPlanCard() {
         }
         var tips by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.tipsOn(ctx)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Lemy's glucose tips (rises after meals, steady readings)", Modifier.weight(1f))
+            Text("${uk.matty77o.leanline.lemy.LemyName.value}'s glucose tips (rises after meals, steady readings)", Modifier.weight(1f))
             Switch(tips, { tips = it; uk.matty77o.leanline.glucose.GlucoseLemy.setTipsOn(ctx, it) })
         }
         var pop by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.popUp(ctx)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Lemy pops up over other apps for lows, drops and highs", Modifier.weight(1f))
+            Text("${uk.matty77o.leanline.lemy.LemyName.value} pops up over other apps for lows, drops and highs", Modifier.weight(1f))
             Switch(pop, { pop = it; uk.matty77o.leanline.glucose.GlucoseLemy.setPopUp(ctx, it) })
         }
         if (pop && !uk.matty77o.leanline.lemy.LemyService.running && !uk.matty77o.leanline.glucose.GlucoseLemy.canDrawOver(ctx)) {
-            Text("To pop up over other apps, Lemy needs \"Display over other apps\" (or his helper switched on in Me → Lemy). Until then, lows and drops show as a full-screen alert.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text("To pop up over other apps, ${uk.matty77o.leanline.lemy.LemyName.value} needs \"Display over other apps\" (or ${uk.matty77o.leanline.lemy.LemyP.their} helper switched on in Me → ${uk.matty77o.leanline.lemy.LemyName.value}). Until then, lows and drops show as a full-screen alert.", color = Muted, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow display over other apps") }
         }
         if (uk.matty77o.leanline.net.Nightscout.config(ctx) != null && AppSetup.source(ctx) != AppSetup.GlucoseSource.CAMAPS) {
@@ -656,7 +656,7 @@ fun SleepCoachSetupCard() {
     var goalWake by remember { mutableIntStateOf(plan?.goalWake?.let(SleepCoach::clock) ?: (7 * 60)) }
     AppCard {
         CardTitle("😴 Sleep coach")
-        Text("Start from the times you actually sleep now. Each night Lemy moves bedtime and wake-up 15 minutes earlier until you reach your goal. If you go to bed 30+ minutes late, he holds the times for a night rather than pushing on.", color = Muted)
+        Text("Start from the times you actually sleep now. Each night ${uk.matty77o.leanline.lemy.LemyName.value} moves bedtime and wake-up 15 minutes earlier until you reach your goal. If you go to bed 30+ minutes late, ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("hold", "holds")} the times for a night rather than pushing on.", color = Muted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) { Text("Usual bedtime", style = MaterialTheme.typography.labelLarge); TimeChip(bed, "Bed") { bed = it } }
             Column(Modifier.weight(1f)) { Text("Usual wake-up", style = MaterialTheme.typography.labelLarge); TimeChip(wake, "Wake") { wake = it } }
@@ -685,7 +685,7 @@ fun SleepCoachCard() {
     AppCard(onClick = { AppSetup.setWizardGoto(ctx, "SLEEP"); nav.push(Route.Setup) }) {
         CardTitle("😴 Sleep coach")
         val p = plan
-        if (p == null) Text("Set your usual and goal bed times and Lemy will bring them forward 15 minutes a night.", color = Muted)
+        if (p == null) Text("Set your usual and goal bed times and ${uk.matty77o.leanline.lemy.LemyName.value} will bring them forward 15 minutes a night.", color = Muted)
         else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Bed tonight", color = Muted); Text(SleepCoach.hhmm(p.bed), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
