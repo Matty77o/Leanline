@@ -127,6 +127,7 @@ fun LemyScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(if (serviceOn) "${uk.matty77o.leanline.lemy.LemyName.value} is switched on" else "${uk.matty77o.leanline.lemy.LemyName.value} isn't switched on yet", style = MaterialTheme.typography.titleMedium,
                             color = if (serviceOn) OneUi.Green else OneUi.Orange)
+                        if (serviceOn) LemyPrefs.offTodayReason()?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Pink) }
                         Text("Android calls this an accessibility service. It's how ${uk.matty77o.leanline.lemy.LemyName.value} reads menus on screen.", style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
                 }

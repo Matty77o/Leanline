@@ -18,6 +18,11 @@ object LemyPrefs {
     fun offsetY(ctx: Context, density: Float) = prefs(ctx).getInt("offset_y", (170 * density).toInt())
     fun saveOffsetY(ctx: Context, y: Int) = prefs(ctx).edit().putInt("offset_y", y).apply()
 
+    /** Why Lemy is staying out of other apps right now even though switched on (a feast day), or null. */
+    fun offTodayReason(): String? = if (uk.matty77o.leanline.data.SeizureSafetyPrefs.feastNow())
+        uk.matty77o.leanline.engine.FeastDays.on(Dates.today())?.let { "Having ${it.name} off, so not popping up in other apps today. Back tomorrow." }
+            ?: "Having the day off, so not popping up in other apps today." else null
+
     /** Is Lemy switched on in Android's accessibility settings? */
     fun serviceOn(ctx: Context): Boolean {
         val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false

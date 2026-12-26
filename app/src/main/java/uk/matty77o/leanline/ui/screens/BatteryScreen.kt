@@ -38,7 +38,7 @@ import uk.matty77o.leanline.ui.SubPage
 
 /** One thing Leanline can do in the background, how much battery it costs, and how to switch it. */
 private class BgFeature(val name: String, val what: String, val cost: Cost, val isOn: (Context) -> Boolean,
-                        val set: ((Context, Boolean) -> Unit)? = null, val settings: ((Context) -> Unit)? = null, val canTurnOn: Boolean = true)
+                        val set: ((Context, Boolean) -> Unit)? = null, val settings: ((Context) -> Unit)? = null, val canTurnOn: Boolean = true, val note: () -> String? = { null })
 
 private enum class Cost(val label: String) { HIGH("Higher battery use"), MEDIUM("Some battery use"), LOW("Very little battery") }
 
@@ -46,14 +46,15 @@ private fun openApp(ctx: Context, action: String) = runCatching {
     ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-private val FEATURES = listOf(
+private fun features() = listOf(
     BgFeature("Automatic walk tracking", "Notices when you go out walking and records it with GPS", Cost.HIGH,
         { uk.matty77o.leanline.track.AutoWalkDetection.enabled(it) }, { c, on -> if (!on) uk.matty77o.leanline.track.AutoWalkDetection.disable(c) },
         canTurnOn = false),
     BgFeature("Hourly move alarm", "Asks you to get up and move each hour", Cost.MEDIUM,
         { uk.matty77o.leanline.move.MoveReminder.enabled(it) }, { c, on -> uk.matty77o.leanline.move.MoveReminder.setEnabled(c, on) }),
     BgFeature("${uk.matty77o.leanline.lemy.LemyName.value} in other apps", "Pops up in food and shopping apps, and runs the exercise lock", Cost.MEDIUM,
-        { uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(it) }, settings = { openApp(it, Settings.ACTION_ACCESSIBILITY_SETTINGS) }),
+        { uk.matty77o.leanline.lemy.LemyPrefs.serviceOn(it) }, settings = { openApp(it, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+        note = { uk.matty77o.leanline.lemy.LemyPrefs.offTodayReason() }),
     BgFeature("Glucose from CamAPS FX", "Reads your sugar from the CamAPS notification", Cost.LOW,
         { androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(it).contains(it.packageName) },
         settings = { openApp(it, "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS") }),
@@ -80,6 +81,7 @@ fun BatteryScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
+    val FEATURES = remember { features() }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
         val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
@@ -112,6 +114,7 @@ fun BatteryScreen(vm: AppViewModel) {
                         Column(Modifier.weight(1f)) {
                             Text(f.name, style = MaterialTheme.typography.titleMedium)
                             Text(f.what, style = MaterialTheme.typography.bodySmall, color = Muted)
+                            if (on) f.note()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Pink, modifier = Modifier.padding(top = 2.dp)) }
                             Text(f.cost.label, style = MaterialTheme.typography.labelMedium,
                                 color = when (f.cost) { Cost.HIGH -> OneUi.Orange; Cost.MEDIUM -> OneUi.Amber; Cost.LOW -> OneUi.Green }, modifier = Modifier.padding(top = 2.dp))
                         }
