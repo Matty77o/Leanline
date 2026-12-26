@@ -43,8 +43,8 @@ object LemyGif {
         c.drawOval(RectF(90 * s, 330 * s, 310 * s, 352 * s), paint)
         // Name across the top
         paint.color = Color.rgb(92, 48, 18); paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); paint.textSize = 34 * s
-        c.drawText(look.name, 200 * s, 52 * s, paint)
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); paint.textSize = 30 * s
+        c.drawText(look.name, 200 * s, 40 * s, paint)
         paint.typeface = Typeface.DEFAULT; paint.textSize = 14 * s; paint.color = Color.argb(160, 92, 48, 18)
         c.drawText("Made with Leanline", 200 * s, 384 * s, paint)
 
@@ -57,8 +57,8 @@ object LemyGif {
             wave = if (p in 0.1f..0.6f) 1f else 0f, waveSwing = sin(p * tau * 5) * 24f,
             blink = if (p in 0.62f..0.66f) 1f else 0f, time = p * 2f)
         c.save()
-        val art = 270 * s / 100f
-        c.translate(200 * s - 50 * art, 76 * s); c.scale(art, art)
+        val art = 246 * s / 100f
+        c.translate(200 * s - 50 * art, 104 * s); c.scale(art, art)
         LemyArt.draw(c, pose)
         // Hearts floating up
         val heart = Path().apply { moveTo(0f, 3f); cubicTo(-7f, -2f, -4f, -8f, 0f, -4f); cubicTo(4f, -8f, 7f, -2f, 0f, 3f); close() }

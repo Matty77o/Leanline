@@ -353,7 +353,7 @@ private fun RevealCard(r: AppViewModel.Reveal) {
         if (drop != null) {
             val rc = Color(drop.rarity.color)
             if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(120.dp, item = drop)
-            else uk.matty77o.leanline.ui.LemyIcon(130.dp, headOnly = false, bodyItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) drop else null,
+            else uk.matty77o.leanline.ui.LemyIcon(130.dp, headOnly = false, item = uk.matty77o.leanline.lemy.LemyItem.PLAIN, bodyItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) drop else null,
                 neckItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) drop else null)
             Text(drop.rarity.label.uppercase() + " FIND", color = rc, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Text(drop.name, color = Immersive.Text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
@@ -458,7 +458,7 @@ fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, on
                         contentAlignment = Alignment.Center) {
                         Box(Modifier.size(92.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(rc.copy(alpha = 0.55f), Color.Transparent))))
                         if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(70.dp, item = item)
-                        else uk.matty77o.leanline.ui.LemyIcon(80.dp, headOnly = false, bodyItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) item else null,
+                        else uk.matty77o.leanline.ui.LemyIcon(80.dp, headOnly = false, item = uk.matty77o.leanline.lemy.LemyItem.PLAIN, bodyItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) item else null,
                             neckItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) item else null)
                     }
                     if (k >= 1f) Text(item.rarity.label.uppercase(), color = rc, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
