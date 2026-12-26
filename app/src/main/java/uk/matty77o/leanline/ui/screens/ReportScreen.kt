@@ -53,6 +53,18 @@ fun ReportScreen(vm: AppViewModel) {
     val prof by vm.profile.collectAsState()
     val hp = prof?.healthProfile()
     var saved by remember { mutableStateOf(vm.savedReports()) }
+    val gpPrefs = remember { ctx.getSharedPreferences("doctor_report", android.content.Context.MODE_PRIVATE) }
+    var gpEmail by remember { mutableStateOf(gpPrefs.getString("gp_email", "").orEmpty()) }
+    val emailOk = android.util.Patterns.EMAIL_ADDRESS.matcher(gpEmail.trim()).matches()
+    /** Opens your email app with the PDF attached, to your GP's address and a clear subject. */
+    fun email(file: java.io.File) {
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
+            .putExtra(Intent.EXTRA_EMAIL, arrayOf(gpEmail.trim()))
+            .putExtra(Intent.EXTRA_SUBJECT, "Health report: " + file.nameWithoutExtension.removePrefix("Leanline report "))
+            .putExtra(Intent.EXTRA_TEXT, "Hello,\n\nPlease find attached my health report from Leanline, as requested.\n\nThank you")
+            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Email to your GP"))
+    }
     fun share(file: java.io.File) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
@@ -84,6 +96,21 @@ fun ReportScreen(vm: AppViewModel) {
                         busy = false
                     }
                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
+                // Email to your GP: the address stays on this phone only
+                androidx.compose.material3.OutlinedTextField(gpEmail, { gpEmail = it; gpPrefs.edit().putString("gp_email", it.trim()).apply() },
+                    label = { Text("Your GP practice's email (optional)") }, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                Button(onClick = {
+                    busy = true; status = null
+                    scope.launch {
+                        val to = Dates.today(); val from = to - spans[range] + 1
+                        runCatching { vm.buildReport(from, to) }.onSuccess { file -> email(file); saved = vm.savedReports(); status = "Report ready: check the email and send it." }
+                            .onFailure { status = "Couldn't make the report: ${it.message}" }
+                        busy = false
+                    }
+                }, enabled = !busy && emailOk, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Email PDF to my GP") }
+                if (!emailOk && gpEmail.isNotBlank()) Text("That doesn't look like an email address yet.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 status?.let { Note(it) }
             }
         }
@@ -93,6 +120,7 @@ fun ReportScreen(vm: AppViewModel) {
                 saved.take(10).forEach { f ->
                     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(f.nameWithoutExtension.removePrefix("Leanline report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        if (emailOk) TextButton(onClick = { email(f) }) { Text("Email GP") }
                         TextButton(onClick = { share(f) }) { Text("Share") }
                         TextButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
                     }

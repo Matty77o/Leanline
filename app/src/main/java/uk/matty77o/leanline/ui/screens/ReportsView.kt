@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.engine.BodyComposition
 import uk.matty77o.leanline.engine.DaySummary
@@ -75,6 +76,20 @@ private fun delta(now: Double?, prev: Double?, unit: String, dp: Int = 0): Strin
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.reportsSection(vm: AppViewModel, m: DashboardModel, state: ReportsState) {
+    // The doctor's report: show it on the phone in the appointment, or email the PDF to your GP
+    item(key = "doctor_report") {
+        val nav = uk.matty77o.leanline.ui.LocalNav.current
+        AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) }, padding = 16.dp) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("🩺", fontSize = 30.sp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Report for your doctor", style = MaterialTheme.typography.titleMedium)
+                    Text("Show it on this phone in the appointment, or email the PDF to your GP", style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Text("›", style = MaterialTheme.typography.titleLarge, color = Muted)
+            }
+        }
+    }
     item {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
             PillRow(listOf("Day", "Week", "Month", "3 mo", "Custom"), state.period) { state.period = it; if (it == 4) state.pickRange = true }
