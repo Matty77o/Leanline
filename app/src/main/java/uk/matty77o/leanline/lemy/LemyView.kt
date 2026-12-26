@@ -150,8 +150,33 @@ class LemyView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** Tapping him: a happy squish and a couple of hearts. */
-    fun pet() { react(Reaction.HEARTS); performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) }
+    /** Tapping: a happy squish and a couple of hearts. Three quick taps: a trick. */
+    private var taps = 0; private var lastTap = 0L
+    fun pet() {
+        val t = now(); taps = if (t - lastTap < 600) taps + 1 else 1; lastTap = t
+        if (taps >= 3) { taps = 0; LemyTrick.open(context).randomOrNull()?.let { perform(it); return } }
+        react(Reaction.HEARTS); performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+    }
+
+    // ---------- tricks ----------
+    var trick: LemyTrick? = null; private set
+    private var trickStart = 0L
+    /** Lemy does a trick (dance, juggle, backflip…). */
+    fun perform(tr: LemyTrick) {
+        if (reduced) return
+        trick = tr; trickStart = now()
+        when (tr) {
+            LemyTrick.DANCE -> burst(3, 6)
+            LemyTrick.FLEX -> burst(1, 8)
+            LemyTrick.FIREWORKS -> { burst(2, 30); burst(1, 10) }
+            LemyTrick.BACKFLIP -> burst(1, 5)
+            else -> {}
+        }
+        performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+        invalidate()
+    }
+    private var shiftX = 0f; private var flipRot = 0f; private var fade = 1f
+    private var fwDone = 0
 
     private fun moodBurst(m: Mood) {
         if (reduced) return
@@ -189,7 +214,9 @@ class LemyView(context: Context) : View(context) {
         val sec = (t % 1_000_000L) / 1000f
         val m = mood
         val since = (t - moodSince) / 1000f
-        if (reduced) return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: (look ?: LemyLook.current).body, neckItem = neckItem ?: (look ?: LemyLook.current).neck, time = sec, look = look)
+        if (reduced) { val l0 = look ?: LemyLook.current
+            return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: l0.body, neckItem = neckItem ?: l0.neck,
+                faceItem = l0.face, backItem = l0.back, handItem = l0.hand, feetItem = l0.feet, time = sec, look = look) }
         // Blinks (sometimes twice), not while his eyes are already shut
         if (t >= nextBlink) { blinkStart = t; doubleBlink = rnd.nextFloat() < 0.2f; nextBlink = t + 2200 + rnd.nextInt(3200) }
         val bt = (t - blinkStart).toFloat()
@@ -229,16 +256,48 @@ class LemyView(context: Context) : View(context) {
             Reaction.SPIN -> if (rt < 0.8f) spin = ease(rt / 0.8f) * 360f
             else -> {}
         }
+        // Tricks on top of everything
+        var prop = 0; var propT = 0f; var moodNow = m; var blinkNow = blink
+        shiftX = 0f; flipRot = 0f; fade = 1f
+        val tr = trick
+        if (tr != null) {
+            val k = (t - trickStart).toFloat() / tr.ms
+            if (k >= 1f) trick = null else {
+                val tau = 2f * PI.toFloat()
+                when (tr) {
+                    LemyTrick.DANCE -> { cheer = (kotlin.math.sin(k * tau * 4) + 1f) / 2f; tilt = kotlin.math.sin(k * tau * 4) * 10f
+                        bounce = -kotlin.math.abs(kotlin.math.sin(k * tau * 4)) * 6f; shiftX = kotlin.math.sin(k * tau * 2) * 8f; moodNow = Mood.HAPPY }
+                    LemyTrick.JUGGLE -> { prop = 2; propT = k * tr.ms / 1000f; cheer = 0.35f + 0.1f * kotlin.math.sin(k * tau * 6); lookY = -1f; moodNow = Mood.HAPPY }
+                    LemyTrick.BACKFLIP -> { bounce = -kotlin.math.sin(k * PI.toFloat()) * 30f; flipRot = -360f * ease(k); cheer = kotlin.math.sin(k * PI.toFloat()); moodNow = Mood.SURPRISED }
+                    LemyTrick.SKATE -> { prop = 1; propT = k * tr.ms / 1000f; shiftX = kotlin.math.sin(k * tau * 1.5f) * 20f; tilt = kotlin.math.cos(k * tau * 1.5f) * 7f; moodNow = Mood.CHEEKY }
+                    LemyTrick.YOGA -> { cheer = minOf(1f, k * 4f, (1f - k) * 4f); stretch *= 1f + 0.08f * cheer; blinkNow = 1f; tilt = 0f; moodNow = Mood.HAPPY }
+                    LemyTrick.FLEX -> { cheer = 0.75f + 0.1f * kotlin.math.sin(k * tau * 5); stretch *= 1.04f; bounce = -kotlin.math.abs(kotlin.math.sin(k * tau * 2)) * 3f; moodNow = Mood.PROUD }
+                    LemyTrick.MAGIC -> { prop = 3; propT = k; fade = if (k in 0.42f..0.62f) 0f else 1f
+                        if (k > 0.62f) { wave = minOf(1f, (k - 0.62f) * 8f); swing = kotlin.math.sin(k * 40f) * 22f }; moodNow = Mood.CHEEKY }
+                    LemyTrick.MOONWALK -> { shiftX = 22f - 44f * k; bounce = -kotlin.math.abs(kotlin.math.sin(k * tau * 6)) * 2f; tilt = -6f; moodNow = Mood.CHEEKY }
+                    LemyTrick.ZOOMIES -> { shiftX = kotlin.math.sin(k * tau * 3) * 32f; bounce = -kotlin.math.abs(kotlin.math.sin(k * tau * 9)) * 6f
+                        tilt = kotlin.math.cos(k * tau * 3) * 12f; moodNow = Mood.SURPRISED }
+                    LemyTrick.FIREWORKS -> { cheer = kotlin.math.abs(kotlin.math.sin(k * tau * 1.5f)); bounce = -cheer * 6f; moodNow = Mood.PROUD
+                        val shot = (k * 3).toInt(); if (shot > fwDone) { fwDone = shot; burst(2, 22); burst(1, 8) } }
+                    LemyTrick.SPIN -> lastSpinOverride = ease(k) * 720f
+                    LemyTrick.SLEEP -> { moodNow = Mood.SLEEPY; tilt = kotlin.math.sin(k * tau) * 8f; stretch *= 0.95f }
+                }
+            }
+            if (trick == null) fwDone = 0
+        }
+
         // Fresh out of the cave: a little wave hello
         if (phase == Phase.OUT && t - phaseStart in 0..1800 && cave) { val w = (t - phaseStart) / 1000f; wave = minOf(1f, w * 5f, (1.8f - w) * 5f); swing = kotlin.math.sin(w * 14f) * 22f }
-        lastSpin = spin
+        lastSpin = if (lastSpinOverride != 0f) lastSpinOverride else spin; lastSpinOverride = 0f
         val talk = if (t < talkingUntil) kotlin.math.abs(kotlin.math.sin(sec * 14f)) else 0f
         val lk = look ?: LemyLook.current
-        return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: lk.body, neckItem = neckItem ?: lk.neck,
-            blink = blink, lookX = lookX, lookY = lookY, talk = talk, bounce = bounce, stretch = stretch, headTilt = tilt, tailWag = wag,
+        return LemyArt.Pose(mood = moodNow, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: lk.body, neckItem = neckItem ?: lk.neck,
+            faceItem = lk.face, backItem = lk.back, handItem = lk.hand, feetItem = lk.feet, prop = prop, propT = propT,
+            blink = blinkNow, lookX = lookX, lookY = lookY, talk = talk, bounce = bounce, stretch = stretch, headTilt = tilt, tailWag = wag,
             earL = if (earSide > 0) twitch else 0f, earR = if (earSide < 0) -twitch else 0f, wave = wave, waveSwing = swing, cheer = cheer, time = sec, look = look)
     }
     private var lastSpin = 0f
+    private var lastSpinOverride = 0f
     private var landed = false
     /** A little puff of dust either side of his feet when he lands. */
     private fun dust() {
@@ -254,9 +313,14 @@ class LemyView(context: Context) : View(context) {
         var pose = pose(t, walking)
         if (lift != 0f || squash != 1f || roll != 0f)
             pose = pose.copy(bounce = pose.bounce + lift, stretch = pose.stretch * squash, headTilt = pose.headTilt + roll)
-        if (lastSpin != 0f) { c.save(); c.scale(kotlin.math.cos(lastSpin * PI.toFloat() / 180f), 1f, 50f, 50f) }
+        c.save()
+        if (shiftX != 0f) c.translate(shiftX, 0f)
+        if (flipRot != 0f) c.rotate(flipRot, 50f, 62f)
+        if (lastSpin != 0f) c.scale(kotlin.math.cos(lastSpin * PI.toFloat() / 180f), 1f, 50f, 50f)
+        if (fade < 1f) c.saveLayerAlpha(-40f, -40f, 140f, 140f, (fade * 255).toInt())
         LemyArt.draw(c, pose)
-        if (lastSpin != 0f) c.restore()
+        if (fade < 1f) c.restore()
+        c.restore()
         drawBits(c, t)
     }
 

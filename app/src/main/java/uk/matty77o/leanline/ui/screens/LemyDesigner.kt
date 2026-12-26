@@ -110,6 +110,18 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 ShowOffButtons(vm, look)
             }
         }
+        item(key = "tricks") {
+            AppCard(padding = 16.dp) {
+                Text("Tricks", style = MaterialTheme.typography.titleLarge)
+                Text("Tap one to watch it on ${look.name} up there. Tap ${look.name} three times anywhere in the app for a surprise.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                stats?.let { uk.matty77o.leanline.lemy.LemyTrick.saveOpen(ctx, it) }
+                Grid(uk.matty77o.leanline.lemy.LemyTrick.entries, 3) { tr ->
+                    val rule = uk.matty77o.leanline.lemy.LemyTrick.UNLOCK[tr]
+                    val ok = stats != null && rule?.test?.invoke(st) == true
+                    Choice(tr.label, if (ok) null else rule?.how, false, ok, false, picture = { Text(tr.emoji, fontSize = 30.sp) }) { preview?.perform(tr) }
+                }
+            }
+        }
         item(key = "name") {
             val hasTag = remember { uk.matty77o.leanline.lemy.LemyWardrobe.hasNameTag(ctx) }
             var typed by remember { mutableStateOf(look.name) }
@@ -176,7 +188,11 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 Text("Wardrobe", style = MaterialTheme.typography.titleLarge)
                 Text("${items.size} of %,d collected. Outfits drop as you log, walk, work out, keep streaks and earn rewards: the rarer the drop, the better the finish.".format(uk.matty77o.leanline.lemy.LemyWardrobe.ALL.size),
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                uk.matty77o.leanline.ui.PillRow(uk.matty77o.leanline.lemy.Slot.entries.map { it.label }, slot.ordinal) { slot = uk.matty77o.leanline.lemy.Slot.entries[it]; showAll = false }
+                // Seven slots to mix and match
+                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    items(uk.matty77o.leanline.lemy.Slot.entries.size) { i -> val sl = uk.matty77o.leanline.lemy.Slot.entries[i]
+                        uk.matty77o.leanline.ui.Pill(sl.label + (if (look.get(sl).outfit != LemyOutfit.NONE) " •" else ""), slot == sl) { slot = sl; showAll = false } }
+                }
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(top = 10.dp)) {
@@ -186,16 +202,14 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                     }
                 }
                 val shown = (listOf(uk.matty77o.leanline.lemy.LemyItem.PLAIN) + items.filter { it.outfit.slot == slot && (filter == null || it.rarity == filter) })
-                fun worn(i: uk.matty77o.leanline.lemy.LemyItem) = when (slot) { uk.matty77o.leanline.lemy.Slot.HEAD -> look.wear; uk.matty77o.leanline.lemy.Slot.BODY -> look.body; else -> look.neck } == i
+                fun worn(i: uk.matty77o.leanline.lemy.LemyItem) = look.get(slot) == i
                 Grid(if (showAll) shown else shown.take(30), 3) { it2 ->
                     val r = it2.rarity
-                    val headOnly = slot == uk.matty77o.leanline.lemy.Slot.HEAD
                     Choice(if (it2.outfit == LemyOutfit.NONE) "Nothing" else it2.name, null, worn(it2), true, false,
-                        picture = { if (headOnly) LemyIcon(48.dp, item = it2, look = look)
-                            else LemyIcon(52.dp, headOnly = false, item = look.wear, look = look,
-                                bodyItem = if (slot == uk.matty77o.leanline.lemy.Slot.BODY) it2 else look.body, neckItem = if (slot == uk.matty77o.leanline.lemy.Slot.NECK) it2 else look.neck) },
+                        picture = { if (it2.outfit == LemyOutfit.NONE) Text("✕", style = MaterialTheme.typography.headlineSmall, color = Muted)
+                            else uk.matty77o.leanline.ui.LemyItemIcon(it2, 52.dp, look) },
                         rarity = if (it2.outfit == LemyOutfit.NONE) null else r) {
-                        look = when (slot) { uk.matty77o.leanline.lemy.Slot.HEAD -> look.copy(wear = it2); uk.matty77o.leanline.lemy.Slot.BODY -> look.copy(body = it2); else -> look.copy(neck = it2) }
+                        look = if (it2.outfit == LemyOutfit.NONE) look.cleared(slot) else look.with(it2)
                         preview?.react(if (r.ordinal >= uk.matty77o.leanline.lemy.Rarity.EPIC.ordinal) LemyView.Reaction.CONFETTI else LemyView.Reaction.STARS)
                     }
                 }
@@ -204,11 +218,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 if (missing.isNotEmpty()) {
                     Text("Still to unlock", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
                     Grid(missing, 3) { o ->
-                        Choice(o.label, LemyUnlocks.wearHow(o), false, false, false, picture = {
-                            if (o.slot == uk.matty77o.leanline.lemy.Slot.HEAD) LemyIcon(48.dp, item = uk.matty77o.leanline.lemy.LemyItem(o), look = look)
-                            else LemyIcon(52.dp, headOnly = false, item = look.wear, look = look,
-                                bodyItem = if (o.slot == uk.matty77o.leanline.lemy.Slot.BODY) uk.matty77o.leanline.lemy.LemyItem(o) else look.body,
-                                neckItem = if (o.slot == uk.matty77o.leanline.lemy.Slot.NECK) uk.matty77o.leanline.lemy.LemyItem(o) else look.neck) }) {}
+                        Choice(o.label, LemyUnlocks.wearHow(o), false, false, false, picture = { uk.matty77o.leanline.ui.LemyItemIcon(uk.matty77o.leanline.lemy.LemyItem(o), 52.dp, look) }) {}
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {

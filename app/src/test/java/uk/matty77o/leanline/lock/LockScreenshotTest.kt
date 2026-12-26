@@ -178,4 +178,22 @@ class LockScreenshotTest {
     @Test fun done() = shot("lock-4-phone-back") {
         LockContent(Move.HIGH_KNEES, 100, 100, null, 11.0, { FakeCamera() }, false, "", null, none, {}, none, none, none, stillDemo = true)
     }
+
+    // Mix and match: face, paw, back and feet, plus a full combo
+    @Test fun lemyMix() = shot("lemy-sheet-5-mix") {
+        val L = uk.matty77o.leanline.lemy.LemyLook()
+        fun it_(n: String, c: Int = 0, f: uk.matty77o.leanline.lemy.Finish = uk.matty77o.leanline.lemy.Finish.PLAIN) = uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.valueOf(n), c, f)
+        val looks = listOf(
+            L.with(it_("HEART_GLASSES")).with(it_("BALLOON")), L.with(it_("ANGEL_WINGS")).with(it_("WAND")),
+            L.with(it_("DRAGON_WINGS", 0, uk.matty77o.leanline.lemy.Finish.GLOW)).with(it_("VIKING")), L.with(it_("JETPACK")).with(it_("STAR_GLASSES")).with(it_("TRAINERS")),
+            L.with(it_("ROLLER_SKATES")).with(it_("HEADPHONES")).with(it_("GUITAR")), L.with(it_("FAIRY_WINGS", 0, uk.matty77o.leanline.lemy.Finish.SPARKLE)).with(it_("BOUQUET")).with(it_("FLOWER_CROWN")),
+            L.with(it_("HERO_MASK")).with(it_("SUPERHERO")).with(it_("DUMBBELL")), L.with(it_("SNORKEL")).with(it_("FLIPPERS")),
+            L.with(it_("MONOCLE")).with(it_("TOP_HAT")).with(it_("TUXEDO")), L.with(it_("COWBOY_BOOTS")).with(it_("COWBOY")).with(it_("SALTIRE_FLAG")),
+            L.with(it_("BAT_WINGS")).with(it_("UMBRELLA")).with(it_("WELLIES")), L.with(it_("BACKPACK")).with(it_("TROPHY", 0, uk.matty77o.leanline.lemy.Finish.GLOW)).with(it_("SLIPPERS")).with(it_("RACKET")))
+        Sheet(looks.map { l -> @Composable { uk.matty77o.leanline.ui.LemyIcon(140.dp, headOnly = false, mood = uk.matty77o.leanline.lemy.Mood.HAPPY, item = l.wear, look = l, bodyItem = l.body, neckItem = l.neck) } })
+    }
+    @Test fun lemyItemIcons() = shot("lemy-sheet-6-items") {
+        val n = listOf("MONOCLE", "SNORKEL", "BASKETBALL", "TROPHY", "JETPACK", "BAT_WINGS", "FLIPPERS", "WELLIES", "GUITAR", "SALTIRE_FLAG", "HERO_MASK", "BACKPACK")
+        Sheet(n.map { x -> @Composable { uk.matty77o.leanline.ui.LemyItemIcon(uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.valueOf(x)), 130.dp) } })
+    }
 }

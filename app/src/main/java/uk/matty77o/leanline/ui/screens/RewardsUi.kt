@@ -352,9 +352,7 @@ private fun RevealCard(r: AppViewModel.Reveal) {
         val drop = r.drop
         if (drop != null) {
             val rc = Color(drop.rarity.color)
-            if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(120.dp, item = drop)
-            else uk.matty77o.leanline.ui.LemyIcon(130.dp, headOnly = false, item = uk.matty77o.leanline.lemy.LemyItem.PLAIN, bodyItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) drop else null,
-                neckItem = if (drop.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) drop else null)
+            uk.matty77o.leanline.ui.LemyItemIcon(drop, 130.dp)
             Text(drop.rarity.label.uppercase() + " FIND", color = rc, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Text(drop.name, color = Immersive.Text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Text(if (drop.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) r.dropWhy + ". You can give ${uk.matty77o.leanline.lemy.LemyName.value} a new name now."
@@ -457,9 +455,7 @@ fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, on
                         .graphicsLayer { scaleX = 0.4f + 0.6f * e; scaleY = 0.4f + 0.6f * e; rotationZ = (1f - e) * 360f * (if (i % 2 == 0) 1f else -1f) },
                         contentAlignment = Alignment.Center) {
                         Box(Modifier.size(92.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(rc.copy(alpha = 0.55f), Color.Transparent))))
-                        if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.HEAD) uk.matty77o.leanline.ui.LemyIcon(70.dp, item = item)
-                        else uk.matty77o.leanline.ui.LemyIcon(80.dp, headOnly = false, item = uk.matty77o.leanline.lemy.LemyItem.PLAIN, bodyItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.BODY) item else null,
-                            neckItem = if (item.outfit.slot == uk.matty77o.leanline.lemy.Slot.NECK) item else null)
+                        uk.matty77o.leanline.ui.LemyItemIcon(item, 80.dp)
                     }
                     if (k >= 1f) Text(item.rarity.label.uppercase(), color = rc, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                         modifier = Modifier.offset { IntOffset((to.x - 50f * density).toInt(), (to.y + 44f * density).toInt()) }.size(100.dp, 16.dp))

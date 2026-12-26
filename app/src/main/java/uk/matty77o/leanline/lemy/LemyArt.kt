@@ -21,6 +21,10 @@ object LemyArt {
         val item: LemyItem = LemyItem.PLAIN,
         /** Full outfit on his body, and something round his neck. */
         val bodyItem: LemyItem = LemyItem.PLAIN, val neckItem: LemyItem = LemyItem.PLAIN,
+        val faceItem: LemyItem = LemyItem.PLAIN, val backItem: LemyItem = LemyItem.PLAIN,
+        val handItem: LemyItem = LemyItem.PLAIN, val feetItem: LemyItem = LemyItem.PLAIN,
+        /** Trick props: skateboard under him, juggling balls, and so on. */
+        val prop: Int = 0, val propT: Float = 0f,
         /** 0 = eyes open, 1 = shut. */
         val blink: Float = 0f,
         /** Where the pupils look, about −1..1 each way. */
@@ -123,7 +127,9 @@ object LemyArt {
         oval(c, 80.4f, 59.4f, 3.3f, 3.3f, SPOT)
         stroke(c, p("M86.5,70 l3,1.5 M88.6,62 l3.2,-0.6"), SPOT, 2f)
         c.restore()
+        outfitLayer(c, pose, item = pose.backItem) { LemyOutfits.drawBack(c, pose.backItem.outfit) }
         outfitLayer(c, pose, item = pose.bodyItem) { LemyOutfits.drawBack(c, pose.bodyItem.outfit) }
+        if (pose.prop == 1) LemyProps.skateboard(c, pose.propT)
 
         // Body
         fill.shader = bodyShader; fill.alpha = 255; c.drawOval(RectF(28f, 58f, 72f, 94f), fill); fill.shader = null
@@ -138,20 +144,25 @@ object LemyArt {
             oval(c, x, 93.2f, 5f, 2.8f, CREAM)
             stroke(c, p("M${x - 2.6f},90.4 v1.6 M$x,90 v1.8 M${x + 2.6f},90.4 v1.6"), LINE, 0.9f)
         }
+        outfitLayer(c, pose, item = pose.feetItem) { LemyOutfits.drawFeet(c, pose.feetItem.outfit) }
         // Scarf-type outfits sit on the neck, under the head
         outfitLayer(c, pose) { LemyOutfits.drawNeck(c, pose.item.outfit) }
         outfitLayer(c, pose, item = pose.neckItem) { LemyOutfits.drawNeck(c, pose.neckItem.outfit) }
 
         // Arms: left one (his right) can cheer; right one can wave or cheer
         drawArm(c, 33f, 1f, maxOf(pose.cheer, 0f), 0f)
-        drawArm(c, 67f, -1f, maxOf(pose.cheer, pose.wave), if (pose.wave > 0f) pose.waveSwing else 0f)
+        drawArm(c, 67f, -1f, maxOf(pose.cheer, pose.wave), if (pose.wave > 0f) pose.waveSwing else 0f) {
+            outfitLayer(c, pose, item = pose.handItem) { LemyOutfits.drawHand(c, pose.handItem.outfit) }
+        }
 
         drawHead(c, pose)
         c.restore()
         drawMoodExtras(c, m, pose.time)
+        if (pose.prop == 2) LemyProps.juggle(c, pose.propT)
+        if (pose.prop == 3) LemyProps.magic(c, pose.propT)
     }
 
-    private fun drawArm(c: Canvas, x: Float, side: Float, raise: Float, swing: Float) {
+    private inline fun drawArm(c: Canvas, x: Float, side: Float, raise: Float, swing: Float, held: () -> Unit = {}) {
         c.save()
         // Raise around the shoulder
         c.rotate(side * (raise * 150f + swing), x + side * 2f, 71f)
@@ -159,6 +170,7 @@ object LemyArt {
         oval(c, x, 79f, 6f, 7.5f, FUR); ovalLine(c, x, 79f, 6f, 7.5f, LINE, 1.5f)
         c.restore()
         stroke(c, p("M${x - 2.2f},83.5 v1.4 M${x + 2.2f},83.5 v1.4"), LINE, 0.9f)
+        held()
         c.restore()
     }
 
@@ -190,6 +202,7 @@ object LemyArt {
         drawMouth(c, pose)
         // Whiskers
         stroke(c, p("M36,55 L26,53.5 M36,57.5 L27,58.5 M64,55 L74,53.5 M64,57.5 L73,58.5"), LINE, 0.8f, 0.6f)
+        outfitLayer(c, pose, item = pose.faceItem) { LemyOutfits.drawFace(c, pose.faceItem.outfit) }
         outfitLayer(c, pose, glow = true) { LemyOutfits.drawOnHead(c, pose.item.outfit) }
         if (pose.item.finish == Finish.SPARKLE || pose.item.finish == Finish.RAINBOW) sparkles(c, pose.time)
         c.restore()

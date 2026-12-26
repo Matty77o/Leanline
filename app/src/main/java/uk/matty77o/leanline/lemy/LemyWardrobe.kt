@@ -49,11 +49,14 @@ object LemyWardrobe {
 
     private val tier0 = setOf(LemyOutfit.SHADES, LemyOutfit.BOW, LemyOutfit.CAP, LemyOutfit.SWEATBAND, LemyOutfit.BOBBLE, LemyOutfit.CHEF,
         LemyOutfit.GLASSES, LemyOutfit.FLOWER, LemyOutfit.BOWTIE, LemyOutfit.HEADPHONES,
-        LemyOutfit.TSHIRT, LemyOutfit.HOODIE, LemyOutfit.PYJAMAS, LemyOutfit.RAINCOAT, LemyOutfit.APRON)
+        LemyOutfit.TSHIRT, LemyOutfit.HOODIE, LemyOutfit.PYJAMAS, LemyOutfit.RAINCOAT, LemyOutfit.APRON,
+        LemyOutfit.DUMBBELL, LemyOutfit.BALLOON, LemyOutfit.BASKETBALL, LemyOutfit.RACKET, LemyOutfit.BACKPACK, LemyOutfit.TRAINERS,
+        LemyOutfit.SLIPPERS, LemyOutfit.WELLIES)
     private val tier2 = setOf(LemyOutfit.HALO, LemyOutfit.VIKING, LemyOutfit.TIARA, LemyOutfit.GRAD,
-        LemyOutfit.SUPERHERO, LemyOutfit.ASTRONAUT, LemyOutfit.DINO, LemyOutfit.TUXEDO, LemyOutfit.XMAS_JUMPER) + LemyUnlocks.HOLIDAY
+        LemyOutfit.SUPERHERO, LemyOutfit.ASTRONAUT, LemyOutfit.DINO, LemyOutfit.TUXEDO, LemyOutfit.XMAS_JUMPER,
+        LemyOutfit.MONOCLE, LemyOutfit.TROPHY, LemyOutfit.JETPACK, LemyOutfit.ANGEL_WINGS, LemyOutfit.WAND) + LemyUnlocks.HOLIDAY
     fun baseTier(o: LemyOutfit) = when (o) {
-        LemyOutfit.NONE -> 0; LemyOutfit.CROWN, LemyOutfit.ROYAL_ROBE, LemyOutfit.NAME_TAG -> 3; in tier0 -> 0; in tier2 -> 2; else -> 1 }
+        LemyOutfit.NONE -> 0; LemyOutfit.CROWN, LemyOutfit.ROYAL_ROBE, LemyOutfit.NAME_TAG, LemyOutfit.DRAGON_WINGS -> 3; in tier0 -> 0; in tier2 -> 2; else -> 1 }
 
     /** Every item there is. */
     val ALL: List<LemyItem> by lazy {

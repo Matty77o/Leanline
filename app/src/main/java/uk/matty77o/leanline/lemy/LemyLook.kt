@@ -29,7 +29,19 @@ enum class LemyEyes(val label: String, val iris: Int, val deep: Int, val unlockD
 data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = LemyEyes.AMBER, val wear: LemyItem = LemyItem.PLAIN,
                     val seasonal: Boolean = true, val body: LemyItem = LemyItem.PLAIN, val neck: LemyItem = LemyItem.PLAIN,
                     /** He's always Lemy until you find the name tag. */
-                    val name: String = "Lemy") {
+                    val name: String = "Lemy",
+                    val face: LemyItem = LemyItem.PLAIN, val back: LemyItem = LemyItem.PLAIN,
+                    val hand: LemyItem = LemyItem.PLAIN, val feet: LemyItem = LemyItem.PLAIN) {
+    /** What's in a slot. */
+    fun get(s: Slot): LemyItem = when (s) { Slot.HEAD -> wear; Slot.FACE -> face; Slot.BODY -> body; Slot.NECK -> neck; Slot.BACK -> back; Slot.HAND -> hand; Slot.FEET -> feet }
+    /** The same look with something new in a slot (the item's own slot). */
+    fun with(i: LemyItem): LemyLook = when (if (i.outfit == LemyOutfit.NONE) null else i.outfit.slot) {
+        Slot.HEAD -> copy(wear = i); Slot.FACE -> copy(face = i); Slot.BODY -> copy(body = i); Slot.NECK -> copy(neck = i)
+        Slot.BACK -> copy(back = i); Slot.HAND -> copy(hand = i); Slot.FEET -> copy(feet = i); null -> this
+    }
+    fun cleared(s: Slot): LemyLook = when (s) { Slot.HEAD -> copy(wear = LemyItem.PLAIN); Slot.FACE -> copy(face = LemyItem.PLAIN); Slot.BODY -> copy(body = LemyItem.PLAIN)
+        Slot.NECK -> copy(neck = LemyItem.PLAIN); Slot.BACK -> copy(back = LemyItem.PLAIN); Slot.HAND -> copy(hand = LemyItem.PLAIN); Slot.FEET -> copy(feet = LemyItem.PLAIN) }
+
     companion object {
         /** What every drawing of Lemy uses. Loaded when the app starts. */
         @Volatile var current = LemyLook()
@@ -41,10 +53,16 @@ data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = Lem
             return LemyLook(e("fur", LemyFur.entries.toTypedArray(), LemyFur.CLASSIC), e("eyes", LemyEyes.entries.toTypedArray(), LemyEyes.AMBER),
                 LemyItem.parse(s.getString("wear", null)) ?: LemyItem.PLAIN, s.getBoolean("seasonal", true),
                 LemyItem.parse(s.getString("body", null)) ?: LemyItem.PLAIN, LemyItem.parse(s.getString("neck", null)) ?: LemyItem.PLAIN,
-                s.getString("name", null)?.takeIf { it.isNotBlank() } ?: "Lemy").also { current = it; LemyName.value = it.name }
+                s.getString("name", null)?.takeIf { it.isNotBlank() } ?: "Lemy",
+                LemyItem.parse(s.getString("face", null)) ?: LemyItem.PLAIN, LemyItem.parse(s.getString("back", null)) ?: LemyItem.PLAIN,
+                LemyItem.parse(s.getString("hand", null)) ?: LemyItem.PLAIN, LemyItem.parse(s.getString("feet", null)) ?: LemyItem.PLAIN)
+                // Glasses used to be hats: move them to the face slot
+                .let { l -> if (l.wear.outfit.slot == Slot.FACE) l.copy(wear = LemyItem.PLAIN, face = l.wear) else l }
+                .also { current = it; LemyName.value = it.name }
         }
         fun save(ctx: Context, l: LemyLook) {
             p(ctx).edit().putString("fur", l.fur.name).putString("eyes", l.eyes.name).putString("wear", l.wear.id).putString("body", l.body.id).putString("neck", l.neck.id).putString("name", l.name)
+                .putString("face", l.face.id).putString("back", l.back.id).putString("hand", l.hand.id).putString("feet", l.feet.id)
                 .putBoolean("seasonal", l.seasonal).putInt("designed", DESIGN_VERSION).apply()
             current = l; LemyName.value = l.name
         }
@@ -108,7 +126,15 @@ object LemyUnlocks {
         LemyOutfit.FOOTY to stepsDay(8_000), LemyOutfit.HOODIE to days(12), LemyOutfit.APRON to days(15), LemyOutfit.KARATE to workouts(15),
         LemyOutfit.XMAS_JUMPER to days(20), LemyOutfit.SCRUBS to water(20), LemyOutfit.PARTY_DRESS to streak(21), LemyOutfit.DUNGAREES to days(25),
         LemyOutfit.TUTU to stepsTotal(100_000), LemyOutfit.SUPERHERO to stepsDay(20_000), LemyOutfit.TUXEDO to lost(4), LemyOutfit.DINO to workouts(40),
-        LemyOutfit.KILT to days(40), LemyOutfit.LAB_COAT to days(50), LemyOutfit.ASTRONAUT to stepsTotal(1_000_000), LemyOutfit.ROYAL_ROBE to rewards(5))
+        LemyOutfit.KILT to days(40), LemyOutfit.LAB_COAT to days(50), LemyOutfit.ASTRONAUT to stepsTotal(1_000_000), LemyOutfit.ROYAL_ROBE to rewards(5),
+        // Face, paw, back and feet
+        LemyOutfit.TRAINERS to days(1), LemyOutfit.BALLOON to days(4), LemyOutfit.DUMBBELL to workouts(2), LemyOutfit.HEART_GLASSES to days(6),
+        LemyOutfit.SLIPPERS to streak(4), LemyOutfit.BACKPACK to stepsDay(7_000), LemyOutfit.WELLIES to water(3), LemyOutfit.BASKETBALL to workouts(8),
+        LemyOutfit.RACKET to workouts(12), LemyOutfit.STAR_GLASSES to streak(10), LemyOutfit.UMBRELLA to water(12), LemyOutfit.BOUQUET to days(18),
+        LemyOutfit.FAIRY_WINGS to stepsTotal(150_000), LemyOutfit.ROLLER_SKATES to stepsDay(14_000), LemyOutfit.SNORKEL to water(25),
+        LemyOutfit.GUITAR to days(35), LemyOutfit.HERO_MASK to stepsDay(18_000), LemyOutfit.SALTIRE_FLAG to days(45), LemyOutfit.FLIPPERS to water(40),
+        LemyOutfit.WAND to rewards(2), LemyOutfit.ANGEL_WINGS to streak(45), LemyOutfit.BAT_WINGS to workouts(30), LemyOutfit.COWBOY_BOOTS to lost(6),
+        LemyOutfit.TROPHY to rewards(4), LemyOutfit.MONOCLE to days(75), LemyOutfit.JETPACK to stepsTotal(750_000), LemyOutfit.DRAGON_WINGS to streak(100))
     val HOLIDAY = listOf(LemyOutfit.SANTA, LemyOutfit.BUNNY, LemyOutfit.CRESCENT, LemyOutfit.LANTERN, LemyOutfit.WITCH,
         LemyOutfit.SHAMROCK, LemyOutfit.SALTIRE)
 

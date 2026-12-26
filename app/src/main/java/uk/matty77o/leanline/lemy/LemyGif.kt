@@ -52,6 +52,7 @@ object LemyGif {
         val tau = 2 * PI.toFloat()
         val pose = LemyArt.Pose(
             mood = if (p < 0.72f) Mood.HAPPY else Mood.CHEEKY, item = item, bodyItem = look.body, neckItem = look.neck, look = look,
+            faceItem = look.face, backItem = look.back, handItem = look.hand, feetItem = look.feet,
             bounce = -abs(sin(p * tau * 2)) * 7f, stretch = 1f + 0.05f * sin(p * tau * 4),
             headTilt = sin(p * tau) * 5f, tailWag = sin(p * tau * 3) * 14f,
             wave = if (p in 0.1f..0.6f) 1f else 0f, waveSwing = sin(p * tau * 5) * 24f,

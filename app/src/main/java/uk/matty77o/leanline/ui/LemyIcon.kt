@@ -39,8 +39,9 @@ fun LemyIcon(size: Dp, modifier: Modifier = Modifier, mood: Mood = Mood.HAPPY, h
                 val sc = this.size.minDimension / 116f
                 c.scale(sc, sc); c.translate(8f, 12f)
             }
+            val lk = look ?: uk.matty77o.leanline.lemy.LemyLook.current
             LemyArt.draw(c, LemyArt.Pose(mood = mood, item = item, headOnly = headOnly, look = look,
-                bodyItem = bodyItem ?: (look ?: uk.matty77o.leanline.lemy.LemyLook.current).body, neckItem = neckItem ?: (look ?: uk.matty77o.leanline.lemy.LemyLook.current).neck))
+                bodyItem = bodyItem ?: lk.body, neckItem = neckItem ?: lk.neck, faceItem = lk.face, backItem = lk.back, handItem = lk.hand, feetItem = lk.feet))
             c.restore()
         }
     }
@@ -55,4 +56,15 @@ fun LemyLine(text: String, style: TextStyle = MaterialTheme.typography.titleMedi
         Spacer(Modifier.width(8.dp))
         Text(text, style = style, fontWeight = fontWeight)
     }
+}
+
+/** A picture of one wardrobe item on Lemy: just the head for hats and glasses, the whole of Lemy for everything else. */
+@Composable
+fun LemyItemIcon(i: uk.matty77o.leanline.lemy.LemyItem, size: Dp, look: uk.matty77o.leanline.lemy.LemyLook? = null, modifier: Modifier = Modifier) {
+    val base = (look ?: uk.matty77o.leanline.lemy.LemyLook()).copy(fur = (look ?: uk.matty77o.leanline.lemy.LemyLook.current).fur, eyes = (look ?: uk.matty77o.leanline.lemy.LemyLook.current).eyes)
+    val slot = i.outfit.slot
+    val show = if (i.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NONE) base else
+        uk.matty77o.leanline.lemy.LemyLook(base.fur, base.eyes, name = base.name).with(i)
+    val head = slot == uk.matty77o.leanline.lemy.Slot.HEAD || slot == uk.matty77o.leanline.lemy.Slot.FACE
+    LemyIcon(size, modifier, headOnly = head, item = show.wear, look = show, bodyItem = show.body, neckItem = show.neck)
 }

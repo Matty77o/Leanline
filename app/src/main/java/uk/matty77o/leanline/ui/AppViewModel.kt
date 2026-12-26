@@ -145,7 +145,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (uk.matty77o.leanline.lemy.LemyNameFilter.locked(ctx)) { message.value = uk.matty77o.leanline.lemy.LemyNameFilter.LOCKED; return }
         if (item.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) { nameTagFound.value = true; return }
         val old = uk.matty77o.leanline.lemy.LemyLook.load(ctx)
-        val new = when (item.outfit.slot) { uk.matty77o.leanline.lemy.Slot.HEAD -> old.copy(wear = item); uk.matty77o.leanline.lemy.Slot.BODY -> old.copy(body = item); else -> old.copy(neck = item) }
+        val new = old.with(item)
         uk.matty77o.leanline.lemy.LemyLook.save(ctx, new)
         val g = uk.matty77o.leanline.lemy.LemyGender.of(new)
         if (g != uk.matty77o.leanline.lemy.LemyGender.of(old)) { message.value = "${uk.matty77o.leanline.lemy.LemyName.value}: " + uk.matty77o.leanline.lemy.LemyGender.line(g); lemyVersion.value++; return }
