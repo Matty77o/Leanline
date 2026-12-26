@@ -72,6 +72,7 @@ fun LemyScreen(vm: AppViewModel) {
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
 
+    val cornerStats by androidx.compose.runtime.produceState<uk.matty77o.leanline.lemy.LemyStats?>(null) { value = vm.lemyStats() }
     SubPage("${uk.matty77o.leanline.lemy.LemyName.value}", { nav.pop() }, "Your cheeky leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat") {
         item(key = "design") {
             AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.LemyDesigner) }, padding = 16.dp) {
@@ -86,6 +87,10 @@ fun LemyScreen(vm: AppViewModel) {
                 uk.matty77o.leanline.ui.screens.ShowOffButtons(vm)
             }
         }
+        // Lemy's corner: level, photo booth and scrapbook, all earned with healthy habits
+        item(key = "friend") { LemyFriendCard(cornerStats) }
+        item(key = "booth") { LemyPhotoBoothCard(vm, cornerStats) }
+        item(key = "scrapbook") { LemyScrapbookCard(cornerStats) }
         item {
             AppCard(padding = 14.dp) {
                 LemyCave({ stage = it }, Modifier.height(260.dp),

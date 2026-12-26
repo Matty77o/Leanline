@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.lock
 
+import androidx.compose.ui.graphics.asImageBitmap
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -195,5 +197,21 @@ class LockScreenshotTest {
     @Test fun lemyItemIcons() = shot("lemy-sheet-6-items") {
         val n = listOf("MONOCLE", "SNORKEL", "BASKETBALL", "TROPHY", "JETPACK", "BAT_WINGS", "FLIPPERS", "WELLIES", "GUITAR", "SALTIRE_FLAG", "HERO_MASK", "BACKPACK")
         Sheet(n.map { x -> @Composable { uk.matty77o.leanline.ui.LemyItemIcon(uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.valueOf(x)), 130.dp) } })
+    }
+
+    // Lemy's corner: every photo booth backdrop, plus the level and scrapbook cards
+    @Test fun lemyBooth() = shot("lemy-sheet-7-booth") {
+        val l = uk.matty77o.leanline.lemy.LemyLook().with(uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.HEADPHONES))
+            .with(uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.BALLOON))
+        Sheet(uk.matty77o.leanline.lemy.Backdrop.entries.map { b -> @Composable {
+            androidx.compose.foundation.Image(uk.matty77o.leanline.lemy.PhotoBooth.render(l, b, uk.matty77o.leanline.lemy.Mood.HAPPY, 12).asImageBitmap(), null,
+                Modifier.padding(4.dp).fillMaxSize()) } })
+    }
+    @Test fun lemyCornerCards() = shot("lemy-corner-cards") {
+        val st = uk.matty77o.leanline.lemy.LemyStats(daysLogged = 40, longestStreak = 12, bestSteps = 14_000, totalSteps = 260_000, workouts = 11, waterDays = 14, rewards = 1)
+        Column(Modifier.fillMaxSize().background(Color(0xFFF4F1FA)).padding(8.dp)) {
+            uk.matty77o.leanline.ui.screens.LemyFriendCard(st)
+            uk.matty77o.leanline.ui.screens.LemyScrapbookCard(st)
+        }
     }
 }
