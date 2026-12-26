@@ -478,20 +478,11 @@ fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, on
                 uk.matty77o.leanline.ui.LemyIcon(120.dp, headOnly = false, mood = if (out > 0f) uk.matty77o.leanline.lemy.Mood.PROUD else uk.matty77o.leanline.lemy.Mood.HAPPY,
                     item = if (out > 0f && best?.outfit?.slot == uk.matty77o.leanline.lemy.Slot.HEAD) best else uk.matty77o.leanline.lemy.LemySeason.outfit())
             }
-            // The toy box (front drawn over Lemy so he disappears inside)
-            Canvas(Modifier.offset { IntOffset(boxX.toInt(), boxY.toInt()) }.size(190.dp, 130.dp).graphicsLayer { rotationZ = rattle }) {
-                val bw = size.width; val bh = size.height
-                val lidOpen = if (t in 0.1f..0.9f) 1f else 0f
-                drawRoundRect(Color(0xFF2E7DD1), Offset(0f, bh * 0.25f), androidx.compose.ui.geometry.Size(bw, bh * 0.75f), androidx.compose.ui.geometry.CornerRadius(18f, 18f))
-                drawRoundRect(Color(0xFF1F5FA8), Offset(0f, bh * 0.25f), androidx.compose.ui.geometry.Size(bw, bh * 0.75f), androidx.compose.ui.geometry.CornerRadius(18f, 18f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(4f))
-                // Stars and a stripe
-                drawRect(Color(0xFFFFC83D), Offset(0f, bh * 0.52f), androidx.compose.ui.geometry.Size(bw, bh * 0.1f))
-                listOf(0.2f, 0.5f, 0.8f).forEach { fx -> drawCircle(Color.White.copy(alpha = 0.9f), 7f, Offset(bw * fx, bh * 0.8f)) }
-                // The lid: flips up while Lemy's rummaging
-                rotate(-110f * lidOpen, Offset(6f, bh * 0.25f)) {
-                    drawRoundRect(Color(0xFF3B8EE6), Offset(-6f, bh * 0.12f), androidx.compose.ui.geometry.Size(bw + 12f, bh * 0.16f), androidx.compose.ui.geometry.CornerRadius(12f, 12f))
-                }
+            // The toy box (front drawn over Lemy so Lemy disappears inside)
+            val lidT = when { t < 0.08f -> 0f; t < 0.16f -> (t - 0.08f) / 0.08f; t < 0.86f -> 1f; t < 0.95f -> 1f - (t - 0.86f) / 0.09f; else -> 0f }
+            Canvas(Modifier.offset { IntOffset((boxX - 15f * density).toInt(), (boxY - 70f * density).toInt()) }.size(220.dp, 210.dp)
+                .graphicsLayer { rotationZ = rattle; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }) {
+                ToyChest(lidT, t)
             }
             // Title and buttons
             Column(Modifier.fillMaxWidth().padding(top = 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -507,5 +498,85 @@ fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, on
                     Text("Put on the ${best.rarity.label.lowercase()} one: ${best.name}", color = Immersive.Text) }
             }
         }
+    }
+}
+
+
+/** A painted wooden toy chest: domed lid with a gold trim, a big star on the front, gold corners, and a warm glow inside when open. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.ToyChest(lidT: Float, t: Float) {
+    val W = size.width; val u = W / 220f
+    val left = 15f * u; val right = W - 15f * u; val top = 70f * u; val bottom = 200f * u
+    val bw = right - left
+    val wood = Brush.verticalGradient(listOf(Color(0xFFFF8A5B), Color(0xFFE8503F), Color(0xFFC63A33)), top, bottom)
+    val gold = Brush.verticalGradient(listOf(Color(0xFFFFE08A), Color(0xFFF2B53A), Color(0xFFC98A1C)))
+    val cr = androidx.compose.ui.geometry.CornerRadius(22f * u, 22f * u)
+    // Glow and rays from inside when the lid's up
+    if (lidT > 0f) {
+        val c = Offset(W / 2f, top)
+        rotate(t * 40f, c) {
+            for (i in 0 until 10) {
+                val a = (i / 10f) * PI.toFloat() * 2f
+                val len = 150f * u * lidT
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c.x, c.y); lineTo(c.x + cos(a - 0.09f) * len, c.y + sin(a - 0.09f) * len); lineTo(c.x + cos(a + 0.09f) * len, c.y + sin(a + 0.09f) * len); close() }
+                drawPath(p, Brush.radialGradient(listOf(Color(0x66FFE9A0), Color.Transparent), c, len))
+            }
+        }
+        drawCircle(Brush.radialGradient(listOf(Color(0xCCFFF1B8), Color(0x00FFF1B8)), c, 110f * u), 110f * u * lidT, c)
+        // Inside back wall
+        drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF5B2A86), Color(0xFF2E1450)), top - 26f * u, top + 10f * u),
+            Offset(left + 8f * u, top - 26f * u * lidT), androidx.compose.ui.geometry.Size(bw - 16f * u, 36f * u * lidT), androidx.compose.ui.geometry.CornerRadius(10f * u))
+    }
+    // Shadow under the chest
+    drawOval(Color(0x33000000), Offset(left + 6f * u, bottom - 6f * u), androidx.compose.ui.geometry.Size(bw - 12f * u, 14f * u))
+    // Body
+    drawRoundRect(wood, Offset(left, top), androidx.compose.ui.geometry.Size(bw, bottom - top), cr)
+    // Plank lines and a little shine
+    for (k in 1..2) { val y = top + (bottom - top) * k / 3f; drawLine(Color(0x33000000), Offset(left + 8f * u, y), Offset(right - 8f * u, y), 2f * u) }
+    drawRoundRect(Color(0x33FFFFFF), Offset(left + 10f * u, top + 8f * u), androidx.compose.ui.geometry.Size(14f * u, bottom - top - 26f * u), androidx.compose.ui.geometry.CornerRadius(8f * u))
+    // Gold bands and corners
+    drawRoundRect(gold, Offset(left - 3f * u, top - 2f * u), androidx.compose.ui.geometry.Size(bw + 6f * u, 14f * u), androidx.compose.ui.geometry.CornerRadius(7f * u))
+    drawRoundRect(gold, Offset(left - 3f * u, bottom - 14f * u), androidx.compose.ui.geometry.Size(bw + 6f * u, 14f * u), androidx.compose.ui.geometry.CornerRadius(7f * u))
+    listOf(left + 4f * u, right - 22f * u).forEach { x ->
+        drawRoundRect(gold, Offset(x, top + 14f * u), androidx.compose.ui.geometry.Size(18f * u, bottom - top - 28f * u), androidx.compose.ui.geometry.CornerRadius(6f * u))
+        for (r in 0..2) drawCircle(Color(0xFFFFF4C8), 2.2f * u, Offset(x + 9f * u, top + 30f * u + r * 30f * u))
+    }
+    // The big star on the front, gently pulsing
+    val sc = 1f + 0.06f * sin(t * 18f)
+    val cx = W / 2f; val cy = (top + bottom) / 2f + 4f * u; val R = 30f * u * sc; val r = 13f * u * sc
+    val star = androidx.compose.ui.graphics.Path().apply {
+        for (i in 0 until 10) { val rr = if (i % 2 == 0) R else r; val a = -PI.toFloat() / 2 + i * PI.toFloat() / 5
+            if (i == 0) moveTo(cx + rr * cos(a), cy + rr * sin(a)) else lineTo(cx + rr * cos(a), cy + rr * sin(a)) }; close() }
+    drawPath(star, Color(0x55000000), style = androidx.compose.ui.graphics.drawscope.Stroke(6f * u, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    drawPath(star, Brush.radialGradient(listOf(Color(0xFFFFF3A8), Color(0xFFFFC83D), Color(0xFFF29E1F)), Offset(cx - 6f * u, cy - 8f * u), R * 1.3f))
+    drawPath(star, Color(0xFFB8741A), style = androidx.compose.ui.graphics.drawscope.Stroke(2f * u, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    // Polka dots
+    listOf(0.3f to 0.32f, 0.72f to 0.3f, 0.27f to 0.72f, 0.74f to 0.74f).forEach { (fx, fy) ->
+        drawCircle(Color(0x55FFFFFF), 5f * u, Offset(left + bw * fx, top + (bottom - top) * fy)) }
+    // Lid: closed, it's a dome on top; as it opens it squashes back and flips to show its darker underside
+    val lidH = 44f * u
+    val open = 1f - 2f * lidT                         // 1 closed → −1 fully open
+    val h = lidH * kotlin.math.abs(open)
+    val lidTop = if (open >= 0f) top - h else top - 8f * u - h * 1.6f
+    val lidBottom = if (open >= 0f) top + 4f * u else top - 8f * u
+    val lid = androidx.compose.ui.graphics.Path().apply {
+        moveTo(left - 6f * u, lidBottom)
+        lineTo(left - 6f * u, lidTop + (lidBottom - lidTop) * 0.45f)
+        quadraticBezierTo(W / 2f, lidTop - (lidBottom - lidTop) * 0.35f, right + 6f * u, lidTop + (lidBottom - lidTop) * 0.45f)
+        lineTo(right + 6f * u, lidBottom); close()
+    }
+    drawPath(lid, if (open >= 0f) Brush.verticalGradient(listOf(Color(0xFFFF9C6E), Color(0xFFE8503F)), lidTop, lidBottom)
+        else Brush.verticalGradient(listOf(Color(0xFF9E2F2A), Color(0xFF6E1F22)), lidTop, lidBottom))
+    drawPath(lid, Color(0xFFC98A1C), style = androidx.compose.ui.graphics.drawscope.Stroke(4f * u))
+    if (open >= 0f && h > 10f * u) {
+        // Lock and a little heart on the lid
+        drawRoundRect(gold, Offset(W / 2f - 12f * u, lidBottom - 14f * u), androidx.compose.ui.geometry.Size(24f * u, 20f * u), androidx.compose.ui.geometry.CornerRadius(6f * u))
+        drawCircle(Color(0xFF8A5A12), 3f * u, Offset(W / 2f, lidBottom - 4f * u))
+    }
+    // Sparkles around the open chest
+    if (lidT > 0.5f) for (i in 0 until 6) {
+        val k = ((t * 3f + i * 0.17f) % 1f); val a = i * 1.05f + t * 4f
+        val p = Offset(W / 2f + cos(a) * 95f * u, top - 10f * u + sin(a) * 30f * u - k * 40f * u)
+        drawCircle(Color(0xFFFFF4C8).copy(alpha = 1f - k), (3f - 2f * k) * u, p)
     }
 }
