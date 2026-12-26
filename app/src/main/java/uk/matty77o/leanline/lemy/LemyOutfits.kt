@@ -353,9 +353,11 @@ object LemyOutfits {
                 both(c, "M58,81 H63 V91 H58 Z M75,81 H80 V91 H75 Z", 0xFF3B3F58.toInt(), 0xFF1E2030.toInt(), 0.8f)
             }
             LemyOutfit.BALLOON -> {
-                line(c, "M69,84 Q74,60 78,40", 0xFF8E8E9E.toInt(), 0.8f)
-                both(c, "M78,40 C68,40 66,24 78,20 C90,24 88,40 78,40 Z", 0xFFFF5C8A.toInt(), 0xFFC01F48.toInt(), 1f)
-                fill(c, "M74,26 q2,-3 5,-2", 0xFFFFFFFF.toInt())
+                // Floats out to the side so the head doesn't hide it
+                line(c, "M69,84 Q82,76 93,61", 0xFF8E8E9E.toInt(), 0.8f)
+                both(c, "M93,61 C84,61 83,45 93,41 C103,45 102,61 93,61 Z", 0xFFFF5C8A.toInt(), 0xFFC01F48.toInt(), 1f)
+                fill(c, "M89,47 q2,-3 5,-2", 0xFFFFFFFF.toInt())
+                fill(c, "M91.5,61 l1.5,2.2 1.5,-2.2 Z", 0xFFC01F48.toInt())
             }
             LemyOutfit.WAND -> {
                 line(c, "M68,86 L82,66", 0xFF24212E.toInt(), 2.2f)
