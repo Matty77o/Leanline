@@ -227,14 +227,16 @@ fun RevealDialog(vm: AppViewModel, r: AppViewModel.Reveal, tokens: Map<Rewards.K
             onOpen = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); opened = true },
             onClose = { vm.dismissReveal() },
             onUse = { k -> vm.dismissReveal(); vm.useReward(k) },
-            onPass = { k -> vm.dismissReveal(); vm.usePass(k) })
+            onPass = { k -> vm.dismissReveal(); vm.usePass(k) },
+            onWear = { item -> vm.dismissReveal(); vm.wearItem(item) })
     }
 }
 
 /** The reveal at time [t] (0 → 1 after tapping), so it can be drawn at any moment for screenshots. */
 @Composable
 fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map<Rewards.Kind, Int>,
-                  onOpen: () -> Unit = {}, onClose: () -> Unit = {}, onUse: (Rewards.Kind) -> Unit = {}, onPass: (Rewards.Kind) -> Unit = {}) {
+                  onOpen: () -> Unit = {}, onClose: () -> Unit = {}, onUse: (Rewards.Kind) -> Unit = {}, onPass: (Rewards.Kind) -> Unit = {},
+                  onWear: (uk.matty77o.leanline.lemy.LemyItem) -> Unit = {}) {
     val forfeit = r.forfeit != null
     val reduced = LocalReducedMotion.current
     val glow = if (forfeit) Color(0xFFFF4D5E) else Immersive.Accent
@@ -293,7 +295,7 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
                         scaleX = breathe * (1f + 0.5f * boxOut); scaleY = breathe * (1f + 0.5f * boxOut)
                         alpha = 1f - boxOut
                     }.clickable(remember { MutableInteractionSource() }, null, enabled = !opened) { onOpen() }) {
-                        GiftBox(forfeit)
+                        GiftBox(forfeit, r.drop?.rarity?.let { Color(it.color) })
                     }
                 }
                 // The card flips in with a little overshoot.
@@ -310,7 +312,7 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
             }
             Spacer(Modifier.weight(0.4f))
             if (!opened) {
-                Text(if (forfeit) "A forfeit has landed" else "You've earned something", color = Immersive.Text, style = MaterialTheme.typography.headlineSmall,
+                Text(if (forfeit) "A forfeit has landed" else if (r.drop != null) "Something for Lemy's wardrobe" else "You've earned something", color = Immersive.Text, style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center)
                 Text("Tap the box to open it", color = Immersive.Sub, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp))
             } else {
@@ -326,7 +328,8 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
                     } else {
                         Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Immersive.Good, contentColor = Color(0xFF07160F))) { Text("Brilliant", fontSize = 17.sp) }
-                        if (k != null && k != Rewards.Kind.PASS && k != Rewards.Kind.SHIELD && k != Rewards.Kind.DAY_OFF)
+                        if (r.drop != null) TextButton(onClick = { onWear(r.drop) }, modifier = Modifier.fillMaxWidth()) { Text("Put it on Lemy now", color = Immersive.Text) }
+                        else if (k != null && k != Rewards.Kind.PASS && k != Rewards.Kind.SHIELD && k != Rewards.Kind.DAY_OFF)
                             TextButton(onClick = { onUse(k) }, modifier = Modifier.fillMaxWidth()) { Text("Use it now", color = Immersive.Text) }
                     }
                 }
@@ -340,7 +343,15 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
 private fun RevealCard(r: AppViewModel.Reveal) {
     val f = r.forfeit
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (f != null) {
+        val drop = r.drop
+        if (drop != null) {
+            val rc = Color(drop.rarity.color)
+            uk.matty77o.leanline.ui.LemyIcon(120.dp, item = drop)
+            Text(drop.rarity.label.uppercase() + " FIND", color = rc, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+            Text(drop.name, color = Immersive.Text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            Text(r.dropWhy + ". Dress Lemy in it from Me → Lemy → Design your Lemy.", color = Immersive.Faint, style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        } else if (f != null) {
             Text("😈", fontSize = 54.sp)
             Text("FORFEIT", color = Immersive.Danger, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
             Text(f.reason, color = Immersive.Sub, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
@@ -364,8 +375,9 @@ private fun RevealCard(r: AppViewModel.Reveal) {
 
 /** A drawn gift box (gold for rewards, dark with a red ribbon for forfeits). */
 @Composable
-private fun GiftBox(forfeit: Boolean) {
-    val body = if (forfeit) listOf(Color(0xFF3A1020), Color(0xFF1C0710)) else listOf(Color(0xFF7B5CFF), Color(0xFF4B2FD1))
+private fun GiftBox(forfeit: Boolean, tint: Color? = null) {
+    val body = if (forfeit) listOf(Color(0xFF3A1020), Color(0xFF1C0710)) else if (tint != null) listOf(tint, tint.copy(red = tint.red * 0.6f, green = tint.green * 0.6f, blue = tint.blue * 0.6f))
+        else listOf(Color(0xFF7B5CFF), Color(0xFF4B2FD1))
     val ribbon = if (forfeit) Color(0xFFFF4D5E) else Color(0xFFFFC56B)
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width; val h = size.height

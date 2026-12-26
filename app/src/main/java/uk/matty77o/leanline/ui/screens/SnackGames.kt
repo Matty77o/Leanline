@@ -205,7 +205,7 @@ fun CatchGame() {
             Text(when (d.kind) { 1 -> "⭐"; 2 -> "🍂"; else -> "💧" }, fontSize = 30.sp,
                 modifier = Modifier.offset { IntOffset((d.x * w).toInt() - 40, (d.y * h).toInt() - 40) })
         }
-        Text("🐆", fontSize = 46.sp, modifier = Modifier.offset { IntOffset((lemyX * w).toInt() - 64, (0.9f * h).toInt() - 70) })
+        uk.matty77o.leanline.ui.LemyIcon(64.dp, headOnly = false, modifier = Modifier.offset { IntOffset((lemyX * w).toInt() - (32.dp).roundToPx(), (0.9f * h).toInt() - (50.dp).roundToPx()) })
         if (!running && !over) Text("Drag to slide Lemy. Catch 💧 (+1) and ⭐ (+3).\nLeaves don't count. Miss 3 drops and it's over.",
             textAlign = TextAlign.Center, color = Color.White, modifier = Modifier.align(Alignment.Center).padding(20.dp))
     }
@@ -250,13 +250,18 @@ fun WhackGame() {
                             if (i == lemyAt) { score += 1; hitAt = i; lemyAt = -1 }
                             else if (i == sleepyAt) { score = (score - 1).coerceAtLeast(0); sleepyAt = -1 }
                         }, contentAlignment = Alignment.Center) {
-                        Text(when (i) { hitAt -> "💥"; lemyAt -> "🐆"; sleepyAt -> "😴"; else -> "" }, fontSize = 40.sp)
+                        when (i) {
+                            lemyAt -> uk.matty77o.leanline.ui.LemyIcon(56.dp, mood = uk.matty77o.leanline.lemy.Mood.CHEEKY)
+                            sleepyAt -> uk.matty77o.leanline.ui.LemyIcon(56.dp, mood = uk.matty77o.leanline.lemy.Mood.SLEEPY)
+                            hitAt -> Text("💥", fontSize = 40.sp)
+                            else -> {}
+                        }
                     }
                 }
             }
         }
     }
-    Text("Tap 🐆 for a point. Leave 😴 alone: he's napping (−1).", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    Text("Tap cheeky Lemy for a point. Leave sleepy Lemy alone: he's napping (−1).", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
     if (over) EndPanel(score, newBest) { score = 0; timeLeft = 30; over = false; running = true }
     else if (!running) StartButton { score = 0; timeLeft = 30; running = true }
 }
@@ -403,7 +408,7 @@ fun SnackGamesHub(onPick: (SnackGame) -> Unit) {
                 row.forEach { g ->
                     Column(Modifier.weight(1f).height(124.dp).clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { onPick(g) }.padding(14.dp)) {
-                        Text(g.emoji, fontSize = 30.sp)
+                        if (g == SnackGame.WHACK) uk.matty77o.leanline.ui.LemyIcon(36.dp, mood = uk.matty77o.leanline.lemy.Mood.CHEEKY) else Text(g.emoji, fontSize = 30.sp)
                         Spacer(Modifier.weight(1f))
                         Text(g.title, style = MaterialTheme.typography.titleMedium)
                         Text(if (g == SnackGame.BREATHE || g == SnackGame.MATCH) g.blurb else GameScores.best(ctx, g).let { if (it > 0) "Best $it" else g.blurb },
@@ -419,7 +424,7 @@ fun SnackGamesHub(onPick: (SnackGame) -> Unit) {
 @Composable
 fun SnackGameCard(g: SnackGame) {
     AppCard(padding = 18.dp) {
-        Text("${g.emoji} ${g.title}", style = MaterialTheme.typography.titleLarge)
+        Text((if (g == SnackGame.WHACK) "" else "${g.emoji} ") + g.title, style = MaterialTheme.typography.titleLarge)
         when (g) {
             SnackGame.POP -> FruitPopGame()
             SnackGame.CATCH -> CatchGame()

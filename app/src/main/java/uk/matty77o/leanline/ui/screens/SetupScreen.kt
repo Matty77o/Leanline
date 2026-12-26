@@ -300,7 +300,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                     }
                     SetupStep.LEMY -> {
                         card { LemyCompanionStep() }
-                        card { ToggleCard("🐆 Ask Lemy in the notification tray", "Tap it when a craving hits and I'll pop out over any app.", AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
+                        card { ToggleCard("Ask Lemy in the notification tray", "Tap it when a craving hits and I'll pop out over any app.", AskLemy.enabled(ctx)) { AskLemy.setEnabled(ctx, it) } }
                         card { LemyTipsSettingsCard() }
                         card { GuideLink("Exercise lock and more", "Opens my page") { detour.push(Route.Lemy) } }
                     }

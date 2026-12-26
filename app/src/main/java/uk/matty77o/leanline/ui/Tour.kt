@@ -103,7 +103,7 @@ object Tour {
             "💡 Insights: what's working, achievements, waist and photos.",
             "📄 Reports you can share with your GP or diabetes team."), uk.matty77o.leanline.lemy.Mood.PROUD),
         Step(Tab.ME, "tab_ME", "Me", listOf(
-            "🐆 Me and my reminders, 🎉 the feast days you celebrate, your setup and goals.",
+            "🔔 Me and my reminders, 🎉 the feast days you celebrate, your setup and goals.",
             "💾 Backups, the look of the app, and What's new."), uk.matty77o.leanline.lemy.Mood.HAPPY),
         Step(Tab.TODAY, null, "Rewards and forfeits", listOf(
             "🏆 Rewards are hard to get: a day off, treat days, lock skips and more.",
@@ -159,7 +159,7 @@ fun TourOverlay(step: Int, onNext: () -> Unit, onBack: () -> Unit, onSkip: () ->
                 .clickable(remember { MutableInteractionSource() }, null) { }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(76.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
-                        AndroidView(factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; showInstantly(); mood = st.mood } },
+                        AndroidView(factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; showInstantly(); mood = st.mood; pettable = true } },
                             update = { it.mood = st.mood }, modifier = Modifier.size(64.dp))
                     }
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {

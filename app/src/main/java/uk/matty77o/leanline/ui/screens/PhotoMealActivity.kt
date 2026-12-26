@@ -156,10 +156,10 @@ private fun PhotoFlow(vm: AppViewModel, menu: Boolean, close: () -> Unit) {
             "reading" -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 PhotoThumb(photo, 220)
                 Spacer(Modifier.height(16.dp)); CircularProgressIndicator()
-                Text(if (menu) "🐆 Lemy's reading the menu…" else "🐆 Lemy's having a look…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                Text(if (menu) "Lemy's reading the menu…" else "Lemy's having a look…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
             }
             "error" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text("🐆 Couldn't do that", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Couldn't do that", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(error.orEmpty(), color = Muted, modifier = Modifier.padding(vertical = 8.dp))
                 Button(onClick = { photo.delete(); close() }, shape = RoundedCornerShape(50)) { ButtonText("Close") }
             }
@@ -193,7 +193,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item { Spacer(Modifier.height(8.dp)); PhotoThumb(photo, 180) }
         item {
-            Text(if (takeaway != null) (if (rows.isEmpty()) "🐆 I couldn't find any items in that" else "🐆 Your takeaway") else if (rows.isEmpty()) "🐆 I couldn't spot any food in that one" else "🐆 Here's what I think I can see",
+            Text(if (takeaway != null) (if (rows.isEmpty()) "I couldn't find any items in that" else "Your takeaway") else if (rows.isEmpty()) "I couldn't spot any food in that one" else "Here's what I think I can see",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
             Note(if (takeaway != null) "No calories on the menu, so each item is matched to UK food data with a typical portion weight. The weights are assumptions: change them to what you actually ate."
                 else "Weights are Lemy's guesses from the photo: please check them. Calories come from UK food data, not the photo.", Modifier.padding(horizontal = 20.dp))
@@ -288,7 +288,7 @@ private fun MenuPicks(vm: AppViewModel, photo: java.io.File, menu: FoodPhoto.Men
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item { Spacer(Modifier.height(8.dp)); PhotoThumb(photo, 160) }
         item {
-            Text("🐆 " + (chainName ?: menu.restaurant ?: "The menu"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+            Text("" + (chainName ?: menu.restaurant ?: "The menu"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp))
             Note(if (withKcal.isEmpty()) "I couldn't find calories for these dishes. I only use a chain's official numbers or what's printed on the menu, never guesses."
                 else "Lightest first. Tap one to log it (calories only).", Modifier.padding(horizontal = 20.dp))
@@ -356,7 +356,7 @@ private fun TakeawayFlow(vm: AppViewModel, dish: String?, description: String?, 
         when (stage) {
             "pick" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             "reading" -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                CircularProgressIndicator(); Text("🐆 Reading your order…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                CircularProgressIndicator(); Text("Reading your order…", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
             }
             else -> CheckMeal(vm, photo, rows, { photo.delete(); close() }, takeaway = "Takeaway " + (dish ?: Dates.uk(Dates.today()).substring(0, 5)))
         }

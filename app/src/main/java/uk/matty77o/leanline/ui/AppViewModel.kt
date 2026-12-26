@@ -102,6 +102,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!isExerciseSuspended() && uk.matty77o.leanline.move.MoveReminder.enabled(ctx)) uk.matty77o.leanline.move.MoveReminder.schedule(ctx, 1)
         message.value = "Break ended. Everything's back on."
     }
+    /** What you've done, for unlocking Lemy's looks. Also notes today's holiday outfit so it unlocks for good. */
+    suspend fun lemyStats(): uk.matty77o.leanline.lemy.LemyStats {
+        val ctx = getApplication<Application>()
+        val today = Dates.today(); val from = today - 3650
+        uk.matty77o.leanline.lemy.LemyLook.noteSeasonal(ctx, uk.matty77o.leanline.lemy.LemySeason.seasonal())
+        val logs = dao.logsRange(from, today).groupBy { it.epochDay }.filterValues { l -> l.sumOf { it.kcal } >= 300.0 }.keys
+        val days = dao.daysRange(from, today)
+        val start = profile.value?.startWeightKg
+        val latest = dao.allWeights().maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
+        return uk.matty77o.leanline.lemy.LemyStats(
+            daysLogged = logs.size, longestStreak = uk.matty77o.leanline.lemy.LemyStats.streak(logs),
+            bestSteps = days.maxOfOrNull { it.steps ?: 0 } ?: 0, totalSteps = days.sumOf { (it.steps ?: 0).toLong() },
+            workouts = dao.exercisesRange(from, today).size, waterDays = days.count { it.totalWaterMl >= 1500 },
+            kgLost = if (start != null && latest != null) (start - latest).coerceAtLeast(0.0) else 0.0,
+            rewards = rewards.value?.progress?.sumOf { it.earned } ?: 0)
+    }
+    /** Bumped when Lemy's look changes, so pictures of him redraw. */
+    val lemyVersion = MutableStateFlow(0)
+    fun lemyLookChanged() { lemyVersion.value++ }
+    fun wearItem(item: uk.matty77o.leanline.lemy.LemyItem) {
+        val ctx = getApplication<Application>()
+        uk.matty77o.leanline.lemy.LemyLook.save(ctx, uk.matty77o.leanline.lemy.LemyLook.load(ctx).copy(wear = item))
+        message.value = "Lemy's wearing his ${item.name}."; lemyVersion.value++
+    }
+
     /** Bumped when feast days are ticked or unticked, so today's target is worked out again. */
     val feastVersion = MutableStateFlow(0)
     fun setFeast(id: String, on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.set(getApplication(), id, on); feastVersion.value++ }
@@ -114,7 +139,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             val forfeitsOn: Boolean)
     /** Something to open with the reveal animation: a reward just earned, or today's forfeit. */
     data class Reveal(val kind: uk.matty77o.leanline.engine.Rewards.Kind? = null, val forfeit: uk.matty77o.leanline.data.RewardsPrefs.Forfeit? = null,
-                      val count: Int = 0, val starter: Boolean = false)
+                      val count: Int = 0, val starter: Boolean = false,
+                      /** A wardrobe drop for Lemy, and what earned it. */
+                      val drop: uk.matty77o.leanline.lemy.LemyItem? = null, val dropWhy: String = "")
     val rewards = MutableStateFlow<RewardsState?>(null)
     val reveals = MutableStateFlow<List<Reveal>>(emptyList())
     val rewardAdjust = MutableStateFlow(uk.matty77o.leanline.data.RewardsPrefs.adjust(app))
@@ -174,9 +201,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (p.earned > seen) { queue += Reveal(p.kind, count = p.earned - seen); R.setSeen(ctx, p.kind, p.earned) }
             }
             f?.takeIf { it.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING && R.forfeitSeen(ctx) != today }?.let { queue += Reveal(forfeit = it); R.setForfeitSeen(ctx, today) }
+            queue += wardrobeDrops(stepsToday, progress.sumOf { it.earned })
             if (queue.isNotEmpty()) reveals.value = reveals.value + queue
         }
     }
+    /**
+     * Lemy's wardrobe drops, each once: logging today, a 10,000-step day, workouts (two a day), every reward earned
+     * and streak milestones. Rarer sources give rarer drops.
+     */
+    private suspend fun wardrobeDrops(stepsToday: Int, rewardsEarned: Int): List<Reveal> {
+        val ctx = getApplication<Application>(); val W = uk.matty77o.leanline.lemy.LemyWardrobe
+        val today = Dates.today(); val out = mutableListOf<Reveal>()
+        fun give(key: String, src: uk.matty77o.leanline.lemy.LemyWardrobe.Source) {
+            if (W.claimed(ctx, key)) return
+            W.claim(ctx, key); out += Reveal(drop = W.roll(ctx, src), dropWhy = src.label)
+        }
+        if (dao.logsRange(today, today).isNotEmpty()) give("daily:$today", uk.matty77o.leanline.lemy.LemyWardrobe.Source.DAILY)
+        if (stepsToday >= 10_000) give("steps:$today", uk.matty77o.leanline.lemy.LemyWardrobe.Source.STEPS)
+        dao.exercisesRange(today, today).take(2).forEachIndexed { i, _ -> give("workout:$today:$i", uk.matty77o.leanline.lemy.LemyWardrobe.Source.WORKOUT) }
+        // Rewards: a drop for each one earned since the wardrobe started (the first count is just remembered)
+        if (!W.claimed(ctx, "rewards-start")) { W.claim(ctx, "rewards-start"); for (n in 1..rewardsEarned) W.claim(ctx, "reward:$n") }
+        for (n in 1..rewardsEarned) give("reward:$n", uk.matty77o.leanline.lemy.LemyWardrobe.Source.REWARD)
+        val logged = dao.logsRange(today - 400, today).map { it.epochDay }.toSet()
+        var run = 0; var d = today; if (d !in logged) d--
+        while (d in logged) { run++; d-- }
+        listOf(7, 14, 30, 60, 100, 200, 365).filter { run >= it }.forEach { give("streak:$it:${today - run + 1}", uk.matty77o.leanline.lemy.LemyWardrobe.Source.STREAK) }
+        return out.take(4)
+    }
+
     fun dismissReveal() { reveals.value = reveals.value.drop(1) }
 
     private fun refreshAdjust() { rewardAdjust.value = uk.matty77o.leanline.data.RewardsPrefs.adjust(getApplication()) }

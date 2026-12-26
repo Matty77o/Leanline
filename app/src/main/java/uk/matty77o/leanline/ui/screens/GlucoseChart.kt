@@ -171,7 +171,7 @@ fun ChartRangePills(hours: Int, set: (Int) -> Unit) {
 fun LemyGlucoseLine(text: String, @Suppress("UNUSED_PARAMETER") title: String = "") {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1FCD781E)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text("🐆", style = MaterialTheme.typography.titleMedium); Spacer(Modifier.width(8.dp))
+        uk.matty77o.leanline.ui.LemyIcon(26.dp); Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.bodySmall)
     }
 }

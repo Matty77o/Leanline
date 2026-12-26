@@ -3,6 +3,10 @@
 Install Leanline.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## ✨ Leanline 3.0: a fresh new look
+- **The all-new Lemy**: a cute chibi leopard cub drawn just for Leanline (no more emoji), with sparkly eyes, rosettes and a curly tail. He breathes, blinks, looks about, twitches his ears, wags his tail, hops when he's happy and bursts into hearts, sparkles, music notes or steam with his moods. Tap him for a cuddle. Coming out of his cave, his eyes glint in the dark, he peeks out, leaps out, lands with a puff of dust and waves.
+- **Seasonal Lemy**: a Santa hat at Christmas, a party hat at New Year, a tam for Burns Night, bunny ears at Easter, a crescent for Eid, a lantern for Lunar New Year and more, for the feast days you celebrate.
+- **Design your Lemy**: pick his fur (Classic, Snow leopard, Golden, Strawberry, Midnight panther, Cosmic), his eyes and what he wears. He starts plain; more unlocks as you log, walk, work out, drink water, keep streaks and lose weight.
+- **Lemy's wardrobe**: 1,792 outfits to collect (32 hats and accessories in 14 colourways and 4 finishes: plain, sparkly, glowing and rainbow), from Common to Mythic. They drop in a box you open: for logging each day, 10,000-step days, workouts, rewards and streaks. Rarer achievements give rarer drops.
 
 - A whole new look for Android 17: Material 3 Expressive design with colours taken from your wallpaper (switch it off in Me → Look), calm tinted backgrounds with soft tonal cards instead of outlines, bigger rounder corners, and confident new headings and numbers
 - Feels alive: pages slide in on a spring while the one behind eases back, tabs cross-fade with a gentle zoom, cards settle into place as you scroll, every tap gives a light buzz, and when a page's big title scrolls away a slim title bar fades in at the top

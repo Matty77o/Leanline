@@ -1,0 +1,117 @@
+package uk.matty77o.leanline.lemy
+
+import android.content.Context
+import android.graphics.Color
+
+/** Lemy's fur. Classic to start with; the rest unlock as you go. */
+enum class LemyFur(val label: String, val fur: Int, val light: Int, val dark: Int, val cream: Int, val spot: Int, val line: Int, val unlockDays: Int, val reward: Boolean = false) {
+    CLASSIC("Classic", Color.rgb(242, 178, 79), Color.rgb(255, 210, 127), Color.rgb(217, 138, 43), Color.rgb(255, 244, 224), Color.rgb(107, 63, 29), Color.rgb(122, 68, 22), 0),
+    SNOW("Snow leopard", Color.rgb(226, 226, 232), Color.rgb(250, 250, 252), Color.rgb(188, 190, 204), Color.rgb(255, 255, 255), Color.rgb(92, 94, 112), Color.rgb(112, 114, 132), 7),
+    GOLDEN("Golden", Color.rgb(255, 198, 56), Color.rgb(255, 230, 140), Color.rgb(230, 158, 28), Color.rgb(255, 248, 222), Color.rgb(150, 88, 18), Color.rgb(160, 96, 20), 14),
+    STRAWBERRY("Strawberry", Color.rgb(255, 168, 190), Color.rgb(255, 210, 222), Color.rgb(235, 128, 160), Color.rgb(255, 240, 245), Color.rgb(196, 78, 118), Color.rgb(176, 68, 108), 21),
+    MIDNIGHT("Midnight panther", Color.rgb(64, 60, 78), Color.rgb(98, 92, 118), Color.rgb(38, 35, 48), Color.rgb(128, 120, 148), Color.rgb(30, 27, 38), Color.rgb(22, 20, 28), 30),
+    COSMIC("Cosmic", Color.rgb(152, 122, 240), Color.rgb(192, 172, 255), Color.rgb(112, 82, 210), Color.rgb(236, 230, 255), Color.rgb(72, 42, 150), Color.rgb(70, 40, 140), 50, reward = true)
+}
+
+/** Lemy's eyes. */
+enum class LemyEyes(val label: String, val iris: Int, val deep: Int, val unlockDays: Int) {
+    AMBER("Amber", Color.rgb(138, 90, 43), Color.rgb(59, 34, 18), 0),
+    GREEN("Green", Color.rgb(96, 160, 72), Color.rgb(30, 72, 30), 3),
+    BLUE("Blue", Color.rgb(84, 146, 224), Color.rgb(22, 52, 112), 10),
+    VIOLET("Violet", Color.rgb(156, 104, 224), Color.rgb(62, 30, 112), 20),
+    GOLD("Gold", Color.rgb(236, 184, 44), Color.rgb(122, 80, 10), 40)
+}
+
+/**
+ * How Lemy looks on this phone: fur, eyes, what he wears, and whether he dresses up for holidays.
+ * Unlocks come from days logged (and the rewards), so everyone starts with plain Lemy.
+ */
+data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = LemyEyes.AMBER, val wear: LemyItem = LemyItem.PLAIN,
+                    val seasonal: Boolean = true) {
+    companion object {
+        /** What every drawing of Lemy uses. Loaded when the app starts. */
+        @Volatile var current = LemyLook()
+
+        private fun p(ctx: Context) = ctx.getSharedPreferences("lemy_look", Context.MODE_PRIVATE)
+        fun load(ctx: Context): LemyLook {
+            val s = p(ctx)
+            fun <E : Enum<E>> e(key: String, values: Array<E>, def: E) = values.firstOrNull { it.name == s.getString(key, null) } ?: def
+            return LemyLook(e("fur", LemyFur.entries.toTypedArray(), LemyFur.CLASSIC), e("eyes", LemyEyes.entries.toTypedArray(), LemyEyes.AMBER),
+                LemyItem.parse(s.getString("wear", null)) ?: LemyItem.PLAIN, s.getBoolean("seasonal", true)).also { current = it }
+        }
+        fun save(ctx: Context, l: LemyLook) {
+            p(ctx).edit().putString("fur", l.fur.name).putString("eyes", l.eyes.name).putString("wear", l.wear.id)
+                .putBoolean("seasonal", l.seasonal).putInt("designed", DESIGN_VERSION).apply()
+            current = l
+        }
+
+        /** Bump to show "Design your Lemy" again after an update. */
+        const val DESIGN_VERSION = 1
+        fun designDue(ctx: Context) = p(ctx).getInt("designed", 0) < DESIGN_VERSION && android.os.Build.FINGERPRINT != "robolectric"
+        fun markDesigned(ctx: Context) = p(ctx).edit().putInt("designed", DESIGN_VERSION).apply()
+
+        /** Holiday outfits he's worn unlock for any day of the year. */
+        fun seenSeasonal(ctx: Context): Set<String> = p(ctx).getStringSet("seen_season", emptySet())!!.toSet()
+        fun noteSeasonal(ctx: Context, o: LemyOutfit) {
+            if (o == LemyOutfit.NONE || o.name in seenSeasonal(ctx)) return
+            p(ctx).edit().putStringSet("seen_season", seenSeasonal(ctx) + o.name).apply()
+        }
+        /** What's been shown as new in the designer. */
+        fun seenUnlocks(ctx: Context): Set<String> = p(ctx).getStringSet("seen_unlocks", emptySet())!!.toSet()
+        fun setSeenUnlocks(ctx: Context, s: Set<String>) = p(ctx).edit().putStringSet("seen_unlocks", s).apply()
+    }
+}
+
+/** What you've done, for unlocking Lemy's looks. Worked out from your own log on this phone. */
+data class LemyStats(val daysLogged: Int = 0, val longestStreak: Int = 0, val bestSteps: Int = 0, val totalSteps: Long = 0,
+                     val workouts: Int = 0, val waterDays: Int = 0, val kgLost: Double = 0.0, val rewards: Int = 0) {
+    companion object {
+        /** Longest run of consecutive days in [days]. */
+        fun streak(days: Collection<Long>): Int {
+            var best = 0; var run = 0; var last = Long.MIN_VALUE
+            for (d in days.toSortedSet()) { run = if (d == last + 1) run + 1 else 1; best = maxOf(best, run); last = d }
+            return best
+        }
+    }
+}
+
+/** One unlock rule: a name for the goal and a test. */
+data class Unlock(val how: String, val test: (LemyStats) -> Boolean)
+
+/** What unlocks what: days logged, steps, streaks, workouts, water, weight lost, rewards and holidays. */
+object LemyUnlocks {
+    private fun days(n: Int) = Unlock("Log $n days") { it.daysLogged >= n }
+    private fun streak(n: Int) = Unlock("Log $n days in a row") { it.longestStreak >= n }
+    private fun stepsDay(n: Int) = Unlock("Walk %,d steps in a day".format(n)) { it.bestSteps >= n }
+    private fun stepsTotal(n: Long) = Unlock("Walk %,d steps in total".format(n)) { it.totalSteps >= n }
+    private fun workouts(n: Int) = Unlock("Log $n workouts") { it.workouts >= n }
+    private fun water(n: Int) = Unlock("Drink 1.5 litres on $n days") { it.waterDays >= n }
+    private fun lost(kg: Int) = Unlock("Lose $kg kg") { it.kgLost >= kg - 0.05 }
+    private fun rewards(n: Int) = Unlock(if (n == 1) "Earn a reward" else "Earn $n rewards") { it.rewards >= n }
+
+    /** Things he can wear all year, easiest first. */
+    val WEAR: List<Pair<LemyOutfit, Unlock>> = listOf(
+        LemyOutfit.NONE to Unlock("") { true },
+        LemyOutfit.SHADES to days(3), LemyOutfit.BOW to days(5), LemyOutfit.CAP to days(7),
+        LemyOutfit.SWEATBAND to stepsDay(10_000), LemyOutfit.HEADPHONES to workouts(5), LemyOutfit.GLASSES to streak(7),
+        LemyOutfit.FLOWER to water(10), LemyOutfit.CHEF to days(10), LemyOutfit.BOBBLE to days(14), LemyOutfit.BOWTIE to lost(1),
+        LemyOutfit.MEDAL to stepsDay(15_000), LemyOutfit.PARTY to days(21), LemyOutfit.HEARTS to streak(14), LemyOutfit.WIZARD to rewards(1),
+        LemyOutfit.TOP_HAT to lost(3), LemyOutfit.COWBOY to workouts(25), LemyOutfit.PIRATE to stepsTotal(250_000), LemyOutfit.TAM to days(30),
+        LemyOutfit.FLOWER_CROWN to water(30), LemyOutfit.HALO to streak(30), LemyOutfit.VIKING to workouts(50), LemyOutfit.TIARA to lost(5),
+        LemyOutfit.ANTENNAE to stepsTotal(500_000), LemyOutfit.GRAD to days(100), LemyOutfit.CROWN to rewards(3))
+    val HOLIDAY = listOf(LemyOutfit.SANTA, LemyOutfit.BUNNY, LemyOutfit.CRESCENT, LemyOutfit.LANTERN, LemyOutfit.WITCH,
+        LemyOutfit.SHAMROCK, LemyOutfit.SALTIRE)
+
+    val FUR: Map<LemyFur, Unlock> = mapOf(LemyFur.CLASSIC to Unlock("") { true }, LemyFur.SNOW to days(7), LemyFur.GOLDEN to stepsDay(12_000),
+        LemyFur.STRAWBERRY to streak(10), LemyFur.MIDNIGHT to days(30), LemyFur.COSMIC to rewards(1))
+    val EYES: Map<LemyEyes, Unlock> = mapOf(LemyEyes.AMBER to Unlock("") { true }, LemyEyes.GREEN to days(3), LemyEyes.BLUE to water(7),
+        LemyEyes.VIOLET to workouts(10), LemyEyes.GOLD to lost(2))
+
+    fun furOpen(f: LemyFur, s: LemyStats) = FUR[f]?.test?.invoke(s) ?: false
+    fun eyesOpen(e: LemyEyes, s: LemyStats) = EYES[e]?.test?.invoke(s) ?: false
+    fun wearOpen(o: LemyOutfit, s: LemyStats, seen: Set<String>): Boolean =
+        WEAR.firstOrNull { it.first == o }?.second?.test?.invoke(s) ?: (o.name in seen)
+    fun wearHow(o: LemyOutfit): String = WEAR.firstOrNull { it.first == o }?.second?.how ?: "Wear it on its holiday first"
+    fun furHow(f: LemyFur) = FUR[f]?.how ?: ""
+    fun eyesHow(e: LemyEyes) = EYES[e]?.how ?: ""
+}

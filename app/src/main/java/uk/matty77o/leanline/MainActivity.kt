@@ -128,6 +128,7 @@ class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
+        uk.matty77o.leanline.lemy.LemyLook.load(this)
         uk.matty77o.leanline.track.ensureChannel(this)
         uk.matty77o.leanline.track.AutoWalkDetection.register(this)
         uk.matty77o.leanline.remind.WaterPrefs.get(this).let { uk.matty77o.leanline.remind.WaterPrefs.schedule(this, it.remind); uk.matty77o.leanline.remind.WaterPrefs.scheduleMorning(this, it.morning, it.startHour) }
@@ -254,6 +255,8 @@ private fun Root(vm: AppViewModel) {
                 LaunchedEffect(Unit) {
                     val prefs = appCtx.getSharedPreferences("whats_new", android.content.Context.MODE_PRIVATE)
                     val major = BuildConfig.VERSION_NAME.substringBeforeLast('.')   // "2.5": shows again for each feature release
+                    // Design your Lemy (after setup, or once after this update): pushed first so What's new shows on top of it.
+                    if (uk.matty77o.leanline.lemy.LemyLook.designDue(appCtx)) nav.push(Route.LemyDesigner)
                     if (prefs.getString("seen_major", null) != major) {
                         prefs.edit().putString("seen_major", major).apply()
                         nav.push(Route.WhatsNew)
@@ -324,6 +327,7 @@ private fun Root(vm: AppViewModel) {
                             Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
                             Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
                             Route.FeastDays -> uk.matty77o.leanline.ui.screens.FeastDaysScreen(vm)
+                            Route.LemyDesigner -> uk.matty77o.leanline.ui.screens.LemyDesignerScreen(vm)
                             Route.Habits -> uk.matty77o.leanline.ui.screens.HabitsScreen(vm)
                             Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m)
                             Route.WeekPlan -> uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm)

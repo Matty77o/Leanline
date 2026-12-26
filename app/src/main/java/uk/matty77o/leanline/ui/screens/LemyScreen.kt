@@ -73,6 +73,18 @@ fun LemyScreen(vm: AppViewModel) {
     }
 
     SubPage("Lemy", { nav.pop() }, "Your cheeky leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat") {
+        item(key = "design") {
+            AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.LemyDesigner) }, padding = 16.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    uk.matty77o.leanline.ui.LemyIcon(56.dp, mood = Mood.CHEEKY)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text("Design your Lemy", style = MaterialTheme.typography.titleMedium)
+                        Text("Fur, eyes and loads of outfits to unlock", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    Text("›", style = MaterialTheme.typography.titleLarge, color = Muted)
+                }
+            }
+        }
         item {
             AppCard(padding = 14.dp) {
                 LemyCave({ stage = it }, Modifier.height(260.dp),

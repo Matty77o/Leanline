@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -154,7 +155,9 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
                         factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; this.mood = mood; showInstantly() } },
                         update = { it.mood = mood },
                         modifier = Modifier.size(if (i == 0 || i == s.pages.lastIndex) 150.dp else 116.dp).graphicsLayer { translationY = dy * density })
-                    Text("${p.emoji}  ${p.kicker.uppercase()}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 18.dp))
+                    Row(Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (p.emoji == "🐆") uk.matty77o.leanline.ui.LemyIcon(22.dp) else Text(p.emoji, style = MaterialTheme.typography.labelLarge)
+                        Text("  ${p.kicker.uppercase()}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge) }
                     Text(p.headline, color = Color.White, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                     p.stat?.let { st ->
                         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.Bottom) {

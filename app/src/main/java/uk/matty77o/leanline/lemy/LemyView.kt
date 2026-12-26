@@ -24,17 +24,27 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Lemy the leopard cub and his cave, drawn entirely in code (no images to licence).
- * Design space is 160 x 130 units, scaled to the view.
+ * Lemy the leopard cub and his cave, drawn entirely in code (see [LemyArt]). He breathes, blinks, looks about,
+ * twitches his ears, wags his tail, reacts to mood changes with little bursts (hearts, sparkles, notes…) and wears
+ * a seasonal outfit ([LemySeason]). Cave scene is 200 × 130 units.
  */
 class LemyView(context: Context) : View(context) {
     enum class Phase { HIDDEN, EMERGING, OUT, RETREATING }
+    /** One-off reactions anyone can trigger. */
+    enum class Reaction { HEARTS, CONFETTI, STARS, NOTES, WAVE, JUMP, SPIN }
 
     var mood: Mood = Mood.HAPPY
-        set(v) { field = v; moodSince = now() }
+        set(v) { val changed = v != field; field = v; moodSince = now(); if (changed && phase != Phase.HIDDEN) moodBurst(v) }
     var talkingUntil = 0L
     /** False = just Lemy, no cave or grass (e.g. on the lock screen). */
     var cave = true
+    /** Tap to pet him (in the app; not over other apps). */
+    var pettable = false
+        set(v) { field = v; if (v) setOnClickListener { pet() } else { setOnClickListener(null); isClickable = false } }
+    /** What he's wearing; null = his chosen item, or his holiday outfit. */
+    var item: LemyItem? = null
+    /** Fur and eyes; null = this phone's Lemy. */
+    var look: LemyLook? = null
     var onHidden: (() -> Unit)? = null
     var phase = Phase.HIDDEN
         private set
@@ -44,17 +54,14 @@ class LemyView(context: Context) : View(context) {
     private val density = resources.displayMetrics.density
     private val wUnits = 200f
     private val hUnits = 130f
+    private val reduced = runCatching {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }.getOrDefault(false)
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
 
-    // Colours
-    private val fur = Color.rgb(236, 172, 76)
-    private val furDark = Color.rgb(205, 135, 45)
-    private val cream = Color.rgb(255, 243, 222)
-    private val spot = Color.rgb(92, 58, 30)
-    private val ink = Color.rgb(40, 28, 22)
-    private val pink = Color.rgb(242, 150, 160)
+    // Colours (cave)
     private val rock = Color.rgb(120, 118, 128)
     private val rockLight = Color.rgb(150, 148, 160)
     private val caveDark = Color.rgb(28, 24, 34)
@@ -70,6 +77,18 @@ class LemyView(context: Context) : View(context) {
     private val rockWithHole = Path()
     /** Everything behind the rock face (including above the mound), minus the cave mouth. */
     private val behindRock = Path()
+
+    // Idle life
+    private val rnd = java.util.Random()
+    private var nextBlink = 0L; private var blinkStart = -1000L; private var doubleBlink = false
+    private var lookX = 0f; private var lookY = 0f; private var lookTX = 0f; private var lookTY = 0f; private var nextLook = 0L
+    private var earStart = -1000L; private var earSide = 1
+    private var reactStart = -10_000L; private var reaction: Reaction? = null
+
+    private data class Bit(val kind: Int, val x: Float, val y: Float, val vx: Float, val vy: Float, val born: Long, val life: Long,
+                           val color: Int, val spin: Float, val size: Float)
+    private val bits = ArrayList<Bit>()
+    private val partyColours = intArrayOf(Color.rgb(255, 92, 138), Color.rgb(255, 200, 61), Color.rgb(77, 182, 255), Color.rgb(123, 211, 137), Color.rgb(185, 140, 255))
 
     init {
         rockPath.apply {
@@ -99,7 +118,7 @@ class LemyView(context: Context) : View(context) {
         setMeasuredDimension((wUnits * 0.85f * density).toInt(), (hUnits * 0.85f * density).toInt())
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); ticker.start() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (!reduced) ticker.start() }
     override fun onDetachedFromWindow() { ticker.cancel(); super.onDetachedFromWindow() }
 
     fun emerge() {
@@ -114,43 +133,233 @@ class LemyView(context: Context) : View(context) {
 
     fun showInstantly() { phase = Phase.OUT; phaseStart = now() - 2000; invalidate() }
 
+    /** A one-off reaction: hearts, confetti, a wave, a jump… */
+    fun react(r: Reaction) {
+        if (reduced) return
+        reaction = r; reactStart = now()
+        when (r) {
+            Reaction.HEARTS -> burst(0, 5)
+            Reaction.CONFETTI -> burst(2, 26)
+            Reaction.STARS -> burst(1, 8)
+            Reaction.NOTES -> burst(3, 4)
+            else -> {}
+        }
+        invalidate()
+    }
+
+    /** Tapping him: a happy squish and a couple of hearts. */
+    fun pet() { react(Reaction.HEARTS); performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK) }
+
+    private fun moodBurst(m: Mood) {
+        if (reduced) return
+        when (m) {
+            Mood.HAPPY -> burst(0, 3)
+            Mood.PROUD -> { burst(1, 6); burst(2, 14) }
+            Mood.CHEEKY -> burst(3, 3)
+            Mood.ANGRY -> burst(4, 4)
+            else -> {}
+        }
+    }
+
+    /** kind: 0 heart, 1 star, 2 confetti, 3 note, 4 steam puff. Coordinates are in Lemy's art space. */
+    private fun burst(kind: Int, n: Int) {
+        val t = now()
+        repeat(n) { i ->
+            val (x, y, vx, vy) = when (kind) {
+                2 -> listOf(50f + (rnd.nextFloat() - 0.5f) * 20f, 20f, (rnd.nextFloat() - 0.5f) * 90f, -50f - rnd.nextFloat() * 50f)
+                4 -> listOf(if (i % 2 == 0) 24f else 76f, 18f, (if (i % 2 == 0) -6f else 6f), -22f)
+                1 -> { val a = (i / n.toFloat()) * 6.283f; listOf(50f, 40f, kotlin.math.cos(a) * 55f, kotlin.math.sin(a) * 55f) }
+                else -> listOf(30f + rnd.nextFloat() * 40f, 18f, (rnd.nextFloat() - 0.5f) * 20f, -26f - rnd.nextFloat() * 14f)
+            }
+            bits += Bit(kind, x, y, vx, vy, t + i * (if (kind == 2) 0L else 90L), if (kind == 2) 1600L else 1300L,
+                if (kind == 0) Color.rgb(255, 77, 120) else if (kind == 1) Color.rgb(255, 200, 61) else if (kind == 3) Color.rgb(123, 92, 255)
+                else if (kind == 4) Color.argb(200, 210, 210, 220) else partyColours[rnd.nextInt(partyColours.size)],
+                (rnd.nextFloat() - 0.5f) * 720f, 0.8f + rnd.nextFloat() * 0.5f)
+        }
+        if (bits.size > 120) bits.subList(0, bits.size - 120).clear()
+    }
+
     private fun ease(x: Float) = (1 - (1 - x) * (1 - x) * (1 - x)).coerceIn(0f, 1f)
+
+    /** Works out this frame's pose from the mood, the clock and any reaction. */
+    private fun pose(t: Long, walking: Boolean): LemyArt.Pose {
+        val sec = (t % 1_000_000L) / 1000f
+        val m = mood
+        val since = (t - moodSince) / 1000f
+        if (reduced) return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), time = sec, look = look)
+        // Blinks (sometimes twice), not while his eyes are already shut
+        if (t >= nextBlink) { blinkStart = t; doubleBlink = rnd.nextFloat() < 0.2f; nextBlink = t + 2200 + rnd.nextInt(3200) }
+        val bt = (t - blinkStart).toFloat()
+        val blink = when { bt < 140 -> kotlin.math.sin(bt / 140f * PI.toFloat()); doubleBlink && bt in 220f..360f -> kotlin.math.sin((bt - 220f) / 140f * PI.toFloat()); else -> 0f }
+        // Looks about now and then
+        if (t >= nextLook) { lookTX = (rnd.nextFloat() - 0.5f) * 1.6f; lookTY = (rnd.nextFloat() - 0.5f) * 0.8f; nextLook = t + 1500 + rnd.nextInt(2500) }
+        if (m == Mood.WORRIED && rnd.nextFloat() < 0.02f) lookTX = -lookTX
+        lookX += (lookTX - lookX) * 0.12f; lookY += (lookTY - lookY) * 0.12f
+        // Ear twitches
+        if (rnd.nextFloat() < 0.004f && t - earStart > 1200) { earStart = t; earSide = if (rnd.nextBoolean()) 1 else -1 }
+        val et = (t - earStart) / 260f
+        val twitch = if (et in 0f..1f) kotlin.math.sin(et * PI.toFloat() * 2f) * 12f else 0f
+
+        var bounce = 0f; var stretch = 1f + 0.018f * kotlin.math.sin(sec * 2.4f); var tilt = kotlin.math.sin(sec * 0.8f) * 2.5f
+        var wag = kotlin.math.sin(sec * 3f) * 6f
+        var wave = 0f; var swing = 0f; var cheer = 0f
+        when (m) {
+            Mood.HAPPY -> { bounce = -kotlin.math.abs(kotlin.math.sin(sec * 3.2f)) * 3.5f * (if ((sec % 4f) < 2f) 1f else 0.2f); wag = kotlin.math.sin(sec * 10f) * 12f }
+            Mood.CHEEKY -> { tilt = 8f + kotlin.math.sin(sec * 2f) * 3f; wag = kotlin.math.sin(sec * 9f) * 12f }
+            Mood.PROUD -> { stretch += 0.03f; wag = kotlin.math.sin(sec * 7f) * 10f; cheer = (1f - since / 1.4f).coerceIn(0f, 1f) }
+            Mood.SAD -> { stretch -= 0.03f; tilt = -6f; wag = kotlin.math.sin(sec * 1.2f) * 2f }
+            Mood.SLEEPY -> { tilt = kotlin.math.sin(sec * 0.6f) * 7f; stretch = 1f + 0.03f * kotlin.math.sin(sec * 1.2f); wag = 0f }
+            Mood.SURPRISED -> { if (since < 0.6f) bounce = -kotlin.math.sin(since / 0.6f * PI.toFloat()) * 12f; wag = kotlin.math.sin(sec * 16f) * 4f }
+            Mood.ANGRY -> { tilt = kotlin.math.sin(sec * 30f) * (if (since < 0.8f) 3f else 0.6f); wag = if ((sec % 1.2f) < 0.15f) 18f else 0f }
+            Mood.WORRIED -> { tilt = kotlin.math.sin(sec * 1.4f) * 4f; wag = kotlin.math.sin(sec * 5f) * 3f }
+        }
+        // A squash-and-stretch pop whenever his mood changes
+        if (since < 0.45f) stretch *= 1f + 0.14f * kotlin.math.sin(since / 0.45f * PI.toFloat() * 2f) * (1f - since / 0.45f)
+        if (walking) { bounce = -kotlin.math.abs(kotlin.math.sin(sec * 9f)) * 5f; tilt = kotlin.math.sin(sec * 9f) * 5f }
+        // Reactions on top
+        val rt = (t - reactStart) / 1000f
+        var spin = 0f
+        when (reaction) {
+            Reaction.WAVE -> if (rt < 1.8f) { wave = minOf(1f, rt * 5f, (1.8f - rt) * 5f); swing = kotlin.math.sin(rt * 14f) * 22f }
+            Reaction.JUMP, Reaction.CONFETTI -> if (rt < 0.7f) { bounce = -kotlin.math.sin(rt / 0.7f * PI.toFloat()) * 16f; cheer = kotlin.math.sin(rt / 0.7f * PI.toFloat()) }
+            Reaction.HEARTS -> if (rt < 0.5f) stretch *= 1f - 0.1f * kotlin.math.sin(rt / 0.5f * PI.toFloat())
+            Reaction.SPIN -> if (rt < 0.8f) spin = ease(rt / 0.8f) * 360f
+            else -> {}
+        }
+        // Fresh out of the cave: a little wave hello
+        if (phase == Phase.OUT && t - phaseStart in 0..1800 && cave) { val w = (t - phaseStart) / 1000f; wave = minOf(1f, w * 5f, (1.8f - w) * 5f); swing = kotlin.math.sin(w * 14f) * 22f }
+        lastSpin = spin
+        val talk = if (t < talkingUntil) kotlin.math.abs(kotlin.math.sin(sec * 14f)) else 0f
+        return LemyArt.Pose(m, item ?: LemySeason.outfit(), blink, lookX, lookY, talk, bounce, stretch, tilt, wag,
+            if (earSide > 0) twitch else 0f, if (earSide < 0) -twitch else 0f, wave, swing, cheer, sec, look = look)
+    }
+    private var lastSpin = 0f
+    private var landed = false
+    /** A little puff of dust either side of his feet when he lands. */
+    private fun dust() {
+        val t = now()
+        repeat(6) { i ->
+            val side = if (i % 2 == 0) -1f else 1f
+            bits += Bit(4, 50f + side * 14f, 92f, side * (18f + rnd.nextFloat() * 22f), -8f - rnd.nextFloat() * 8f, t + i * 25L, 600L,
+                Color.argb(170, 200, 190, 170), 0f, 1f)
+        }
+    }
+
+    private fun drawLemy(c: Canvas, t: Long, walking: Boolean, lift: Float = 0f, squash: Float = 1f, roll: Float = 0f) {
+        var pose = pose(t, walking)
+        if (lift != 0f || squash != 1f || roll != 0f)
+            pose = pose.copy(bounce = pose.bounce + lift, stretch = pose.stretch * squash, headTilt = pose.headTilt + roll)
+        if (lastSpin != 0f) { c.save(); c.scale(kotlin.math.cos(lastSpin * PI.toFloat() / 180f), 1f, 50f, 50f) }
+        LemyArt.draw(c, pose)
+        if (lastSpin != 0f) c.restore()
+        drawBits(c, t)
+    }
+
+    private fun drawBits(c: Canvas, t: Long) {
+        if (bits.isEmpty()) return
+        val it = bits.iterator()
+        while (it.hasNext()) {
+            val b = it.next()
+            val age = (t - b.born).toFloat()
+            if (age < 0) continue
+            if (age > b.life) { it.remove(); continue }
+            val k = age / 1000f; val life = age / b.life
+            val g = if (b.kind == 2) 120f else 0f
+            val x = b.x + b.vx * k + (if (b.kind == 0 || b.kind == 3) kotlin.math.sin(k * 6f) * 3f else 0f)
+            val y = b.y + b.vy * k + 0.5f * g * k * k
+            p.color = b.color; p.alpha = ((1f - life * life) * Color.alpha(b.color)).toInt()
+            c.save(); c.translate(x, y)
+            when (b.kind) {
+                0 -> { c.scale(b.size * (0.6f + 0.4f * ease(life * 4f)), b.size * (0.6f + 0.4f * ease(life * 4f)))
+                    c.drawPath(heartPath, p) }
+                1 -> { c.rotate(b.spin * k); c.scale(b.size, b.size); c.drawPath(starPath, p) }
+                2 -> { c.rotate(b.spin * k); c.drawRect(-1.6f, -2.6f, 1.6f, 2.6f, p) }
+                3 -> { p.textSize = 9f * b.size; c.drawText(if (b.spin > 0) "♪" else "♫", 0f, 0f, p) }
+                4 -> c.drawCircle(0f, 0f, 3f + life * 5f, p)
+            }
+            c.restore()
+        }
+    }
+    private val heartPath = Path().apply { moveTo(0f, 3f); cubicTo(-7f, -2f, -4f, -8f, 0f, -4f); cubicTo(4f, -8f, 7f, -2f, 0f, 3f); close() }
+    private val starPath = Path().apply {
+        for (i in 0 until 10) {
+            val r = if (i % 2 == 0) 4.5f else 1.8f; val a = -PI.toFloat() / 2 + i * PI.toFloat() / 5
+            if (i == 0) moveTo(r * kotlin.math.cos(a), r * kotlin.math.sin(a)) else lineTo(r * kotlin.math.cos(a), r * kotlin.math.sin(a))
+        }; close()
+    }
 
     @SuppressLint("DrawAllocation")
     override fun onDraw(c: Canvas) {
         val t = now()
         if (!cave) {
-            // Just Lemy: the cub is about 90 x 95 units around (cx + 9, 88); fit that box into the view.
-            val sc = width / 110f
-            c.save(); c.scale(sc, sc); c.translate(5f, -30f)
-            drawCub(c, 42f, t, crawling = false, dir = 1)
+            // Just Lemy: the art box (−8..108 × −12..104) fitted into the square view.
+            val sc = minOf(width, height) / 116f
+            c.save(); c.translate((width - 116f * sc) / 2f, (height - 116f * sc) / 2f); c.scale(sc, sc); c.translate(8f, 12f)
+            drawLemy(c, t, walking = false)
             c.restore(); return
         }
         val s = width / wUnits
         c.save(); c.scale(s, s)
 
-        // Ground and grass tufts
-        p.color = grass
+        // Ground
+        p.color = grass; p.alpha = 255
         c.drawRoundRect(RectF(0f, 124f, 200f, 136f), 6f, 6f, p)
         // Cave (rock with a hole), dark inside
         p.color = caveDark; c.drawPath(opening, p)
 
-        // Where is the cub? 0 = inside the cave, 1 = fully out
-        val sincePhase = (t - phaseStart).toFloat()
-        val out = when (phase) {
-            Phase.HIDDEN -> 0f
-            Phase.EMERGING -> ease(sincePhase / 1100f).also { if (it >= 1f) phase = Phase.OUT }
-            Phase.OUT -> 1f
-            Phase.RETREATING -> (1f - ease(sincePhase / 800f)).also {
-                if (it <= 0f) { phase = Phase.HIDDEN; post { onHidden?.invoke() } }
+        // Coming out: eyes glint in the dark, he peeks out of the cave mouth, leaps out in an arc, lands with a squish
+        // and a puff of dust, then waves. Going back: a hop back into the cave and a last blink in the dark.
+        val since = (t - phaseStart).toFloat()
+        var cx = -1f; var lift = 0f; var squash = 1f; var roll = 0f; var eyesInCave = 0f
+        val home = 45f; val mouth = 133f
+        when (phase) {
+            Phase.HIDDEN -> {}
+            Phase.OUT -> cx = home
+            Phase.EMERGING -> if (reduced) { phase = Phase.OUT; phaseStart = t - 2000; cx = home } else when {
+                since < 550f -> eyesInCave = kotlin.math.sin(since / 550f * PI.toFloat())
+                since < 950f -> { val k = (since - 550f) / 400f; cx = mouth + 20f - 20f * ease(k); lift = 10f * (1f - ease(k)) }   // peek up into the mouth
+                since < 1550f -> {                                                                     // leap out
+                    val k = (since - 950f) / 600f
+                    cx = mouth + (home - mouth) * k
+                    lift = -kotlin.math.sin(k * PI.toFloat()) * 42f
+                    squash = if (k < 0.15f) 0.82f + k * 1.2f else 1.08f - 0.08f * k
+                    roll = kotlin.math.sin(k * PI.toFloat()) * -14f
+                }
+                since < 1900f -> {                                                                     // land
+                    if (!landed) { landed = true; dust() }
+                    val k = (since - 1550f) / 350f
+                    cx = home; squash = 1f - 0.22f * kotlin.math.sin(k * PI.toFloat()) * (1f - k * 0.3f)
+                }
+                else -> { phase = Phase.OUT; phaseStart = t; cx = home; landed = false }
+            }
+            Phase.RETREATING -> if (reduced) { phase = Phase.HIDDEN; post { onHidden?.invoke() } } else when {
+                since < 650f -> {                                                                      // hop back in
+                    val k = since / 650f
+                    cx = home + (mouth + 10f - home) * ease(k)
+                    lift = -kotlin.math.sin(k * PI.toFloat()) * 30f; roll = kotlin.math.sin(k * PI.toFloat()) * 12f
+                    squash = 1f - 0.1f * kotlin.math.sin(k * PI.toFloat() * 2f)
+                }
+                since < 1000f -> { val k = (since - 650f) / 350f; cx = mouth + 10f + 50f * ease(k); lift = 18f * ease(k) }
+                since < 1400f -> eyesInCave = kotlin.math.sin((since - 1000f) / 400f * PI.toFloat())
+                else -> { phase = Phase.HIDDEN; post { onHidden?.invoke() } }
             }
         }
-        val crawling = phase == Phase.EMERGING || phase == Phase.RETREATING
-        if (out > 0f) {
+        if (eyesInCave > 0f) {
+            // Two glinting eyes in the dark
+            p.color = Color.rgb(255, 214, 120); p.alpha = (eyesInCave * 255).toInt()
+            val blink = if ((t / 120) % 9 == 0L) 0.2f else 1f
+            c.drawOval(RectF(124f, 113f - 2.6f * blink, 129f, 113f + 2.6f * blink), p)
+            c.drawOval(RectF(137f, 113f - 2.6f * blink, 142f, 113f + 2.6f * blink), p)
+            p.color = Color.WHITE; c.drawCircle(127.6f, 112f, 0.9f, p); c.drawCircle(140.6f, 112f, 0.9f, p)
+            p.alpha = 255
+        }
+        val walking = false
+        if (cx >= 0f) {
             c.save()
             c.clipOutPath(behindRock)
-            val cx = 158f - 120f * out            // crawls all the way out to the left
-            drawCub(c, cx, t, crawling, if (phase == Phase.RETREATING) -1 else 1)
+            val sc = 0.72f
+            c.translate(cx - 50f * sc, 124f - 96f * sc); c.scale(sc, sc)
+            drawLemy(c, t, walking, lift, squash, roll)
             c.restore()
         }
 
@@ -162,178 +371,6 @@ class LemyView(context: Context) : View(context) {
         stroke.color = Color.rgb(90, 88, 98); stroke.strokeWidth = 2f
         c.drawArc(RectF(110f, 94f, 156f, 140f), 180f, 180f, false, stroke)
         c.restore()
-    }
-
-    private fun drawCub(c: Canvas, cx: Float, t: Long, crawling: Boolean, dir: Int) {
-        val sec = t / 1000f
-        val m = mood
-        val sinceMood = (t - moodSince) / 1000f
-        // Body motion by mood
-        var bob = sin(sec * 2f * PI.toFloat() * 0.5f) * 0.8f                       // breathing
-        if (!crawling && m == Mood.HAPPY) bob -= abs(sin(sec * PI.toFloat() * 1.6f)) * 4f   // little hops
-        if (!crawling && m == Mood.SURPRISED && sinceMood < 0.6f) bob -= sin(sinceMood / 0.6f * PI.toFloat()) * 10f
-        if (crawling) bob += 3f
-        val sad = m == Mood.SAD
-        val headDrop = if (sad) 4f else if (m == Mood.PROUD) -3f else 0f
-        val baseY = 104f + bob
-
-        // Tail
-        val wag = when (m) {
-            Mood.HAPPY, Mood.CHEEKY, Mood.PROUD -> sin(sec * 9f) * 10f
-            Mood.SAD, Mood.SLEEPY -> sin(sec * 1.2f) * 2f
-            else -> sin(sec * 4f) * 5f
-        }
-        val tail = Path().apply {
-            moveTo(cx + 26f, baseY - 2f)
-            if (sad) cubicTo(cx + 40f, baseY + 6f, cx + 46f, baseY + 14f, cx + 52f + wag * 0.2f, baseY + 16f)
-            else cubicTo(cx + 42f, baseY - 6f, cx + 44f, baseY - 26f, cx + 38f + wag, baseY - 32f)
-        }
-        stroke.color = fur; stroke.strokeWidth = 7f; c.drawPath(tail, stroke)
-        val tip = FloatArray(2); android.graphics.PathMeasure(tail, false).let { pm -> pm.getPosTan(pm.length, tip, null) }
-        p.color = spot; c.drawCircle(tip[0], tip[1], 4f, p)
-
-        // Legs (alternate while crawling)
-        val step = if (crawling) sin(sec * 18f) * 3f else 0f
-        p.color = furDark
-        listOf(cx - 12f to step, cx - 2f to -step, cx + 12f to -step, cx + 20f to step).forEach { (x, dy) ->
-            c.drawRoundRect(RectF(x - 4f, baseY + 6f + dy.coerceAtMost(0f), x + 4f, baseY + 20f + dy.coerceAtMost(0f)), 4f, 4f, p)
-            p.color = cream; c.drawOval(RectF(x - 5f, baseY + 16f + dy.coerceAtMost(0f), x + 5f, baseY + 21f + dy.coerceAtMost(0f)), p); p.color = furDark
-        }
-
-        // Body
-        p.color = fur
-        c.drawOval(RectF(cx - 18f, baseY - 14f, cx + 30f, baseY + 14f), p)
-        p.color = cream
-        c.drawOval(RectF(cx - 12f, baseY - 2f, cx + 18f, baseY + 13f), p)
-        // Rosette spots
-        stroke.color = spot; stroke.strokeWidth = 2f
-        listOf(cx - 4f to baseY - 8f, cx + 8f to baseY - 10f, cx + 20f to baseY - 5f, cx + 14f to baseY + 1f, cx + 24f to baseY + 4f).forEach { (x, y) ->
-            c.drawArc(RectF(x - 3.5f, y - 3f, x + 3.5f, y + 3f), 20f, 280f, false, stroke)
-        }
-
-        // Head
-        val hx = cx - 16f
-        val hy = baseY - 18f + headDrop
-        // Ears
-        val earDroop = if (sad || m == Mood.SLEEPY) 6f else 0f
-        p.color = fur
-        c.drawCircle(hx - 12f, hy - 13f + earDroop, 7f, p); c.drawCircle(hx + 12f, hy - 13f + earDroop, 7f, p)
-        p.color = pink
-        c.drawCircle(hx - 12f, hy - 13f + earDroop, 3.5f, p); c.drawCircle(hx + 12f, hy - 13f + earDroop, 3.5f, p)
-        p.color = fur; c.drawCircle(hx, hy, 18f, p)
-        // Forehead spots
-        p.color = spot
-        c.drawCircle(hx - 6f, hy - 12f, 1.6f, p); c.drawCircle(hx, hy - 14f, 1.6f, p); c.drawCircle(hx + 6f, hy - 12f, 1.6f, p)
-        c.drawCircle(hx - 14f, hy - 2f, 1.4f, p); c.drawCircle(hx + 14f, hy - 2f, 1.4f, p)
-        // Muzzle
-        p.color = cream; c.drawOval(RectF(hx - 10f, hy + 1f, hx + 10f, hy + 15f), p)
-        // Cheeks
-        if (m == Mood.HAPPY || m == Mood.PROUD || m == Mood.CHEEKY) {
-            p.color = Color.argb(110, 242, 120, 130)
-            c.drawCircle(hx - 12f, hy + 6f, 3.5f, p); c.drawCircle(hx + 12f, hy + 6f, 3.5f, p)
-        }
-
-        drawEyes(c, hx, hy, t, m, sinceMood)
-
-        // Nose
-        p.color = ink
-        c.drawPath(Path().apply { moveTo(hx - 3f, hy + 4f); lineTo(hx + 3f, hy + 4f); lineTo(hx, hy + 7f); close() }, p)
-
-        // Mouth (opens while talking)
-        val talking = t < talkingUntil
-        val open = if (talking) (abs(sin(sec * 14f)) * 4f) else 0f
-        stroke.color = ink; stroke.strokeWidth = 1.6f
-        when {
-            open > 0.8f -> { p.color = Color.rgb(140, 40, 50); c.drawOval(RectF(hx - 4f, hy + 8f, hx + 4f, hy + 9f + open), p) }
-            m == Mood.ANGRY -> { // gritted teeth
-                p.color = Color.WHITE; c.drawRoundRect(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 13f), 1.5f, 1.5f, p)
-                stroke.strokeWidth = 1f; c.drawRoundRect(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 13f), 1.5f, 1.5f, stroke)
-                c.drawLine(hx - 5f, hy + 11f, hx + 5f, hy + 11f, stroke); c.drawLine(hx, hy + 9f, hx, hy + 13f, stroke)
-            }
-            m == Mood.SAD || m == Mood.WORRIED -> c.drawArc(RectF(hx - 5f, hy + 9f, hx + 5f, hy + 15f), 200f, 140f, false, stroke)
-            m == Mood.SURPRISED -> { p.color = Color.rgb(140, 40, 50); c.drawOval(RectF(hx - 3f, hy + 8f, hx + 3f, hy + 14f), p) }
-            else -> {
-                c.drawArc(RectF(hx - 6f, hy + 4f, hx, hy + 11f), 20f, 140f, false, stroke)
-                c.drawArc(RectF(hx, hy + 4f, hx + 6f, hy + 11f), 20f, 140f, false, stroke)
-                if (m == Mood.CHEEKY) { p.color = pink; c.drawOval(RectF(hx + 1f, hy + 9f, hx + 5f, hy + 14f), p) }
-            }
-        }
-        // Whiskers
-        stroke.strokeWidth = 0.8f; stroke.color = Color.argb(150, 60, 40, 30)
-        c.drawLine(hx - 8f, hy + 8f, hx - 20f, hy + 6f, stroke); c.drawLine(hx - 8f, hy + 10f, hx - 20f, hy + 11f, stroke)
-        c.drawLine(hx + 8f, hy + 8f, hx + 20f, hy + 6f, stroke); c.drawLine(hx + 8f, hy + 10f, hx + 20f, hy + 11f, stroke)
-
-        // Extras by mood
-        when (m) {
-            Mood.SAD -> { // tear
-                val ty = hy + 2f + ((sec * 12f) % 10f)
-                p.color = Color.rgb(120, 190, 240); c.drawOval(RectF(hx - 9f, ty, hx - 6f, ty + 5f), p)
-            }
-            Mood.SLEEPY -> {
-                p.color = Color.rgb(90, 90, 160); p.textSize = 10f; p.isFakeBoldText = true
-                val z = (sec % 2f) / 2f
-                c.drawText("z", hx + 16f + z * 8f, hy - 16f - z * 12f, p)
-                p.textSize = 7f; c.drawText("z", hx + 12f + z * 6f, hy - 10f - z * 8f, p); p.isFakeBoldText = false
-            }
-            Mood.PROUD -> {
-                p.color = Color.rgb(255, 200, 60)
-                val tw = 1.5f + abs(sin(sec * 5f)) * 2f
-                c.drawCircle(hx + 20f, hy - 20f, tw, p); c.drawCircle(hx - 22f, hy - 16f, tw * 0.7f, p)
-            }
-            Mood.SURPRISED -> {
-                p.color = Color.rgb(230, 80, 60); p.textSize = 14f; p.isFakeBoldText = true
-                c.drawText("!", hx + 18f, hy - 16f, p); p.isFakeBoldText = false
-            }
-            Mood.ANGRY -> { // steam puffs and red cheeks
-                p.color = Color.argb(150, 235, 70, 60)
-                c.drawCircle(hx - 12f, hy + 6f, 4f, p); c.drawCircle(hx + 12f, hy + 6f, 4f, p)
-                p.color = Color.argb(170, 200, 200, 210)
-                val puff = (sec * 1.5f) % 1f
-                listOf(-16f, 16f).forEach { dx ->
-                    c.drawCircle(hx + dx * (1f + puff * 0.4f), hy - 20f - puff * 12f, 3f + puff * 3f, p)
-                }
-            }
-            Mood.WORRIED -> { // sweat drop
-                p.color = Color.rgb(140, 200, 245); c.drawOval(RectF(hx + 14f, hy - 12f, hx + 18f, hy - 5f), p)
-            }
-            else -> {}
-        }
-    }
-
-    private fun drawEyes(c: Canvas, hx: Float, hy: Float, t: Long, m: Mood, sinceMood: Float) {
-        val blink = (t % 3700) < 130
-        val lx = hx - 7f; val rx = hx + 7f; val ey = hy - 2f
-        stroke.color = ink; stroke.strokeWidth = 2f
-        fun happyArc(x: Float) = c.drawArc(RectF(x - 4f, ey - 3f, x + 4f, ey + 4f), 200f, 140f, false, stroke)
-        fun openEye(x: Float, r: Float) {
-            p.color = ink; c.drawOval(RectF(x - r * 0.8f, ey - r, x + r * 0.8f, ey + r), p)
-            p.color = Color.WHITE; c.drawCircle(x - r * 0.25f, ey - r * 0.4f, r * 0.32f, p)
-        }
-        when {
-            m == Mood.HAPPY || m == Mood.PROUD -> { happyArc(lx); happyArc(rx) }
-            m == Mood.SLEEPY -> {
-                c.drawLine(lx - 4f, ey + 1f, lx + 4f, ey + 1f, stroke); c.drawLine(rx - 4f, ey + 1f, rx + 4f, ey + 1f, stroke)
-            }
-            blink -> { c.drawLine(lx - 3.5f, ey, lx + 3.5f, ey, stroke); c.drawLine(rx - 3.5f, ey, rx + 3.5f, ey, stroke) }
-            m == Mood.CHEEKY -> { openEye(lx, 3.8f); happyArc(rx) }            // wink
-            m == Mood.SURPRISED -> { openEye(lx, 5f); openEye(rx, 5f) }
-            m == Mood.ANGRY -> { // narrowed eyes
-                p.color = ink; c.drawOval(RectF(lx - 3.2f, ey - 1.8f, lx + 3.2f, ey + 2.6f), p); c.drawOval(RectF(rx - 3.2f, ey - 1.8f, rx + 3.2f, ey + 2.6f), p)
-            }
-            else -> { openEye(lx, 3.8f); openEye(rx, 3.8f) }
-        }
-        if (m == Mood.ANGRY) {
-            // Brows slanting down to the middle: proper cross
-            stroke.strokeWidth = 2.2f
-            c.drawLine(lx - 5f, ey - 10f, lx + 4f, ey - 6f, stroke)
-            c.drawLine(rx - 4f, ey - 6f, rx + 5f, ey - 10f, stroke)
-        }
-        // Brows for sad / worried
-        if (m == Mood.SAD || m == Mood.WORRIED) {
-            stroke.strokeWidth = 1.6f
-            c.drawLine(lx - 4f, ey - 8f, lx + 3f, ey - 10f, stroke)
-            c.drawLine(rx - 3f, ey - 10f, rx + 4f, ey - 8f, stroke)
-        }
     }
 }
 

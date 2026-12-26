@@ -48,7 +48,7 @@ fun LemyTipCard() {
             excludedTopics = if (exercisePaused) setOf(LemyTips.Topic.MOVE) else emptySet())
     } ?: return
     AppCard {
-        CardTitle("🐆 Lemy tip", slot.label)
+        CardTitle("Lemy tip", slot.label)
         Text(tip.text, style = MaterialTheme.typography.bodyLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { LemyTipsReminder.remember(ctx, tip.id); bump++ }) { ButtonText("Another tip") }
@@ -88,7 +88,7 @@ fun LemyTipBanner() {
             .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("🐆", style = MaterialTheme.typography.titleLarge)
+        uk.matty77o.leanline.ui.LemyIcon(36.dp)
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(if (tip.dataId != null) "LEMY TIP · FROM YOUR DATA" else "LEMY TIP", style = MaterialTheme.typography.labelSmall, color = orange, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(tip.text, style = MaterialTheme.typography.bodyMedium)
@@ -105,7 +105,7 @@ fun LemyTipsSettingsCard() {
     val ctx = LocalContext.current
     var n by remember { mutableIntStateOf(LemyTipsReminder.perDay(ctx)) }
     AppCard {
-        CardTitle("🐆 Lemy Tips")
+        CardTitle("Lemy Tips")
         Text("${LemyTips.count()} healthy-habit tips, picked for the time of day and your focus: morning, before lunch, afternoon and an hour before bed.", color = Muted)
         Column(Modifier.padding(top = 6.dp)) {
             Text("Notifications a day", style = MaterialTheme.typography.labelLarge)

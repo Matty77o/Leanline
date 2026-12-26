@@ -237,10 +237,11 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = 
             Spacer(Modifier.height(28.dp))
             uk.matty77o.leanline.ui.GlassPanel {
                 listOf("🍽️" to "No calories, targets or logging", "🚫" to "No exercise, exercise lock or hourly move alarm",
-                    "🔕" to "No reminders, nudges or forfeits", "🐆" to "Lemy's off duty in other apps",
+                    "🔕" to "No reminders, nudges or forfeits", "LEMY" to "Lemy's off duty in other apps",
                     "🩸" to "Glucose alerts still work").forEach { (e, t) ->
                     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(e, fontSize = 18.sp); Spacer(Modifier.width(12.dp))
+                        if (e == "LEMY") uk.matty77o.leanline.ui.LemyIcon(24.dp, mood = uk.matty77o.leanline.lemy.Mood.SLEEPY) else Text(e, fontSize = 18.sp)
+                        Spacer(Modifier.width(12.dp))
                         Text(t, color = uk.matty77o.leanline.ui.Immersive.Text, style = MaterialTheme.typography.bodyLarge)
                     }
                 }

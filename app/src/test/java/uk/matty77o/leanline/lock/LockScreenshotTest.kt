@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -110,6 +113,30 @@ class LockScreenshotTest {
     @Test fun feastLockout() = shot("feast-lockout") {
         uk.matty77o.leanline.ui.screens.FeastLockout(uk.matty77o.leanline.engine.FeastDays.Feast("Boxing Day", "🎁", 0, "boxing"),
             java.time.LocalDate.of(2030, 12, 27).atStartOfDay(uk.matty77o.leanline.data.Dates.zone).toInstant().toEpochMilli()) {}
+    }
+
+    // The new Lemy: moods, wardrobe, fur and colourways, on a light background.
+    @Composable private fun Sheet(cells: List<@Composable () -> Unit>) = Column(Modifier.fillMaxSize().background(Color(0xFFF4F1FA)).padding(8.dp)) {
+        cells.chunked(3).forEach { row -> Row { row.forEach { Box(Modifier.weight(1f).height(150.dp), contentAlignment = Alignment.Center) { it() } } } }
+    }
+    @Test fun lemyMoods() = shot("lemy-sheet-1-moods") {
+        Sheet(uk.matty77o.leanline.lemy.Mood.entries.map { m -> @Composable { uk.matty77o.leanline.ui.LemyIcon(140.dp, mood = m, headOnly = false,
+            item = uk.matty77o.leanline.lemy.LemyItem.PLAIN, look = uk.matty77o.leanline.lemy.LemyLook()) } })
+    }
+    @Test fun lemyWear() = shot("lemy-sheet-2-wear") {
+        val o = listOf("SANTA", "CROWN", "WIZARD", "PIRATE", "VIKING", "HEADPHONES", "COWBOY", "FLOWER_CROWN", "BUNNY", "CRESCENT", "LANTERN", "GRAD")
+        Sheet(o.map { n -> @Composable { uk.matty77o.leanline.ui.LemyIcon(140.dp, headOnly = false,
+            item = uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.valueOf(n)), look = uk.matty77o.leanline.lemy.LemyLook()) } })
+    }
+    @Test fun lemyLooks() = shot("lemy-sheet-3-looks") {
+        val looks = uk.matty77o.leanline.lemy.LemyFur.entries.zip(uk.matty77o.leanline.lemy.LemyEyes.entries + uk.matty77o.leanline.lemy.LemyEyes.AMBER)
+        val items = listOf(uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.TOP_HAT, 5, uk.matty77o.leanline.lemy.Finish.GLOW),
+            uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.CAP, 8), uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.TIARA, 13, uk.matty77o.leanline.lemy.Finish.SPARKLE),
+            uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.BOBBLE, 11), uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.HEARTS, 12),
+            uk.matty77o.leanline.lemy.LemyItem(uk.matty77o.leanline.lemy.LemyOutfit.CROWN, 9, uk.matty77o.leanline.lemy.Finish.RAINBOW))
+        Sheet(looks.mapIndexed { i, (f, e) -> @Composable { uk.matty77o.leanline.ui.LemyIcon(140.dp, headOnly = false, mood = uk.matty77o.leanline.lemy.Mood.HAPPY,
+            item = items[i], look = uk.matty77o.leanline.lemy.LemyLook(f, e)) } } +
+            listOf(@Composable { uk.matty77o.leanline.ui.LemyIcon(110.dp) }, @Composable { uk.matty77o.leanline.ui.LemyIcon(60.dp) }, @Composable { uk.matty77o.leanline.ui.LemyIcon(32.dp) }))
     }
 
     @Test fun locked() = shot("lock-1-locked") {

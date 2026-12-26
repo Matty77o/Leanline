@@ -184,7 +184,7 @@ fun PantryScreen(vm: AppViewModel) {
         val snacks = vm.snacksInStock()
         if (snacks.isNotEmpty()) item {
             AppCard {
-                CardTitle("🐆 Lemy's lightest snacks in")
+                CardTitle("Lemy's lightest snacks in")
                 snacks.sortedBy { it.sugars }.take(4).forEach { s ->
                     Text("${s.name}: ${f0(s.kcal)} kcal, ${"%.1f".format(s.sugars)} g sugar", modifier = Modifier.padding(vertical = 3.dp))
                 }

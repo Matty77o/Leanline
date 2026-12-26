@@ -80,7 +80,7 @@ fun LemyHalo(mood: uk.matty77o.leanline.lemy.Mood, size: Dp = 132.dp, glow: Colo
     }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(size * 0.82f).clip(CircleShape).background(Color.White.copy(alpha = 0.08f)).border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
             contentAlignment = Alignment.Center) {
-            AndroidView(factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; showInstantly(); this.mood = mood } },
+            AndroidView(factory = { c -> uk.matty77o.leanline.lemy.LemyView(c).apply { cave = false; showInstantly(); this.mood = mood; pettable = true } },
                 update = { it.mood = mood }, modifier = Modifier.size(size * 0.72f))
         }
     }

@@ -197,7 +197,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Thumb(File(vm.progressDir(), p.file), Modifier.fillMaxWidth().height(260.dp))
                     p.feedback.lines().filter { it.isNotBlank() }.forEach { l ->
-                        Text((if (l.startsWith("Next: ")) "➜ " + l.removePrefix("Next: ") else "🐆 $l"), style = MaterialTheme.typography.bodyMedium,
+                        Text((if (l.startsWith("Next: ")) "➜ " + l.removePrefix("Next: ") else "• $l"), style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 8.dp))
                     }
                     Text("Read on your phone from the photo's outline: a rough guide, not a measurement.", style = MaterialTheme.typography.bodySmall,
