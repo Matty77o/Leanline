@@ -127,6 +127,7 @@ import java.io.File
 class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashNote.install(this)
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
         uk.matty77o.leanline.lemy.LemyLook.load(this)
         uk.matty77o.leanline.track.ensureChannel(this)
@@ -236,6 +237,7 @@ private fun Root(vm: AppViewModel) {
 
     CompositionLocalProvider(LocalNav provides nav) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            CrashNoteDialog()
             val p = profile
             val m = dash
             if (!loaded) {
@@ -519,4 +521,38 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
             TextButton(enabled = !busy, onClick = { Updater.skip(ctx, info.build); onClose() }) { Text("Skip (${Updater.MAX_SKIPS - skips} left)") }
         })
     )
+}
+
+
+/** If Leanline closes unexpectedly, keep the error (on this phone only) so it can be copied and sent to fix it. */
+object CrashNote {
+    private fun file(ctx: android.content.Context) = java.io.File(ctx.noBackupFilesDir, "last_crash.txt")
+    fun install(ctx: android.content.Context) {
+        val app = ctx.applicationContext
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching {
+                file(app).writeText("Leanline ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android ${android.os.Build.VERSION.RELEASE}, " +
+                    "${java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.UK).format(java.util.Date())}\n\n" + android.util.Log.getStackTraceString(e))
+            }
+            prev?.uncaughtException(t, e)
+        }
+    }
+    fun read(ctx: android.content.Context): String? = file(ctx).takeIf { it.exists() }?.readText()
+    fun clear(ctx: android.content.Context) { file(ctx).delete() }
+}
+
+@Composable
+private fun CrashNoteDialog() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var text by remember { mutableStateOf(CrashNote.read(ctx)) }
+    val t = text ?: return
+    AlertDialog(onDismissRequest = { CrashNote.clear(ctx); text = null },
+        title = { Text("Leanline closed unexpectedly") },
+        text = { Text("Sorry about that. Copy the details below and send them on so it can be fixed. Nothing personal is in them.\n\n" + t.lineSequence().take(8).joinToString("\n"),
+            style = MaterialTheme.typography.bodySmall) },
+        confirmButton = { TextButton(onClick = {
+            ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Leanline crash", t))
+            CrashNote.clear(ctx); text = null }) { Text("Copy details") } },
+        dismissButton = { TextButton(onClick = { CrashNote.clear(ctx); text = null }) { Text("Close") } })
 }

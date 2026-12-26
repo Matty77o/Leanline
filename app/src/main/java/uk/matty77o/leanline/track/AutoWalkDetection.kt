@@ -125,6 +125,8 @@ object AutoWalkDetection {
 
     internal fun onActivity(ctx: Context, intent: Intent) {
         if (!enabled(ctx)) return
+        // No auto walks on feast days, breaks or after a seizure
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         for (event in result.transitionEvents) {
             val p = ctx.getSharedPreferences(PREFS, 0)

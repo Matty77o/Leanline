@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Leanline 3.5: the big Lemy update", listOf(
+        "**Fixed: Leanline closing on feast days when you went for a walk.** Auto walk tracking tried to start while exercise was paused for the holiday, and Android closed the app. It now just doesn't start. If Leanline ever closes unexpectedly again, it'll show what went wrong next time you open it, with a button to copy the details.",
         "**The all-new Lemy**: a cute chibi leopard cub drawn just for Leanline (no more emoji), with sparkly eyes, rosettes and a curly tail. Lemy breathes, blinks, looks about, twitches their ears, wags their tail, hops when happy and bursts into hearts, sparkles, music notes or steam with each mood. Tap Lemy for a cuddle.",
         "**A proper entrance**: coming out of the cave, Lemy's eyes glint in the dark, they peek out, leap out, land with a puff of dust and wave. Going home, it's a hop back in and one last blink in the dark.",
         "**Design your Lemy**: pick fur (Classic, Snow leopard, Golden, Strawberry, Midnight panther, Cosmic), eyes, a hat, a full outfit and something round the neck. Lemy starts plain; more unlocks as you log, walk, work out, drink water, keep streaks and lose weight.",

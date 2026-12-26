@@ -78,6 +78,12 @@ class WalkTrackerService : Service() {
         private const val ACTION_STOP = "stop"
         private const val ACTION_CANCEL = "cancel_for_safety"
         fun start(ctx: Context) {
+            // Check before asking Android for a foreground service: once asked, the service must go foreground
+            // within seconds or Android closes the whole app (that was the Boxing Day crash).
+            if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) {
+                state.value = TrackState(result = "GPS exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(ctx) + ". No workout was started.")
+                return
+            }
             val i = Intent(ctx, WalkTrackerService::class.java)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
@@ -113,14 +119,24 @@ class WalkTrackerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { finish(); return START_NOT_STICKY }
         if (intent?.action == ACTION_CANCEL) { cancelWithoutSaving(); return START_NOT_STICKY }
-        if (uk.matty77o.leanline.data.ExerciseGate.blocked(this)) {
-            state.value = TrackState(result = "GPS exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(this) + ". No workout was started.")
-            stopSelf(); return START_NOT_STICKY
-        }
         if (state.value.running) return START_STICKY
         ensureChannel(this)
         val n = notification("Starting GPS…")
-        if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(42, n)
+        // Always go foreground first, as Android requires, then stop straight away if a walk can't start.
+        val ok = try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(42, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(42, n)
+            true
+        } catch (e: Exception) {
+            // Android 12+ can refuse a location service started from the background
+            state.value = TrackState(result = "Android didn't let Leanline start GPS in the background. Open Leanline and start the walk from there.")
+            false
+        }
+        if (!ok) { stopSelf(); return START_NOT_STICKY }
+        if (uk.matty77o.leanline.data.ExerciseGate.blocked(this)) {
+            state.value = TrackState(result = "GPS exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(this) + ". No workout was started.")
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+            stopSelf(); return START_NOT_STICKY
+        }
         track.clear(); last = null
         state.value = TrackState(running = true, startMs = System.currentTimeMillis())
         try {
