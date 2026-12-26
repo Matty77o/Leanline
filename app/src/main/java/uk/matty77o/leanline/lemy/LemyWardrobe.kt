@@ -102,15 +102,15 @@ object LemyWardrobe {
 
     /** Where a drop came from: higher luck, rarer drops. */
     enum class Source(val label: String, val luck: Int) {
-        DAILY("For logging today", 0), WORKOUT("For your workout", 0), STEPS("For a 10,000-step day", 1),
+        DAILY("For a week of logging", 0), WORKOUT("For a 30-minute workout", 0), STEPS("For a 15,000-step day", 1),
         REWARD("For earning a reward", 2), STREAK("For your streak", 3)
     }
 
     private val ODDS = arrayOf(
-        intArrayOf(600, 280, 95, 20, 4, 1),     // luck 0
-        intArrayOf(380, 340, 200, 60, 16, 4),   // luck 1
-        intArrayOf(150, 300, 320, 160, 55, 15), // luck 2
-        intArrayOf(0, 120, 330, 330, 160, 60)   // luck 3
+        intArrayOf(720, 220, 50, 9, 1, 0),      // luck 0
+        intArrayOf(520, 320, 125, 30, 4, 1),    // luck 1
+        intArrayOf(250, 380, 250, 95, 20, 5),   // luck 2
+        intArrayOf(60, 260, 360, 220, 75, 25)   // luck 3
     )
 
     val NAME_TAG = LemyItem(LemyOutfit.NAME_TAG)
@@ -118,9 +118,9 @@ object LemyWardrobe {
     /** Gives the name tag (once). */
     fun giveNameTag(ctx: Context): LemyItem? = if (hasNameTag(ctx)) null else NAME_TAG.also { add(ctx, it.id) }
 
-    /** Rolls a drop (trying for something you don't have yet), saves it and returns it. 1 in 25 is the name tag until you have it. */
+    /** Rolls a drop (trying for something you don't have yet), saves it and returns it. 1 in 60 is the name tag until you have it. */
     fun roll(ctx: Context, src: Source, rnd: java.util.Random = java.util.Random()): LemyItem {
-        if (!hasNameTag(ctx) && rnd.nextInt(25) == 0) return NAME_TAG.also { add(ctx, it.id) }
+        if (!hasNameTag(ctx) && rnd.nextInt(60) == 0) return NAME_TAG.also { add(ctx, it.id) }
         val odds = ODDS[src.luck.coerceIn(0, ODDS.lastIndex)]
         var pick = rnd.nextInt(odds.sum()); var tier = 0
         while (pick >= odds[tier]) { pick -= odds[tier]; tier++ }

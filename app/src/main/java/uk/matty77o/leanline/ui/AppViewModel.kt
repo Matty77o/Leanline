@@ -234,29 +234,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     /**
-     * Lemy's wardrobe drops, each once: logging today, a 10,000-step day, workouts (two a day), every reward earned
+     * Lemy's wardrobe drops, at most one a day: streak milestones, rewards, 15,000-step days, some 30-minute workouts, every 7th day logged
      * and streak milestones. Rarer sources give rarer drops.
      */
     private suspend fun wardrobeDrops(stepsToday: Int, rewardsEarned: Int): List<Reveal> {
+        // Finds are meant to be special: at most one a day (the best thing you did), and only for real effort.
         val ctx = getApplication<Application>(); val W = uk.matty77o.leanline.lemy.LemyWardrobe
+        val S = uk.matty77o.leanline.lemy.LemyWardrobe.Source
         val today = Dates.today(); val out = mutableListOf<Reveal>()
-        fun give(key: String, src: uk.matty77o.leanline.lemy.LemyWardrobe.Source) {
-            if (W.claimed(ctx, key)) return
-            W.claim(ctx, key); out += Reveal(drop = W.roll(ctx, src), dropWhy = src.label)
-        }
-        if (dao.logsRange(today, today).isNotEmpty()) give("daily:$today", uk.matty77o.leanline.lemy.LemyWardrobe.Source.DAILY)
-        if (stepsToday >= 10_000) give("steps:$today", uk.matty77o.leanline.lemy.LemyWardrobe.Source.STEPS)
-        dao.exercisesRange(today, today).take(2).forEachIndexed { i, _ -> give("workout:$today:$i", uk.matty77o.leanline.lemy.LemyWardrobe.Source.WORKOUT) }
+        val logged = dao.logsRange(today - 400, today).map { it.epochDay }.toSet()
         // Rewards: a drop for each one earned since the wardrobe started (the first count is just remembered)
         if (!W.claimed(ctx, "rewards-start")) { W.claim(ctx, "rewards-start"); for (n in 1..rewardsEarned) W.claim(ctx, "reward:$n") }
-        for (n in 1..rewardsEarned) give("reward:$n", uk.matty77o.leanline.lemy.LemyWardrobe.Source.REWARD)
-        val logged = dao.logsRange(today - 400, today).map { it.epochDay }.toSet()
         var run = 0; var d = today; if (d !in logged) d--
         while (d in logged) { run++; d-- }
-        // The name tag: a lucky find any time, and guaranteed after 21 days logged
+        val runStart = today - run + 1
+        // Streaks: only the milestone just reached; any lower ones you'd passed are counted silently.
+        val hit = listOf(14, 30, 60, 100, 200, 365).filter { run >= it }
+        hit.dropLast(1).forEach { W.claim(ctx, "streak:$it:$runStart") }
+        val todayWorkouts = dao.exercisesRange(today, today).filter { it.minutes >= 30.0 }
+        val totalLogged = logged.count { it <= today }
+        // In order of how good it is: the first one that's due is today's find.
+        val candidates = listOfNotNull(
+            hit.lastOrNull()?.let { "streak:$it:$runStart" to S.STREAK },
+            (1..rewardsEarned).firstOrNull { !W.claimed(ctx, "reward:$it") }?.let { "reward:$it" to S.REWARD },
+            if (stepsToday >= 15_000) "steps:$today" to S.STEPS else null,
+            if (todayWorkouts.isNotEmpty() && W.dropped(ctx).size % 3 == 0) "workout:$today" to S.WORKOUT else null,
+            if (today in logged && totalLogged % 7 == 0) "daily:$today" to S.DAILY else null)
+        if (!W.claimed(ctx, "dropday:$today")) candidates.firstOrNull { !W.claimed(ctx, it.first) }?.let { (key, src) ->
+            W.claim(ctx, key); W.claim(ctx, "dropday:$today")
+            out += Reveal(drop = W.roll(ctx, src), dropWhy = src.label)
+        }
+        // The name tag: guaranteed after 21 days logged (on top of the day's find, once ever)
         if (!W.claimed(ctx, "nametag") && logged.size >= 21) { W.claim(ctx, "nametag"); W.giveNameTag(ctx)?.let { out += Reveal(drop = it, dropWhy = "For logging 21 days") } }
-        listOf(7, 14, 30, 60, 100, 200, 365).filter { run >= it }.forEach { give("streak:$it:${today - run + 1}", uk.matty77o.leanline.lemy.LemyWardrobe.Source.STREAK) }
-        return out.take(6)
+        return out
     }
 
     fun dismissReveal() { reveals.value = reveals.value.drop(1) }

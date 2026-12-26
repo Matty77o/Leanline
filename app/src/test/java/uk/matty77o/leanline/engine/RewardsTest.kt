@@ -13,36 +13,36 @@ class RewardsTest {
     private fun good(d: Long, steps: Int = 8000) = Rewards.Day(20000 + d, steps, 1700.0, 1800.0)
     private fun of(p: List<Rewards.Progress>, k: Kind) = p.first { it.kind == k }
 
-    @Test fun dayOffNeeds21GoodDays() {
-        assertEquals(0, of(Rewards.progress((0L until 20).map { good(it) }), Kind.DAY_OFF).earned)
-        val p = of(Rewards.progress((0L until 21).map { good(it) }), Kind.DAY_OFF)
+    @Test fun dayOffNeeds30GoodDays() {
+        assertEquals(0, of(Rewards.progress((0L until 29).map { good(it) }), Kind.DAY_OFF).earned)
+        val p = of(Rewards.progress((0L until 30).map { good(it) }), Kind.DAY_OFF)
         assertEquals(1, p.earned); assertEquals(0, p.run)
     }
 
-    @Test fun dayOffNeedsTheSteps() = assertEquals(0, of(Rewards.progress((0L until 21).map { good(it, 4000) }), Kind.DAY_OFF).earned)
+    @Test fun dayOffNeedsTheSteps() = assertEquals(0, of(Rewards.progress((0L until 30).map { good(it, 4000) }), Kind.DAY_OFF).earned)
 
     @Test fun oneBadDayResetsTheRun() {
-        val days = (0L until 21).map { if (it == 15L) Rewards.Day(20015, 9000, 2400.0, 1800.0) else good(it) }
+        val days = (0L until 30).map { if (it == 20L) Rewards.Day(20020, 9000, 2400.0, 1800.0) else good(it) }
         val p = of(Rewards.progress(days), Kind.DAY_OFF)
-        assertEquals(0, p.earned); assertEquals(5, p.run)
+        assertEquals(0, p.earned); assertEquals(9, p.run)
         assertEquals(1, of(Rewards.progress(days), Kind.PASS).earned)
         assertEquals(1, of(Rewards.progress(days), Kind.SHIELD).earned)   // logged every day, even the big one
     }
 
     @Test fun pauseDaysDontBreakARun() {
-        val days = (0L until 22).map { if (it == 10L) Rewards.Day(20010, 0, 0.0, 1800.0, skip = true) else good(it) }
+        val days = (0L until 31).map { if (it == 10L) Rewards.Day(20010, 0, 0.0, 1800.0, skip = true) else good(it) }
         assertEquals(1, of(Rewards.progress(days), Kind.DAY_OFF).earned)
     }
 
     @Test fun stepRewards() {
-        val p = Rewards.progress((0L until 14).map { good(it, 10_500) })
-        assertEquals(2, of(p, Kind.TREAT).earned); assertEquals(1, of(p, Kind.LOCK_SKIP).earned); assertEquals(2, of(p, Kind.QUIET).earned)
-        assertEquals(0, of(Rewards.progress((0L until 7).map { good(it, 9_900) }), Kind.TREAT).earned)
+        val p = Rewards.progress((0L until 21).map { good(it, 10_500) })
+        assertEquals(2, of(p, Kind.TREAT).earned); assertEquals(1, of(p, Kind.LOCK_SKIP).earned); assertEquals(3, of(p, Kind.QUIET).earned)
+        assertEquals(0, of(Rewards.progress((0L until 10).map { good(it, 9_900) }), Kind.TREAT).earned)
     }
 
     @Test fun takeawayIsHard() {
-        assertEquals(0, of(Rewards.progress((0L until 27).map { good(it) }), Kind.TAKEAWAY).earned)
-        assertEquals(1, of(Rewards.progress((0L until 28).map { good(it) }), Kind.TAKEAWAY).earned)
+        assertEquals(0, of(Rewards.progress((0L until 41).map { good(it) }), Kind.TAKEAWAY).earned)
+        assertEquals(1, of(Rewards.progress((0L until 42).map { good(it) }), Kind.TAKEAWAY).earned)
     }
 
     @Test fun slips() {

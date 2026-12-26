@@ -14,15 +14,15 @@ package uk.matty77o.leanline.engine
 object Rewards {
     enum class Kind(val title: String, val emoji: String, val needs: Int, val how: String, val gives: String,
                     val minSteps: Int = 0, val within: Boolean = false, val logged: Boolean = false, val avgSteps: Int = 0) {
-        DAY_OFF("Day off", "🛋️", 21, "21 days in a row logged and within your calories, averaging 7,000+ steps",
-            "A 24-hour break: no exercise, alarms, lock or calorie logging", within = true, avgSteps = 7_000),
-        TREAT("Treat day", "🍰", 7, "7 days in a row of 10,000+ steps", "+250 kcal on today's budget", minSteps = 10_000),
-        PASS("Forfeit pass", "🎟️", 10, "10 days in a row logged and within your calories", "Cancels a forfeit", within = true),
-        LOCK_SKIP("Lock skip", "🔓", 14, "14 days in a row of 8,000+ steps", "Skips your next exercise lock", minSteps = 8_000),
-        QUIET("Quiet hours", "🔕", 5, "5 days in a row within your calories with 9,000+ steps", "Hourly move alarm off for 4 hours",
-            minSteps = 9_000, within = true),
-        TAKEAWAY("Takeaway night", "🍕", 28, "28 days in a row logged and within your calories", "+500 kcal on today's budget", within = true),
-        SHIELD("Streak shield", "🛡️", 14, "14 days in a row with everything logged", "Covers yesterday: no forfeit and your runs carry on",
+        DAY_OFF("Day off", "🛋️", 30, "30 days in a row logged and within your calories, averaging 8,000+ steps",
+            "A 24-hour break: no exercise, alarms, lock or calorie logging", within = true, avgSteps = 8_000),
+        TREAT("Treat day", "🍰", 10, "10 days in a row of 10,000+ steps", "+250 kcal on today's budget", minSteps = 10_000),
+        PASS("Forfeit pass", "🎟️", 14, "14 days in a row logged and within your calories", "Cancels a forfeit", within = true),
+        LOCK_SKIP("Lock skip", "🔓", 21, "21 days in a row of 9,000+ steps", "Skips your next exercise lock", minSteps = 9_000),
+        QUIET("Quiet hours", "🔕", 7, "7 days in a row within your calories with 10,000+ steps", "Hourly move alarm off for 4 hours",
+            minSteps = 10_000, within = true),
+        TAKEAWAY("Takeaway night", "🍕", 42, "42 days in a row logged and within your calories", "+500 kcal on today's budget", within = true),
+        SHIELD("Streak shield", "🛡️", 21, "21 days in a row with everything logged", "Covers yesterday: no forfeit and your runs carry on",
             logged = true);
     }
 
