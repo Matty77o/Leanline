@@ -164,14 +164,14 @@ enum class LemyGender(val they: String, val them: String, val their: String, val
 object LemyP {
     private val g get() = LemyGender.of(LemyLook.current)
     val they get() = g.they
-    val They get() = g.they.replaceFirstChar { it.uppercase() }
+    @get:JvmName("getTheyCap") val They get() = g.they.replaceFirstChar { it.uppercase() }
     val them get() = g.them
     val their get() = g.their
-    val Their get() = g.their.replaceFirstChar { it.uppercase() }
+    @get:JvmName("getTheirCap") val Their get() = g.their.replaceFirstChar { it.uppercase() }
     val theyre get() = g.theyre
-    val Theyre get() = g.theyre.replaceFirstChar { it.uppercase() }
+    @get:JvmName("getTheyreCap") val Theyre get() = g.theyre.replaceFirstChar { it.uppercase() }
     val theyll get() = g.theyll
-    val Theyll get() = g.theyll.replaceFirstChar { it.uppercase() }
+    @get:JvmName("getTheyllCap") val Theyll get() = g.theyll.replaceFirstChar { it.uppercase() }
     val self get() = g.self
     /** Verb that agrees: v("point", "points"). */
     fun v(plural: String, singular: String) = if (g == LemyGender.NEUTRAL) plural else singular
