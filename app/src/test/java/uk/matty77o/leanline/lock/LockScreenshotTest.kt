@@ -93,7 +93,7 @@ class LockScreenshotTest {
     // Rewards: the reveal at different moments (box, burst, card), for a reward and a forfeit.
     private val treat = uk.matty77o.leanline.ui.AppViewModel.Reveal(uk.matty77o.leanline.engine.Rewards.Kind.TREAT, count = 1)
     private val forfeit = uk.matty77o.leanline.ui.AppViewModel.Reveal(forfeit = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(20000, "Over by 420 kcal yesterday",
-        uk.matty77o.leanline.engine.Rewards.Task.WALK_5K, uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_TWO_DAYS, uk.matty77o.leanline.engine.Rewards.Status.PENDING))
+        uk.matty77o.leanline.engine.Rewards.Task.WALK_5K, uk.matty77o.leanline.engine.Rewards.Penalty.CARRY_OVER, uk.matty77o.leanline.engine.Rewards.Status.PENDING))
     private val passes = mapOf(uk.matty77o.leanline.engine.Rewards.Kind.PASS to 1)
     @Test fun revealBox() = shot("reveal-1-box") { uk.matty77o.leanline.ui.screens.RevealContent(treat, 0f, false, emptyMap()) }
     @Test fun revealBurst() = shot("reveal-2-burst") { uk.matty77o.leanline.ui.screens.RevealContent(treat, 0.3f, true, emptyMap()) }
