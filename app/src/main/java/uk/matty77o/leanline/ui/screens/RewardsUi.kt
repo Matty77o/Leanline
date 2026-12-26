@@ -108,7 +108,7 @@ fun ForfeitCard(vm: AppViewModel, f: RewardsPrefs.Forfeit, check: Rewards.TaskCh
         Spacer(Modifier.height(12.dp))
         if (applied) {
             Text("Not done in time: ${f.penalty.text.replaceFirstChar { it.lowercase() }}." +
-                (if (f.penalty == Rewards.Penalty.KCAL_300 || f.penalty == Rewards.Penalty.KCAL_TWO_DAYS) " Never below your safe minimum." else ""),
+                (if (f.penalty == Rewards.Penalty.CARRY_OVER) " A pass or shield can still cancel it." else ""),
                 style = MaterialTheme.typography.bodyMedium)
         } else {
             Text(f.task.text, style = MaterialTheme.typography.titleMedium)
@@ -121,7 +121,7 @@ fun ForfeitCard(vm: AppViewModel, f: RewardsPrefs.Forfeit, check: Rewards.TaskCh
             } ?: Text("Snacks logged before ${hhmm(f.task.deadlineMin)}: ${check.snackEntriesBeforeDeadline}", style = MaterialTheme.typography.bodySmall,
                 color = Muted, modifier = Modifier.padding(top = 6.dp))
         }
-        val kcalPenalty = f.penalty == Rewards.Penalty.KCAL_300 || f.penalty == Rewards.Penalty.KCAL_TWO_DAYS
+        val kcalPenalty = f.penalty == Rewards.Penalty.CARRY_OVER
         if (!applied || kcalPenalty) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
             (tokens[Rewards.Kind.PASS] ?: 0).takeIf { it > 0 }?.let { n ->
                 OutlinedButton(onClick = { vm.usePass(Rewards.Kind.PASS) }, modifier = Modifier.weight(1f)) { Text("🎟️ Pass ($n)") } }

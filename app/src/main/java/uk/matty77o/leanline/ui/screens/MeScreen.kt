@@ -207,6 +207,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Today layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Amber, onClick = onLayout)
             ListRow("Health Connect", d.healthConnect, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = onConnections)
             ListRow("Nightscout", d.nightscout, Icons.Rounded.Bloodtype, OneUi.Red, onClick = onConnections)
+            ListRow("Battery and background", "What runs while Leanline is closed", Icons.Rounded.Tune, OneUi.Green,
+                onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Battery) } })
             ListRow("Permissions", permissions.ifBlank { "Allow what Leanline needs" }, Icons.Rounded.Lock, OneUi.Amber, onClick = onPermissions)
         } }
         item { SectionLabel("App") }
@@ -249,6 +251,20 @@ fun LayoutScreen(vm: AppViewModel) {
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
     SubPage("Today screen layout", { nav.pop() }, "Choose your rings, then reorder or hide the cards below") {
+        item {
+            AppCard {
+                val ctx = LocalContext.current
+                var simple by remember { mutableStateOf(uk.matty77o.leanline.ui.screens.TodayPrefs.simple(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Simple Today", style = MaterialTheme.typography.titleMedium)
+                        Text("Just the basics: your rings, meals and glucose if you use it. Everything else is one tap away under Show more.",
+                            style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(simple, { simple = it; uk.matty77o.leanline.ui.screens.TodayPrefs.setSimple(ctx, it) })
+                }
+            }
+        }
         item { RingsPicker() }
         item {
             AppCard {

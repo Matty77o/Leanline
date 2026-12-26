@@ -34,13 +34,19 @@ class LemyView(context: Context) : View(context) {
     enum class Reaction { HEARTS, CONFETTI, STARS, NOTES, WAVE, JUMP, SPIN }
 
     var mood: Mood = Mood.HAPPY
-        set(v) { val changed = v != field; field = v; moodSince = now(); if (changed && phase != Phase.HIDDEN) moodBurst(v) }
+        set(v) { val changed = v != field; field = v; moodSince = now(); describe(); if (changed && phase != Phase.HIDDEN) moodBurst(v) }
+    /** What TalkBack says: who Lemy is, how they look and that a tap pets them. */
+    private fun describe() {
+        val feel = when (mood) { Mood.HAPPY -> "happy"; Mood.SAD -> "sad"; Mood.CHEEKY -> "cheeky"; Mood.SURPRISED -> "surprised"; Mood.PROUD -> "proud"
+            Mood.WORRIED -> "worried"; Mood.SLEEPY -> "sleepy"; Mood.ANGRY -> "cross" }
+        contentDescription = "${LemyName.value}, your leopard cub, looking $feel" + (if (pettable) ". Double tap to pet, three times for a trick" else "")
+    }
     var talkingUntil = 0L
     /** False = just Lemy, no cave or grass (e.g. on the lock screen). */
     var cave = true
     /** Tap to pet him (in the app; not over other apps). */
     var pettable = false
-        set(v) { field = v; if (v) setOnClickListener { pet() } else { setOnClickListener(null); isClickable = false } }
+        set(v) { field = v; describe(); if (v) setOnClickListener { pet() } else { setOnClickListener(null); isClickable = false } }
     /** What he's wearing; null = his chosen item, or his holiday outfit. */
     var item: LemyItem? = null
     /** Outfit and neck items; null = his own. */
@@ -93,6 +99,7 @@ class LemyView(context: Context) : View(context) {
     private val bits = ArrayList<Bit>()
     private val partyColours = intArrayOf(Color.rgb(255, 92, 138), Color.rgb(255, 200, 61), Color.rgb(77, 182, 255), Color.rgb(123, 211, 137), Color.rgb(185, 140, 255))
 
+    init { describe() }
     init {
         rockPath.apply {
             moveTo(104f, 130f)

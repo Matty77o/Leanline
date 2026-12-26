@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -91,7 +93,9 @@ fun GlucoseChart3(points: List<GPoint>, meals: List<GMeal>, moves: List<GMove>, 
 
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(220.dp)) {
-            Canvas(Modifier.fillMaxSize()
+            Canvas(Modifier.fillMaxSize().semantics {
+                    contentDescription = pts.lastOrNull()?.let { p -> "Glucose chart, last ${hours} hours. Latest %.1f mmol/L, lowest %.1f, highest %.1f"
+                        .format(java.util.Locale.UK, p.mmol, pts.minOf { it.mmol }, pts.maxOf { it.mmol }) } ?: "Glucose chart, no readings yet" }
                 .pointerInput(pts) { detectTapGestures(onPress = { o -> scrub = o.x; tryAwaitRelease(); scrub = null }) }
                 .pointerInput(pts) { detectDragGesturesAfterLongPress(onDragStart = { scrub = it.x }, onDragEnd = { scrub = null }, onDragCancel = { scrub = null }) { c, _ -> scrub = c.position.x } }
             ) {

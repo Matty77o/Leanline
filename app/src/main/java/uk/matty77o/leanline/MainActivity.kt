@@ -131,12 +131,19 @@ class LeanApp : Application() {
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
         uk.matty77o.leanline.lemy.LemyLook.load(this)
         uk.matty77o.leanline.track.ensureChannel(this)
-        uk.matty77o.leanline.track.AutoWalkDetection.register(this)
-        uk.matty77o.leanline.remind.WaterPrefs.get(this).let { uk.matty77o.leanline.remind.WaterPrefs.schedule(this, it.remind); uk.matty77o.leanline.remind.WaterPrefs.scheduleMorning(this, it.morning, it.startHour) }
-        uk.matty77o.leanline.remind.MealReminderPrefs.schedule(this)
-        uk.matty77o.leanline.remind.SleepTracking.schedule(this)
-        uk.matty77o.leanline.data.AutoBackup.configure(this, uk.matty77o.leanline.data.AutoBackup.enabled(this))
-        uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(this)
+        // Re-arming alarms, walk detection, backups and the widget doesn't need to hold up the first screen:
+        // do it on a background thread, each step on its own so one failing can't stop the rest.
+        val app = this
+        Thread({
+            listOf<() -> Unit>(
+                { uk.matty77o.leanline.track.AutoWalkDetection.register(app) },
+                { uk.matty77o.leanline.remind.WaterPrefs.get(app).let { uk.matty77o.leanline.remind.WaterPrefs.schedule(app, it.remind); uk.matty77o.leanline.remind.WaterPrefs.scheduleMorning(app, it.morning, it.startHour) } },
+                { uk.matty77o.leanline.remind.MealReminderPrefs.schedule(app) },
+                { uk.matty77o.leanline.remind.SleepTracking.schedule(app) },
+                { uk.matty77o.leanline.data.AutoBackup.configure(app, uk.matty77o.leanline.data.AutoBackup.enabled(app)) },
+                { uk.matty77o.leanline.widget.LeanlineWidgetProvider.refresh(app) }
+            ).forEach { step -> runCatching { step() } }
+        }, "leanline-startup").apply { priority = Thread.MIN_PRIORITY }.start()
     }
 }
 
@@ -329,6 +336,7 @@ private fun Root(vm: AppViewModel) {
                             Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
                             Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
                             Route.FeastDays -> uk.matty77o.leanline.ui.screens.FeastDaysScreen(vm)
+                            Route.Battery -> uk.matty77o.leanline.ui.screens.BatteryScreen(vm)
                             Route.LemyDesigner -> uk.matty77o.leanline.ui.screens.LemyDesignerScreen(vm)
                             Route.Habits -> uk.matty77o.leanline.ui.screens.HabitsScreen(vm)
                             Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m)

@@ -80,7 +80,8 @@ class AppTourTest {
                         listOf(uk.matty77o.leanline.ui.screens.GMove(now - 150 * 60_000L, now - 120 * 60_000L)), 6, now)
                 } } } },
             "food-insights" to { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }, "restaurant" to { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) },
-            "habits" to { uk.matty77o.leanline.ui.screens.HabitsScreen(vm) }, "world-recipes" to { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) })
+            "habits" to { uk.matty77o.leanline.ui.screens.HabitsScreen(vm) }, "world-recipes" to { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) },
+            "battery" to { uk.matty77o.leanline.ui.screens.BatteryScreen(vm) })
     }
 
     private fun tour(prefix: String, fontScale: Float) {

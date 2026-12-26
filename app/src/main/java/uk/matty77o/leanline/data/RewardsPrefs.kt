@@ -28,7 +28,7 @@ object RewardsPrefs {
         fun <E : Enum<E>> e(key: String, values: Array<E>, def: E) = values.firstOrNull { it.name == p(ctx).getString(key, null) } ?: def
         return Forfeit(d, p(ctx).getString("forfeit_reason", "").orEmpty(),
             e("forfeit_task", Rewards.Task.entries.toTypedArray(), Rewards.Task.WALK_5K),
-            e("forfeit_penalty", Rewards.Penalty.entries.toTypedArray(), Rewards.Penalty.KCAL_300),
+            e("forfeit_penalty", Rewards.Penalty.entries.toTypedArray(), Rewards.Penalty.CARRY_OVER),
             e("forfeit_status", Rewards.Status.entries.toTypedArray(), Rewards.Status.PENDING))
     }
 
@@ -42,15 +42,22 @@ object RewardsPrefs {
             .putString("forfeit_penalty", f.penalty.name).putString("forfeit_status", f.status.name).commit()
         val nowApplied = f.status == Rewards.Status.APPLIED && old?.status != Rewards.Status.APPLIED
         when (f.penalty) {
-            Rewards.Penalty.KCAL_300 -> setAdjust(ctx, f.day, "forfeit", if (f.status == Rewards.Status.APPLIED) -Rewards.FORFEIT_KCAL else 0.0)
-            Rewards.Penalty.KCAL_TWO_DAYS -> {
-                val k = if (f.status == Rewards.Status.APPLIED) -150.0 else 0.0
-                setAdjust(ctx, f.day, "forfeit", k); setAdjust(ctx, f.day + 1, "forfeit2", k)
-            }
+            Rewards.Penalty.CARRY_OVER -> setOwed(ctx, if (f.status == Rewards.Status.APPLIED) f.day + 1 else -1L)
             Rewards.Penalty.EXTRA_LOCK -> if (nowApplied && !ExerciseGate.blocked(ctx) && uk.matty77o.leanline.lock.LockPrefs.enabled(ctx))
                 runCatching { uk.matty77o.leanline.lock.LockPrefs.lockNow(ctx) }
             Rewards.Penalty.LOSE_TREAT -> if (nowApplied) spend(ctx, Rewards.Kind.TREAT)
         }
+    }
+
+    /** A walking task carried over to this day (or -1). */
+    fun owed(ctx: Context) = p(ctx).getLong("owed_day", -1L)
+    fun setOwed(ctx: Context, day: Long) = p(ctx).edit().putLong("owed_day", day).apply()
+
+    /** Calorie penalties were dropped: take back any still waiting on today or later. */
+    fun dropOldCaloriePenalties(ctx: Context, today: Long) {
+        if (p(ctx).getBoolean("no_kcal_penalties", false)) return
+        entries(ctx).filter { (it.second == "forfeit" || it.second == "forfeit2") && it.first >= today }.forEach { setAdjust(ctx, it.first, it.second, 0.0) }
+        p(ctx).edit().putBoolean("no_kcal_penalties", true).apply()
     }
 
     /** Days covered by a streak shield: skipped, like pause days. */

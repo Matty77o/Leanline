@@ -56,16 +56,18 @@ class FeastDaysTest {
         assertNull(FeastDays.recovery(d("2030-12-28"), eaten, 1800.0, 1500.0))            // mid-season: not yet
         val r = FeastDays.recovery(d("2031-01-02"), eaten, 1800.0, 1500.0)!!
         assertEquals(5300.0, r.overKcal, 0.01)                                             // 900 + 1700 + 900 + 900 + 900
-        assertEquals(300.0, r.cutKcal, 0.01)                                               // down to the safe minimum, not below
-        assertEquals(1, r.dayNo); assertEquals(10, r.days)                                 // 5300 / (300 + 250) → 10 days
-        assertNotNull(FeastDays.recovery(d("2031-01-11"), eaten, 1800.0, 1500.0))
-        assertNull(FeastDays.recovery(d("2031-01-12"), eaten, 1800.0, 1500.0))
+        assertEquals(200.0, r.cutKcal, 0.01)                                               // a gentle 200 to start
+        assertEquals(1, r.dayNo); assertEquals(14, r.days)                                 // capped at two weeks
+        val last = FeastDays.recovery(d("2031-01-15"), eaten, 1800.0, 1500.0)!!
+        assertEquals(100.0, last.cutKcal, 0.01); assertEquals(75.0, last.extraBurnKcal, 0.01) // eased to half by the end
+        assertNull(FeastDays.recovery(d("2031-01-16"), eaten, 1800.0, 1500.0))
         assertNull(FeastDays.recovery(d("2030-12-25"), eaten, 1800.0, 1500.0))            // never on the feast itself
     }
 
     @Test fun insulinKeepsTheCutSmall() {
-        val r = FeastDays.recovery(d("2031-01-02"), emptyMap(), 1800.0, 1500.0, insulin = true)!!
-        assertEquals(180.0, r.cutKcal, 0.01)
+        val r = FeastDays.recovery(d("2031-01-02"), emptyMap(), 1700.0, 1500.0, insulin = true)!!
+        assertEquals(170.0, r.cutKcal, 0.01)
+        assertEquals(150.0, FeastDays.recovery(d("2031-01-02"), emptyMap(), 1800.0, 1650.0)!!.cutKcal, 0.01)   // never below the floor
     }
 
     @Test fun recoveryNeverLastsMoreThanTwoWeeks() {
@@ -75,6 +77,6 @@ class FeastDaysTest {
 
     @Test fun oneFeastOnItsOwn() {
         val r = FeastDays.recovery(d("2030-12-01"), emptyMap(), 2000.0, 1500.0)!!           // St Andrew's Day, assumed 3,000
-        assertEquals(1000.0, r.overKcal, 0.01); assertEquals(2, r.days)                    // 1000 / (500 + 250)
+        assertEquals(1000.0, r.overKcal, 0.01); assertEquals(4, r.days)                    // 1000 / (350 × 0.75)
     }
 }

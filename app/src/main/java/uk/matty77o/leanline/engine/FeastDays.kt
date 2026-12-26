@@ -122,8 +122,10 @@ object FeastDays {
 
     /** A feast day nobody logged is assumed to be this much over a normal day. Logged days use the higher of the two. */
     const val ASSUMED_FACTOR = 1.5
-    /** Extra a day to burn by moving more while recovering (about 4,000–5,000 extra steps). */
-    const val EXTRA_BURN = 250.0
+    /** At most this much less food a day while recovering, at the start; it tapers off from there. */
+    const val GENTLE_CUT = 200.0
+    /** Extra a day to burn by moving more while recovering, at the start (about 3,000 extra steps). */
+    const val EXTRA_BURN = 150.0
     const val MAX_RECOVERY_DAYS = 14
     /** With insulin, food changes stay smaller (at most 10% a day): bigger swings can upset sugars. */
     const val INSULIN_CUT_SHARE = 0.10
@@ -153,20 +155,27 @@ object FeastDays {
                         val feastNames: List<String>)
 
     /**
-     * After a holiday season: food goes down to the safe minimum ([floorKcal], never below) and moving goes up, until
-     * the assumed extra is burned off (at most two weeks). With insulin the food change is capped at 10% a day.
+     * After a holiday season: a gentle taper, not a crash. Food comes down a little (at most 200 kcal, never below
+     * [floorKcal]) and moving goes up a little, both easing off day by day to half by the end. It doesn't chase every
+     * extra calorie: it lasts as long as it takes at that pace, at most two weeks. With insulin the food change is
+     * capped at 10% a day.
      */
     fun recovery(day: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double, floorKcal: Double, insulin: Boolean = false): Recovery? {
         val feasts = season(day); if (feasts.isEmpty()) return null
         val over = feasts.sumOf { (assumedEaten(it, eatenByDay, baselineKcal) - baselineKcal).coerceAtLeast(0.0) }
         if (over < 1.0) return null
-        var cut = (baselineKcal - floorKcal).coerceAtLeast(0.0)
+        var cut = minOf(GENTLE_CUT, (baselineKcal - floorKcal).coerceAtLeast(0.0))
         if (insulin) cut = minOf(cut, baselineKcal * INSULIN_CUT_SHARE)
-        val days = kotlin.math.ceil(over / (cut + EXTRA_BURN)).toInt().coerceIn(1, MAX_RECOVERY_DAYS)
+        // The taper averages three quarters of the starting amounts
+        val days = kotlin.math.ceil(over / ((cut + EXTRA_BURN) * 0.75)).toInt().coerceIn(1, MAX_RECOVERY_DAYS)
         val dayNo = (day - feasts.last()).toInt()
         if (dayNo !in 1..days) return null
-        return Recovery(cut, EXTRA_BURN, dayNo, days, over, feasts.mapNotNull { on(it)?.name }.distinct())
+        val ease = taper(dayNo, days)
+        return Recovery(cut * ease, EXTRA_BURN * ease, dayNo, days, over, feasts.mapNotNull { on(it)?.name }.distinct())
     }
+
+    /** 1.0 on the first day, easing to 0.5 on the last. */
+    fun taper(dayNo: Int, days: Int): Double = if (days <= 1) 1.0 else 1.0 - 0.5 * (dayNo - 1) / (days - 1).toDouble()
 
     /** Old name: today's food cut while recovering. */
     fun recoveryKcal(day: Long, eatenByDay: Map<Long, Double>, baselineKcal: Double, floorKcal: Double = 0.0, insulin: Boolean = false): Double =

@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -65,7 +67,16 @@ fun WeightChart3(days: List<WeightDay>, plan: List<Pair<Long, Double>>, forecast
     var scrub by remember { mutableStateOf<Float?>(null) }
     val label = Muted
     val trendC = OneUi.Blue
-    Canvas(modifier.fillMaxWidth().height(250.dp)
+    // Screen readers get a one-line summary of the chart
+    val a11y = run {
+        val w = days.filter { it.scale != null }
+        if (w.isEmpty()) "Weight chart, no weigh-ins yet" else {
+            val first = w.first().trend; val last = w.last().trend
+            "Weight chart. Trend %.1f kg, %s %.1f kg over %d weigh-ins%s".format(java.util.Locale.UK, last,
+                if (last <= first) "down" else "up", kotlin.math.abs(last - first), w.size, goal?.let { ", goal %.1f kg".format(java.util.Locale.UK, it) } ?: "")
+        }
+    }
+    Canvas(modifier.fillMaxWidth().height(250.dp).semantics { contentDescription = a11y }
         .pointerInput(days) { detectTapGestures(onPress = { o -> scrub = o.x; tryAwaitRelease(); scrub = null }) }
         .pointerInput(days) { detectDragGesturesAfterLongPress(onDragStart = { scrub = it.x }, onDragEnd = { scrub = null }, onDragCancel = { scrub = null }) { c, _ -> scrub = c.position.x } }) {
         val left = 4f; val right = size.width - 92f; val top = 26f; val bottom = size.height - 40f

@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -151,7 +153,9 @@ private fun DayBars(today: Long, days: Int, daily: Map<Long, Double>, target: Do
     val max = (listOfNotNull(target) + vals.filterNotNull()).maxOrNull()?.takeIf { it > 0 } ?: 1.0
     val track = MaterialTheme.colorScheme.surfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
-    Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(140.dp)) {
+    val a11y = vals.filterNotNull().let { v -> if (v.isEmpty()) "Bar chart, nothing logged" else
+        "Bar chart of the last $days days: average ${v.average().toInt()}, highest ${v.max().toInt()}" + (target?.let { ", target ${it.toInt()}" } ?: "") }
+    Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(140.dp).semantics { contentDescription = a11y }) {
         val slot = size.width / days; val bw = slot * 0.62f
         vals.forEachIndexed { i, v ->
             val x = slot * i + (slot - bw) / 2

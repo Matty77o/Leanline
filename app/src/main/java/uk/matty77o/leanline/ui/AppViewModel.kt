@@ -195,13 +195,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val progress = uk.matty77o.leanline.engine.Rewards.progress(days)
         val tokens = progress.associate { it.kind to (it.earned + R.starter(it.kind) - R.spent(ctx, it.kind)).coerceAtLeast(0) }
 
+        R.dropOldCaloriePenalties(ctx, today)
         // Today's forfeit: made once, before 4pm, after a slip, if it's safe to ask.
         var f = R.forfeit(ctx)?.takeIf { it.day == today }
         if (f == null && R.forfeitsOn(ctx) && Dates.nowMinute() < 16 * 60 && !uk.matty77o.leanline.engine.FeastDays.isFeast(today) && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) &&
             !uk.matty77o.leanline.lock.CSection.on(ctx) && moveTailor.value.level != uk.matty77o.leanline.engine.MoveTailor.Level.GENTLE) {
-            uk.matty77o.leanline.engine.Rewards.slip(days.lastOrNull { it.epochDay == today - 1 })?.let { slip ->
+            // A task carried over from yesterday counts as a slip of its own (its penalty is never another carry-over)
+            val owed = R.owed(ctx) == today
+            (uk.matty77o.leanline.engine.Rewards.slip(days.lastOrNull { it.epochDay == today - 1 })
+                ?: if (owed) uk.matty77o.leanline.engine.Rewards.Slip(uk.matty77o.leanline.engine.Rewards.SlipKind.LOW_STEPS, "Yesterday's task carried over") else null)?.let { slip ->
                 uk.matty77o.leanline.engine.Rewards.pick(slip.kind, today, Dates.nowMinute(), uk.matty77o.leanline.lock.LockPrefs.enabled(ctx), tokens[uk.matty77o.leanline.engine.Rewards.Kind.TREAT] ?: 0)?.let { (task, pen) ->
-                    f = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(today, slip.reason, task, pen, uk.matty77o.leanline.engine.Rewards.Status.PENDING)
+                    val pen2 = if (owed && pen == uk.matty77o.leanline.engine.Rewards.Penalty.CARRY_OVER) uk.matty77o.leanline.engine.Rewards.Penalty.entries
+                        .firstOrNull { it == uk.matty77o.leanline.engine.Rewards.Penalty.EXTRA_LOCK && uk.matty77o.leanline.lock.LockPrefs.enabled(ctx) } ?: pen else pen
+                    f = uk.matty77o.leanline.data.RewardsPrefs.Forfeit(today, slip.reason, task, pen2, uk.matty77o.leanline.engine.Rewards.Status.PENDING)
                     R.setForfeit(ctx, f!!)
                     uk.matty77o.leanline.remind.ForfeitWorker.schedule(ctx, task.deadlineMin)
                 }
@@ -286,7 +292,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>(); val R = uk.matty77o.leanline.data.RewardsPrefs
         val f = R.forfeit(ctx)?.takeIf { it.day == Dates.today() }
         val cancellable = f != null && (f.status == uk.matty77o.leanline.engine.Rewards.Status.PENDING || (f.status == uk.matty77o.leanline.engine.Rewards.Status.APPLIED &&
-            (f.penalty == uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_300 || f.penalty == uk.matty77o.leanline.engine.Rewards.Penalty.KCAL_TWO_DAYS)))
+            f.penalty == uk.matty77o.leanline.engine.Rewards.Penalty.CARRY_OVER))
         if (kind == uk.matty77o.leanline.engine.Rewards.Kind.PASS && !cancellable) { message.value = "There's no forfeit to cancel."; return }
         if (!spendToken(kind)) return
         if (kind == uk.matty77o.leanline.engine.Rewards.Kind.SHIELD) R.addShield(ctx, Dates.today() - 1)

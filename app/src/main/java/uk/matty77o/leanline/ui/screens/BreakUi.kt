@@ -192,9 +192,9 @@ fun FeastRecoveryCard(r: uk.matty77o.leanline.engine.FeastDays.Recovery, targetK
         }
         androidx.compose.material3.LinearProgressIndicator(progress = { r.dayNo.toFloat() / r.days }, color = orange, trackColor = orange.copy(alpha = 0.15f),
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(RoundedCornerShape(50)))
-        Text("🍽️ Food is down by ${r.cutKcal.toInt()} kcal a day (today's target ${targetKcal.toInt()} kcal, never below the safe minimum).",
+        Text("🍽️ Food is down by just ${r.cutKcal.toInt()} kcal today (target ${targetKcal.toInt()} kcal), easing off a little more each day. Never below the safe minimum.",
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
-        Text("🏃 Moving goes up: more steps on the hourly alarm and a bigger lock workout, about ${r.extraBurnKcal.toInt()} kcal more a day.",
+        Text("🏃 A bit more moving: about ${r.extraBurnKcal.toInt()} kcal extra today, also easing off. No need to undo every mince pie: this is a gentle way back.",
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         Text("Feeling unwell, dizzy or very hungry? Eat something and take it easy. You can turn this off in Me → Feast days.",
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))

@@ -90,6 +90,13 @@ import uk.matty77o.leanline.ui.heroBrush
 import uk.matty77o.leanline.ui.signedKg
 import uk.matty77o.leanline.ui.tint
 
+/** Simple Today: just the basics (rings, meals, glucose if you use it), with the rest a tap away. On by default. */
+object TodayPrefs {
+    private fun p(ctx: android.content.Context) = ctx.getSharedPreferences("today_layout", android.content.Context.MODE_PRIVATE)
+    fun simple(ctx: android.content.Context) = p(ctx).getBoolean("simple", true)
+    fun setSimple(ctx: android.content.Context, on: Boolean) = p(ctx).edit().putBoolean("simple", on).apply()
+}
+
 private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
 
 @Composable
@@ -97,6 +104,10 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     val nav = LocalNav.current
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
+    val ctxToday = androidx.compose.ui.platform.LocalContext.current
+    val simpleOn = remember { TodayPrefs.simple(ctxToday) }
+    var showMore by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val simple = simpleOn && !showMore
     val ctxSetup = androidx.compose.ui.platform.LocalContext.current
     val syncing by vm.syncing.collectAsState()
     val seizureEvents by vm.seizureEvents.collectAsState()
@@ -158,8 +169,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     item(key = "glucose") { GlucoseCard(m, vm) }
             } else {
             // Lemy's tip for this time of day, as a slim banner above everything.
-            item(key = "stories") { uk.matty77o.leanline.insights.StoryCircles() }
-            item(key = "lemy_tip") { LemyTipBanner() }
+            if (!simple) item(key = "stories") { uk.matty77o.leanline.insights.StoryCircles() }
+            if (!simple) item(key = "lemy_tip") { LemyTipBanner() }
             // The ring and rings come first so they're all on screen as soon as the app opens; notices go just below.
             if ("hero" in hidden && m.alerts.isNotEmpty()) item { Banners(m) }
             // Sugar-and-sleep focus: glucose straight under the rings, then the sleep coach. Weight focus keeps your own order.
@@ -167,7 +178,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             val nowMin = Dates.nowMinute()
             val sleepTime = nowMin >= 21 * 60 || nowMin < 4 * 60
             val sleepCoach = uk.matty77o.leanline.setup.AppSetup.sleepFirst(ctxSetup) || uk.matty77o.leanline.sleep.SleepCoachPrefs.plan(ctxSetup) != null
-            val shown = order.filter { it !in hidden }.let { o ->
+            val shown = order.filter { it !in hidden && (!simple || it in setOf("hero", "meals", "glucose")) }.let { o ->
                 val withSleep = if (sleepCoach && sleepTime) o.toMutableList().apply {
                     val at = indexOf("tiles").takeIf { it >= 0 } ?: indexOf("hero"); add(at + 1, "sleep") } else o
                 if (uk.matty77o.leanline.setup.AppSetup.glucoseFirst(ctxSetup) && "glucose" in withSleep)
@@ -195,13 +206,19 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 }
             }
             // Caffeine, alcohol and 5 A Day from what's logged (NHS figures).
-            item(key = "extras") { ExtrasCard(vm) }
+            if (simple) item(key = "more") {
+                androidx.compose.material3.TextButton(onClick = { showMore = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                    Text("Show more: insights, extras and rewards") }
+                Text("Simple Today is on. Change it in Today screen layout.", style = MaterialTheme.typography.bodySmall, color = Muted,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            if (!simple) item(key = "extras") { ExtrasCard(vm) }
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
                 item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
             // Need a day off? 24 hours with no exercise, alarms or calorie logging.
-            item(key = "rewards") { RewardsStrip(rewardsState?.tokens ?: mapOf(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF to breaksLeft)) }
-            item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), breaksLeft) { vm.startBreak() } }
+            if (!simple) item(key = "rewards") { RewardsStrip(rewardsState?.tokens ?: mapOf(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF to breaksLeft)) }
+            if (!simple) item(key = "take_break") { TakeBreakButton(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), breaksLeft) { vm.startBreak() } }
             }
         }
     }

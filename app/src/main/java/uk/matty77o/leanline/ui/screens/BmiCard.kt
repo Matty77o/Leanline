@@ -1,5 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +81,7 @@ fun BmiCard(m: DashboardModel) {
         }
         // The scale: coloured bands from 15 to 45, a dot for now, a ring for your goal.
         val lo = 15.0; val hi = 45.0
-        Canvas(Modifier.fillMaxWidth().padding(top = 14.dp).height(26.dp)) {
+        Canvas(Modifier.fillMaxWidth().padding(top = 14.dp).height(26.dp).semantics { contentDescription = "BMI scale from 15 to 45: ${band.label}" }) {
             val barH = 10.dp.toPx(); val y = (size.height - barH) / 2; val gap = 3.dp.toPx()
             fun px(b: Double) = ((b.coerceIn(lo, hi) - lo) / (hi - lo) * size.width).toFloat()
             val e = Bmi.edges(lower)

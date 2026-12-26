@@ -8,8 +8,8 @@ package uk.matty77o.leanline.engine
  * shielded day) are skipped: they don't count, and they don't break a run.
  *
  * Forfeits: after a slip yesterday (over by 300+ kcal, nothing logged, or under 2,500 steps) today gets one: a task
- * with a deadline, and a penalty if it isn't done. Calorie penalties never take you below the safe minimum (the
- * dashboard keeps that floor), and there are no forfeits when exercise isn't safe, on a break or on a gentle day.
+ * with a deadline, and a penalty if it isn't done. Penalties are about moving more, never eating less, and there are no
+ * forfeits when exercise isn't safe, on a break or on a gentle day.
  */
 object Rewards {
     enum class Kind(val title: String, val emoji: String, val needs: Int, val how: String, val gives: String,
@@ -28,7 +28,6 @@ object Rewards {
 
     const val TREAT_KCAL = 250.0
     const val TAKEAWAY_KCAL = 500.0
-    const val FORFEIT_KCAL = 300.0
     const val OVER_BY = 300.0
     const val LOW_STEPS = 2500
     const val LOGGED_KCAL = 800.0
@@ -86,9 +85,9 @@ object Rewards {
         WORKOUT("Do a 15-minute workout by 8pm", 20 * 60, "💪");
     }
 
+    /** Penalties are about moving, never eating less. */
     enum class Penalty(val text: String, val emoji: String) {
-        KCAL_300("300 kcal comes off today's budget", "🔥"),
-        KCAL_TWO_DAYS("150 kcal comes off today and tomorrow", "📉"),
+        CARRY_OVER("Tomorrow gets a walking task too", "🚶"),
         EXTRA_LOCK("${uk.matty77o.leanline.lemy.LemyName.value} locks your phone for an extra workout", "🔒"),
         LOSE_TREAT("You lose a Treat day", "🍰");
     }
@@ -122,6 +121,7 @@ object Rewards {
         val tasks = tasksFor(s).filter { it.deadlineMin - minuteNow >= 180 }
         if (tasks.isEmpty()) return null
         val penalties = Penalty.entries.filter { (it != Penalty.EXTRA_LOCK || lockOn) && (it != Penalty.LOSE_TREAT || treats > 0) }
+        // Never empty: carrying the task over is always there
         return tasks.random(rnd) to penalties.random(rnd)
     }
 
