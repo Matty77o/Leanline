@@ -108,7 +108,8 @@ class LockScreenshotTest {
     @Test fun tourDiary() = tour(3)
 
     @Test fun feastLockout() = shot("feast-lockout") {
-        uk.matty77o.leanline.ui.screens.FeastLockout(uk.matty77o.leanline.engine.FeastDays.Feast("Christmas Day", "🎅", 0, "christmas")) {}
+        uk.matty77o.leanline.ui.screens.FeastLockout(uk.matty77o.leanline.engine.FeastDays.Feast("Boxing Day", "🎁", 0, "boxing"),
+            java.time.LocalDate.of(2030, 12, 27).atStartOfDay(uk.matty77o.leanline.data.Dates.zone).toInstant().toEpochMilli()) {}
     }
 
     @Test fun locked() = shot("lock-1-locked") {

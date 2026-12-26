@@ -222,14 +222,17 @@ fun feastGreeting(f: uk.matty77o.leanline.engine.FeastDays.Feast): String = when
  * off for the day. Glucose alerts carry on, and "Open Leanline anyway" is always there.
  */
 @Composable
-fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, onOpen: () -> Unit) {
+fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = uk.matty77o.leanline.data.SeizureSafetyPrefs.feastEndMs(), onOpen: () -> Unit) {
+    // When Lemy's back: the morning after the last feast day in a row ("Sunday 27 December").
+    val back = backMs.takeIf { it > 0L }?.let { java.time.Instant.ofEpochMilli(it).atZone(Dates.zone)
+        .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)) }
     uk.matty77o.leanline.ui.ImmersiveBackdrop(uk.matty77o.leanline.ui.Immersive.Mood.WIN) {
         Column(Modifier.matchParentSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(90.dp))
             Text(f.emoji, fontSize = 84.sp)
             Text(feastGreeting(f), color = uk.matty77o.leanline.ui.Immersive.Text, style = MaterialTheme.typography.displaySmall,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-            Text("Leanline's having the day off too.", color = uk.matty77o.leanline.ui.Immersive.Sub, style = MaterialTheme.typography.titleMedium,
+            Text("Lemy's having the day off too.", color = uk.matty77o.leanline.ui.Immersive.Sub, style = MaterialTheme.typography.titleMedium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(28.dp))
             uk.matty77o.leanline.ui.GlassPanel {
@@ -243,7 +246,7 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, onOpen: () -> U
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text("Enjoy it. We'll pick things back up once the holidays are over.", color = uk.matty77o.leanline.ui.Immersive.Faint,
+            Text(if (back != null) "Enjoy it! Lemy's back on $back to help with your mission." else "Enjoy it! Lemy's back once the holidays are over to help with your mission.", color = uk.matty77o.leanline.ui.Immersive.Faint,
                 style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             TextButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
                 Text("Open Leanline anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }
