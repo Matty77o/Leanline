@@ -145,7 +145,7 @@ private fun PhotoFlow(vm: AppViewModel, menu: Boolean, close: () -> Unit) {
         if (granted) take.launch(uri) else { error = "Lemy needs camera permission to take the photo."; stage = "error" }
     }
     LaunchedEffect(Unit) {
-        if (!FoodPhoto.configured(ctx)) { error = "Photo logging isn't set up yet. Add your Worker address and password in Me → Connections → Food photos."; stage = "error" }
+        if (!FoodPhoto.configured(ctx)) { error = "Photo logging isn't set up yet. Turn it on in Me → AI photos and ideas (there is a step-by-step guide)."; stage = "error" }
         else if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) take.launch(uri)
         else askCam.launch(android.Manifest.permission.CAMERA)
     }
