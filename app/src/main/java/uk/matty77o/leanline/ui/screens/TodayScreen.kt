@@ -412,7 +412,7 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                 }
                 Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable {
                     nav.push(Route.AddFood(b.meal, Dates.today()))
-                }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${b.meal.label}", tint = Color.White) }
+                }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${b.meal.label}", tint = MaterialTheme.colorScheme.onPrimary) }
             }
             androidx.compose.animation.AnimatedVisibility(isOpen) {
                 Column(Modifier.padding(start = 72.dp, end = 18.dp, bottom = 10.dp)) {

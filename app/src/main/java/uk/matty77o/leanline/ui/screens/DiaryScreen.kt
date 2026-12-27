@@ -253,7 +253,7 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                     style = MaterialTheme.typography.labelMedium, color = Muted, minScale = 0.8f)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddFood(meal, day)) },
-                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${meal.label}", tint = Color.White) }
+                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add to ${meal.label}", tint = MaterialTheme.colorScheme.onPrimary) }
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
@@ -570,7 +570,7 @@ private fun ExerciseCard(vm: AppViewModel, m: DashboardModel, day: Long, ex: Lis
                 }, style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
             Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { nav.push(Route.AddExercise(day)) },
-                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add exercise", tint = Color.White) }
+                contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, "Add exercise", tint = MaterialTheme.colorScheme.onPrimary) }
         }
         results.forEach { (e, r) ->
             HorizontalDivider(Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))

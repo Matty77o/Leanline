@@ -72,6 +72,7 @@ fun PantryScreen(vm: AppViewModel) {
     var place by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<PantryItemEntity?>(null) }
     var recipeFor by remember { mutableStateOf<PantryItemEntity?>(null) }
+    var ateSome by remember { mutableStateOf<PantryItemEntity?>(null) }
     var typing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
@@ -163,6 +164,7 @@ fun PantryScreen(vm: AppViewModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Logging takes the amount off automatically.
                         TextButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()) }) { ButtonText("Eat one") }
+                        TextButton(onClick = { ateSome = i }) { ButtonText("Ate some") }
                         TextButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
                         TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
@@ -198,6 +200,7 @@ fun PantryScreen(vm: AppViewModel) {
         onDismiss = { typing = false }, onSave = { vm.savePantry(it); typing = false })
     editing?.let { e -> PantryEditDialog(e, isNew = e.id == 0L, onDismiss = { editing = null }, onSave = { vm.savePantry(it); editing = null }) }
     recipeFor?.let { r -> AddToRecipeDialog(vm, r) { recipeFor = null } }
+    ateSome?.let { i -> AteSomeDialog(vm, i) { ateSome = null } }
 }
 
 @Composable
@@ -280,4 +283,28 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
             }) { Text("New recipe") }
         },
         dismissButton = { TextButton(onClick = onDone) { Text("Close") } })
+}
+
+/** Log any amount of something from What have I got (it comes off what's left, like Eat one). */
+@Composable
+private fun AteSomeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: () -> Unit) {
+    var grams by remember { mutableStateOf(item.portionG?.let { f0(it).replace(",", "") } ?: "") }
+    val meals = Meal.entries
+    var meal by remember { mutableStateOf(meals.indexOf(uk.matty77o.leanline.ui.mealForNow()).coerceAtLeast(0)) }
+    val g = grams.toDoubleUk()?.takeIf { it > 0 }
+    AlertDialog(onDismissRequest = onDone, title = { Text("How much ${item.name} did you have?") },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                NumField("Amount", grams, { grams = it }, suffix = "g")
+                // Quick picks: half, one or two portions, when the portion size is known
+                item.portionG?.let { p ->
+                    PillRow(listOf("½", "1", "2").map { "$it portion" + if (it == "2") "s" else "" }, -1) { k ->
+                        grams = f0(p * listOf(0.5, 1.0, 2.0)[k]).replace(",", "") }
+                }
+                g?.let { Text("${f0(item.kcal * it / 100)} kcal", style = MaterialTheme.typography.titleMedium) }
+                PillRow(meals.map { it.label }, meal) { meal = it }
+            }
+        },
+        confirmButton = { TextButton(enabled = g != null, onClick = { g?.let { vm.logFood(vm.pantryFood(item), it, meals[meal], Dates.today()) }; onDone() }) { Text("Log it") } },
+        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } })
 }
