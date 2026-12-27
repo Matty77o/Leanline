@@ -45,8 +45,8 @@ jobs:
           set -o pipefail
           # Robolectric downloads Android jars on first use; that download sometimes drops on GitHub runners.
           # Use Maven Central's canonical hostname, and retry once before calling it a real failure.
-          gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log || \
-            { echo "Retrying tests once (download hiccup?)"; sleep 10; gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testDebugUnitTest 2>&1 | tee build.log; }
+          gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testGithubDebugUnitTest 2>&1 | tee build.log || \
+            { echo "Retrying tests once (download hiccup?)"; sleep 10; gradle --no-daemon -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2 testGithubDebugUnitTest 2>&1 | tee build.log; }
 
       - name: Restore permanent signing key
         id: key
@@ -61,19 +61,23 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build release APK
+      - name: Build release APK (GitHub) and app bundle (Google Play)
         env:
           LEANLINE_STORE_PASSWORD: ${{ secrets.LEANLINE_STORE_PASSWORD }}
           LEANLINE_KEY_PASSWORD: ${{ secrets.LEANLINE_KEY_PASSWORD }}
           LEANLINE_KEY_ALIAS: ${{ secrets.LEANLINE_KEY_ALIAS }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
         run: |
           set -o pipefail
-          gradle --no-daemon assembleRelease 2>&1 | tee -a build.log
+          gradle --no-daemon assembleGithubRelease bundlePlayRelease 2>&1 | tee -a build.log
 
       - uses: actions/upload-artifact@v4
         with:
           name: leanline-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/github/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab
           if-no-files-found: error
 
       - name: Publish release
@@ -83,13 +87,14 @@ jobs:
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           TAG="v${VERSION}-build${{ github.run_number }}"
-          cp app/build/outputs/apk/release/app-release.apk Leanline.apk
+          cp app/build/outputs/apk/github/release/app-github-release.apk Leanline.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab Leanline-GooglePlay.aab
           # The full-app tour goes in one zip; the other previews are attached as pictures.
           (cd app/build/lemy-preview 2>/dev/null && ls tour-* >/dev/null 2>&1 && zip -q -r ../../../ui-tour.zip tour-*) || true
           PREVIEWS=$(ls app/build/lemy-preview/*.png app/build/lemy-preview/*.gif 2>/dev/null | grep -v '/tour-' || true)
           [ -f ui-tour.zip ] && PREVIEWS="$PREVIEWS ui-tour.zip"
           { echo "Platforms offered/installed:"; cat sdk-platforms.txt 2>/dev/null; } > build-info.txt
-          gh release create "$TAG" Leanline.apk $PREVIEWS build-info.txt \
+          gh release create "$TAG" Leanline.apk Leanline-GooglePlay.aab $PREVIEWS build-info.txt \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Leanline ${VERSION} (build ${{ github.run_number }})" \
@@ -102,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           touch build.log
-          { echo '### Build failed'; echo '```'; grep -E '^e: |error:|ERROR|What went wrong|FAILED|Exception|expected|Unresolved|Missing class|> ' build.log | grep -v '^> Task' | head -60; grep -A 40 'issues were found' build.log | head -60; echo '```'; echo '### Failing tests'; echo '```'; for f in app/build/test-results/testDebugUnitTest/*.xml; do python3 - "$f" <<'PY' || true
+          { echo '### Build failed'; echo '```'; grep -E '^e: |error:|ERROR|What went wrong|FAILED|Exception|expected|Unresolved|Missing class|> ' build.log | grep -v '^> Task' | head -60; grep -A 40 'issues were found' build.log | head -60; echo '```'; echo '### Failing tests'; echo '```'; for f in app/build/test-results/testGithubDebugUnitTest/*.xml; do python3 - "$f" <<'PY' || true
           import sys, xml.etree.ElementTree as ET
           for tc in ET.parse(sys.argv[1]).getroot().iter('testcase'):
               for fl in list(tc.findall('failure')) + list(tc.findall('error')):

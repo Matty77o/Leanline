@@ -3,6 +3,7 @@
 Install Leanline.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Leanline 3.5: the big Lemy update
+- **Getting ready for Google Play**: there's now a Google Play version alongside this one. It has optional **Leanline Plus** (no adverts, meal planner, recipes, eating out, deeper insights, Lemy's photo booth and GIF, all snack games) and small banner adverts that are never personalised. Everything that keeps you safe stays free. This GitHub version is unchanged: everything unlocked, no adverts. New in Me: Leanline Plus and the Privacy policy.
 - **Report for your doctor is back on Progress → Reports**, and can now **email the PDF straight to your GP**: type your practice's email once (it stays on your phone) and tap Email PDF to my GP. Your email app opens with the PDF attached and a subject line; check it and send. Show my GP on this phone is still there for appointments.
 - **Simple Today**: Today now shows just the basics (your rings, meals and glucose if you use it), with insights, extras and rewards one tap away under Show more. Switch it off in Me → Today layout.
 - **Gentler on you**: forfeit penalties are about moving, never eating less (the task carries over, an extra lock or losing a Treat day). After the holidays, the burn-off is a gentle taper: at most 200 kcal less food a day plus a bit more moving, easing off day by day.

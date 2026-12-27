@@ -146,6 +146,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
             item { DrinksCard(vm, day) }
             item { ToiletCard(vm, day) }
         }
+        item(key = "ad") { uk.matty77o.leanline.plus.AdBanner("diary") }
     }
 }
 

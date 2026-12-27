@@ -81,7 +81,8 @@ class AppTourTest {
                 } } } },
             "food-insights" to { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }, "restaurant" to { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) },
             "habits" to { uk.matty77o.leanline.ui.screens.HabitsScreen(vm) }, "world-recipes" to { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) },
-            "battery" to { uk.matty77o.leanline.ui.screens.BatteryScreen(vm) })
+            "battery" to { uk.matty77o.leanline.ui.screens.BatteryScreen(vm) },
+            "plus" to { uk.matty77o.leanline.plus.Plus.previewState(false); uk.matty77o.leanline.ui.screens.PlusScreen(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) })
     }
 
     private fun tour(prefix: String, fontScale: Float) {

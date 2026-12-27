@@ -85,6 +85,26 @@ android {
         targetSdk = if (api37 != null) 37 else 36
         versionCode = runNumber + 100
         versionName = "3.5.0"
+        buildConfigField("String", "PRIVACY_URL", "\"https://github.com/Matty77o/Leanline/blob/main/PRIVACY.md\"")
+    }
+
+    // Two versions: "github" (sideloaded, updates itself, everything unlocked, no ads) and
+    // "play" (Google Play: Play Billing for Leanline Plus, AdMob banners, no self-updating).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("String", "ADMOB_BANNER", "\"\"")
+        }
+        create("play") {
+            dimension = "store"
+            // Google's public test IDs unless the real ones are given (CI secrets ADMOB_APP_ID / ADMOB_BANNER_ID).
+            val appId = System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544~3347511713"
+            val banner = System.getenv("ADMOB_BANNER_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544/6300978111"
+            manifestPlaceholders["admobAppId"] = appId
+            buildConfigField("String", "ADMOB_BANNER", "\"$banner\"")
+            buildConfigField("boolean", "ADMOB_TEST_IDS", (System.getenv("ADMOB_APP_ID").isNullOrBlank()).toString())
+        }
     }
 
     signingConfigs {
@@ -112,7 +132,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions {
+        jvmTarget = "17"
+        // Play Billing and AdMob may be built with a newer Kotlin than this project
+        freeCompilerArgs += "-Xskip-metadata-version-check"
+    }
     sourceSets.getByName("main").res.srcDir(notificationSoundsDir)
     buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
@@ -164,6 +188,11 @@ dependencies {
     implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("com.google.guava:guava:33.3.1-android") // CameraX hands back a Guava ListenableFuture
+
+    // Google Play build only: Leanline Plus purchases and adverts (with the UK consent form)
+    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0")
+    "playImplementation"("com.google.android.gms:play-services-ads:25.4.0")
+    "playImplementation"("com.google.android.ump:user-messaging-platform:4.0.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

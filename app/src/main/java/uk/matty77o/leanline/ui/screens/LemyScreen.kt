@@ -18,6 +18,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,12 +85,14 @@ fun LemyScreen(vm: AppViewModel) {
                     }
                     Text("›", style = MaterialTheme.typography.titleLarge, color = Muted)
                 }
-                uk.matty77o.leanline.ui.screens.ShowOffButtons(vm)
+                if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) uk.matty77o.leanline.ui.screens.ShowOffButtons(vm)
             }
         }
         // Lemy's corner: level, photo booth and scrapbook, all earned with healthy habits
         item(key = "friend") { LemyFriendCard(cornerStats) }
-        item(key = "booth") { LemyPhotoBoothCard(vm, cornerStats) }
+        item(key = "booth") {
+            if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) LemyPhotoBoothCard(vm, cornerStats)
+            else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.LEMY_EXTRAS, Modifier.padding(horizontal = 14.dp)) }
         item(key = "scrapbook") { LemyScrapbookCard(cornerStats) }
         item {
             AppCard(padding = 14.dp) {

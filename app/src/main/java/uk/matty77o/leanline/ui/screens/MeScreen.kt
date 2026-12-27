@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.MonitorHeart
@@ -207,6 +208,11 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Today layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Amber, onClick = onLayout)
             ListRow("Health Connect", d.healthConnect, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = onConnections)
             ListRow("Nightscout", d.nightscout, Icons.Rounded.Bloodtype, OneUi.Red, onClick = onConnections)
+            ListRow("Leanline Plus", if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) "Unlocked" else "Optional extras, no adverts", Icons.Rounded.Star, OneUi.Amber,
+                onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Plus()) } })
+            ListRow("Privacy policy", "What Leanline keeps and shares (very little)", Icons.Rounded.Lock, OneUi.Blue,
+                onClick = LocalContext.current.let { c -> { runCatching { c.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(uk.matty77o.leanline.BuildConfig.PRIVACY_URL)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } })
             ListRow("Battery and background", "What runs while Leanline is closed", Icons.Rounded.Tune, OneUi.Green,
                 onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Battery) } })
             ListRow("Permissions", permissions.ifBlank { "Allow what Leanline needs" }, Icons.Rounded.Lock, OneUi.Amber, onClick = onPermissions)

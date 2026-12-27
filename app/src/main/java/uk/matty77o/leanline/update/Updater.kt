@@ -33,6 +33,8 @@ object Updater {
     fun skip(ctx: Context, build: Int) = prefs(ctx).edit().putInt("skips_$build", skips(ctx, build) + 1).apply()
 
     suspend fun check(ctx: Context, force: Boolean): UpdateInfo? = withContext(Dispatchers.IO) {
+        // The Google Play build is updated by Google Play only (Play doesn't allow apps to update themselves)
+        if (uk.matty77o.leanline.plus.Store.isPlay) return@withContext null
         val p = prefs(ctx)
         if (!force && System.currentTimeMillis() - p.getLong("checked", 0) < 3 * 3600_000L) {
             val b = p.getInt("pending_build", 0)

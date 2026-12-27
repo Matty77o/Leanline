@@ -81,6 +81,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
         IconButton(onClick = { logOpen = true }) { Icon(Icons.Rounded.Add, "Log weight") }
     }) {
         item { androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { PillRow(listOf("Weight", "Insights", "Reports"), mode) { mode = it } } }
+        item(key = "ad") { uk.matty77o.leanline.plus.AdBanner("progress") }
         if (mode == 2) {
             item {
                 AppCard {
@@ -88,6 +89,8 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)
                     androidx.compose.material3.Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Show my GP (last 4 weeks)") }
+                    androidx.compose.material3.OutlinedButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("PDF or email to my GP") }
                 }
             }
             reportsSection(vm, m, reports); return@TabPage

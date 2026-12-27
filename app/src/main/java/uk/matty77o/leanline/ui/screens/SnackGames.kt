@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -402,15 +403,18 @@ fun BreatheGame() {
 @Composable
 fun SnackGamesHub(onPick: (SnackGame) -> Unit) {
     val ctx = LocalContext.current
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
     AppCard(padding = 16.dp) {
         SnackGame.entries.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { g ->
                     Column(Modifier.weight(1f).height(124.dp).clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { onPick(g) }.padding(14.dp)) {
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
+                            if (plus || g.ordinal < 2) onPick(g) else nav.push(uk.matty77o.leanline.ui.Route.Plus(uk.matty77o.leanline.plus.PlusFeature.ALL_GAMES)) }.padding(14.dp)) {
                         if (g == SnackGame.WHACK) uk.matty77o.leanline.ui.LemyIcon(36.dp, mood = uk.matty77o.leanline.lemy.Mood.CHEEKY) else Text(g.emoji, fontSize = 30.sp)
                         Spacer(Modifier.weight(1f))
-                        Text(g.title, style = MaterialTheme.typography.titleMedium)
+                        Text(g.title + if (!plus && g.ordinal >= 2) " 🔒" else "", style = MaterialTheme.typography.titleMedium)
                         Text(if (g == SnackGame.BREATHE || g == SnackGame.MATCH) g.blurb else GameScores.best(ctx, g).let { if (it > 0) "Best $it" else g.blurb },
                             style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1)
                     }

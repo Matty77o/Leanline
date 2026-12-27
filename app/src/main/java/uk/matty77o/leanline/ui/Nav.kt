@@ -41,6 +41,7 @@ sealed interface Route {
     data object Rewards : Route
     data object FeastDays : Route
     data object Battery : Route
+    data class Plus(val feature: uk.matty77o.leanline.plus.PlusFeature? = null) : Route
     data object LemyDesigner : Route
     data object Habits : Route
     data object WorldRecipes : Route

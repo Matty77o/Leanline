@@ -107,7 +107,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 val unlocked = allIds.count { open(it) }
                 Text(if (stats == null) "" else "$unlocked of ${allIds.size} unlocked · ${st.daysLogged} days logged · best day %,d steps".format(st.bestSteps),
                     style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                ShowOffButtons(vm, look)
+                if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) ShowOffButtons(vm, look)
             }
         }
         item(key = "tricks") {

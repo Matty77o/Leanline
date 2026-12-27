@@ -128,6 +128,7 @@ class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashNote.install(this)
+        uk.matty77o.leanline.plus.Plus.load(this)
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
         uk.matty77o.leanline.lemy.LemyLook.load(this)
         uk.matty77o.leanline.track.ensureChannel(this)
@@ -161,6 +162,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleOpen(intent)
         setContent { LeanTheme { Root(vm) } }
+        // Google Play build: check purchases, then ask for advert consent where needed (no-op on the GitHub build)
+        uk.matty77o.leanline.plus.Store.init(this)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -328,26 +331,27 @@ private fun Root(vm: AppViewModel) {
                             Route.Assistant -> AssistantScreen(vm)
                             Route.Lemy -> uk.matty77o.leanline.ui.screens.LemyScreen(vm)
                             Route.Shopping -> uk.matty77o.leanline.ui.screens.ShoppingScreen(vm)
-                            Route.Takeaway -> uk.matty77o.leanline.ui.screens.TakeawayScreen(vm)
+                            Route.Takeaway -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.EATING_OUT) { uk.matty77o.leanline.ui.screens.TakeawayScreen(vm) }
                             Route.Report -> uk.matty77o.leanline.ui.screens.ReportScreen(vm)
                             Route.InRange -> uk.matty77o.leanline.ui.screens.InRangeScreen(vm)
-                            Route.FoodInsights -> uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m)
-                            Route.Restaurant -> uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m)
+                            Route.FoodInsights -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.INSIGHTS) { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }
+                            Route.Restaurant -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.EATING_OUT) { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) }
                             Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
                             Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
                             Route.FeastDays -> uk.matty77o.leanline.ui.screens.FeastDaysScreen(vm)
                             Route.Battery -> uk.matty77o.leanline.ui.screens.BatteryScreen(vm)
+                            is Route.Plus -> uk.matty77o.leanline.ui.screens.PlusScreen(route.feature)
                             Route.LemyDesigner -> uk.matty77o.leanline.ui.screens.LemyDesignerScreen(vm)
                             Route.Habits -> uk.matty77o.leanline.ui.screens.HabitsScreen(vm)
-                            Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m)
-                            Route.WeekPlan -> uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm)
+                            Route.WorldRecipes -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.RECIPES) { uk.matty77o.leanline.ui.screens.WorldRecipesScreen(vm, m) }
+                            Route.WeekPlan -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) { uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm) }
                             is Route.GpView -> uk.matty77o.leanline.ui.screens.GpViewScreen(vm, route.days)
-                            Route.RecipeLink -> uk.matty77o.leanline.ui.screens.RecipeLinkScreen(vm)
+                            Route.RecipeLink -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.RECIPES) { uk.matty77o.leanline.ui.screens.RecipeLinkScreen(vm) }
                             Route.NeedMore -> uk.matty77o.leanline.ui.screens.NeedMoreScreen(vm, m)
                             Route.Dance -> uk.matty77o.leanline.ui.screens.DanceScreen(vm)
                             Route.Body -> uk.matty77o.leanline.ui.screens.BodyScreen(vm, m)
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
-                            Route.MealPlan -> uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m)
+                            Route.MealPlan -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) { uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m) }
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
                             Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { nav.pop() })
                             Route.Pantry -> uk.matty77o.leanline.ui.screens.PantryScreen(vm)

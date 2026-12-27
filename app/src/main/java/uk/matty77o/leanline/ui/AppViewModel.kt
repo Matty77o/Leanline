@@ -61,6 +61,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val stride = MutableStateFlow(uk.matty77o.leanline.track.Stride.get(app))
 
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    init {
+        // No adverts for under-18s or anyone who's told Leanline about eating-disorder history
+        viewModelScope.launch {
+            profile.collect { p ->
+                val age = p?.let { java.time.LocalDate.now().year - it.birthYear }
+                uk.matty77o.leanline.plus.Plus.adsUnsuitable = p == null || (age != null && age < 18) || p.healthProfile().eatingDisorderHistory
+            }
+        }
+    }
     val profileLoaded = MutableStateFlow(false)
     val seizureEvents = MutableStateFlow(SeizureSafetyPrefs.load(app))
     init {
