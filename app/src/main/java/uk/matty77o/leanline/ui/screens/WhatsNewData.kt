@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**Fixed: Fruit Pop showed a box with a cross** on some phones. Its picture, and a couple of fruits, used newer emoji that not every phone has; they're now ones every phone shows.",
         "**What have I got: Ate some.** Next to Eat one, log any amount (or half, one or two portions) to the meal you pick. It comes off what's left, just like Eat one.",
         "**Fixed: the + buttons in the diary were blank on some phones.** With some phone colour themes in dark mode, the plus was white on a white circle. It now always contrasts.",
         "**Tidier status bar**: every notification now shows the same plain Lemy head, and the one-colour icon (themed icons, and Samsung's small status-bar icon) is just Lemy's head without the ring, so it looks clean when tiny.",

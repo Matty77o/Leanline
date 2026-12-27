@@ -86,7 +86,7 @@ object Tour {
             "🍽️ What each meal still has room for.",
             "📈 Your glucose, if it's linked, with meals and exercise on the chart.",
             "🏆 Rewards, forfeits and your break, plus feast days when they're near.",
-            "🛟 The \"I had a seizure\" button pauses exercise and calories safely."), uk.matty77o.leanline.lemy.Mood.PROUD),
+            "🚨 The \"I had a seizure\" button pauses exercise and calories safely."), uk.matty77o.leanline.lemy.Mood.PROUD),
         Step(Tab.TODAY, "plus", "The + button", listOf(
             "Add from anywhere: food for any meal, a barcode scan, a weigh-in, a glass of water or a trip to the loo.",
             "It's the quickest way to log."), uk.matty77o.leanline.lemy.Mood.CHEEKY),

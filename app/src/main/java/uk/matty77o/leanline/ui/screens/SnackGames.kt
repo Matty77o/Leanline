@@ -62,7 +62,7 @@ import kotlin.random.Random
  */
 enum class SnackGame(val title: String, val emoji: String, val blurb: String) {
     MATCH("Snack Match", "🃏", "Find the pairs"),
-    POP("Fruit Pop", "🫧", "Tap the fruit before it floats away"),
+    POP("Fruit Pop", "🎈", "Tap the fruit before it floats away"),
     CATCH("Catch the Drops", "💧", "Slide ${uk.matty77o.leanline.lemy.LemyName.value} to catch the water"),
     WHACK("Whack-a-${uk.matty77o.leanline.lemy.LemyName.value}", "🐆", "Tap ${uk.matty77o.leanline.lemy.LemyName.value} when ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("pop", "pops")} up"),
     SEQUENCE("Fruit Sequence", "🧠", "Remember the order and repeat it"),
@@ -80,7 +80,7 @@ object GameScores {
     }
 }
 
-private val FRUIT = listOf("🍓", "🍉", "🍌", "🍇", "🥝", "🍍", "🍒", "🍑", "🍐", "🍊", "🍋", "🍎", "🫐", "🥭")
+private val FRUIT = listOf("🍓", "🍉", "🍌", "🍇", "🥝", "🍍", "🍒", "🍑", "🍐", "🍊", "🍋", "🍎", "🍈", "🥭")
 
 /** Score line, timer and a start/again button shared by the timed games. */
 @Composable
@@ -271,7 +271,7 @@ fun WhackGame() {
 @Composable
 fun SequenceGame() {
     val ctx = LocalContext.current
-    val pads = listOf("🍓" to Color(0xFFFF6B7A), "🍌" to Color(0xFFFFD35C), "🥝" to Color(0xFF7BD389), "🫐" to Color(0xFF7A8CFF))
+    val pads = listOf("🍓" to Color(0xFFFF6B7A), "🍌" to Color(0xFFFFD35C), "🥝" to Color(0xFF7BD389), "🍇" to Color(0xFF7A8CFF))
     val seq = remember { mutableStateListOf<Int>() }
     var lit by remember { mutableIntStateOf(-1) }
     var pos by remember { mutableIntStateOf(0) }
