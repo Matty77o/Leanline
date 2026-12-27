@@ -161,7 +161,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
               onLayout: () -> Unit, onData: () -> Unit, onUpdate: () -> Unit, onAbout: () -> Unit, onWhatsNew: () -> Unit = {},
               onSetup: () -> Unit = {}, onPantry: () -> Unit = {}, onHealth: () -> Unit = {}, onInsights: () -> Unit = {},
               permissions: String = "", onPermissions: () -> Unit = {}, onGp: () -> Unit = {}) {
-    TabPage("Me", compact = true) {
+    TabPage("Me", compact = true, showPlus = true) {
         item {
             // Profile header: avatar, name and where you're at.
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

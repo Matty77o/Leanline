@@ -126,7 +126,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
     if (seizureDialog) SeizureDialog(vm, null) { seizureDialog = false }
     Box(Modifier.fillMaxSize()) {
         TabPage("Today", java.time.LocalDate.ofEpochDay(Dates.today()).let { "${it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)} ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}" },
-            compact = true, action = {
+            compact = true, showPlus = true, action = {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(end = 6.dp)) {
                 uk.matty77o.leanline.ui.HeaderButton(Icons.Rounded.QuestionMark, "Ask ${uk.matty77o.leanline.lemy.LemyName.value}") { nav.push(Route.Assistant) }
                 if (syncing) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }

@@ -3,7 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
-        "**Plus: an orange + by the page title.** With Lemy Plus, each tab's title shows a small orange circle with a plus, like Today +.",
+        "**Plus: an orange + on Today and Me.** With Lemy Plus, Today and Me show a small orange circle with a plus by their title, like Today +.",
         "**🚨 Not eaten enough warning.** If you're still under the adult minimum (1500 kcal men, 1200 women) in the evening, a full-screen warning pops up with a siren. Pick 7, 8 or 9pm in Me; it checks hourly until 10pm. \"I've eaten, I just haven't logged it\" silences it for the night. The vibration always stops when you close it.",
         "**Fixed: button labels cut in half**, like \"Set up photo logging\" in AI photos and ideas. Buttons now grow to fit their words, even with large text.",
         "**AI photos and ideas has its own place**: Me → AI photos and ideas. It explains what the AI does and has a button for a step-by-step setup guide (free, about 10 minutes, no computer skills needed).",

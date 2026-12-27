@@ -111,7 +111,7 @@ val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 
 /** Top-level tab page: One UI large title that sits low, then content. */
 @Composable
-fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, compact: Boolean = false, content: LazyListScope.() -> Unit) {
+fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null, compact: Boolean = false, showPlus: Boolean = false, content: LazyListScope.() -> Unit) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
     // Extra space at the bottom so the floating nav bar never covers the last card.
@@ -122,7 +122,7 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
-                        PlusBadge(if (compact) 26.dp else 36.dp, Modifier.padding(start = if (compact) 8.dp else 12.dp))
+                        if (showPlus) PlusBadge(if (compact) 26.dp else 36.dp, Modifier.padding(start = if (compact) 8.dp else 12.dp))
                     }
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp))
                 }
@@ -131,13 +131,13 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
         }
         content()
     }
-    CollapsedBar(title, state, null)
+    CollapsedBar(title, state, null, showPlus)
     }
 }
 
 /** When the big title scrolls away, a slim bar with the title fades in at the top (Android 17 style). */
 @Composable
-private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.LazyListState, onBack: (() -> Unit)?) {
+private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.LazyListState, onBack: (() -> Unit)?, showPlus: Boolean = false) {
     val show by remember { androidx.compose.runtime.derivedStateOf { state.firstVisibleItemIndex > 0 } }
     androidx.compose.animation.AnimatedVisibility(show, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 3 },
         exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { -it / 3 }) {
@@ -145,7 +145,7 @@ private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.
             .padding(start = if (onBack != null) 12.dp else 26.dp, end = 16.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) { HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.size(40.dp), onBack); Spacer(Modifier.width(12.dp)) }
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (onBack == null) PlusBadge(22.dp, Modifier.padding(start = 8.dp))
+            if (showPlus) PlusBadge(22.dp, Modifier.padding(start = 8.dp))
         }
     }
 }
