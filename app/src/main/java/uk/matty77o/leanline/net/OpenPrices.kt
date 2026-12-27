@@ -72,7 +72,7 @@ object OpenPrices {
             "&location__osm_address_country_code=gb&ordering=-date&size=30"
         val connection = (URL("$BASE/prices/?$query").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            setRequestProperty("User-Agent", "Lemy/1.0 (Android; https://github.com/Matty77o/Leanline)")
+            setRequestProperty("User-Agent", "Lemy/1.0 (Android; https://github.com/Matty77o/Lemy)")
             setRequestProperty("Accept", "application/json")
             connectTimeout = 12000
             readTimeout = 15000

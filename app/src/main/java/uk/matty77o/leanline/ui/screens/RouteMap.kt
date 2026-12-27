@@ -85,7 +85,7 @@ private object Tiles {
         runCatching {
             if (!f.exists() || System.currentTimeMillis() - f.lastModified() > AGE_MS) {
                 val c = URL("https://tile.openstreetmap.org/$z/$x/$y.png").openConnection() as HttpURLConnection
-                c.setRequestProperty("User-Agent", "Lemy/2.6 (Android; https://github.com/Matty77o/Leanline)")
+                c.setRequestProperty("User-Agent", "Lemy/2.6 (Android; https://github.com/Matty77o/Lemy)")
                 c.connectTimeout = 10000; c.readTimeout = 15000
                 if (c.responseCode == 200) c.inputStream.use { i -> f.outputStream().use { i.copyTo(it) } }
                 c.disconnect()

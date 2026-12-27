@@ -22,7 +22,7 @@ data class UpdateInfo(val build: Int, val name: String, val url: String, val siz
  * Checked at most every 3 hours; an update can be skipped 3 times, then it's required.
  */
 object Updater {
-    private const val LATEST = "https://api.github.com/repos/Matty77o/leanline/releases/latest"
+    private const val LATEST = "https://api.github.com/repos/Matty77o/Lemy/releases/latest"
     private const val PREFS = "updates"
     const val MAX_SKIPS = 3
 

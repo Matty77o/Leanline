@@ -6,7 +6,7 @@ Lemy tracks what you eat, estimates what your body uses, and separates **real fa
 
 ## Install
 
-1. On your phone, open **https://github.com/Matty77o/leanline/releases/latest/download/Lemy.apk**.
+1. On your phone, open **https://github.com/Matty77o/Lemy/releases/latest/download/Lemy.apk**.
 2. If Android asks, allow your browser to install apps, then open the downloaded file.
 3. Follow the set-up screen. It asks for your measurements and doesn't guess them.
 

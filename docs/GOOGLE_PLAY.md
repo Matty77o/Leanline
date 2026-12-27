@@ -41,7 +41,7 @@ Always free: all logging, targets, steps, water, weight, workouts, the exercise 
 Where adverts show (both versions): one small banner at the bottom of the Diary and one under the tabs on Progress. Never on Today, the lock and safety screens, setup, the doctor's report, or Lemy. Never personalised, never for under-18s, never for anyone with eating-disorder history set.
 
 ## 4. Policy forms (App content)
-- **Privacy policy URL:** https://github.com/Matty77o/Leanline/blob/main/PRIVACY.md (also linked in Me → Privacy policy).
+- **Privacy policy URL:** https://github.com/Matty77o/Lemy/blob/main/PRIVACY.md (also linked in Me → Privacy policy).
 - **Target audience:** 18 and over only.
 - **Ads:** yes, contains ads.
 - **Health apps declaration:** nutrition and weight management, activity and fitness, plus diabetes and seizure tracking. Say that it's not a medical device and doesn't give medication doses.

@@ -2,7 +2,7 @@
 
 _Last updated: 27 December 2026 (version 3)_
 
-Lemy is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Leanline/issues.
+Lemy is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Lemy/issues.
 
 ## The short version
 
