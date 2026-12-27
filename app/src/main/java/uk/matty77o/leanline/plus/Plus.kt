@@ -21,6 +21,7 @@ enum class PlusFeature(val label: String, val emoji: String, val blurb: String) 
     EATING_OUT("Eating out", "🍕", "Takeaway night planner and restaurant mode"),
     INSIGHTS("Deeper insights", "📊", "Food insights and 3-month or custom reports"),
     LEMY_EXTRAS("Lemy extras", "📸", "Photo booth and the animated show-off GIF"),
+    HOME_LEMY("Your Lemy on your home screen", "🏠", "Your dressed-up Lemy as a home-screen icon, with the name you've given them"),
     ALL_GAMES("All snack games", "🎮", "All seven games for cravings (two are free)"),
 }
 

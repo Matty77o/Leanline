@@ -93,6 +93,9 @@ fun LemyScreen(vm: AppViewModel) {
         item(key = "booth") {
             if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) LemyPhotoBoothCard(vm, cornerStats)
             else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.LEMY_EXTRAS, Modifier.padding(horizontal = 14.dp)) }
+        item(key = "homelemy") {
+            if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) HomeLemyCard(vm)
+            else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.HOME_LEMY, Modifier.padding(horizontal = 14.dp)) }
         item(key = "scrapbook") { LemyScrapbookCard(cornerStats) }
         item {
             AppCard(padding = 14.dp) {

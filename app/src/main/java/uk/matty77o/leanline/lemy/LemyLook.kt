@@ -65,6 +65,7 @@ data class LemyLook(val fur: LemyFur = LemyFur.CLASSIC, val eyes: LemyEyes = Lem
                 .putString("face", l.face.id).putString("back", l.back.id).putString("hand", l.hand.id).putString("feet", l.feet.id)
                 .putBoolean("seasonal", l.seasonal).putInt("designed", DESIGN_VERSION).apply()
             current = l; LemyName.value = l.name
+            HomeLemy.refresh(ctx)
         }
 
         /** Bump to show "Design your Lemy" again after an update. */

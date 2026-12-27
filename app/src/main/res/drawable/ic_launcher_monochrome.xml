@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed (one-colour) icon: the calorie ring and Lemy's head, with eyes and nose cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M54,24 A30,30 0 1,1 54,84 A30,30 0 1,1 54,24" />
+    <group android:translateX="18" android:translateY="28.36" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#FFFFFF" android:pathData="M21,26 C17,14 23,6 33,10 L37,17 Z M79,26 C83,14 77,6 67,10 L63,17 Z" />
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+            android:pathData="M50,13 C72,13 84,26 84,42 C84,58 70,66 50,66 C30,66 16,58 16,42 C16,26 28,13 50,13 Z
+                M33,41 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0 Z M59,41 a4,5 0 1,0 8,0 a4,5 0 1,0 -8,0 Z
+                M45.5,50.5 C45.5,48.6 54.5,48.6 54.5,50.5 C54.5,52.4 51.6,54.4 50,54.4 C48.4,54.4 45.5,52.4 45.5,50.5 Z" />
+    </group>
+</vector>

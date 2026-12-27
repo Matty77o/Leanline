@@ -54,5 +54,6 @@ object LiveIcon {
             }
             prefs.edit().putString("current", want).putBoolean("applied", true).apply()
         }
+        uk.matty77o.leanline.lemy.HomeLemy.refresh(ctx)
     }
 }

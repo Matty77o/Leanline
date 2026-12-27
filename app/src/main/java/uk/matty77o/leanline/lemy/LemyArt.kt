@@ -46,6 +46,8 @@ object LemyArt {
         val time: Float = 0f,
         /** Just the head (for small icons). */
         val headOnly: Boolean = false,
+        /** Eyes open even when happy or proud (home-screen icons, so Lemy can look at the ring). */
+        val wideEyes: Boolean = false,
         /** Fur and eyes; null = this phone's Lemy. */
         val look: LemyLook? = null
     )
@@ -275,7 +277,7 @@ object LemyArt {
 
     private fun drawEyes(c: Canvas, pose: Pose) {
         when (pose.mood) {
-            Mood.HAPPY, Mood.PROUD -> { happyEye(c, 37f); happyEye(c, 63f) }
+            Mood.HAPPY, Mood.PROUD -> if (pose.wideEyes) { openEye(c, 37f, pose); openEye(c, 63f, pose) } else { happyEye(c, 37f); happyEye(c, 63f) }
             Mood.CHEEKY -> { openEye(c, 37f, pose); happyEye(c, 63f) }
             Mood.SLEEPY -> { shutEye(c, 37f); shutEye(c, 63f) }
             Mood.SURPRISED -> { openEye(c, 37f, pose, 1.12f, smallPupil = true); openEye(c, 63f, pose, 1.12f, smallPupil = true) }
