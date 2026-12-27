@@ -250,7 +250,7 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
         }
         if (!d.exercisePaused) item {
             AppCard(padding = 8.dp) {
-                Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly move alarm", if (d.hourlyOn) "On: resumes after the safety pause" else "Off", onHourly)
+                Toggle(Icons.Rounded.Alarm, OneUi.Orange, "Hourly move alarm", if (d.hourlyOn) "On · every hour" else "Off", onHourly)
                 Toggle(Icons.Rounded.Lock, OneUi.Purple, "${uk.matty77o.leanline.lemy.LemyName.value}'s exercise lock", if (d.lockOn) (d.lockNext?.let { "On · next about $it" } ?: "On") else "Off", onLock)
             }
         }
