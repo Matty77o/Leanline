@@ -4,10 +4,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -169,9 +171,9 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             } catch (e: Exception) { "Couldn't connect: ${e.message}" }
                             testing = false
                         }
-                    }, enabled = url.isNotBlank() && !testing, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(52.dp)) { Text(if (testing) "Testing…" else "Test") }
+                    }, enabled = url.isNotBlank() && !testing, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(if (testing) "Testing…" else "Test") }
                     Button(onClick = { vm.saveNightscout(url, cred, isSecret) }, enabled = url.isNotBlank(), shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f).height(52.dp)) { Text(if (ns != null) "Save" else "Connect") }
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(if (ns != null) "Save" else "Connect") }
                 }
                 testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Works")) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 10.dp)) }
                 if (ns != null) {
@@ -198,7 +200,8 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
                 TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())
                 Note("The password is stored encrypted on this phone and never leaves it except to your Worker.")
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Stacked full width, so the labels never wrap or get cut off on narrow phones or with large text
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = {
                         uk.matty77o.leanline.net.FoodPhoto.save(ctx, url, key.takeIf { it.isNotBlank() }); key = ""
                         busy = true; result = null
@@ -207,7 +210,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             busy = false
                         }
                     }, enabled = url.startsWith("https://") && (hasKey || key.isNotBlank()) && !busy, shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f).height(52.dp)) { Text(if (busy) "Checking…" else "Save and test") }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (busy) "Checking…" else "Save and test") }
                     Button(onClick = {
                         busy = true; result = null
                         scope.launch {
@@ -215,7 +218,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             busy = false
                         }
                     }, enabled = uk.matty77o.leanline.net.FoodPhoto.configured(ctx) && !busy, shape = RoundedCornerShape(50),
-                        modifier = Modifier.weight(1f).height(52.dp)) { Text("Set up photo logging") }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Set up photo logging") }
                 }
                 Note("Tap \"Set up photo logging\" once: it accepts Meta's licence for the vision model on your Cloudflare account.")
                 result?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Works") || it.startsWith("Licence")) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 10.dp)) }

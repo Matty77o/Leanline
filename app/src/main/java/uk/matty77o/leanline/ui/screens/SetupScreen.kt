@@ -1,6 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -342,11 +343,11 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (step > 0) OutlinedButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(56.dp)) { ButtonText("Back") }
+            if (step > 0) OutlinedButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { ButtonText("Back") }
             Button(enabled = canNext, onClick = {
                 if (cur == SetupStep.DAY) saveProfile()
                 if (cur == SetupStep.DONE) finish() else step++
-            }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(56.dp)) {
+            }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                 ButtonText(when (cur) { SetupStep.HELLO -> "Nice to meet you"; SetupStep.DONE -> "Let's do this, $first!"; else -> "Next" })
             }
         }

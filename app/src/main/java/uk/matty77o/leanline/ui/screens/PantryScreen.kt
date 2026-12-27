@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -109,10 +110,10 @@ fun PantryScreen(vm: AppViewModel) {
                     Text("$n in", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(end = 12.dp))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(48.dp)) {
+                    Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
                     }
-                    FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(48.dp)) {
+                    FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
                     }
                     if (hasStock) androidx.compose.foundation.layout.Box {

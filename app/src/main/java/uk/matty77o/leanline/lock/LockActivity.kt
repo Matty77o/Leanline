@@ -16,6 +16,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -215,10 +216,10 @@ fun LockContent(
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5394A)), modifier = Modifier.weight(1f).height(52.dp)) {
+            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5394A)), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                 uk.matty77o.leanline.ui.ButtonText("Call 999")
             }
-            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f).height(52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) {
+            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f).heightIn(min = 52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) { uk.matty77o.leanline.ui.ButtonText("Emergency code") }
             }
         }

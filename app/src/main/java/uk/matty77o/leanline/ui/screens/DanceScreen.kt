@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.clickable
@@ -287,9 +288,9 @@ private fun RoutinePlayer(rt: uk.matty77o.leanline.lock.DanceRoutines.Routine, k
             Switch(useCam, { useCam = it })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            OutlinedButton(onClick = { paused = !paused }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(52.dp)) {
+            OutlinedButton(onClick = { paused = !paused }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                 Text(if (paused) "Resume" else "Pause", color = Color.White) }
-            Button(onClick = { finish() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).height(52.dp)) { Text("Finish and save") }
+            Button(onClick = { finish() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Finish and save") }
         }
     }
 }
