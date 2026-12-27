@@ -40,7 +40,7 @@ data class DaySnapshot(
 }
 
 /**
- * Lemy's brain: reads what's on screen in Sainsbury's, Uber Eats, Deliveroo and Just Eat and decides
+ * Lemy's brain: reads what's on screen in UK supermarket apps and Uber Eats, Deliveroo and Just Eat, and decides
  * what to say. Pure Kotlin so it can be unit tested. It never invents calories: if a menu doesn't
  * show them, Lemy says so. It never gives insulin or medication advice.
  */
@@ -49,10 +49,21 @@ object LemyBrain {
     const val UBER_EATS = "com.ubercab.eats"
     const val DELIVEROO = "com.deliveroo.orderapp"
     const val JUST_EAT = "com.justeat.app.uk"
-    val apps = mapOf(
-        SAINSBURYS to "Sainsbury's", UBER_EATS to "Uber Eats",
-        DELIVEROO to "Deliveroo", JUST_EAT to "Just Eat"
+    /** Supermarket apps: Lemy looks up the product on screen and finds lighter ones like it when you tap him. */
+    val groceries = mapOf(
+        SAINSBURYS to "Sainsbury's", "com.tesco.grocery.view" to "Tesco", "com.asda.android" to "Asda",
+        "com.ocadoretail.mobile.android" to "Ocado", "com.ocado.mobile.android" to "Ocado", "com.waitrose.groceries" to "Waitrose",
+        "com.iceland.android" to "Iceland", "uk.co.coop.app" to "Co-op"
     )
+    /** Takeaway apps: Lemy reads the menu and its calories. */
+    val takeaways = mapOf(UBER_EATS to "Uber Eats", DELIVEROO to "Deliveroo", JUST_EAT to "Just Eat")
+    val apps = groceries + takeaways
+    /** Other supermarkets, spotted by the app's name (their app IDs change more often): Morrisons, M&S, Aldi, Lidl. */
+    private val groceryNames = listOf(Regex("(?i)morrisons") to "Morrisons", Regex("(?i)\\bm&s\\b|marks ?& ?spencer") to "M&S",
+        Regex("(?i)\\baldi\\b") to "Aldi", Regex("(?i)\\blidl\\b") to "Lidl", Regex("(?i)sainsbury") to "Sainsbury's",
+        Regex("(?i)\\btesco\\b") to "Tesco", Regex("(?i)\\basda\\b") to "Asda", Regex("(?i)waitrose") to "Waitrose", Regex("(?i)\\bocado\\b") to "Ocado")
+    /** The shop's name if [label] (the app's name on the phone) is a supermarket app. */
+    fun groceryByLabel(label: String?): String? = label?.let { l -> groceryNames.firstOrNull { it.first.containsMatchIn(l) }?.second }
 
     private val kcalRe = Regex("""(\d{1,2}[,.]\d{3}|\d{2,4})\s*(?:k\s?cal|kcal|cal\b|calories)""", RegexOption.IGNORE_CASE)
     private val priceRe = Regex("""£\s?\d""")
@@ -289,10 +300,10 @@ object LemyBrain {
         return (energy until minOf(texts.size, energy + 6)).firstNotNullOfOrNull { kcalIn(texts[it].text) }
     }
 
-    private val belowProductRe = Regex("(?i)^(shop similar|you might also like|customers also|related products|frequently bought|reviews|read reviews|ingredients|more from)")
+    private val belowProductRe = Regex("(?i)^(shop similar|you might also like|customers also|related products|frequently bought|reviews|read reviews|ingredients|more from|similar products|other customers|people also bought|complete your|you may also like|recommended for you|product details|product information)")
 
     /**
-     * The product on a Sainsbury's product page. The toolbar title is the product (possibly cut short with "…"),
+     * The product on a supermarket product page. The toolbar title is the product (possibly cut short with "…"),
      * so use that, finding the full version if it was cut. Never look below "Shop Similar" and the like.
      */
     fun productTitle(texts: List<ScreenText>): String? {
@@ -311,7 +322,10 @@ object LemyBrain {
 
     /** Strip brand and pack size so Open Food Facts can find comparable products. */
     fun searchTerms(title: String): String = title
-        .replace(Regex("(?i)sainsbury'?s|taste the difference|by sainsbury'?s|be good to yourself"), "")
+        // Shop names and own-brand ranges, so the search finds the product itself, not the shop
+        .replace(Regex("(?i)sainsbury'?s|taste the difference|by sainsbury'?s|be good to yourself|tesco finest|\\btesco\\b|asda extra special|just essentials|\\basda\\b|" +
+            "essential waitrose|waitrose (duchy organic|no\\.1)|\\bwaitrose\\b|\\bm&s\\b|marks (and|&) spencer|\\bocado\\b|\\biceland\\b|co-?op irresistible|\\bco-?op\\b|" +
+            "morrisons the best|\\bmorrisons\\b|savers|\\baldi\\b|specially selected|\\blidl\\b|deluxe"), "")
         .replace(Regex("(?i)\\b\\d+(\\.\\d+)?\\s*(g|kg|ml|l|x|pk|pack)\\b"), "")
         .replace(Regex("[^A-Za-z ]"), " ").split(' ').filter { it.length > 2 }.take(4).joinToString(" ")
 

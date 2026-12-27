@@ -74,7 +74,7 @@ fun LemyScreen(vm: AppViewModel) {
     }
 
     val cornerStats by androidx.compose.runtime.produceState<uk.matty77o.leanline.lemy.LemyStats?>(null) { value = vm.lemyStats() }
-    SubPage("${uk.matty77o.leanline.lemy.LemyName.value}", { nav.pop() }, "Your cheeky leopard cub in Sainsbury's, Uber Eats, Deliveroo and Just Eat") {
+    SubPage("${uk.matty77o.leanline.lemy.LemyName.value}", { nav.pop() }, "Your cheeky leopard cub in supermarket and takeaway apps") {
         item(key = "design") {
             AppCard(onClick = { nav.push(uk.matty77o.leanline.ui.Route.LemyDesigner) }, padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -163,9 +163,9 @@ fun LemyScreen(vm: AppViewModel) {
         item {
             AppCard {
                 CardTitle("What ${uk.matty77o.leanline.lemy.LemyName.value} does")
-                Text("• Crawls out of ${uk.matty77o.leanline.lemy.LemyP.their} cave when you open Sainsbury's, Uber Eats, Deliveroo or Just Eat, and tells you what you've got left today.\n" +
+                Text("• Crawls out of ${uk.matty77o.leanline.lemy.LemyP.their} cave when you open a supermarket app (Sainsbury's, Tesco, Asda, Morrisons, Waitrose, Ocado, M&S, Iceland, Co-op, Aldi or Lidl), Uber Eats, Deliveroo or Just Eat, and tells you what you've got left today.\n" +
                     "• On takeaway menus that show calories, ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("point", "points")} out the lightest mains and ${uk.matty77o.leanline.lemy.LemyP.v("warn", "warns")} you about the monsters.\n" +
-                    "• On a Sainsbury's product, tap ${uk.matty77o.leanline.lemy.LemyP.them} and ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("look", "looks")} for lighter swaps on Open Food Facts.\n" +
+                    "• On a supermarket product, tap ${uk.matty77o.leanline.lemy.LemyP.them} and ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("look", "looks")} for lighter swaps on Open Food Facts.\n" +
                     "• Tap ${uk.matty77o.leanline.lemy.LemyP.them} to talk, drag ${uk.matty77o.leanline.lemy.LemyP.them} up or down, long-press to send ${uk.matty77o.leanline.lemy.LemyP.them} back in ${uk.matty77o.leanline.lemy.LemyP.their} cave until next time.",
                     style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = {
@@ -175,7 +175,7 @@ fun LemyScreen(vm: AppViewModel) {
                     vm.message.value = if (seen.isBlank()) "${uk.matty77o.leanline.lemy.LemyName.value} hasn't read a screen yet" else "Copied what ${uk.matty77o.leanline.lemy.LemyName.value} last read"
                 }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Copy what ${uk.matty77o.leanline.lemy.LemyName.value} last read") }
                 Note("If ${uk.matty77o.leanline.lemy.LemyName.value} gets a menu wrong, tap that button straight after and paste it to whoever is fixing ${uk.matty77o.leanline.lemy.LemyP.them}. It's only kept in memory, never saved.")
-                Note("Privacy: ${uk.matty77o.leanline.lemy.LemyName.value} only reads the screen in those four apps, never password fields, and nothing ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("read", "reads")} is saved or sent anywhere. The only thing that leaves your phone is a product name when you ask ${uk.matty77o.leanline.lemy.LemyP.them} to look up a Sainsbury's swap. ${uk.matty77o.leanline.lemy.LemyP.They} never makes calories up, and ${uk.matty77o.leanline.lemy.LemyP.they} never gives insulin or medication advice.")
+                Note("Privacy: ${uk.matty77o.leanline.lemy.LemyName.value} only reads the screen in those shop and takeaway apps, never password fields, and nothing ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("read", "reads")} is saved or sent anywhere. The only thing that leaves your phone is a product name when you ask ${uk.matty77o.leanline.lemy.LemyP.them} to look up a supermarket swap. ${uk.matty77o.leanline.lemy.LemyP.They} never makes calories up, and ${uk.matty77o.leanline.lemy.LemyP.they} never gives insulin or medication advice.")
             }
         }
     }

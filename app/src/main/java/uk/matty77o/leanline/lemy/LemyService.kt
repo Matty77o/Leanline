@@ -21,9 +21,9 @@ import kotlin.math.abs
 
 /**
  * Lemy's eyes. Android delivers app-switch events from every app, but Lemy only looks at the
- * package name of those; screen text is read ONLY in Sainsbury's, Uber Eats, Deliveroo and Just Eat.
+ * package name of those; screen text is read ONLY in supermarket apps and Uber Eats, Deliveroo and Just Eat.
  * Nothing read here is stored or sent anywhere. The only network call is an Open Food Facts search
- * for a Sainsbury's product name, and only when you tap Lemy on a product page.
+ * for a supermarket product name, and only when you tap Lemy on a product page.
  */
 class LemyService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
@@ -50,9 +50,21 @@ class LemyService : AccessibilityService() {
     private val analyse = Runnable { readScreen() }
     private val confirmLeave = Runnable {
         val front = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
-        if (front == null || front !in LemyBrain.apps) leaveApp()
+        if (front == null || !supported(front)) leaveApp()
     }
     private val ignorePackages = setOf("com.android.systemui", "android")
+    /** Shop or takeaway name for an app, by its ID or, for other supermarkets, by its name on the phone. */
+    private val shopNames = HashMap<String, String?>()
+    private fun shopName(pkg: String?): String? {
+        if (pkg == null) return null
+        LemyBrain.apps[pkg]?.let { return it }
+        return shopNames.getOrPut(pkg) {
+            runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+                ?.let { LemyBrain.groceryByLabel(it) }
+        }
+    }
+    private fun supported(pkg: String?) = shopName(pkg) != null
+    private fun isGrocery(pkg: String?) = pkg != null && pkg !in LemyBrain.takeaways && supported(pkg)
 
     override fun onServiceConnected() { running = true; instance = this }
 
@@ -107,7 +119,7 @@ class LemyService : AccessibilityService() {
         if (uk.matty77o.leanline.data.SeizureSafetyPrefs.feastNow()) { removeStage(); return }
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                if (pkg in LemyBrain.apps) {
+                if (supported(pkg)) {
                     main.removeCallbacks(confirmLeave)
                     if (currentApp != pkg) enterApp(pkg)
                     scheduleRead()
@@ -203,7 +215,7 @@ class LemyService : AccessibilityService() {
         val s = showStage()
         main.postDelayed({
             s.lemy.emerge()
-            main.postDelayed({ s.say(CalorieQuiet.filter(this, LemyBrain.greeting(LemyBrain.apps[pkg] ?: "here", LemyPrefs.snapshot(this)))) }, 1150)
+            main.postDelayed({ s.say(CalorieQuiet.filter(this, LemyBrain.greeting(shopName(pkg) ?: "here", LemyPrefs.snapshot(this)))) }, 1150)
         }, 500)
     }
 
@@ -228,7 +240,7 @@ class LemyService : AccessibilityService() {
     private fun collect(): List<ScreenText> {
         val root = rootInActiveWindow ?: return emptyList()
         val pkg = root.packageName?.toString()
-        if (pkg !in LemyBrain.apps) return emptyList()
+        if (!supported(pkg)) return emptyList()
         if (pkg != currentApp) currentApp = pkg
         val out = mutableListOf<Triple<Int, Int, String>>()
         val r = Rect()
@@ -258,7 +270,7 @@ class LemyService : AccessibilityService() {
         lastScreenHash = hash
         lastTexts = texts
         lastSeen = texts.joinToString("\n") { it.text }
-        if (pkg == LemyBrain.SAINSBURYS) return // products are looked up when you tap Lemy
+        if (isGrocery(pkg)) return // products are looked up when you tap Lemy
         val pageNow = LemyBrain.itemPage(texts)
         remember(texts, pageNow?.title)
         pageNow?.let { page ->
@@ -271,7 +283,7 @@ class LemyService : AccessibilityService() {
 
     /** "Log it" buttons for an item page: one per size choice, or the item (one / the whole pack). */
     private fun logButtons(page: LemyBrain.ItemPage): List<Pair<String, () -> Unit>> {
-        val app = LemyBrain.apps[currentApp] ?: "takeaway"
+        val app = shopName(currentApp) ?: "takeaway"
         val choices = LemyBrain.logChoices(page)
         if (choices.isEmpty()) {
             // No calories on the menu: estimate from UK food data instead (dish name, any size like 12", and the description).
@@ -314,7 +326,7 @@ class LemyService : AccessibilityService() {
         val texts = runCatching { collect() }.getOrDefault(emptyList()).ifEmpty { lastTexts }
         val pkg = currentApp ?: return
         lastSeen = texts.joinToString("\n") { it.text }
-        if (pkg == LemyBrain.SAINSBURYS) {
+        if (isGrocery(pkg)) {
             val title = LemyBrain.productTitle(texts)
             if (title == null) { s.say(LemyBrain.idle()); return }
             val per100 = LemyBrain.per100(texts)
@@ -340,8 +352,8 @@ class LemyService : AccessibilityService() {
         page?.let { if (CalorieQuiet.on(this)) s.say(CalorieQuiet.restLine) else s.say(LemyBrain.itemLine(it, LemyPrefs.snapshot(this), candidates()), logButtons(it)); return }
         val items = LemyBrain.menuItems(texts)
         val line = when {
-            items.isNotEmpty() -> LemyBrain.takeaway(LemyBrain.apps[pkg] ?: "", items, LemyPrefs.snapshot(this))
-            texts.any { it.text.contains("£") } -> LemyBrain.noCalories(LemyBrain.apps[pkg] ?: "")
+            items.isNotEmpty() -> LemyBrain.takeaway(shopName(pkg) ?: "", items, LemyPrefs.snapshot(this))
+            texts.any { it.text.contains("£") } -> LemyBrain.noCalories(shopName(pkg) ?: "")
             else -> null
         } ?: LemyBrain.idle()
         s.say(CalorieQuiet.filter(this, line))
