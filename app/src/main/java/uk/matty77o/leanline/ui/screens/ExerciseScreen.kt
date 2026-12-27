@@ -268,9 +268,12 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
     val others = walkGroups(sameDay)[ex.id].orEmpty().mapNotNull { id -> sameDay.firstOrNull { it.id == id } }.sortedBy { it.minuteOfDay }
     val gpsInside = others.filter { it.source == "Leanline GPS" }
     val appPieces = others.filter { it.source != "Leanline GPS" }
+    // Workouts Lemy counted with the camera during the exercise lock: Leanline's own figure, not another app's,
+    // so there's nothing to double-check against a fitness app.
+    val byCamera = ex.verifiedBy == "Reps counted by camera"
 
     SubPage("${type.label} · ${f0(ex.minutes)} min", { nav.pop() }, "${Dates.friendly(ex.epochDay)} at ${Dates.time(ex.minuteOfDay)} · ${ex.source}") {
-        if (r.askScreenshot && ex.verifiedBy == null && scan == null) item {
+        if (r.askScreenshot && ex.verifiedBy == null && !byCamera && scan == null) item {
             AppCard {
                 Text("That figure looks ${if (res.check?.verdict == ClaimVerdict.HIGH) "higher" else "lower"} than expected", style = MaterialTheme.typography.titleMedium, color = OneUi.Orange)
                 Note("Add a screenshot of the workout summary from Samsung Health or your fitness app. Leanline reads it on your phone and shows you what it found before changing anything.")
@@ -294,17 +297,18 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                     "${type.label} at ${(runCatching { Intensity.valueOf(ex.intensity) }.getOrNull() ?: Intensity.MODERATE).label.lowercase()} effort: about ${f0(share * 100)}% from fat. Easier effort uses more fat, harder uses more glucose and glycogen")
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp)) {
                     Text("How it's estimated", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    Text(res.method, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 3.dp))
+                    Text(if (byCamera) "${ex.source} counted your reps with the camera, and worked out the calories from them and your weight" else res.method,
+                        style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 3.dp))
                 }
-                ex.claimedKcal?.let { KeyValue("${ex.source} says", "${f0(it)} ${if (ex.claimedType == "TOTAL") "total" else "active"} kcal") }
+                if (!byCamera) ex.claimedKcal?.let { KeyValue("${ex.source} says", "${f0(it)} ${if (ex.claimedType == "TOTAL") "total" else "active"} kcal") }
                 ex.verifiedBy?.let { Row(Modifier.padding(top = 6.dp)) { Tag("Verified: $it", OneUi.Green) } }
             }
         }
-        res.check?.let { c -> item {
+        res.check?.takeIf { !byCamera }?.let { c -> item {
             AppCard {
                 CardTitle(if (c.verdict == ClaimVerdict.PLAUSIBLE) "Why this looks reasonable" else "Why this needs a second look")
                 Bar3(c.claimed, c.expectedLow, c.expectedHigh)
-                Text("For ${f0(ex.minutes)} min of ${type.label.lowercase()} at ${f1(m.trendKg)} kg, ${if (c.active) "active" else "total"} energy is normally ${f0(c.expectedLow)}-${f0(c.expectedHigh)} kcal" +
+                Text("For ${f0(ex.minutes)} min of ${type.label.lowercase()} at ${String.format(java.util.Locale.UK, "%.1f", m.trendKg)} kg, ${if (c.active) "active" else "total"} energy is normally ${f0(c.expectedLow)}-${f0(c.expectedHigh)} kcal" +
                     (ex.avgHr?.let { ", including what your average heart rate of ${f0(it)} bpm suggests" } ?: "") + ".",
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
                 c.reasons.forEach { Note("• $it") }
@@ -370,10 +374,12 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 TimeChip(minute, "Started") { minute = it }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     NumField("Duration", minutes, { minutes = it }, Modifier.weight(1f), suffix = "min")
-                    NumField("Calories from app", kcal, { kcal = it }, Modifier.weight(1f), suffix = "kcal")
+                    NumField(if (byCamera) "Calories" else "Calories from app", kcal, { kcal = it }, Modifier.weight(1f), suffix = "kcal")
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("App figure is total, not active", Modifier.weight(1f)); Switch(total, { total = it }) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Use the app's figure", Modifier.weight(1f)); Switch(useApp, { useApp = it }, enabled = kcal.isNotBlank()) }
+                if (!byCamera) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("App figure is total, not active", Modifier.weight(1f)); Switch(total, { total = it }) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text("Use the app's figure", Modifier.weight(1f)); Switch(useApp, { useApp = it }, enabled = kcal.isNotBlank()) }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Already in my step count", Modifier.weight(1f)); Switch(inSteps, { inSteps = it }) }
                 Spacer(Modifier.height(8.dp))
                 PillRow(Intensity.entries.map { it.label }, intensity.ordinal) { intensity = Intensity.entries[it] }
@@ -385,7 +391,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp)) { Text("Save changes") }
             }
         }
-        item {
+        if (!byCamera) item {
             AppCard {
                 CardTitle("Check with a screenshot", icon = Icons.Rounded.PhotoCamera, tint = OneUi.Purple)
                 Note("Pick a screenshot of this workout's summary. Text is read on your phone (nothing is uploaded) and compared with what's recorded here.")

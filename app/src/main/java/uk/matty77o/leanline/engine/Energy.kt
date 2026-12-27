@@ -155,7 +155,9 @@ object Exercise {
         val restDuring = Energy.restingDuring(b, e.minutes)
         val check = e.claimedKcal?.let { claimed ->
             val (low, high) = expectedRange(b, e, e.claimedIsActive, hrGross)
-            val v = when { claimed > high -> ClaimVerdict.HIGH; claimed < low -> ClaimVerdict.LOW; else -> ClaimVerdict.PLAUSIBLE }
+            // Compared as whole kcal, the way the range is shown, so "6 kcal, expected 1-6" never counts as too high
+            val c = kotlin.math.round(claimed)
+            val v = when { c > kotlin.math.round(high) -> ClaimVerdict.HIGH; c < kotlin.math.round(low) -> ClaimVerdict.LOW; else -> ClaimVerdict.PLAUSIBLE }
             ClaimCheck(claimed, low, high, v, e.claimedIsActive)
         }
         val (gross, method) = when {
