@@ -8,7 +8,7 @@
 //
 // Needs, in the Worker's settings:
 //   Binding:  Workers AI, variable name AI
-//   Secret:   APP_KEY  (a long random password; the same one goes into Lemy → Connections)
+//   Secret:   APP_KEY  (a long random password; the same one goes into Lemy → Me → AI photos and ideas)
 
 const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // recipe ideas (text only)

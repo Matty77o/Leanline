@@ -189,9 +189,12 @@ fun ConnectionsScreen(vm: AppViewModel) {
             var result by remember { mutableStateOf<String?>(null) }
             val hasKey = uk.matty77o.leanline.net.FoodPhoto.hasKey(ctx)
             AppCard {
-                CardTitle("📷 Food photos")
-                Text("Snap a meal or a menu from Ask ${uk.matty77o.leanline.lemy.LemyName.value}. Photos go only to your own Cloudflare Worker, and only when you take one. It names the foods; calories always come from UK food data and you check everything before it's logged.",
+                CardTitle("📷 AI photos and ideas")
+                Text("Optional. Snap a meal or a menu from Ask ${uk.matty77o.leanline.lemy.LemyName.value}, type a list of foods for the scheduler, and get fresh recipe ideas in the meal planner. " +
+                    "It runs on your own free Cloudflare Worker, and only when you use it. The AI names the foods; calories always come from UK food data and you check everything before it's logged.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
+                OutlinedButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://matty77o.github.io/lemy/ai/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                    shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Open the step-by-step setup guide") }
                 TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
                 TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())
                 Note("The password is stored encrypted on this phone and never leaves it except to your Worker.")

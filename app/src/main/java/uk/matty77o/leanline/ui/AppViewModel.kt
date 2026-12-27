@@ -1167,7 +1167,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { fresh += it }.onFailure { note = "AI ideas weren't available (${it.message}), so this week uses Lemy's recipes." }
                 }
                 if (fresh.isNotEmpty()) uk.matty77o.leanline.data.WorldRecipes.keepAi(ctx, fresh)
-            } else if (useAi) note = "Add your Worker in Connections to get fresh AI ideas. This week uses Lemy's recipes."
+            } else if (useAi) note = "Turn on AI in Me → AI photos and ideas to get fresh AI ideas. This week uses Lemy's recipes."
             weekPlanBusy.value = "Building the week…"
             val all = (fresh + uk.matty77o.leanline.data.WorldRecipes.all(ctx)).distinctBy { it.name.lowercase() }
             val rnd = java.util.Random(System.nanoTime())

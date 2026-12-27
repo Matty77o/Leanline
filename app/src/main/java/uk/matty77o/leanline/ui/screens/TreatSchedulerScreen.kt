@@ -180,7 +180,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                 Text("For example: \"Big Mac on Saturday, Chinese takeaway Friday, doughnut 3 times, pizza 1,600 kcal\". Your AI reads it into a list; calories come from what you write or official menus, otherwise you add them.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 OutlinedTextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                if (!hasWorker) Text("Add your Worker in Connections to use this.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
+                if (!hasWorker) Text("Turn on AI in Me → AI photos and ideas to use this.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
                 err?.let { Text(it, color = OneUi.Red, style = MaterialTheme.typography.bodySmall) }
             } },
             confirmButton = { TextButton(enabled = hasWorker && text.isNotBlank() && !busy, onClick = { busy = true; scope.launch {

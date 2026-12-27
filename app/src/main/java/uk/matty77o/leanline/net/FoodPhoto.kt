@@ -35,8 +35,8 @@ object FoodPhoto {
 
     private suspend fun call(ctx: Context, path: String, body: JSONObject? = null, timeoutMs: Int = 60_000): JSONObject = withContext(Dispatchers.IO) {
         val base = url(ctx); val key = SecureStore.get(ctx, "food_photo_key").orEmpty()
-        require(base.startsWith("https://")) { "Add your Worker address in Connections first." }
-        require(key.isNotBlank()) { "Add your Worker password in Connections first." }
+        require(base.startsWith("https://")) { "Add your Worker address in Me → AI photos and ideas first." }
+        require(key.isNotBlank()) { "Add your Worker password in Me → AI photos and ideas first." }
         val c = URL(base + path).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15_000; c.readTimeout = timeoutMs
@@ -55,7 +55,7 @@ object FoodPhoto {
         } finally { c.disconnect() }
     }
 
-    /** "Test" in Connections: is the address right and the password accepted? */
+    /** "Test" in Me → AI photos and ideas: is the address right and the password accepted? */
     suspend fun ping(ctx: Context): String = call(ctx, "/ping", timeoutMs = 20_000).optString("model")
 
     /** One-off acceptance of Meta's licence for the vision model. */

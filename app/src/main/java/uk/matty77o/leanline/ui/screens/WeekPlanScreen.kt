@@ -205,7 +205,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Fresh ideas with AI", style = MaterialTheme.typography.bodyLarge)
                     Text(if (hasWorker) "New recipes each week from your own Worker. It's sent the cuisines, what you've got and the dislikes above, nothing about your health."
-                        else "Add your Worker in Connections to use this.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        else "Turn on AI in Me → AI photos and ideas to use this.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 Switch(ai && hasWorker, { ai = it }, enabled = hasWorker)
             }

@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **AI photos and ideas has its own place**: Me → AI photos and ideas. It explains what the AI does and has a button for a step-by-step setup guide (free, about 10 minutes, no computer skills needed).
 - **Lemy now helps in more supermarkets**: Tesco, Asda, Morrisons, Waitrose, Ocado, M&S, Iceland, Co-op, Aldi and Lidl as well as Sainsbury's. On a product page, tap Lemy and they'll find lighter versions of the same thing.
 - **Fixed: Fruit Pop showed a box with a cross** on some phones. Its picture, and a couple of fruits, used newer emoji that not every phone has; they're now ones every phone shows.
 - **What have I got: Ate some.** Next to Eat one, log any amount (or half, one or two portions) to the meal you pick. It comes off what's left, just like Eat one.

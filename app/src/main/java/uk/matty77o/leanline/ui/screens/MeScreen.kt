@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Tune
@@ -208,6 +209,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Today layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Amber, onClick = onLayout)
             ListRow("Health Connect", d.healthConnect, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = onConnections)
             ListRow("Nightscout", d.nightscout, Icons.Rounded.Bloodtype, OneUi.Red, onClick = onConnections)
+            ListRow("AI photos and ideas", if (uk.matty77o.leanline.net.FoodPhoto.configured(LocalContext.current)) "On" else "Off. Free to set up, about 10 minutes",
+                Icons.Rounded.PhotoCamera, OneUi.Purple, onClick = onConnections)
             ListRow("Lemy Plus", if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) "Unlocked" else "Optional extras, no adverts", Icons.Rounded.Star, OneUi.Amber,
                 onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Plus()) } })
             ListRow("Privacy policy", "What Lemy keeps and shares (very little)", Icons.Rounded.Lock, OneUi.Blue,
