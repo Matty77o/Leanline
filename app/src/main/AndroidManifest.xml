@@ -165,6 +165,17 @@
         <activity android:name=".motivate.PepTalkActivity" android:exported="false" android:launchMode="singleTask"
             android:excludeFromRecents="true" android:screenOrientation="portrait" android:taskAffinity="uk.matty77o.leanline.peptalk"
             android:showWhenLocked="true" android:turnScreenOn="true" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".motivate.LowFoodActivity" android:exported="false" android:launchMode="singleTask"
+            android:excludeFromRecents="true" android:screenOrientation="portrait" android:taskAffinity="uk.matty77o.leanline.lowfood"
+            android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@style/Theme.Leanline" />
+        <receiver android:name=".motivate.LowFoodReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".motivate.PepTalkReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

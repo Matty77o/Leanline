@@ -595,6 +595,7 @@ fun RemindersScreen(vm: AppViewModel) {
                 }
             }
         }
+        item { LowFoodAlarmCard() }
         item { PepTalkCard() }
         item { LemyTipsSettingsCard() }
         item { MoodSettingsCard() }
@@ -804,6 +805,42 @@ internal fun HourlyStepsCard() {
             msg = "Test alarm playing: do the job it shows or tap \"Not now\" to stop it."
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the alarm") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
+    }
+}
+
+
+/** Full-screen siren if you're still under the adult minimum late in the evening. */
+@Composable
+internal fun LowFoodAlarmCard() {
+    val ctx = LocalContext.current
+    val A = uk.matty77o.leanline.motivate.LowFoodAlarm
+    var on by remember { mutableStateOf(A.enabled(ctx)) }
+    var start by remember { mutableStateOf(A.startMin(ctx)) }
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Not eaten enough warning", style = MaterialTheme.typography.titleMedium)
+                Text("If what you've logged is still under the adult minimum in the evening, a full-screen warning pops up with a siren. It checks again each hour until 10pm.",
+                    style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+            }
+            Switch(on, { on = it; A.setEnabled(ctx, it) })
+        }
+        if (on) {
+            Text("First check at", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                A.START_CHOICES.forEach { m ->
+                    androidx.compose.material3.FilterChip(selected = start == m, onClick = { start = m; A.setStart(ctx, m) },
+                        label = { Text("${m / 60 - 12}pm") })
+                }
+            }
+            Note("The minimum is 1500 kcal for men and 1200 for women, the usual safe floor without medical supervision. The siren uses your alarm volume, stops after a minute, and won't go off during a call or on a break or feast day.")
+            if (!uk.matty77o.leanline.motivate.PepTalkPrefs.canFullScreen(ctx)) androidx.compose.material3.OutlinedButton(
+                onClick = { runCatching { ctx.startActivity(uk.matty77o.leanline.motivate.PepTalkPrefs.fullScreenSettings(ctx)) } },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Allow full screen notifications") }
+            androidx.compose.material3.OutlinedButton(onClick = {
+                ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.motivate.LowFoodActivity::class.java).putExtra("test", true))
+            }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the warning") }
+        }
     }
 }
 

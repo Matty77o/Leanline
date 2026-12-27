@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
         setContent { LeanTheme { Root(vm) } }
         // Google Play build: check purchases, then ask for advert consent where needed (no-op on the GitHub build)
         uk.matty77o.leanline.plus.Store.init(this)
+        uk.matty77o.leanline.motivate.LowFoodAlarm.scheduleNext(this)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
