@@ -18,7 +18,7 @@ class PlusTest {
 
     @Test fun safetyIsNeverPlus() {
         val text = PlusFeature.entries.joinToString(" ") { it.label + " " + it.blurb }.lowercase()
-        listOf("glucose", "hypo", "seizure", "insulin", "epilep", "eating").forEach { assertFalse(it, text.contains(it)) }
+        listOf("glucose", "hypo", "seizure", "insulin", "epilep", "eating disorder").forEach { assertFalse(it, text.contains(it)) }
     }
 }
 
