@@ -155,15 +155,16 @@ object LowFoodAlarm {
                 setDataSource(ctx.applicationContext, sirenUri(ctx)); isLooping = true; prepare(); start()
             }
         }.getOrNull()
-        runCatching { ctx.getSystemService(Vibrator::class.java).vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 300), 0)) }
+        // Keep hold of this exact vibrator: Android only lets the same one cancel it.
+        vibrator = ctx.applicationContext.getSystemService(Vibrator::class.java)
+        runCatching { vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 300), 0)) }
         handler.removeCallbacks(stopper); handler.postDelayed(stopper, 60_000L)   // never more than a minute
-        appCtx = ctx.applicationContext
     }
-    private var appCtx: Context? = null
+    private var vibrator: Vibrator? = null
     fun stopSiren() {
         handler.removeCallbacks(stopper)
         player?.let { runCatching { it.stop() }; it.release() }; player = null
-        appCtx?.let { c -> runCatching { c.getSystemService(Vibrator::class.java).cancel() } }
+        vibrator?.let { runCatching { it.cancel() } }; vibrator = null
     }
 }
 
@@ -208,6 +209,7 @@ class LowFoodActivity : ComponentActivity() {
         }
     }
     override fun onDestroy() { super.onDestroy(); LowFoodAlarm.stopSiren() }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) LowFoodAlarm.stopSiren() }
 
     @Composable
     private fun Screen(test: Boolean) {

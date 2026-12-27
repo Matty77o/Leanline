@@ -3,7 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
-        "**🚨 Not eaten enough warning.** If you're still under the adult minimum (1500 kcal men, 1200 women) in the evening, a full-screen warning pops up with a siren. Pick 7, 8 or 9pm in Me; it checks hourly until 10pm. \"I've eaten, I just haven't logged it\" silences it for the night.",
+        "**🚨 Not eaten enough warning.** If you're still under the adult minimum (1500 kcal men, 1200 women) in the evening, a full-screen warning pops up with a siren. Pick 7, 8 or 9pm in Me; it checks hourly until 10pm. \"I've eaten, I just haven't logged it\" silences it for the night. The vibration always stops when you close it.",
         "**Fixed: button labels cut in half**, like \"Set up photo logging\" in AI photos and ideas. Buttons now grow to fit their words, even with large text.",
         "**AI photos and ideas has its own place**: Me → AI photos and ideas. It explains what the AI does and has a button for a step-by-step setup guide (free, about 10 minutes, no computer skills needed).",
         "**Lemy now helps in more supermarkets**: Tesco, Asda, Morrisons, Waitrose, Ocado, M&S, Iceland, Co-op, Aldi and Lidl as well as Sainsbury's. On a product page, tap Lemy and they'll find lighter versions of the same thing.",
