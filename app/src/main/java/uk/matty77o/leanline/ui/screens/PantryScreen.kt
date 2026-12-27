@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
@@ -257,11 +258,17 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
     androidx.compose.runtime.LaunchedEffect(Unit) { recipes = vm.recipeNames() }
     AlertDialog(onDismissRequest = onDone, title = { Text("Add ${item.name} to a recipe") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Scrolls, so a long list of recipes never squashes the boxes at the bottom
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 NumField("Amount", grams, { grams = it }, suffix = "g")
-                recipes.take(8).forEach { r ->
-                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(r.name); uk.matty77o.leanline.ui.PersonTag(vm.ownerOf(r)) } }
+                if (recipes.isNotEmpty()) Text("Add it to", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
+                recipes.forEach { r ->
+                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // The name wraps if it needs to; the person's tag always keeps its full width
+                            Text(r.name, modifier = Modifier.weight(1f, fill = false))
+                            uk.matty77o.leanline.ui.PersonTag(vm.ownerOf(r))
+                        } }
                 }
                 Spacer(Modifier.height(4.dp))
                 TextFieldRow("Or start a new recipe", newName, { newName = it })
