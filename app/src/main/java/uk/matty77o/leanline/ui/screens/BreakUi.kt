@@ -175,8 +175,10 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
             val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
             if (!plus) uk.matty77o.leanline.ui.screens.PlusLocked(uk.matty77o.leanline.plus.PlusFeature.FEAST_CUSTOM, Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             AppCard(padding = 8.dp) {
-                uk.matty77o.leanline.engine.FeastDays.CATALOGUE.forEach { h ->
-                    val next = (0..2).flatMap { h.dates(java.time.LocalDate.ofEpochDay(today).year + it) }.map { it.toEpochDay() }.firstOrNull { it >= today }
+                // In date order, soonest first; any with no date known go at the end
+                uk.matty77o.leanline.engine.FeastDays.CATALOGUE.map { h ->
+                    h to (0..2).flatMap { h.dates(java.time.LocalDate.ofEpochDay(today).year + it) }.map { it.toEpochDay() }.filter { it >= today }.minOrNull()
+                }.sortedBy { it.second ?: Long.MAX_VALUE }.forEach { (h, next) ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(h.emoji, fontSize = 22.sp); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {

@@ -74,9 +74,9 @@ object FeastDays {
         Holiday("fathers", "Father's Day", "👔", UK + setOf("IE", "US", "CA", "TR", "JP", "CN")) {
             listOf(LocalDate.of(it, 6, 1).with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.SUNDAY))) },
         Holiday("july_4", "Independence Day", "🎆", setOf("US")) { listOf(LocalDate.of(it, 7, 4)) },
-        Holiday("thanksgiving", "Thanksgiving", "🦃", setOf("US")) {
+        Holiday("thanksgiving", "Thanksgiving (US)", "🦃", setOf("US")) {
             listOf(LocalDate.of(it, 11, 1).with(TemporalAdjusters.dayOfWeekInMonth(4, DayOfWeek.THURSDAY))) },
-        Holiday("thanksgiving_ca", "Thanksgiving", "🦃", setOf("CA")) {
+        Holiday("thanksgiving_ca", "Thanksgiving (Canada)", "🦃", setOf("CA")) {
             listOf(LocalDate.of(it, 10, 1).with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.MONDAY))) },
         Holiday("st_andrews", "St Andrew's Day", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", UK) { listOf(LocalDate.of(it, 11, 30)) },
         Holiday("christmas_eve", "Christmas Eve", "🎄", setOf("*"), except = MUSLIM) { listOf(LocalDate.of(it, 12, 24)) },
