@@ -131,6 +131,27 @@ class ReportRenderTest {
         listOf("units of", "increase your insulin", "reduce your insulin", "you have diabetes", "diagnos").forEach { assertTrue(it, it !in all) }
     }
 
+    /** The website's example: an everyday weight-loss profile (no diabetes, seizures or toilet log), all made up. */
+    @Test fun renderWebsiteSample() {
+        val d = sample().copy(
+            health = uk.matty77o.leanline.engine.HealthProfile(goals = setOf(uk.matty77o.leanline.engine.HealthProfile.Goal.LOSE_WEIGHT),
+                diabetes = uk.matty77o.leanline.engine.HealthProfile.Diabetes.NONE),
+            usesInsulin = false, toilet = emptyList(), seizureEvents = emptyList(), seizureHistory = emptyList(),
+            seizureFinding = emptyMap(), seizureGlucose = emptyMap())
+        assertTrue(!DoctorReport.showsGlucose(d))
+        val dir = File("build/lemy-preview").apply { mkdirs() }
+        val scale = 2f
+        var bmp: Bitmap? = null
+        var n = 0
+        fun save() { bmp?.let { b -> File(dir, "web-report-page-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+        DoctorReport.render(d) { page ->
+            save(); n = page
+            bmp = Bitmap.createBitmap((DoctorReport.W * scale).toInt(), (DoctorReport.H * scale).toInt(), Bitmap.Config.ARGB_8888)
+            Canvas(bmp!!).apply { scale(scale, scale) }
+        }
+        save()
+    }
+
     @Test fun renderSample() {
         val dir = File("build/lemy-preview").apply { mkdirs() }
         val scale = 2f
