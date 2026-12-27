@@ -122,7 +122,7 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
-                        if (showPlus) PlusBadge(if (compact) 26.dp else 36.dp, Modifier.padding(start = if (compact) 8.dp else 12.dp))
+                        if (showPlus) PlusBadge(if (compact) 30.dp else 40.dp, Modifier.padding(start = if (compact) 8.dp else 12.dp))
                     }
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp))
                 }
@@ -145,23 +145,41 @@ private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.
             .padding(start = if (onBack != null) 12.dp else 26.dp, end = 16.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) { HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.size(40.dp), onBack); Spacer(Modifier.width(12.dp)) }
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (showPlus) PlusBadge(22.dp, Modifier.padding(start = 8.dp))
+            if (showPlus) PlusBadge(24.dp, Modifier.padding(start = 8.dp))
         }
     }
 }
 
-/** With Lemy Plus: an orange circle with a + after the page title ("Today +"). Nothing without Plus. */
+/** With Lemy Plus: a glossy orange coin with a + after the title ("Today +"). Nothing without Plus. */
 @Composable
 fun PlusBadge(size: Dp, modifier: Modifier = Modifier) {
     val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
     if (!plus) return
-    Box(modifier.size(size).clip(CircleShape).background(Color(0xFFF5861F))
-        .semantics { contentDescription = "Lemy Plus" }, contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val c = this.size.width / 2f; val arm = this.size.width * 0.27f; val w = this.size.width * 0.13f
-            drawLine(Color.White, androidx.compose.ui.geometry.Offset(c - arm, c), androidx.compose.ui.geometry.Offset(c + arm, c), w, androidx.compose.ui.graphics.StrokeCap.Round)
-            drawLine(Color.White, androidx.compose.ui.geometry.Offset(c, c - arm), androidx.compose.ui.geometry.Offset(c, c + arm), w, androidx.compose.ui.graphics.StrokeCap.Round)
+    // Pops in with a little spring the first time it appears (still if reduced motion is on).
+    val reduced = LocalReducedMotion.current
+    val pop = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0.6f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 380f)) }
+    androidx.compose.foundation.Canvas(modifier.size(size)
+        .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+        .semantics { contentDescription = "Lemy Plus" }) {
+        val d = this.size.width; val r = d / 2f
+        val ctr = androidx.compose.ui.geometry.Offset(r, r)
+        // soft glow underneath
+        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0x33F5861F), Color.Transparent), center = ctr.copy(y = r * 1.08f), radius = r * 1.05f), r * 1.05f, ctr.copy(y = r * 1.08f))
+        // the coin: warm amber at the top to deep orange at the bottom
+        drawCircle(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFC15A), Color(0xFFF7901E), Color(0xFFE8650F)), startY = 0f, endY = d), r * 0.94f, ctr)
+        // a fine light rim and a glossy highlight across the top
+        drawCircle(Color.White.copy(alpha = 0.22f), r * 0.94f - d * 0.02f, ctr, style = androidx.compose.ui.graphics.drawscope.Stroke(d * 0.04f))
+        drawOval(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0f)), startY = d * 0.1f, endY = d * 0.5f),
+            topLeft = androidx.compose.ui.geometry.Offset(d * 0.2f, d * 0.1f), size = androidx.compose.ui.geometry.Size(d * 0.6f, d * 0.36f))
+        // the plus: rounded, with a faint shadow so it sits on the coin
+        val arm = d * 0.22f; val w = d * 0.12f
+        fun plus(c: androidx.compose.ui.geometry.Offset, col: Color) {
+            drawLine(col, c.copy(x = c.x - arm), c.copy(x = c.x + arm), w, androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(col, c.copy(y = c.y - arm), c.copy(y = c.y + arm), w, androidx.compose.ui.graphics.StrokeCap.Round)
         }
+        plus(ctr.copy(y = r + d * 0.025f), Color(0x55A23F00))
+        plus(ctr, Color.White)
     }
 }
 

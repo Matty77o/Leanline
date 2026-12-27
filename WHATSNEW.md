@@ -3,7 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
-- **Plus: an orange + on Today and Me.** With Lemy Plus, Today and Me show a small orange circle with a plus by their title, like Today +.
+- **Plus: an orange + on Today and Me.** With Lemy Plus, Today and Me show a small orange coin with a plus by their title, like Today +. It pops in with a little bounce.
 - **🚨 Not eaten enough warning.** If you're still under the adult minimum (1500 kcal men, 1200 women) in the evening, a full-screen warning pops up with a siren. Pick 7, 8 or 9pm in Me; it checks hourly until 10pm. "I've eaten, I just haven't logged it" silences it for the night. The vibration always stops when you close it.
 - **Fixed: button labels cut in half**, like "Set up photo logging" in AI photos and ideas. Buttons now grow to fit their words, even with large text.
 - **AI photos and ideas has its own place**: Me → AI photos and ideas. It explains what the AI does and has a button for a step-by-step setup guide (free, about 10 minutes, no computer skills needed).
