@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**Tidier status bar**: every notification now shows the same plain Lemy head, and the one-colour icon (themed icons, and Samsung's small status-bar icon) is just Lemy's head without the ring, so it looks clean when tiny.",
         "**Your recipes, and deleting them.** Add food now has a **Your recipes** button next to **New recipe**: every recipe in one scrolling list, tap to open, bin to delete. You can also delete a recipe from the bottom of the recipe itself. Anything already logged from it stays in your diary, and with household sync on it goes from the other phone too.",
         "**Fixed: \"Add to a recipe\" from What have I got.** With lots of recipes, the \"Or start a new recipe\" box was squashed and cut off, and name tags were shortened to \"M\" or \"Se\". The list now scrolls, shows all your recipes, and the tags stay whole.",
         "**Fixed: \"Create a recipe or meal\" sometimes did nothing.** With lots of recent foods, the box to name your recipe was never shown. It now always opens, and the button is a proper full-width one.",
