@@ -416,7 +416,7 @@ fun SnackGamesHub(onPick: (SnackGame) -> Unit) {
                         Spacer(Modifier.weight(1f))
                         Text(g.title + if (!plus && g.ordinal >= 2) " 🔒" else "", style = MaterialTheme.typography.titleMedium)
                         Text(if (g == SnackGame.BREATHE || g == SnackGame.MATCH) g.blurb else GameScores.best(ctx, g).let { if (it > 0) "Best $it" else g.blurb },
-                            style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 1)
+                            style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, minLines = 2)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
