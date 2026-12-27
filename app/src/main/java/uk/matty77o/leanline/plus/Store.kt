@@ -31,9 +31,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import uk.matty77o.leanline.BuildConfig
 
-/** Google Play build: Play Billing for Plus, and AdMob banners (with consent, never personalised). */
+/**
+ * Leanline Plus purchases (Google Play Billing) and AdMob banners (with consent, never personalised), in both the
+ * Google Play and the GitHub versions. Purchases in the GitHub version work when it's signed with the same key
+ * as the Play version and the phone has Google Play.
+ */
 object Store {
-    const val isPlay = true
+    /** The Google Play version (no self-updating). Plus and adverts work the same in both. */
+    val isPlay = BuildConfig.FLAVOR == "play"
 
     private val _offers = MutableStateFlow<List<PlusOffer>>(emptyList())
     val offers: StateFlow<List<PlusOffer>> = _offers
@@ -169,7 +174,7 @@ object Store {
 fun AdBanner(placement: String, modifier: Modifier = Modifier) {
     val plus by Plus.active.collectAsState()
     val ready by Store.adsReady.collectAsState()
-    if (plus || !ready || !Plus.adsOn()) return
+    if (plus || !ready || !Plus.adsOn() || BuildConfig.ADMOB_BANNER.isBlank()) return
     AndroidView(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp), factory = { ctx ->
         AdView(ctx).apply {
             adUnitId = BuildConfig.ADMOB_BANNER

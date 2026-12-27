@@ -137,8 +137,24 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
     uk.matty77o.leanline.ui.SubPage("Feast days", { nav.pop() }, "Calories off on the days you celebrate") {
         item(key = "about") {
             Text("On these days it's unlimited: no calories, no need to log, ${uk.matty77o.leanline.lemy.LemyName.value} keeps quiet about calories and there are no forfeits. " +
-                "Ticked to start with: the holidays for $regionName.",
+                "Your feast days come from your religion and region ($regionName).",
                 style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        }
+        item(key = "faith:$version") {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val faith = uk.matty77o.leanline.data.FeastPrefs.faith(ctx)
+            AppCard(padding = 18.dp) {
+                Text("Your religion or beliefs", style = MaterialTheme.typography.titleMedium)
+                Text("Sets your feast days automatically. It stays on this phone and is used for nothing else.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 10.dp)) {
+                    uk.matty77o.leanline.engine.FeastDays.Faith.entries.forEach { f ->
+                        uk.matty77o.leanline.ui.Pill(f.label, faith == f) { vm.setFaith(f) }
+                    }
+                }
+            }
         }
         item(key = "recovery:$version") {
             AppCard(padding = 18.dp) {
@@ -146,7 +162,7 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text("🔥 Burn it off afterwards", style = MaterialTheme.typography.titleMedium)
                         Text("Feast days are unlimited with no need to log, and count as about 1.5× a normal day (or what you logged, if more). " +
-                            "Once the holidays are over, food goes down to the safe minimum and the Move goals go up until it's burned off (two weeks at most). " +
+                            "Once the holidays are over, there's a gentle taper: a little less food and a little more moving, easing off day by day (two weeks at most). " +
                             "Smaller food changes if you use insulin; never with a history of eating disorders.",
                             style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
@@ -156,6 +172,8 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
         }
         item(key = "list:$version") {
             val on = uk.matty77o.leanline.engine.FeastDays.enabled()
+            val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
+            if (!plus) uk.matty77o.leanline.ui.screens.PlusLocked(uk.matty77o.leanline.plus.PlusFeature.FEAST_CUSTOM, Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
             AppCard(padding = 8.dp) {
                 uk.matty77o.leanline.engine.FeastDays.CATALOGUE.forEach { h ->
                     val next = (0..2).flatMap { h.dates(java.time.LocalDate.ofEpochDay(today).year + it) }.map { it.toEpochDay() }.firstOrNull { it >= today }
@@ -166,13 +184,14 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
                             Text(listOfNotNull(next?.let { "Next: " + Dates.friendly(it) }, h.note.ifBlank { null }).joinToString(" · ")
                                 .ifBlank { "Not available on this phone" }, style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        androidx.compose.material3.Switch(checked = h.id in on, onCheckedChange = { vm.setFeast(h.id, it) })
+                        androidx.compose.material3.Switch(checked = h.id in on, enabled = plus, onCheckedChange = { vm.setFeast(h.id, it) })
                     }
                 }
             }
         }
         item(key = "reset") {
-            TextButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the defaults for $regionName") }
+            if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value)
+                TextButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the preset for your religion and region") }
         }
     }
 }

@@ -88,6 +88,7 @@ class AppTourTest {
     private fun tour(prefix: String, fontScale: Float) {
         val app = RuntimeEnvironment.getApplication()
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+        uk.matty77o.leanline.plus.Plus.previewState(true)   // show every screen as it looks with Plus (the Plus page shows the locked view)
         seed(app)
         val vm = AppViewModel(app)
         var m: DashboardModel? = null

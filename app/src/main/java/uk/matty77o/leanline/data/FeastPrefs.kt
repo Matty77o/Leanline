@@ -11,13 +11,23 @@ object FeastPrefs {
 
     fun chosen(ctx: Context): Set<String>? = p(ctx).getStringSet("on", null)?.toSet()
 
-    /** Loads the choice into the engine. Called when the app starts. */
-    fun apply(ctx: Context) { FeastDays.chosen = chosen(ctx); FeastDays.recoveryOn = recoveryOn(ctx) }
+    fun faith(ctx: Context): FeastDays.Faith = runCatching { FeastDays.Faith.valueOf(p(ctx).getString("faith", "")!!) }.getOrDefault(FeastDays.Faith.NOT_SAID)
+    fun faithSet(ctx: Context) = p(ctx).contains("faith")
+    /** Choosing a religion sets the feast days to match (and clears any hand-picked ones). */
+    fun setFaith(ctx: Context, f: FeastDays.Faith) { p(ctx).edit().putString("faith", f.name).remove("on").apply(); apply(ctx) }
+    fun preset(ctx: Context) = FeastDays.preset(region(), faith(ctx))
+
+    /** Loads the choice into the engine. Hand-picked feast days are a Plus feature; otherwise it's the preset. */
+    fun apply(ctx: Context) {
+        FeastDays.chosen = if (uk.matty77o.leanline.plus.Plus.active.value) chosen(ctx) ?: preset(ctx) else preset(ctx)
+        FeastDays.recoveryOn = recoveryOn(ctx)
+    }
     fun recoveryOn(ctx: Context) = p(ctx).getBoolean("recovery", true)
     fun setRecoveryOn(ctx: Context, on: Boolean) { p(ctx).edit().putBoolean("recovery", on).apply(); FeastDays.recoveryOn = on }
 
     fun set(ctx: Context, id: String, on: Boolean) {
-        val now = (chosen(ctx) ?: FeastDays.defaultsFor(region())).let { if (on) it + id else it - id }
+        if (!uk.matty77o.leanline.plus.Plus.active.value) return
+        val now = (chosen(ctx) ?: preset(ctx)).let { if (on) it + id else it - id }
         p(ctx).edit().putStringSet("on", now).apply()
         FeastDays.chosen = now
     }
@@ -28,5 +38,5 @@ object FeastPrefs {
     fun recovery(ctx: Context, day: Long): String? =
         if (p(ctx).getLong("rec_day", -1L) == day) p(ctx).getString("rec_label", null) else null
 
-    fun reset(ctx: Context) { p(ctx).edit().remove("on").apply(); FeastDays.chosen = null }
+    fun reset(ctx: Context) { p(ctx).edit().remove("on").apply(); apply(ctx) }
 }

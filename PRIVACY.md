@@ -1,6 +1,6 @@
 # Leanline privacy policy
 
-_Last updated: 27 December 2026_
+_Last updated: 27 December 2026 (version 2)_
 
 Leanline is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Leanline/issues.
 
@@ -13,7 +13,7 @@ Leanline is a calorie, activity and wellbeing app for adults. It is made by Matt
 
 ## What Leanline keeps on your phone
 
-Leanline stores the following on your device: your profile (sex, birth year, height, weight goal and activity level), food, drink, weight, body measurements, workouts, steps, sleep, mood, toilet and water logs, and any health details you choose to add. Health details can include conditions, diabetes and glucose information, seizure records and medicines. Progress photos are read on your phone only and are never uploaded.
+Leanline stores the following on your device: your profile (sex, birth year, height, weight goal and activity level), food, drink, weight, body measurements, workouts, steps, sleep, mood, toilet and water logs, and any health details you choose to add. Health details can include conditions, diabetes and glucose information, seizure records and medicines. Progress photos are read on your phone only and are never uploaded. If you choose to tell Leanline your religion, it is used only to set your feast days and stays on your phone.
 
 Android's own backup may include this data if you have turned backup on for your phone. Leanline's optional encrypted backup file is saved where you choose.
 
@@ -31,10 +31,10 @@ Android's own backup may include this data if you have turned backup on for your
 | Food photo estimate | The photo you choose | **Your own** Cloudflare Worker, at the address you enter |
 | CamAPS FX glucose | Glucose is read from the CamAPS notification **on your phone** | Nothing is uploaded |
 
-## Google Play version: purchases and adverts
+## Purchases and adverts
 
-- **Leanline Plus** is bought through Google Play. Google handles payment; we only learn whether you own Plus.
-- **Adverts** (Google AdMob) appear only in the Google Play version, only without Plus, and never for under-18s or anyone who has told Leanline about eating-disorder history. Adverts are **never personalised**. AdMob may collect your device's advertising ID, IP address and basic device information to show and measure adverts, as described in Google's policy: https://policies.google.com/technologies/partner-sites. Nothing you log in Leanline is ever given to AdMob. Where the law requires it, you are asked for consent first and can change your choice in **Me → Leanline Plus → Advert privacy choices**.
+- **Leanline Plus** is bought through Google Play (in both the Google Play and GitHub versions). Google handles payment; we only learn whether you own Plus.
+- **Adverts** (Google AdMob) appear only without Plus, and never for under-18s or anyone who has told Leanline about eating-disorder history. Adverts are **never personalised**. AdMob may collect your device's advertising ID, IP address and basic device information to show and measure adverts, as described in Google's policy: https://policies.google.com/technologies/partner-sites. Nothing you log in Leanline is ever given to AdMob. Where the law requires it, you are asked for consent first and can change your choice in **Me → Leanline Plus → Advert privacy choices**.
 
 ## Permissions
 

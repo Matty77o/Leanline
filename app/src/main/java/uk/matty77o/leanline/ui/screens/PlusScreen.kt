@@ -49,12 +49,13 @@ fun PlusScreen(highlight: PlusFeature? = null) {
     val active by Plus.active.collectAsState()
     val offers by Store.offers.collectAsState()
     val status by Store.status.collectAsState()
-    val play = Store.isPlay || Plus.previewAsPlay
+    val play = true
     SubPage("Leanline Plus", { nav.pop() }, if (active && play) "You've got Plus. Thank you!" else "Optional extras. Everything that keeps you safe stays free.") {
-        if (!play) item(key = "github") {
+        if (!Plus.isGenuine()) item(key = "changed") {
             AppCard(padding = 18.dp) {
-                Text("Everything's unlocked in this version, with no adverts.", style = MaterialTheme.typography.titleMedium)
-                Text("Plus and adverts only apply to the Google Play version.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("⚠️ This copy of Leanline has been changed", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
+                Text("Plus can't be used in a changed copy. Everything else, including all the safety features, still works. " +
+                    "Install Leanline from Google Play or the official GitHub page to use Plus.", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
         highlight?.takeIf { play && !active }?.let { f -> item(key = "why") {
@@ -116,7 +117,7 @@ fun PlusScreen(highlight: PlusFeature? = null) {
             AppCard(padding = 18.dp) {
                 CardTitle("Always free")
                 Text("Food, drink and weight logging, calorie targets, steps, water, workouts and the exercise lock, every diabetes, hypo, " +
-                    "epilepsy and seizure feature, eating-disorder safeguards, the report for your doctor, rewards, feast days and Lemy.",
+                    "epilepsy and seizure feature, eating-disorder safeguards, Show my GP on your phone, one doctor's report a month, rewards, feast days for your religion and Lemy.",
                     style = MaterialTheme.typography.bodyMedium)
             }
         }

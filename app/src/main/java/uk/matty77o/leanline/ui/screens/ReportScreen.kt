@@ -53,6 +53,9 @@ fun ReportScreen(vm: AppViewModel) {
     val prof by vm.profile.collectAsState()
     val hp = prof?.healthProfile()
     var saved by remember { mutableStateOf(vm.savedReports()) }
+    // One free doctor's report a month; Plus makes it unlimited. Re-sending one you've made is always free.
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
+    var canMake by remember { mutableStateOf(uk.matty77o.leanline.plus.Plus.reportAvailable(ctx)) }
     val gpPrefs = remember { ctx.getSharedPreferences("doctor_report", android.content.Context.MODE_PRIVATE) }
     var gpEmail by remember { mutableStateOf(gpPrefs.getString("gp_email", "").orEmpty()) }
     val emailOk = android.util.Patterns.EMAIL_ADDRESS.matcher(gpEmail.trim()).matches()
@@ -89,13 +92,14 @@ fun ReportScreen(vm: AppViewModel) {
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
                         runCatching { vm.buildReport(from, to) }.onSuccess { file ->
+                            uk.matty77o.leanline.plus.Plus.useFreeReport(ctx); canMake = uk.matty77o.leanline.plus.Plus.reportAvailable(ctx)
                             share(file)
                             saved = vm.savedReports()
                             status = "Report ready: ${file.name}"
                         }.onFailure { status = "Couldn't make the report: ${it.message}" }
                         busy = false
                     }
-                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
+                }, enabled = !busy && canMake, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
                 // Email to your GP: the address stays on this phone only
                 androidx.compose.material3.OutlinedTextField(gpEmail, { gpEmail = it; gpPrefs.edit().putString("gp_email", it.trim()).apply() },
                     label = { Text("Your GP practice's email (optional)") }, singleLine = true,
@@ -105,11 +109,18 @@ fun ReportScreen(vm: AppViewModel) {
                     busy = true; status = null
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
-                        runCatching { vm.buildReport(from, to) }.onSuccess { file -> email(file); saved = vm.savedReports(); status = "Report ready: check the email and send it." }
+                        runCatching { vm.buildReport(from, to) }.onSuccess { file -> uk.matty77o.leanline.plus.Plus.useFreeReport(ctx); canMake = uk.matty77o.leanline.plus.Plus.reportAvailable(ctx); email(file); saved = vm.savedReports(); status = "Report ready: check the email and send it." }
                             .onFailure { status = "Couldn't make the report: ${it.message}" }
                         busy = false
                     }
-                }, enabled = !busy && emailOk, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Email PDF to my GP") }
+                }, enabled = !busy && emailOk && canMake, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Email PDF to my GP") }
+                if (!plus) {
+                    Text(if (canMake) "You get one free PDF report a month, and this month's is ready to use. Show my GP on this phone is always free."
+                        else "You've used this month's free report. The next one's free from ${Dates.uk(uk.matty77o.leanline.plus.Plus.nextFreeReport().toEpochDay())}, " +
+                            "or get unlimited reports with Plus. Show my GP on this phone and re-sending earlier reports are always free.",
+                        style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
+                    if (!canMake) TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Plus(uk.matty77o.leanline.plus.PlusFeature.REPORTS)) }) { Text("See Plus") }
+                }
                 if (!emailOk && gpEmail.isNotBlank()) Text("That doesn't look like an email address yet.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 status?.let { Note(it) }
             }

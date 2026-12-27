@@ -83,9 +83,57 @@ object FeastDays {
         Holiday("christmas", "Christmas Day", "🎅", setOf("*"), except = MUSLIM) { listOf(LocalDate.of(it, 12, 25)) },
         Holiday("boxing", "Boxing Day", "🎁", UK + setOf("IE", "AU", "NZ", "CA", "DE", "NL", "PL")) { listOf(LocalDate.of(it, 12, 26)) },
         Holiday("hogmanay", "Hogmanay / New Year's Eve", "🥂", setOf("*")) { listOf(LocalDate.of(it, 12, 31)) },
+        // Set by religion (Me → Feast days → Your religion), or on by default where they're national holidays.
+        Holiday("passover", "Passover", "🍷", setOf("IL"), "First two days") { y -> hebrew(y + 3760, android.icu.util.HebrewCalendar.NISAN, 15, 2) },
+        Holiday("rosh_hashanah", "Rosh Hashanah", "🍎", setOf("IL"), "Two days") { y -> hebrew(y + 3761, android.icu.util.HebrewCalendar.TISHRI, 1, 2) },
+        Holiday("hanukkah", "Hanukkah", "🕎", setOf("IL"), "First day") { y -> hebrew(y + 3761, android.icu.util.HebrewCalendar.KISLEV, 25, 1) },
+        Holiday("vaisakhi", "Vaisakhi", "🌾", setOf("IN"), "Dates up to 2030") { y -> VAISAKHI[y]?.let { listOf(it) } ?: emptyList() },
+        Holiday("diwali", "Diwali", "🪔", setOf("IN"), "Main day; dates up to 2030") { y -> DIWALI[y]?.let { listOf(it) } ?: emptyList() },
     )
 
     /** The holidays on by default for a phone region (two-letter country code). */
+    // Diwali (main day, Lakshmi Puja) and Vaisakhi follow Hindu calendars, so they're listed from published
+    // almanac dates (Drik Panchang via several sources agreeing). Years after 2030 need adding when published.
+    private val DIWALI = mapOf(2026 to LocalDate.of(2026, 11, 8), 2027 to LocalDate.of(2027, 10, 29), 2028 to LocalDate.of(2028, 10, 17),
+        2029 to LocalDate.of(2029, 11, 5), 2030 to LocalDate.of(2030, 10, 26))
+    private val VAISAKHI = mapOf(2027 to LocalDate.of(2027, 4, 14), 2028 to LocalDate.of(2028, 4, 13),
+        2029 to LocalDate.of(2029, 4, 14), 2030 to LocalDate.of(2030, 4, 14))
+
+    /** A Hebrew-calendar date (worked out exactly by Android's calendar) and the [days] after it. */
+    private fun hebrew(hebrewYear: Int, month: Int, day: Int, days: Int): List<LocalDate> = runCatching {
+        val h = android.icu.util.HebrewCalendar(android.icu.util.TimeZone.GMT_ZONE)
+        h.clear(); h.set(hebrewYear, month, day, 12, 0, 0)
+        val g = android.icu.util.GregorianCalendar(android.icu.util.TimeZone.GMT_ZONE); g.timeInMillis = h.timeInMillis
+        val first = LocalDate.of(g.get(android.icu.util.Calendar.YEAR), g.get(android.icu.util.Calendar.MONTH) + 1, g.get(android.icu.util.Calendar.DAY_OF_MONTH))
+        (0 until days).map { first.plusDays(it.toLong()) }
+    }.getOrDefault(emptyList())
+
+    /** Religion or beliefs, used only to choose feast days (kept on the phone). */
+    enum class Faith(val label: String) {
+        NOT_SAID("Prefer not to say"), NONE("No religion"), CHRISTIAN("Christian"), MUSLIM("Muslim"), JEWISH("Jewish"),
+        HINDU("Hindu"), SIKH("Sikh"), OTHER("Something else")
+    }
+
+    /** Holidays that belong to a religion: picked by [Faith] rather than by region once a religion is chosen. */
+    val RELIGIOUS = setOf("christmas_eve", "christmas", "easter", "pancake", "eid_fitr", "eid_adha", "passover", "rosh_hashanah", "hanukkah", "vaisakhi", "diwali")
+    private val CHRISTIAN = setOf("christmas_eve", "christmas", "easter", "pancake")
+
+    /** The feast days someone gets without choosing their own: their region's, with the religious ones for their faith. */
+    fun preset(region: String, faith: Faith): Set<String> {
+        val byRegion = defaultsFor(region)
+        if (faith == Faith.NOT_SAID) return byRegion
+        val add = when (faith) {
+            Faith.CHRISTIAN -> CHRISTIAN
+            Faith.NONE, Faith.OTHER -> CHRISTIAN intersect byRegion        // Christmas and Easter as part of local culture
+            Faith.MUSLIM -> setOf("eid_fitr", "eid_adha")
+            Faith.JEWISH -> setOf("passover", "rosh_hashanah", "hanukkah")
+            Faith.HINDU -> setOf("diwali")
+            Faith.SIKH -> setOf("vaisakhi", "diwali")                   // Diwali is also Bandi Chhor Divas
+            Faith.NOT_SAID -> emptySet()
+        }
+        return (byRegion - RELIGIOUS) + add
+    }
+
     fun defaultsFor(region: String): Set<String> {
         val r = region.uppercase().ifBlank { "GB" }
         return CATALOGUE.filter { ("*" in it.regions || r in it.regions) && r !in it.except }.map { it.id }.toSet()

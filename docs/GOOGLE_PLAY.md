@@ -1,16 +1,20 @@
 # Getting Leanline onto Google Play
 
-The app side is done: every CI build now makes two things.
+The app side is done: every CI build now makes two things, and **both have Leanline Plus and adverts**.
 
-- **Leanline.apk**: the GitHub version, as before. It updates itself, has everything unlocked and shows no adverts.
-- **Leanline-GooglePlay.aab**: the Google Play version. It has Leanline Plus (Play Billing) and AdMob banners, and it doesn't update itself (Play doesn't allow that).
+- **Leanline.apk**: the GitHub version. It updates itself from GitHub releases.
+- **Leanline-GooglePlay.aab**: the Google Play version. It doesn't update itself (Play doesn't allow that).
+
+**Changed copies:** both check, every start, that they're signed with Leanline's own key and aren't debuggable. A copy that's been unpacked, changed and re-signed keeps every safety feature, but Plus (bought or by code) won't switch on and adverts stay on. Access codes are stored only as a check and re-verified every start.
+
+**Purchases in the GitHub version** go through Google Play too. They only work if (1) the app is on Google Play (any track, even internal testing), (2) the phone has Google Play, and (3) Play signs the app with **your own key** (see step 3). If you let Google make its own signing key, add its SHA-256 fingerprint (Play Console → Test and release → App integrity) as a GitHub secret called `PLAY_SIGNING_SHA256`, or the Play version will think it's been changed.
 
 Everything below is done by you in Google Play Console and AdMob. None of it can be done from the code.
 
 ## 1. Account and app
 1. Make a Google Play developer account (one-off fee). A **personal** account made after November 2023 must run a **closed test with at least 12 testers for 14 days in a row** before it can publish to everyone. Start this early.
 2. Create the app. Package name: `uk.matty77o.leanline`. Default language: English (United Kingdom). App, free, with in-app purchases and ads.
-3. **App signing:** choose to use your own existing key (upload `leanline-release.jks` with Google's PEPK tool when asked). That way the GitHub version and the Play version are signed the same, so either can update the other. If you let Google make a new key instead, you'd have to uninstall the GitHub version before installing from Play (deleting its data, so make a backup first).
+3. **App signing: choose to use your own existing key** (upload `leanline-release.jks` with Google's PEPK tool when asked). This matters: it's what lets the GitHub version buy Plus, and lets either version update the other. If you let Google make a new key instead, you'd have to uninstall the GitHub version before installing from Play (deleting its data, so make a backup first).
 4. Upload `Leanline-GooglePlay.aab` from the latest GitHub release to an internal test track first.
 
 ## 2. Leanline Plus (Monetise → Products)
@@ -22,11 +26,11 @@ Everything below is done by you in Google Play Console and AdMob. None of it can
 
 The IDs must match exactly. Prices appear in the app automatically once the products are active.
 
-What Plus unlocks: no adverts, the meal planner, recipes (from a link and world recipes), eating out (takeaway planner and restaurant mode), deeper insights (food insights and 3-month or custom reports), Lemy's photo booth and show-off GIF, and all seven snack games.
+What Plus unlocks: no adverts, unlimited doctor's reports (one a month free), choosing your own feast days (free: set by religion and region), the meal planner, recipes (from a link and world recipes), eating out (takeaway planner and restaurant mode), deeper insights (food insights and 3-month or custom reports), Lemy's photo booth and show-off GIF, and all seven snack games.
 
-Always free: all logging, targets, steps, water, weight, workouts, the exercise lock, every diabetes, hypo, epilepsy and seizure feature, eating-disorder safeguards, the doctor's report, rewards, feast days and Lemy.
+Always free: all logging, targets, steps, water, weight, workouts, the exercise lock, every diabetes, hypo, epilepsy and seizure feature, eating-disorder safeguards, Show my GP on the phone, one doctor's report a month, rewards, feast days for your religion and Lemy.
 
-**Free for you two:** Matt and Sev each have a private access code (Me → Leanline Plus → Have an access code?). The codes aren't in the repository; only scrambled checks of them are. You can also give anyone Plus with Play's own promo codes, or add Google accounts as **licence testers** so test purchases cost nothing.
+**Free for you two:** Matt and Sev each have a private access code (Me → Leanline Plus → Have an access code?), which works in both versions. The codes aren't in the repository; only scrambled checks of them are. You can also give anyone Plus with Play's own promo codes, or add Google accounts as **licence testers** so test purchases cost nothing.
 
 ## 3. Adverts (AdMob)
 1. Make an AdMob account, add the app (Android, linked to the Play listing) and create one **Banner** ad unit.
@@ -34,7 +38,7 @@ Always free: all logging, targets, steps, water, weight, workouts, the exercise 
 3. In AdMob → Privacy & messaging, create a **GDPR (UK/EEA) consent message**. The app shows it automatically.
 4. In AdMob → Blocking controls → Sensitive categories, **block**: weight loss, dieting, cosmetic procedures and body modification, alcohol, gambling, dating, and drugs and supplements. Adverts for diet products in a diet app can do real harm.
 
-Where adverts show: one small banner at the bottom of the Diary and one under the tabs on Progress. Never on Today, the lock and safety screens, setup, the doctor's report, or Lemy. Never personalised, never for under-18s, never for anyone with eating-disorder history set.
+Where adverts show (both versions): one small banner at the bottom of the Diary and one under the tabs on Progress. Never on Today, the lock and safety screens, setup, the doctor's report, or Lemy. Never personalised, never for under-18s, never for anyone with eating-disorder history set.
 
 ## 4. Policy forms (App content)
 - **Privacy policy URL:** https://github.com/Matty77o/Leanline/blob/main/PRIVACY.md (also linked in Me → Privacy policy).

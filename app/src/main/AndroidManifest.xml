@@ -58,6 +58,8 @@
         android:theme="@style/Theme.Leanline"
         android:usesCleartextTraffic="false">
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui,ocr" />
+        <!-- AdMob app ID (Google's test ID unless ADMOB_APP_ID is set in CI) -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -166,6 +166,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setFeast(id: String, on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.set(getApplication(), id, on); feastVersion.value++ }
     fun setFeastRecovery(on: Boolean) { uk.matty77o.leanline.data.FeastPrefs.setRecoveryOn(getApplication(), on); feastVersion.value++ }
     fun resetFeasts() { uk.matty77o.leanline.data.FeastPrefs.reset(getApplication()); feastVersion.value++ }
+    fun setFaith(f: uk.matty77o.leanline.engine.FeastDays.Faith) { uk.matty77o.leanline.data.FeastPrefs.setFaith(getApplication(), f); feastVersion.value++ }
 
     // ---------- rewards and forfeits ----------
     data class RewardsState(val progress: List<uk.matty77o.leanline.engine.Rewards.Progress>, val tokens: Map<uk.matty77o.leanline.engine.Rewards.Kind, Int>,

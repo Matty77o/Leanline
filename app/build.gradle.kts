@@ -86,25 +86,25 @@ android {
         versionCode = runNumber + 100
         versionName = "3.5.0"
         buildConfigField("String", "PRIVACY_URL", "\"https://github.com/Matty77o/Leanline/blob/main/PRIVACY.md\"")
+        // AdMob: Google's public test IDs unless the real ones are given (CI secrets ADMOB_APP_ID / ADMOB_BANNER_ID).
+        val appId = System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544~3347511713"
+        val banner = System.getenv("ADMOB_BANNER_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544/6300978111"
+        manifestPlaceholders["admobAppId"] = appId
+        buildConfigField("String", "ADMOB_BANNER", "\"$banner\"")
+        buildConfigField("boolean", "ADMOB_TEST_IDS", (System.getenv("ADMOB_APP_ID").isNullOrBlank()).toString())
+        // Genuine copies are signed with one of these (SHA-256 of the signing certificate). The first is Leanline's
+        // own key; PLAY_SIGNING_SHA256 adds Google's app-signing key if Play signs the app with its own.
+        val certs = listOf("E70536A0E1EA3C6049B445F98FBD67E97EA5FF5F829CAC29E422C4BE5CB72D55",
+            System.getenv("PLAY_SIGNING_SHA256").orEmpty().replace(":", "").uppercase()).filter { it.isNotBlank() }
+        buildConfigField("String", "SIGNING_CERTS", "\"${certs.joinToString(",")}\"")
     }
 
-    // Two versions: "github" (sideloaded, updates itself, everything unlocked, no ads) and
-    // "play" (Google Play: Play Billing for Leanline Plus, AdMob banners, no self-updating).
+    // Two versions, both with Leanline Plus and adverts: "github" (sideloaded, updates itself from GitHub releases)
+    // and "play" (Google Play, which doesn't allow apps to update themselves).
     flavorDimensions += "store"
     productFlavors {
-        create("github") {
-            dimension = "store"
-            buildConfigField("String", "ADMOB_BANNER", "\"\"")
-        }
-        create("play") {
-            dimension = "store"
-            // Google's public test IDs unless the real ones are given (CI secrets ADMOB_APP_ID / ADMOB_BANNER_ID).
-            val appId = System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544~3347511713"
-            val banner = System.getenv("ADMOB_BANNER_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544/6300978111"
-            manifestPlaceholders["admobAppId"] = appId
-            buildConfigField("String", "ADMOB_BANNER", "\"$banner\"")
-            buildConfigField("boolean", "ADMOB_TEST_IDS", (System.getenv("ADMOB_APP_ID").isNullOrBlank()).toString())
-        }
+        create("github") { dimension = "store" }
+        create("play") { dimension = "store" }
     }
 
     signingConfigs {
@@ -189,10 +189,10 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("com.google.guava:guava:33.3.1-android") // CameraX hands back a Guava ListenableFuture
 
-    // Google Play build only: Leanline Plus purchases and adverts (with the UK consent form)
-    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0")
-    "playImplementation"("com.google.android.gms:play-services-ads:25.4.0")
-    "playImplementation"("com.google.android.ump:user-messaging-platform:4.0.0")
+    // Leanline Plus purchases and adverts (with the UK consent form)
+    implementation("com.android.billingclient:billing-ktx:8.3.0")
+    implementation("com.google.android.gms:play-services-ads:25.4.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

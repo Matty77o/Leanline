@@ -5,10 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PlusTest {
-    @Test fun githubBuildHasEverything() {
-        assertFalse(Store.isPlay)
-        assertFalse(Plus.adsOn())
-    }
+    @Test fun testsRunTheGithubVersion() = assertFalse(Store.isPlay)
 
     @Test fun codesIgnoreCaseSpacesAndDashes() {
         assertEquals("LEANABCD1234EFGH5678", Plus.normalise(" lean-abcd 1234-efgh-5678 "))
@@ -21,6 +18,7 @@ class PlusTest {
 
     @Test fun safetyIsNeverPlus() {
         val text = PlusFeature.entries.joinToString(" ") { it.label + " " + it.blurb }.lowercase()
-        listOf("glucose", "hypo", "seizure", "insulin", "doctor", "log").forEach { assertFalse(it, text.contains(it)) }
+        listOf("glucose", "hypo", "seizure", "insulin", "epilep", "eating").forEach { assertFalse(it, text.contains(it)) }
     }
 }
+

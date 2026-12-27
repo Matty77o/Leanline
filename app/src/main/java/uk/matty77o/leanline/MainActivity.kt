@@ -130,6 +130,9 @@ class LeanApp : Application() {
         CrashNote.install(this)
         uk.matty77o.leanline.plus.Plus.load(this)
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
+        // When Plus switches on or off (a purchase, an access code, a lapsed subscription), feast days follow
+        val appCtx = this
+        uk.matty77o.leanline.plus.Plus.onChange = { uk.matty77o.leanline.data.FeastPrefs.apply(appCtx) }
         uk.matty77o.leanline.lemy.LemyLook.load(this)
         uk.matty77o.leanline.track.ensureChannel(this)
         // Re-arming alarms, walk detection, backups and the widget doesn't need to hold up the first screen:
