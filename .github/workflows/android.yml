@@ -95,14 +95,14 @@ jobs:
           TAG="v${VERSION}-build${{ github.run_number }}"
           cp app/build/outputs/apk/github/release/app-github-release.apk Lemy.apk
           # Copy under the old name so phones on older builds still find the update
-          cp Lemy.apk Lemy.apk
+          cp Lemy.apk Leanline.apk
           cp app/build/outputs/bundle/playRelease/app-play-release.aab Lemy-GooglePlay.aab
           # The full-app tour goes in one zip; the other previews are attached as pictures.
           (cd app/build/lemy-preview 2>/dev/null && ls tour-* >/dev/null 2>&1 && zip -q -r ../../../ui-tour.zip tour-*) || true
           PREVIEWS=$(ls app/build/lemy-preview/*.png app/build/lemy-preview/*.gif 2>/dev/null | grep -v '/tour-' || true)
           [ -f ui-tour.zip ] && PREVIEWS="$PREVIEWS ui-tour.zip"
           { echo "Platforms offered/installed:"; cat sdk-platforms.txt 2>/dev/null; } > build-info.txt
-          gh release create "$TAG" Lemy.apk Lemy.apk Lemy-GooglePlay.aab $PREVIEWS build-info.txt \
+          gh release create "$TAG" Lemy.apk Leanline.apk Lemy-GooglePlay.aab $PREVIEWS build-info.txt \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "Lemy ${VERSION} (build ${{ github.run_number }})" \
