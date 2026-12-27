@@ -47,8 +47,8 @@ object HomeLemy {
         val tip = if (frac >= 1f) 0f else frac
         val a = (-Math.PI / 2 + 2 * Math.PI * tip)
         val mood = when (state) { "over" -> Mood.WORRIED; "p0", "p75" -> Mood.PROUD; else -> Mood.HAPPY }
-        val s = 2.05f
-        c.save(); c.translate(mid - 50f * s, mid + 6f - 40f * s); c.scale(s, s)
+        val s = 2.6f
+        c.save(); c.translate(mid - 50f * s, mid + 4f - 38f * s); c.scale(s, s)
         LemyArt.draw(c, LemyArt.Pose(mood = mood, item = look.wear, faceItem = look.face, headOnly = true, look = look, time = 1.2f,
             wideEyes = true, lookX = kotlin.math.cos(a).toFloat(), lookY = kotlin.math.sin(a).toFloat()))
         c.restore()
