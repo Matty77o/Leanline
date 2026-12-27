@@ -97,7 +97,7 @@ object TodayPrefs {
     fun setSimple(ctx: android.content.Context, on: Boolean) = p(ctx).edit().putBoolean("simple", on).apply()
 }
 
-private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
+private fun waterLabel(ml: Int): String = uk.matty77o.leanline.engine.Fluid.label(ml)
 
 @Composable
 fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
@@ -236,7 +236,7 @@ private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanl
             style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(14.dp))
         val ml = m.day?.totalWaterMl ?: 0
-        Text("💧 Drinks today: ${if (ml >= 1000) String.format(java.util.Locale.UK, "%.1f L", ml / 1000.0) else "$ml ml"}", style = MaterialTheme.typography.titleMedium)
+        Text("💧 Drinks today: ${uk.matty77o.leanline.engine.Fluid.label(ml)}", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml" },
                 modifier = Modifier.weight(1f)) { Text("+250 ml") }

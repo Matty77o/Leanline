@@ -58,8 +58,8 @@ object WidgetMetrics {
         fun frac(v: Double, t: Double) = if (t <= 0) 0f else (v / t).toFloat().coerceIn(0f, 1f)
         val p = Stat("protein", if (s.proteinTarget > 0) String.format(Locale.UK, "%.0f/%.0fg", s.protein, s.proteinTarget) else String.format(Locale.UK, "%.0fg", s.protein),
             if (s.proteinTarget > 0) String.format(Locale.UK, "%.0f / %.0f g", s.protein, s.proteinTarget) else String.format(Locale.UK, "%.0f g", s.protein), frac(s.protein, s.proteinTarget))
-        val w = Stat("drinks", String.format(Locale.UK, "%.1f/%.1fL", s.waterMl / 1000.0, s.waterTarget / 1000.0),
-            String.format(Locale.UK, "%.1f / %.1f L", s.waterMl / 1000.0, s.waterTarget / 1000.0), frac(s.waterMl.toDouble(), s.waterTarget.toDouble()))
+        val w = Stat("drinks", "${uk.matty77o.leanline.engine.Fluid.litres(s.waterMl)}/${uk.matty77o.leanline.engine.Fluid.litres(s.waterTarget)}L",
+            "${uk.matty77o.leanline.engine.Fluid.litres(s.waterMl)} / ${uk.matty77o.leanline.engine.Fluid.litres(s.waterTarget)} L", frac(s.waterMl.toDouble(), s.waterTarget.toDouble()))
         val st = s.steps?.let { Stat("steps", String.format(Locale.UK, "%,d", it), String.format(Locale.UK, "%,d / %,d", it, stepGoal), frac(it.toDouble(), stepGoal.toDouble())) }
             ?: Stat("steps", "–", "–", 0f)
         return listOf(p, w, st)
@@ -67,7 +67,7 @@ object WidgetMetrics {
 
     fun stats(s: State): String {
         val p = if (s.proteinTarget > 0) String.format(Locale.UK, "Protein %.0f/%.0f g", s.protein, s.proteinTarget) else String.format(Locale.UK, "Protein %.0f g", s.protein)
-        val w = String.format(Locale.UK, "Drinks %.1f/%.1f L", s.waterMl / 1000.0, s.waterTarget / 1000.0)
+        val w = "Drinks ${uk.matty77o.leanline.engine.Fluid.litres(s.waterMl)}/${uk.matty77o.leanline.engine.Fluid.litres(s.waterTarget)} L"
         val st = s.steps?.let { String.format(Locale.UK, "%,d steps", it) } ?: "Steps –"
         return "$p · $w · $st"
     }

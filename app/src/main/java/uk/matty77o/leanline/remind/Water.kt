@@ -143,7 +143,7 @@ class WaterWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val n = NotificationCompat.Builder(ctx, "water_v10").setSmallIcon(R.drawable.ic_stat_water)
             .setLargeIcon(waterGlassIcon(ctx))
             .setContentTitle(title)
-            .setContentText(message ?: String.format(java.util.Locale.UK, "%.1f of %.1f L so far today", drunk / 1000.0, target / 1000.0))
+            .setContentText(message ?: "${uk.matty77o.leanline.engine.Fluid.label(drunk)} of ${uk.matty77o.leanline.engine.Fluid.label(target)} so far today")
             .setContentIntent(open).setAutoCancel(true).addAction(0, "+250 ml", add).build()
         NotificationManagerCompat.from(ctx).notify(7, n)
         return true

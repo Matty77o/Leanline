@@ -88,7 +88,7 @@ import uk.matty77o.leanline.ui.toInput
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-private fun waterLabel(ml: Int): String = if (ml < 1000) "$ml ml" else String.format(java.util.Locale.UK, "%.2f L", ml / 1000.0)
+private fun waterLabel(ml: Int): String = uk.matty77o.leanline.engine.Fluid.label(ml)
 
 @Composable
 fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
