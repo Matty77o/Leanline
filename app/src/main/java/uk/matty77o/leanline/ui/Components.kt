@@ -1,5 +1,11 @@
 package uk.matty77o.leanline.ui
 
+import androidx.compose.ui.semantics.contentDescription
+
+import androidx.compose.ui.semantics.semantics
+
+import androidx.compose.runtime.collectAsState
+
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedVisibility
@@ -114,7 +120,10 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 26.dp, end = 14.dp, top = if (compact) 12.dp else 64.dp, bottom = if (compact) 8.dp else 22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onBackground)
+                        PlusBadge(if (compact) 26.dp else 36.dp, Modifier.padding(start = if (compact) 8.dp else 12.dp))
+                    }
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp))
                 }
                 action?.invoke()
@@ -136,6 +145,22 @@ private fun CollapsedBar(title: String, state: androidx.compose.foundation.lazy.
             .padding(start = if (onBack != null) 12.dp else 26.dp, end = 16.dp, top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) { HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.size(40.dp), onBack); Spacer(Modifier.width(12.dp)) }
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (onBack == null) PlusBadge(22.dp, Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/** With Lemy Plus: an orange circle with a + after the page title ("Today +"). Nothing without Plus. */
+@Composable
+fun PlusBadge(size: Dp, modifier: Modifier = Modifier) {
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
+    if (!plus) return
+    Box(modifier.size(size).clip(CircleShape).background(Color(0xFFF5861F))
+        .semantics { contentDescription = "Lemy Plus" }, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val c = this.size.width / 2f; val arm = this.size.width * 0.27f; val w = this.size.width * 0.13f
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(c - arm, c), androidx.compose.ui.geometry.Offset(c + arm, c), w, androidx.compose.ui.graphics.StrokeCap.Round)
+            drawLine(Color.White, androidx.compose.ui.geometry.Offset(c, c - arm), androidx.compose.ui.geometry.Offset(c, c + arm), w, androidx.compose.ui.graphics.StrokeCap.Round)
         }
     }
 }
