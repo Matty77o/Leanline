@@ -60,6 +60,7 @@ Where adverts show (both versions): one small banner at the bottom of the Diary 
 | Health and fitness, personal info, photos | No | No | Stays on the device (an on-device feature isn't "collection") |
 | Device or other IDs (advertising ID) | Yes, by AdMob | Yes, with Google for adverts | Only in the Play version without Plus. Not personalised. Can't be turned off except by buying Plus |
 | App activity / diagnostics | Yes, by AdMob | Yes | Advert measurement |
+| Crash logs and diagnostics | Yes, by Firebase Crashlytics | No | To fix bugs. Optional: users can turn it off (Me → Backup and data) |
 | Purchase history | Yes, by Google Play | No | For Plus |
 | Encrypted in transit | Yes | | |
 | Deletion | Users can delete everything in the app | | Me → Backup and data → Delete all data |

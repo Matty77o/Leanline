@@ -420,6 +420,20 @@ fun DataScreen(vm: AppViewModel) {
                 }) }
         }
         item { SectionLabel("Danger zone") }
+        item {
+            val c = LocalContext.current
+            var crash by remember { mutableStateOf(uk.matty77o.leanline.CrashReports.enabled(c)) }
+            AppCard(padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Send crash reports", style = MaterialTheme.typography.titleMedium)
+                        Text("If Leanline closes unexpectedly, what went wrong in the app (plus your phone model and Android version) is sent so it can be fixed. Nothing you log is included.",
+                            style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                    }
+                    Switch(crash, { crash = it; uk.matty77o.leanline.CrashReports.setEnabled(c, it) })
+                }
+            }
+        }
         item { GroupCard { ListRow("Delete all data", "Removes everything from this phone", Icons.Rounded.DeleteForever, OneUi.Red, onClick = { confirmDelete = true }) } }
         item { Note("On-phone automatic backups use this installation’s Android Keystore and may not survive uninstalling or moving to another phone. Off-device copies use the same key unless you set a portable passphrase; portable copies can be restored on another installation with that passphrase. Manual JSON/CSV exports are unencrypted files.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }

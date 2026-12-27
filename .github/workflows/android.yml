@@ -40,6 +40,12 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-4.14.1-sdk34
 
+      - name: Add Firebase config (from the GOOGLE_SERVICES_JSON secret, if set)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; echo "Firebase config added"; else echo "No Firebase config: building without crash reports"; fi
+
       - name: Run unit tests (calculation engine)
         run: |
           set -o pipefail

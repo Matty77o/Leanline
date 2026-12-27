@@ -13,3 +13,5 @@ captures/
 secrets/
 *.leanline.json
 leanline-backup*.json
+# Firebase keys come from the GOOGLE_SERVICES_JSON secret in CI
+app/google-services.json

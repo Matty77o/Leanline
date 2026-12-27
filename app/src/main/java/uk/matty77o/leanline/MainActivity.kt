@@ -129,6 +129,7 @@ class LeanApp : Application() {
         super.onCreate()
         CrashNote.install(this)
         uk.matty77o.leanline.plus.Plus.load(this)
+        CrashReports.apply(this)
         uk.matty77o.leanline.data.FeastPrefs.apply(this)
         // When Plus switches on or off (a purchase, an access code, a lapsed subscription), feast days follow
         val appCtx = this

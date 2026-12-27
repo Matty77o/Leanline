@@ -1,6 +1,6 @@
 # Leanline privacy policy
 
-_Last updated: 27 December 2026 (version 2)_
+_Last updated: 27 December 2026 (version 3)_
 
 Leanline is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Leanline/issues.
 
@@ -30,6 +30,10 @@ Android's own backup may include this data if you have turned backup on for your
 | Household sync | Your household's shared data | **Your own** database, at the address you enter |
 | Food photo estimate | The photo you choose | **Your own** Cloudflare Worker, at the address you enter |
 | CamAPS FX glucose | Glucose is read from the CamAPS notification **on your phone** | Nothing is uploaded |
+
+## Crash reports
+
+If Leanline closes unexpectedly, a crash report is sent to Google's Firebase Crashlytics so the problem can be fixed. It contains what went wrong in the app's code, your phone model, Android version, the app version and a random install ID. Nothing you log (food, weight, health or anything else) is included. You can turn this off in **Me → Backup and data → Send crash reports**. See https://firebase.google.com/support/privacy.
 
 ## Purchases and adverts
 

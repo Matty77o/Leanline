@@ -193,6 +193,9 @@ dependencies {
     implementation("com.android.billingclient:billing-ktx:8.3.0")
     implementation("com.google.android.gms:play-services-ads:25.4.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
+    // Crash reports (Firebase Crashlytics). Only switched on when the build has google-services.json.
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
@@ -215,4 +218,11 @@ tasks.withType<Test>().configureEach {
         "robolectric.dependency.repo.url",
         System.getProperty("robolectric.dependency.repo.url") ?: "https://repo.maven.apache.org/maven2"
     )
+}
+
+// Firebase: google-services.json holds the project's keys, so it isn't in this public repository. CI writes it from
+// the GOOGLE_SERVICES_JSON secret. Without it the app builds and runs normally, just without crash reports.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
