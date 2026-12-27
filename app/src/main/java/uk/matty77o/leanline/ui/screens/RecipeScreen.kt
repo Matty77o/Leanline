@@ -64,6 +64,7 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
     var cooked by remember { mutableStateOf("") }
     var loaded by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<RecipeItemEntity?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(r.id) {
         vm.food(r.id)?.let { name = it.name }
         vm.recipeMeta(r.id)?.let { portions = it.portions.toString(); cooked = it.cookedWeightG?.let { c -> f0(c).replace(",", "") } ?: "" }
@@ -131,7 +132,15 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
                 Text("Save recipe", style = MaterialTheme.typography.titleMedium)
             }
         }
+        item {
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete recipe", color = uk.matty77o.leanline.ui.OneUi.Red) }
+        }
     }
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete ${name.ifBlank { "this recipe" }}?") },
+        text = { Text("The recipe and its ingredients are removed. Anything you've already logged from it stays in your diary.") },
+        // Leaves without saving, so the recipe isn't put back
+        confirmButton = { TextButton(onClick = { vm.deleteRecipe(r.id); confirmDelete = false; nav.pop() }) { Text("Delete", color = uk.matty77o.leanline.ui.OneUi.Red) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
     editing?.let { item ->
         var g by remember(item.id) { mutableStateOf(f0(item.grams).replace(",", "")) }
         AlertDialog(onDismissRequest = { editing = null }, title = { Text(item.name) },

@@ -1084,6 +1084,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         recalcRecipe(recipeId)
     }
     fun updateIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.saveRecipeItem(i); recalcRecipe(i.recipeFoodId) }
+    /** Deletes a recipe and its ingredients. Anything already logged from it stays in the diary. */
+    fun deleteRecipe(id: Long) = viewModelScope.launch {
+        val r = dao.recipe(id) ?: return@launch
+        dao.deleteRecipeItemsOf(id); dao.deleteRecipeRow(id)
+        uk.matty77o.leanline.sync.HouseholdSync.deleted(getApplication(), "recipes", r.uid)
+        message.value = "Recipe deleted."
+    }
+    val recipeList = dao.recipeNamesFlow().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
     fun deleteIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.deleteRecipeItem(i); recalcRecipe(i.recipeFoodId) }
     fun saveRecipeMeta(id: Long, name: String, portions: Int, cooked: Double?) = viewModelScope.launch {
         val old = dao.recipe(id)

@@ -19,6 +19,7 @@ sealed interface Route {
     data object Track : Route
     data class ToiletEdit(val day: Long, val id: Long? = null, val urine: Boolean = true, val bowel: Boolean = false) : Route
     data class RecipeEditor(val id: Long) : Route
+    data object Recipes : Route
     data object Reminders : Route
     data object Goals : Route
     data object Connections : Route

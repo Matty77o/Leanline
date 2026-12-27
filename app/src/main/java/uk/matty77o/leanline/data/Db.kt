@@ -21,9 +21,9 @@ interface LeanDao {
     @Query("SELECT * FROM profile WHERE id = 1") suspend fun profileNow(): ProfileEntity?
     @Upsert suspend fun saveProfile(p: ProfileEntity)
 
-    @Query("SELECT * FROM food ORDER BY favourite DESC, lastUsed DESC LIMIT 200") fun library(): Flow<List<FoodEntity>>
+    @Query("SELECT * FROM food WHERE NOT (source = 'RECIPE' AND id NOT IN (SELECT foodId FROM recipe)) ORDER BY favourite DESC, lastUsed DESC LIMIT 200") fun library(): Flow<List<FoodEntity>>
     @Query("SELECT * FROM food WHERE barcode = :code LIMIT 1") suspend fun foodByBarcode(code: String): FoodEntity?
-    @Query("SELECT * FROM food WHERE name LIKE '%' || :q || '%' OR brand LIKE '%' || :q || '%' ORDER BY favourite DESC, lastUsed DESC LIMIT 50")
+    @Query("SELECT * FROM food WHERE (name LIKE '%' || :q || '%' OR brand LIKE '%' || :q || '%') AND NOT (source = 'RECIPE' AND id NOT IN (SELECT foodId FROM recipe)) ORDER BY favourite DESC, lastUsed DESC LIMIT 50")
     suspend fun searchLocal(q: String): List<FoodEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFood(f: FoodEntity): Long
     @Query("UPDATE food SET lastUsed = :t WHERE id = :id") suspend fun touchFood(id: Long, t: Long)
@@ -178,6 +178,7 @@ interface LeanDao {
 
     // ---- recipes ----
     @Query("SELECT * FROM recipe WHERE foodId = :id") suspend fun recipe(id: Long): RecipeEntity?
+    @Query("SELECT f.id AS id, f.name AS name, r.owner AS owner FROM food f INNER JOIN recipe r ON r.foodId = f.id ORDER BY f.name COLLATE NOCASE") fun recipeNamesFlow(): Flow<List<RecipeName>>
     @Upsert suspend fun saveRecipe(r: RecipeEntity)
     @Query("SELECT * FROM recipe_item WHERE recipeFoodId = :id ORDER BY id") fun recipeItems(id: Long): Flow<List<RecipeItemEntity>>
     @Query("SELECT * FROM recipe_item WHERE recipeFoodId = :id") suspend fun recipeItemsNow(id: Long): List<RecipeItemEntity>

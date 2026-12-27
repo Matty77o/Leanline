@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Your recipes, and deleting them.** Add food now has a **Your recipes** button next to **New recipe**: every recipe in one scrolling list, tap to open, bin to delete. You can also delete a recipe from the bottom of the recipe itself. Anything already logged from it stays in your diary, and with household sync on it goes from the other phone too.
 - **Fixed: "Add to a recipe" from What have I got.** With lots of recipes, the "Or start a new recipe" box was squashed and cut off, and name tags were shortened to "M" or "Se". The list now scrolls, shows all your recipes, and the tags stay whole.
 - **Fixed: "Create a recipe or meal" sometimes did nothing.** With lots of recent foods, the box to name your recipe was never shown. It now always opens, and the button is a proper full-width one.
 - **A new icon: Lemy's face**, inside the calorie ring. Lemy's eyes follow the ring as it fills, and the face changes with it: content in the morning, chuffed when you hit your target, worried when you go over. Themed icons on Android 13 and newer get a one-colour version.

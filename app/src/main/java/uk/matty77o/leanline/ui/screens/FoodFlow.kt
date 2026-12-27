@@ -181,9 +181,11 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                 ActionButton(Icons.Rounded.EditNote, "Enter\nfrom label", OneUi.Purple, Modifier.weight(1f)) { nav.push(Route.ManualFood(r.meal, r.day, null, null, recipeId = r.recipeId)) }
             }
             // A full-width button (the old text link was easy to miss)
-            if (r.recipeId == null) androidx.compose.material3.OutlinedButton(onClick = { newRecipe = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Create a recipe or meal")
+            if (r.recipeId == null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedButton(onClick = { newRecipe = true }, modifier = Modifier.weight(1.4f)) {
+                    Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("New recipe", maxLines = 1)
+                }
+                androidx.compose.material3.OutlinedButton(onClick = { nav.push(Route.Recipes) }, modifier = Modifier.weight(1f)) { Text("Your recipes", maxLines = 1) }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }

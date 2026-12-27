@@ -371,6 +371,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Reminders -> uk.matty77o.leanline.ui.screens.RemindersScreen(vm)
                             is Route.ToiletEdit -> uk.matty77o.leanline.ui.screens.ToiletEditScreen(vm, route)
                             is Route.RecipeEditor -> uk.matty77o.leanline.ui.screens.RecipeEditorScreen(vm, route)
+                            Route.Recipes -> uk.matty77o.leanline.ui.screens.YourRecipesScreen(vm)
                         }
                     }
                 }
