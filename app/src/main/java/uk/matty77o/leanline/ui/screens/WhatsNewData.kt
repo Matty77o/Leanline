@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**Fixed: \"Create a recipe or meal\" sometimes did nothing.** With lots of recent foods, the box to name your recipe was never shown. It now always opens, and the button is a proper full-width one.",
         "**A new icon: Lemy's face**, inside the calorie ring. Lemy's eyes follow the ring as it fills, and the face changes with it: content in the morning, chuffed when you hit your target, worried when you go over. Themed icons on Android 13 and newer get a one-colour version.",
         "**Plus: your Lemy on your home screen.** On the Lemy tab, add your own dressed-up Lemy to your home screen, named whatever you've called them. They watch today's calorie ring too, and change when you change their outfit or name.",
         "**Leanline is now Lemy: Calorie & Step Buddy.** Same app, new name, named after the leopard cub. Your diary, weigh-ins, Plus and settings are all kept, and updates carry on as normal. Lemy Plus is the new name for Leanline Plus, and new backups and saved pictures use the Lemy name (older backups still restore).",

@@ -180,8 +180,11 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                 ActionButton(Icons.Rounded.TravelExplore, "Search\nUK shops", OneUi.Green, Modifier.weight(1f), enabled = q.isNotBlank()) { vm.searchOnline(q) }
                 ActionButton(Icons.Rounded.EditNote, "Enter\nfrom label", OneUi.Purple, Modifier.weight(1f)) { nav.push(Route.ManualFood(r.meal, r.day, null, null, recipeId = r.recipeId)) }
             }
-            if (r.recipeId == null) Text("Create a recipe or meal", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 28.dp).clip(RoundedCornerShape(50)).clickable { newRecipe = true }.padding(vertical = 6.dp))
+            // A full-width button (the old text link was easy to miss)
+            if (r.recipeId == null) androidx.compose.material3.OutlinedButton(onClick = { newRecipe = true },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text("Create a recipe or meal")
+            }
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }
         when (val s = search) {
@@ -219,17 +222,18 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
         } else if (search == SearchState.Idle) item {
             Note("Scan a barcode or search to get started. Foods you add are saved here so they work offline next time.", Modifier.padding(horizontal = 28.dp))
         }
-        if (newRecipe) item {
-            var name by remember { mutableStateOf("") }
-            var portions by remember { mutableStateOf("2") }
-            androidx.compose.material3.AlertDialog(onDismissRequest = { newRecipe = false }, title = { Text("New recipe or meal") },
-                text = { Column { TextFieldRow("Name", name, { name = it }); NumField("Portions it makes", portions, { portions = it.filter(Char::isDigit) }, decimal = false) } },
-                confirmButton = { androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
-                    scope.launch { val id = vm.newRecipe(name.trim(), portions.toIntOrNull()?.coerceAtLeast(1) ?: 1); newRecipe = false; nav.push(Route.RecipeEditor(id)) }
-                }) { Text("Create") } },
-                dismissButton = { androidx.compose.material3.TextButton(onClick = { newRecipe = false }) { Text("Cancel") } })
-        }
         item { Note("UK product data from Open Food Facts (ODbL). Community data can contain mistakes, so check against the pack.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
+    }
+    // Outside the list: inside it, the pop-up was only drawn once scrolled into view, so the button often did nothing
+    if (newRecipe) {
+        var name by remember { mutableStateOf("") }
+        var portions by remember { mutableStateOf("2") }
+        androidx.compose.material3.AlertDialog(onDismissRequest = { newRecipe = false }, title = { Text("New recipe or meal") },
+            text = { Column { TextFieldRow("Name", name, { name = it }); NumField("Portions it makes", portions, { portions = it.filter(Char::isDigit) }, decimal = false) } },
+            confirmButton = { androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+                scope.launch { val id = vm.newRecipe(name.trim(), portions.toIntOrNull()?.coerceAtLeast(1) ?: 1); newRecipe = false; nav.push(Route.RecipeEditor(id)) }
+            }) { Text("Create") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { newRecipe = false }) { Text("Cancel") } })
     }
 }
 
