@@ -51,7 +51,7 @@ class AppTourTest {
                     kcal = kcal, protein = kcal / 20, fat = kcal / 30, satFat = kcal / 90, carbs = kcal / 8, sugars = kcal / 40, fibre = 3.0, salt = 0.6))
             }
         }
-        dao.insertExercise(ExerciseEntity(epochDay = t, minuteOfDay = 12 * 60, type = "WALKING", intensity = "MODERATE", minutes = 34.0, countedInSteps = true, source = "Leanline GPS", distanceKm = 2.6))
+        dao.insertExercise(ExerciseEntity(epochDay = t, minuteOfDay = 12 * 60, type = "WALKING", intensity = "MODERATE", minutes = 34.0, countedInSteps = true, source = "Lemy GPS", distanceKm = 2.6))
         dao.insertExercise(ExerciseEntity(epochDay = t, minuteOfDay = 10 * 60, type = "HOME_WORKOUT", intensity = "VIGOROUS", minutes = 1.0, countedInSteps = false,
             notes = "Lemy's lock: 24 jumping jacks", source = "Lemy", claimedKcal = 6.0, useClaimed = true, claimedType = "ACTIVE"))
     }

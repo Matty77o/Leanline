@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PortableBackupCryptoTest {
     @Test fun encryptedBackupRoundTripsWithPassphrase() {
-        val plain = """{"app":"Leanline","format":1,"profile":{"targetWeightKg":70}}""".toByteArray()
+        val plain = """{"app":"Lemy","format":1,"profile":{"targetWeightKg":70}}""".toByteArray()
         val encrypted = PortableBackupCrypto.encrypt(plain, "correct horse battery")
         assertTrue(PortableBackupCrypto.isPortable(encrypted))
         assertArrayEquals(plain, PortableBackupCrypto.decrypt(encrypted, "correct horse battery"))

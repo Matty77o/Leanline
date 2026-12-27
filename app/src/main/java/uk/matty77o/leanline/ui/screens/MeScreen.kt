@@ -208,14 +208,14 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("Today layout", "Reorder or hide cards", Icons.Rounded.SpaceDashboard, OneUi.Amber, onClick = onLayout)
             ListRow("Health Connect", d.healthConnect, Icons.Rounded.HealthAndSafety, OneUi.Blue, onClick = onConnections)
             ListRow("Nightscout", d.nightscout, Icons.Rounded.Bloodtype, OneUi.Red, onClick = onConnections)
-            ListRow("Leanline Plus", if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) "Unlocked" else "Optional extras, no adverts", Icons.Rounded.Star, OneUi.Amber,
+            ListRow("Lemy Plus", if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) "Unlocked" else "Optional extras, no adverts", Icons.Rounded.Star, OneUi.Amber,
                 onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Plus()) } })
-            ListRow("Privacy policy", "What Leanline keeps and shares (very little)", Icons.Rounded.Lock, OneUi.Blue,
+            ListRow("Privacy policy", "What Lemy keeps and shares (very little)", Icons.Rounded.Lock, OneUi.Blue,
                 onClick = LocalContext.current.let { c -> { runCatching { c.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse(uk.matty77o.leanline.BuildConfig.PRIVACY_URL)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } } })
-            ListRow("Battery and background", "What runs while Leanline is closed", Icons.Rounded.Tune, OneUi.Green,
+            ListRow("Battery and background", "What runs while Lemy is closed", Icons.Rounded.Tune, OneUi.Green,
                 onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Battery) } })
-            ListRow("Permissions", permissions.ifBlank { "Allow what Leanline needs" }, Icons.Rounded.Lock, OneUi.Amber, onClick = onPermissions)
+            ListRow("Permissions", permissions.ifBlank { "Allow what Lemy needs" }, Icons.Rounded.Lock, OneUi.Amber, onClick = onPermissions)
         } }
         item { SectionLabel("App") }
         item { GroupCard {
@@ -225,7 +225,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("How it works", "The science behind the numbers", Icons.Rounded.Info, OneUi.Teal, onClick = onAbout)
             ListRow("Take the tour", "${uk.matty77o.leanline.lemy.LemyName.value} shows you round every screen", Icons.Rounded.Pets, OneUi.Orange, onClick = { uk.matty77o.leanline.ui.Tour.requested = true })
         } }
-        item { Note("Leanline is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
+        item { Note("Lemy is an estimation tool, not medical advice. It never gives insulin or medication advice.", Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
 }
 
@@ -279,7 +279,7 @@ fun LayoutScreen(vm: AppViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Live app icon", style = MaterialTheme.typography.titleMedium)
-                        Text("The ring on Leanline's icon fills up as you eat (in quarters) and turns orange if you go over. It updates when you leave the app.",
+                        Text("The ring on Lemy's icon fills up as you eat (in quarters) and turns orange if you go over. It updates when you leave the app.",
                             style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
                     }
                     Switch(live, { live = it; uk.matty77o.leanline.LiveIcon.setEnabled(ctx, it) })
@@ -396,7 +396,7 @@ fun DataScreen(vm: AppViewModel) {
                 })
                 RowDivider()
                 ListRow("Back up everything", "Save a JSON file you can restore later", Icons.Rounded.Download, OneUi.Blue,
-                    onClick = { exportJson.launch("leanline-backup-${Dates.today()}.json") })
+                    onClick = { exportJson.launch("lemy-backup-${Dates.today()}.json") })
                 RowDivider()
                 ListRow("Restore from backup", "Replaces what's on this phone", Icons.Rounded.Restore, OneUi.Teal, onClick = { importJson.launch(arrayOf("application/json", "*/*")) })
                 if (externalBackup) {
@@ -413,7 +413,7 @@ fun DataScreen(vm: AppViewModel) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val version = uk.matty77o.leanline.ui.LocalLookVersion.current
             var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(uk.matty77o.leanline.ui.LookPrefs.wallpaper(ctx)) }
-            GroupCard { ListRow("Colours from my wallpaper", if (android.os.Build.VERSION.SDK_INT >= 31) "Leanline matches your phone's colours" else "Needs Android 12 or newer",
+            GroupCard { ListRow("Colours from my wallpaper", if (android.os.Build.VERSION.SDK_INT >= 31) "Lemy matches your phone's colours" else "Needs Android 12 or newer",
                 Icons.Rounded.Palette, OneUi.Purple, chevron = false, trailing = {
                     androidx.compose.material3.Switch(on, { v -> on = v; uk.matty77o.leanline.ui.LookPrefs.setWallpaper(ctx, v); version.intValue++ },
                         enabled = android.os.Build.VERSION.SDK_INT >= 31)
@@ -427,7 +427,7 @@ fun DataScreen(vm: AppViewModel) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Send crash reports", style = MaterialTheme.typography.titleMedium)
-                        Text("If Leanline closes unexpectedly, what went wrong in the app (plus your phone model and Android version) is sent so it can be fixed. Nothing you log is included.",
+                        Text("If Lemy closes unexpectedly, what went wrong in the app (plus your phone model and Android version) is sent so it can be fixed. Nothing you log is included.",
                             style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
                     }
                     Switch(crash, { crash = it; uk.matty77o.leanline.CrashReports.setEnabled(c, it) })
@@ -443,7 +443,7 @@ fun DataScreen(vm: AppViewModel) {
         title = { Text("Portable backup passphrase") },
         text = {
             Column {
-                Text("Use at least 12 characters. Future off-device backups will be encrypted with this passphrase so they can be restored after reinstall or on another phone. Keep it safe; Leanline cannot recover it.")
+                Text("Use at least 12 characters. Future off-device backups will be encrypted with this passphrase so they can be restored after reinstall or on another phone. Keep it safe; Lemy cannot recover it.")
                 OutlinedTextField(newPortablePassphrase, { newPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
                 OutlinedTextField(confirmPortablePassphrase, { confirmPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -497,7 +497,7 @@ fun DataScreen(vm: AppViewModel) {
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
     pendingRestore?.let { json ->
         AlertDialog(onDismissRequest = { pendingRestore = null }, title = { Text("Restore this backup?") },
-            text = { Text("This replaces everything currently in Leanline with the backup's contents.") },
+            text = { Text("This replaces everything currently in Lemy with the backup's contents.") },
             confirmButton = { TextButton(onClick = {
                 pendingRestore = null
                 scope.launch { vm.message.value = try { vm.restore(json) } catch (e: Exception) { "Restore failed: ${e.message}" } }
@@ -572,7 +572,7 @@ fun RemindersScreen(vm: AppViewModel) {
             mealSettings = mealSettings.copy(weeklyWeighIn = ok)
             uk.matty77o.leanline.remind.MealReminderPrefs.save(context, mealSettings)
         }
-        if (!ok) vm.message.value = "Notifications are off for Leanline. Turn them on in Android settings to get reminders."
+        if (!ok) vm.message.value = "Notifications are off for Lemy. Turn them on in Android settings to get reminders."
         pendingWaterEnable = false
         pendingMorningEnable = false
         pendingWeighInEnable = false
@@ -624,7 +624,7 @@ fun RemindersScreen(vm: AppViewModel) {
                 androidx.compose.material3.OutlinedButton(
                     onClick = {
                         val sent = uk.matty77o.leanline.remind.WaterNotifications.sendTest(context)
-                        vm.message.value = if (sent) "Test notification sent. Check your notification shade." else "Leanline cannot post notifications. Check Android notification permission and the Water channel in Settings."
+                        vm.message.value = if (sent) "Test notification sent. Check your notification shade." else "Lemy cannot post notifications. Check Android notification permission and the Water channel in Settings."
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Send test notification") }
@@ -655,7 +655,7 @@ fun RemindersScreen(vm: AppViewModel) {
         item {
             AppCard {
                 CardTitle("Automatic sleep tracking")
-                Text("Leanline estimates your overnight sleep from long periods when your phone screen is off, then the time you start using it in the morning. No smartwatch or nightly logging needed.", style = MaterialTheme.typography.bodyMedium)
+                Text("Lemy estimates your overnight sleep from long periods when your phone screen is off, then the time you start using it in the morning. No smartwatch or nightly logging needed.", style = MaterialTheme.typography.bodyMedium)
                 Note("This is an estimate of your phone's inactive window, not proof that you were asleep. It can be wrong if your phone is idle while you're awake or used during the night. Health Connect sleep data takes priority.")
                 Text(if (usageAccess) "Phone usage access is enabled." else "Android Usage Access is needed once to read screen on/off times.", style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.material3.Button(onClick = {
@@ -737,7 +737,7 @@ fun RemindersScreen(vm: AppViewModel) {
                 Note("The calorie nudge is skipped if you haven't logged any food or the remaining estimate is unusually high. You never need to eat just to use a calorie allowance.")
                 if (android.os.Build.VERSION.SDK_INT >= 33) {
                     androidx.compose.material3.OutlinedButton(onClick = { notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Allow Leanline notifications")
+                        Text("Allow Lemy notifications")
                     }
                 }
             }
@@ -769,7 +769,7 @@ internal fun HourlyStepsCard() {
             !M.hasStepPermission(ctx) -> "Physical activity permission is needed to count your steps."
             else -> {
                 M.setEnabled(ctx, true); on = true
-                if (!M.canExact(ctx)) "On. For the alarm to go off bang on time, allow \"Alarms and reminders\" for Leanline in Settings → Apps → Leanline."
+                if (!M.canExact(ctx)) "On. For the alarm to go off bang on time, allow \"Alarms and reminders\" for Lemy in Settings → Apps → Lemy."
                 else "On. Walk your first 100 steps in the morning and the hourly alarm starts from then."
             }
         }
@@ -815,7 +815,7 @@ internal fun PepTalkCard() {
     var msg by remember { mutableStateOf<String?>(null) }
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         P.setEnabled(ctx, true); on = true
-        msg = if (!P.canFullScreen(ctx)) "On. To pop up full screen, allow \"Full screen notifications\" for Leanline (button below)." else "On. See you tomorrow at about 10am."
+        msg = if (!P.canFullScreen(ctx)) "On. To pop up full screen, allow \"Full screen notifications\" for Lemy (button below)." else "On. See you tomorrow at about 10am."
     }
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -66,7 +66,7 @@ object AutoBackup {
             PortableBackupCrypto.decrypt(bytes, passphrase ?: throw IllegalArgumentException("This portable backup needs its passphrase"))
         } else decrypt(ctx, bytes)
         val json = plain.toString(Charsets.UTF_8)
-        require(isRestorableBackupJson(json)) { "This encrypted file is not a complete, supported Leanline backup" }
+        require(isRestorableBackupJson(json)) { "This encrypted file is not a complete, supported Lemy backup" }
         return json
     }
 
@@ -136,7 +136,7 @@ object AutoBackup {
                 val modifiedCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
                 while (cursor.moveToNext()) {
                     val name = cursor.getString(nameCol) ?: continue
-                    if (name.startsWith("leanline-") && name.endsWith(".llbak")) {
+                    if ((name.startsWith("lemy-") || name.startsWith("leanline-")) && name.endsWith(".llbak")) {
                         val id = cursor.getString(idCol)
                         val modified = if (modifiedCol >= 0 && !cursor.isNull(modifiedCol)) cursor.getLong(modifiedCol) else 0L
                         files += modified to DocumentsContract.buildDocumentUriUsingTree(tree, id)
@@ -248,7 +248,7 @@ object AutoBackup {
 
     internal fun isRestorableBackupJson(json: String): Boolean = runCatching {
         val root = org.json.JSONObject(json)
-        root.optString("app") == "Leanline" &&
+        root.optString("app") in setOf("Lemy", "Lemy") &&
             root.optInt("format", 1) in 1..Backup.FORMAT &&
             listOf("foods", "foodLog", "weights", "days", "exercises", "toilet", "drinks",
                 "glucose", "recipes", "recipeItems").all { root.optJSONArray(it) != null }
@@ -277,7 +277,7 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
             // silently replacing one another (for example, a daily and manual backup).
             val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss-SSS", java.util.Locale.UK).format(java.util.Date())
             val encrypted = AutoBackup.encrypt(applicationContext, json.toByteArray(Charsets.UTF_8))
-            AutoBackup.writeVerifiedBackup(dir, "leanline-$stamp.llbak", encrypted) { candidate ->
+            AutoBackup.writeVerifiedBackup(dir, "lemy-$stamp.llbak", encrypted) { candidate ->
                 runCatching {
                     val restoredJson = AutoBackup.decrypt(applicationContext, candidate).toString(Charsets.UTF_8)
                     AutoBackup.isRestorableBackupJson(restoredJson)
@@ -293,7 +293,7 @@ class AutoBackupWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker
                 runCatching {
                     val portablePassphrase = AutoBackup.portablePassphrase(applicationContext)
                     val externalBytes = if (portablePassphrase != null) PortableBackupCrypto.encrypt(json.toByteArray(Charsets.UTF_8), portablePassphrase) else encrypted
-                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, externalBytes, "leanline-$stamp.llbak", portablePassphrase)
+                    AutoBackup.copyEncryptedBackupToDestination(applicationContext, externalBytes, "lemy-$stamp.llbak", portablePassphrase)
                 }.onFailure { error ->
                     prefs.edit().putString("last_external_backup_error", error.message ?: "Cloud backup failed").apply()
                 }

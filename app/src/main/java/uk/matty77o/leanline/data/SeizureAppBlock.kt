@@ -7,7 +7,7 @@ import android.content.pm.PackageManager
 /**
  * Other fitness or workout apps to block for the 48 hours after a seizure: opening one sends you back to the home
  * screen (through Lemy's accessibility service), and its notifications and reminders are cleared (through the
- * notification access Leanline uses for CamAPS FX). Nothing is blocked outside the pause.
+ * notification access Lemy uses for CamAPS FX). Nothing is blocked outside the pause.
  */
 object SeizureAppBlock {
     private const val PREFS = "seizure_app_block"

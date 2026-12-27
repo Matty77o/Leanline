@@ -3,7 +3,7 @@ package uk.matty77o.leanline.setup
 import android.content.Context
 import uk.matty77o.leanline.engine.GlucoseWatch
 
-/** What this person mainly wants from Leanline, and where their glucose comes from. Set by the setup wizard. */
+/** What this person mainly wants from Lemy, and where their glucose comes from. Set by the setup wizard. */
 object AppSetup {
     enum class Focus(val title: String, val detail: String) {
         WEIGHT("Lose weight and get fit", "Calories, weight trend, workouts and ${uk.matty77o.leanline.lemy.LemyName.value}'s challenges up front"),
@@ -37,7 +37,7 @@ object AppSetup {
     fun sleepFirst(ctx: Context) = focus(ctx) != Focus.WEIGHT
     fun glucoseFirst(ctx: Context) = focus(ctx) == Focus.SUGAR_SLEEP
 
-    /** The hypo plan typed in from the diabetes team. Leanline only ever shows it back. */
+    /** The hypo plan typed in from the diabetes team. Lemy only ever shows it back. */
     fun hypoPlan(ctx: Context): GlucoseWatch.HypoPlan? = p(ctx).let { s ->
         val f = s.getString("hypo_fast", "").orEmpty(); val sl = s.getString("hypo_slow", "").orEmpty()
         if (f.isBlank() && sl.isBlank()) null else GlucoseWatch.HypoPlan(f, sl)

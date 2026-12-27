@@ -122,12 +122,12 @@ fun LemyPhotoBoothCard(vm: AppViewModel, stats: LemyStats?) {
                     val f = file()
                     val values = android.content.ContentValues().apply {
                         put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, f.name); put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
-                        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Leanline")
+                        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Lemy")
                     }
                     val uri = ctx.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
                     ctx.contentResolver.openOutputStream(uri)!!.use { it.write(f.readBytes()) }
                 }.isSuccess
-                vm.message.value = if (ok) "Saved to Photos (Pictures/Leanline)." else "Couldn't save it."
+                vm.message.value = if (ok) "Saved to Photos (Pictures/Lemy)." else "Couldn't save it."
             }, enabled = bmp != null, modifier = Modifier.weight(1f)) { Text("Save") }
         }
     }

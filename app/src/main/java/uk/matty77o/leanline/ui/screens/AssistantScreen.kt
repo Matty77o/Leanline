@@ -147,7 +147,7 @@ fun AssistantScreen(vm: AppViewModel) {
             }
         }
         item {
-            Note("Answers use the entries saved in Leanline. Recorded measurements, estimates and predictions are kept distinct. Your personal records are not sent to an AI service, and the assistant does not diagnose medical conditions.")
+            Note("Answers use the entries saved in Lemy. Recorded measurements, estimates and predictions are kept distinct. Your personal records are not sent to an AI service, and the assistant does not diagnose medical conditions.")
         }
     }
 }

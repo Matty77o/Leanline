@@ -62,7 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     init {
-        // No adverts for under-18s or anyone who's told Leanline about eating-disorder history
+        // No adverts for under-18s or anyone who's told Lemy about eating-disorder history
         viewModelScope.launch {
             profile.collect { p ->
                 val age = p?.let { java.time.LocalDate.now().year - it.birthYear }
@@ -494,7 +494,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             combine(dao.pantry(), dao.shopping()) { a, b -> a.hashCode() * 31 + b.hashCode() }.drop(1).debounce(3000L)
                 .collect { uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication()) }
         }
-        // Food and workouts logged in Leanline are copied to Health Connect (if allowed) a few seconds after they change.
+        // Food and workouts logged in Lemy are copied to Health Connect (if allowed) a few seconds after they change.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             today.flatMapLatest { t -> combine(dao.logsBetween(t - 2, t), dao.exercisesBetween(t - 2, t)) { a, b -> a to b } }
                 .debounce(4000L)
@@ -1156,10 +1156,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     weekPlanBusy.value = "Asking your AI for fresh $meal ideas…"
                     runCatching { uk.matty77o.leanline.net.FoodPhoto.recipes(ctx, meal, chosen.toList(), haveNames, (known + fresh.map { it.name }).takeLast(40), n, vocab,
                         people.flatMap { it.dislikes }.distinct(), uk.matty77o.leanline.data.KitchenStore.load(ctx).describe()) }
-                        .onSuccess { fresh += it }.onFailure { note = "AI ideas weren't available (${it.message}), so this week uses Leanline's recipes." }
+                        .onSuccess { fresh += it }.onFailure { note = "AI ideas weren't available (${it.message}), so this week uses Lemy's recipes." }
                 }
                 if (fresh.isNotEmpty()) uk.matty77o.leanline.data.WorldRecipes.keepAi(ctx, fresh)
-            } else if (useAi) note = "Add your Worker in Connections to get fresh AI ideas. This week uses Leanline's recipes."
+            } else if (useAi) note = "Add your Worker in Connections to get fresh AI ideas. This week uses Lemy's recipes."
             weekPlanBusy.value = "Building the week…"
             val all = (fresh + uk.matty77o.leanline.data.WorldRecipes.all(ctx)).distinctBy { it.name.lowercase() }
             val rnd = java.util.Random(System.nanoTime())
@@ -1733,7 +1733,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
 
     // ---------- private, on-device weight-loss assistant ----------
-    /** Answers from Leanline's own records. No personal data is sent to a remote service. */
+    /** Answers from Lemy's own records. No personal data is sent to a remote service. */
     suspend fun assistantReply(question: String): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val q = question.lowercase(java.util.Locale.UK)
         val m = dashboard.value ?: return@withContext "Your dashboard is still loading. Try again shortly."
@@ -1873,7 +1873,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         "protein" in q -> "Today: ${g(m.eaten.protein)} protein logged against ${g(m.targets.protein)}. ${if (m.eaten.protein <= m.targets.protein) "Remaining: ${g(m.targets.protein - m.eaten.protein)}." else "You are ${g(m.eaten.protein - m.targets.protein)} above the target."}"
             "fibre" in q || "fiber" in q -> "Today: ${g(m.eaten.fibre)} fibre logged. The current daily target is ${g(m.targets.fibre)}. Fibre values depend on the completeness of the food records you log."
             "salt" in q || "sodium" in q -> "Today's recorded salt: ${g(m.eaten.salt)} against a daily guide of ${g(m.targets.salt)}. UK labels report salt; sodium is not the same quantity."
-            "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Leanline's current daily target is ${g(m.targets.sugars)}."
+            "sugar" in q -> "Today's logged sugars: ${g(m.eaten.sugars)}. Lemy's current daily target is ${g(m.targets.sugars)}."
             "saturat" in q || "fat" in q -> "Today: ${g(m.eaten.fat)} total fat and ${g(m.eaten.satFat)} saturates. Targets: ${g(m.targets.fat)} fat and ${g(m.targets.satFat)} saturates."
             "carb" in q -> "Today's logged carbohydrate: ${g(m.eaten.carbs)} against ${g(m.targets.carbs)}."
             "deficit" in q || "surplus" in q || "balance" in q || "burn" in q -> "Logged intake is ${kcal(total)} and estimated expenditure is ${kcal(m.expenditure.total)}. Current estimated balance: ${if (m.balanceKcal < 0) "deficit ${kcal(-m.balanceKcal)}" else "surplus ${kcal(m.balanceKcal)}"}. Expenditure is an estimate, not a direct measurement."

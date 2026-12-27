@@ -5,7 +5,7 @@ import kotlin.random.Random
 
 /** The daily read-it-out-loud pep talk: what to say, and checking you said it. Free of Android so it can be tested. */
 object PepTalk {
-    /** Written for Leanline. First person, so saying it out loud means something. */
+    /** Written for Lemy. First person, so saying it out loud means something. */
     val LINES = listOf(
         "I don't need a perfect day. I need a day that's slightly better than giving up.",
         "Every walk counts, even the short ones. Especially the short ones.",

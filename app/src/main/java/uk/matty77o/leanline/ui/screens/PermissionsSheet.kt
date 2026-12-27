@@ -40,7 +40,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.OneUi
 
-/** Every permission and special access Leanline uses, with what it's for, whether it's on, and one tap to allow it. */
+/** Every permission and special access Lemy uses, with what it's for, whether it's on, and one tap to allow it. */
 object AppPermissions {
     enum class Kind { RUNTIME, SETTINGS }
     data class Item(val key: String, val title: String, val why: String, val essential: Boolean, val kind: Kind, val runtime: List<String> = emptyList(),
@@ -128,7 +128,7 @@ fun PermissionsSheet(onClose: () -> Unit) {
                         }) { Text(if (i.kind == AppPermissions.Kind.RUNTIME) "Allow" else "Open", color = OneUi.Blue) }
                     }
                 }
-                Text("Settings pages open in Android: turn Leanline on there, then press back.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                Text("Settings pages open in Android: turn Lemy on there, then press back.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Done") } })

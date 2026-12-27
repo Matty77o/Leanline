@@ -22,7 +22,7 @@ import uk.matty77o.leanline.setup.AppSetup
 
 /**
  * Reads glucose from CamAPS FX's ongoing notification (it updates with every new sensor reading). Only CamAPS FX
- * notifications are looked at; everything stays on the phone. Readings go into Leanline's glucose log, so charts,
+ * notifications are looked at; everything stays on the phone. Readings go into Lemy's glucose log, so charts,
  * meals and the doctor's report all use them, and Lemy warns if sugar is dropping fast.
  */
 class CamApsListener : NotificationListenerService() {

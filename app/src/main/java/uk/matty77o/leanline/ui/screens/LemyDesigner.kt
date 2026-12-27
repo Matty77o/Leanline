@@ -237,7 +237,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
     }
 }
 
-/** Shares the GIF, or saves it to Photos (Pictures/Leanline). */
+/** Shares the GIF, or saves it to Photos (Pictures/Lemy). */
 fun shareGif(ctx: android.content.Context, f: java.io.File) {
     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
     ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/gif")
@@ -248,7 +248,7 @@ fun saveGif(ctx: android.content.Context, f: java.io.File): Boolean = runCatchin
     if (android.os.Build.VERSION.SDK_INT < 29) return false
     val values = android.content.ContentValues().apply {
         put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, f.name); put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/gif")
-        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Leanline")
+        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Lemy")
     }
     val uri = ctx.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
     ctx.contentResolver.openOutputStream(uri)?.use { it.write(f.readBytes()) }
@@ -264,7 +264,7 @@ fun ShowOffButtons(vm: AppViewModel, look: LemyLook? = null) {
         Button(onClick = { vm.makeLemyGif(look) { shareGif(ctx, it) } }, enabled = !busy, modifier = Modifier.weight(1f)) {
             Text(if (busy) "Making the GIF…" else "Show off my ${look?.name ?: uk.matty77o.leanline.lemy.LemyName.value}") }
         if (android.os.Build.VERSION.SDK_INT >= 29) androidx.compose.material3.OutlinedButton(onClick = {
-            vm.makeLemyGif(look) { f -> vm.message.value = if (saveGif(ctx, f)) "Saved to Photos (Pictures/Leanline)." else "Couldn't save it." }
+            vm.makeLemyGif(look) { f -> vm.message.value = if (saveGif(ctx, f)) "Saved to Photos (Pictures/Lemy)." else "Couldn't save it." }
         }, enabled = !busy) { Text("Save") }
     }
 }

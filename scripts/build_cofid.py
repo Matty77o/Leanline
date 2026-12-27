@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a compact, attributed Leanline CoFID asset from the official 2021 workbook."""
+"""Build a compact, attributed Lemy CoFID asset from the official 2021 workbook."""
 import gzip
 import json
 from collections import defaultdict, deque

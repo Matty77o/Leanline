@@ -6,7 +6,7 @@ package uk.matty77o.leanline.engine
  *    trials, plus well-established effects such as insulin and steroids).
  *  - For everything else, the official US medicine label from openFDA, searched only when you tap to look them up.
  *    That only says the label lists it as a possible side effect, not that it's likely.
- * Information only: Leanline never suggests stopping or changing a medicine.
+ * Information only: Lemy never suggests stopping or changing a medicine.
  */
 object MedWeight {
     enum class Effect(val label: String) { GAIN("can cause weight gain"), LOSS("can cause weight loss"), FLUID("can cause fluid retention"),
@@ -60,7 +60,7 @@ object MedWeight {
             .replace(Regex("[^a-z\\- ]"), " ").replace(Regex("\\s+"), " ").trim() }
         .filter { it.length >= 3 }.distinct()
 
-    /** One medicine as you've listed it. Insulin never has a dose: Leanline doesn't record or use insulin doses. */
+    /** One medicine as you've listed it. Insulin never has a dose: Lemy doesn't record or use insulin doses. */
     data class Entry(val name: String, val dose: String = "", val often: String = "", /** Started (or last changed), dd/mm/yyyy. */ val since: String = "") {
         val insulin get() = isInsulin(name)
         fun text() = listOf(name, if (insulin) "" else dose, if (insulin) "" else often, since.takeIf { sinceDay() != null }?.let { "(since $it)" } ?: "")
@@ -122,8 +122,8 @@ object MedWeight {
 
     /** Everything we know offline: trial evidence first; the rest marked for an online label check. */
     fun offline(meds: List<String>): List<Info> = meds.map { n ->
-        known(n)?.let { Info(n, it.effect, it.detail, "Leanline (trial evidence)") }
-            ?: Info(n, Effect.UNKNOWN, "Not in Leanline's list. Tap Look up to check its official label.", "")
+        known(n)?.let { Info(n, it.effect, it.detail, "Lemy (trial evidence)") }
+            ?: Info(n, Effect.UNKNOWN, "Not in Lemy's list. Tap Look up to check its official label.", "")
     }
 
     /** One line for notes and Lemy: "Insulin and gliclazide can cause weight gain". */

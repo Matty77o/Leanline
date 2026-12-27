@@ -34,7 +34,7 @@ object WeekPlanPdf {
             if (canvas != null) finishPage()
             n++; canvas = start(n); y = M
         }
-        fun finishPage() { c.drawText("Leanline · page $n", M, H - 22f, tp(8f, MUTED)); end() }
+        fun finishPage() { c.drawText("Lemy · page $n", M, H - 22f, tp(8f, MUTED)); end() }
         fun need(h: Float) { if (canvas == null || y + h > H - 48) newPage() }
         fun layout(text: String, paint: TextPaint, width: Float) =
             StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()

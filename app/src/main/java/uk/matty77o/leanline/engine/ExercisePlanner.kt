@@ -113,7 +113,7 @@ object ExercisePlanner {
         val targets = buildList {
             add("At least 150 minutes of moderate activity a week (UK guidelines), or 75 minutes of vigorous.")
             add("Strength work on at least 2 days a week.")
-            if (muscle) add("Aim for about 10–20 hard sets per muscle group each week; Leanline counts your logged sets.")
+            if (muscle) add("Aim for about 10–20 hard sets per muscle group each week; Lemy counts your logged sets.")
             add("Daily steps: " + (typicalSteps?.let { if (it < 8000) "build from about $it towards 8,000+ by adding 1,000 a fortnight" else "keep around $it or more" } ?: "aim for 8,000+"))
         }
         val progression = buildList {
@@ -132,7 +132,7 @@ object ExercisePlanner {
                 add("Lows can happen hours later, including overnight, after more or harder exercise than usual.")
                 if (h.diabetes == HealthProfile.Diabetes.TYPE1) add("Diabetes UK advice: if your glucose is high and you have ketones, don't exercise until they've cleared.")
                 if (h.type1.exerciseHypos == true) add("You've said exercise often causes you lows: plan sessions with your diabetes team's advice.")
-                add("Leanline won't suggest changes to insulin or carbs for exercise. Your diabetes team can help you plan that.")
+                add("Lemy won't suggest changes to insulin or carbs for exercise. Your diabetes team can help you plan that.")
             } else if (h.diabetes == HealthProfile.Diabetes.TYPE2 || h.diabetes == HealthProfile.Diabetes.PREDIABETES) {
                 add("A 10–15 minute walk after meals can help lower the rise in glucose after eating.")
                 add("Both cardio and strength training improve how your body uses insulin.")

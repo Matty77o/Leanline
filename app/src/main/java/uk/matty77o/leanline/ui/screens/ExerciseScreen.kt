@@ -212,14 +212,14 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
         }
         if (result != null) item {
             AppCard {
-                CardTitle("Leanline's check")
+                CardTitle("Lemy's check")
                 KeyValue("Above resting (added to your day)", if (result.counted) "${f0(result.netKcal)} kcal" else "in your steps", result.method)
                 result.check?.let { c ->
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Tag(c.verdict.label, if (c.verdict == ClaimVerdict.PLAUSIBLE) OneUi.Green else OneUi.Orange)
                         Text("  expected ${f0(c.expectedLow)}-${f0(c.expectedHigh)} ${if (c.active) "active" else "total"} kcal", style = MaterialTheme.typography.bodyMedium)
                     }
-                    if (c.verdict != ClaimVerdict.PLAUSIBLE) Note("After saving, you can add a screenshot from your fitness app and Leanline will read it to check.")
+                    if (c.verdict != ClaimVerdict.PLAUSIBLE) Note("After saving, you can add a screenshot from your fitness app and Lemy will read it to check.")
                 }
             }
         }
@@ -266,9 +266,9 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
     fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     val sameDay = (vm.recentExercises.collectAsState().value + vm.todayExercises.collectAsState().value).filter { it.epochDay == ex.epochDay }.distinctBy { it.id }
     val others = walkGroups(sameDay)[ex.id].orEmpty().mapNotNull { id -> sameDay.firstOrNull { it.id == id } }.sortedBy { it.minuteOfDay }
-    val gpsInside = others.filter { it.source == "Leanline GPS" }
-    val appPieces = others.filter { it.source != "Leanline GPS" }
-    // Workouts Lemy counted with the camera during the exercise lock: Leanline's own figure, not another app's,
+    val gpsInside = others.filter { it.source == "Lemy GPS" }
+    val appPieces = others.filter { it.source != "Lemy GPS" }
+    // Workouts Lemy counted with the camera during the exercise lock: Lemy's own figure, not another app's,
     // so there's nothing to double-check against a fitness app.
     val byCamera = ex.verifiedBy == "Reps counted by camera"
 
@@ -276,7 +276,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
         if (r.askScreenshot && ex.verifiedBy == null && !byCamera && scan == null) item {
             AppCard {
                 Text("That figure looks ${if (res.check?.verdict == ClaimVerdict.HIGH) "higher" else "lower"} than expected", style = MaterialTheme.typography.titleMedium, color = OneUi.Orange)
-                Note("Add a screenshot of the workout summary from Samsung Health or your fitness app. Leanline reads it on your phone and shows you what it found before changing anything.")
+                Note("Add a screenshot of the workout summary from Samsung Health or your fitness app. Lemy reads it on your phone and shows you what it found before changing anything.")
                 Button(onClick = { pick() }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)) {
                     Icon(Icons.Rounded.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("Add screenshot")
                 }
@@ -335,7 +335,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 CardTitle("GPS during this walk", icon = Icons.Rounded.MyLocation)
                 val km = gpsInside.sumOf { it.distanceKm ?: 0.0 }
                 val mins = gpsInside.sumOf { it.minutes }
-                Note("Leanline tracked ${gpsInside.size} ${if (gpsInside.size == 1) "stretch" else "stretches"} of this walk with GPS. They're shown here instead of as separate walks, so nothing is counted twice.")
+                Note("Lemy tracked ${gpsInside.size} ${if (gpsInside.size == 1) "stretch" else "stretches"} of this walk with GPS. They're shown here instead of as separate walks, so nothing is counted twice.")
                 KeyValue("GPS distance", "${f2(km)} km", "Over ${f0(mins)} of the ${f0(ex.minutes)} min")
                 if (mins > 0 && km > 0) KeyValue("Average pace while tracked", "${f1(km / (mins / 60.0))} km/h",
                     "≈ ${f1(Gait.met(km / (mins / 60.0)))} MET: ${Gait.intensity(km / (mins / 60.0)).label.lowercase()} effort")
@@ -482,7 +482,7 @@ fun TrackScreen(vm: AppViewModel) {
             missing == lastAsked[0] -> homeStatus = when (missing) {
                 Manifest.permission.ACCESS_FINE_LOCATION -> "Precise location permission is required."
                 Manifest.permission.ACTIVITY_RECOGNITION -> "Physical activity permission is needed to notice when you start walking."
-                else -> "Background location wasn't allowed. In Settings → Apps → Leanline → Permissions → Location, choose \"Allow all the time\"."
+                else -> "Background location wasn't allowed. In Settings → Apps → Lemy → Permissions → Location, choose \"Allow all the time\"."
             }
             else -> nextHomeStep?.invoke()
         }
@@ -506,7 +506,7 @@ fun TrackScreen(vm: AppViewModel) {
         item {
             AppCard {
                 CardTitle("Automatic outdoor walks", icon = Icons.Rounded.MyLocation)
-                Note("Save your home location once while you're at home. Leanline stores it only on this phone, then starts GPS tracking when it detects walking outside a 150 m home zone.")
+                Note("Save your home location once while you're at home. Lemy stores it only on this phone, then starts GPS tracking when it detects walking outside a 150 m home zone.")
                 Text(homeStatus, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                 OutlinedButton(onClick = { nextHomeStep?.invoke() },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
@@ -516,7 +516,7 @@ fun TrackScreen(vm: AppViewModel) {
                     AutoWalkDetection.disable(ctx)
                     homeStatus = "Automatic walk detection is off"
                 }) { Text("Turn automatic detection off") }
-                Note("Android needs background location and physical-activity permission for automatic detection. If Android doesn't grant background location here, allow it in Settings → Apps → Leanline → Permissions.")
+                Note("Android needs background location and physical-activity permission for automatic detection. If Android doesn't grant background location here, allow it in Settings → Apps → Lemy → Permissions.")
             }
         }
         item {
@@ -542,7 +542,7 @@ fun TrackScreen(vm: AppViewModel) {
                 CardTitle("What this adds")
                 listOf(
                     "Your real pace gives the walk's intensity (ACSM equation) instead of a guess.",
-                    "Leanline asks Health Connect for the steps taken during the walk. Distance ÷ steps = your real stride.",
+                    "Lemy asks Health Connect for the steps taken during the walk. Distance ÷ steps = your real stride.",
                     "Your stride then replaces the height-based estimate for every day's step distance and walking calories.",
                     "The walk is saved as a workout but not added on top of your steps, so nothing is counted twice."
                 ).forEach { Note("• $it") }

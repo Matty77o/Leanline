@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
- * Leanline 3.0's full-screen moments (the exercise lock, seizure screens, blocked apps, Lemy's pep talks): a deep
+ * Lemy 3.0's full-screen moments (the exercise lock, seizure screens, blocked apps, Lemy's pep talks): a deep
  * gradient sky with slow drifting glows, Lemy in a soft halo, and frosted glass panels. Calm but special.
  */
 object Immersive {

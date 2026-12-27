@@ -73,7 +73,7 @@ data class GlucoseWindowStats(val avg: Double, val cv: Double, val min: Double, 
 }
 
 /**
- * Leanline 3.0 glucose chart: a smooth line coloured by range with a soft glow beneath, the target band, meals and
+ * Lemy 3.0 glucose chart: a smooth line coloured by range with a soft glow beneath, the target band, meals and
  * exercise marked, a live pulsing "now" point, and press-and-drag to read any moment. Under it: time in range and
  * the window's average, variability, lowest and highest.
  */

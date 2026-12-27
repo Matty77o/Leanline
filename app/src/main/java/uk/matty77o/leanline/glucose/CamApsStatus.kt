@@ -3,8 +3,8 @@ package uk.matty77o.leanline.glucose
 import android.content.Context
 
 /**
- * What Leanline knows about CamAPS FX's notification, for the banner on Today. Kept on the phone only.
- * The last unreadable text is kept so the banner can show what Leanline saw (it never leaves the phone).
+ * What Lemy knows about CamAPS FX's notification, for the banner on Today. Kept on the phone only.
+ * The last unreadable text is kept so the banner can show what Lemy saw (it never leaves the phone).
  */
 object CamApsStatus {
     private fun p(ctx: Context) = ctx.getSharedPreferences("camaps_status", Context.MODE_PRIVATE)

@@ -6,7 +6,7 @@ package uk.matty77o.leanline.engine
  * It can't prove the medicine is the cause, so it says "since you started", never "because of".
  * No calorie change for insulin or other medicines that can cause hypos (less food can mean lows), for anyone with
  * an eating disorder history, or around pregnancy: activity only, and a suggestion to talk to their team.
- * Leanline's adaptive maintenance (from 14+ fully logged days) also adjusts by itself as the real trend comes in.
+ * Lemy's adaptive maintenance (from 14+ fully logged days) also adjusts by itself as the real trend comes in.
  */
 object MedGain {
     const val EXTRA_KCAL = 150.0
@@ -43,7 +43,7 @@ object MedGain {
         val list = names.joinToString(" and ")
         val f = { v: Double -> String.format(java.util.Locale.UK, "%.1f", v) }
         val msg = "Your weight trend is up ${f(kgSince)} kg since you started $list, which is linked to weight gain in studies. It may not be the only reason. " +
-            (if (extra > 0) "Leanline has taken ${EXTRA_KCAL.toInt()} kcal a day off your target (never below your safe minimum) and suggests " else "Leanline isn't cutting your calories because of the risk of lows or your health answers; instead it suggests ") +
+            (if (extra > 0) "Lemy has taken ${EXTRA_KCAL.toInt()} kcal a day off your target (never below your safe minimum) and suggests " else "Lemy isn't cutting your calories because of the risk of lows or your health answers; instead it suggests ") +
             "about ${String.format(java.util.Locale.UK, "%,d", steps)} more steps a day or a 20-minute workout most days. Keep taking it as prescribed and mention the weight change to your GP or pharmacist: there may be other options."
         return Assessment(names, start, kgSince, perWeek, extra, steps, msg)
     }

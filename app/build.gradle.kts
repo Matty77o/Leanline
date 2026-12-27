@@ -92,14 +92,14 @@ android {
         manifestPlaceholders["admobAppId"] = appId
         buildConfigField("String", "ADMOB_BANNER", "\"$banner\"")
         buildConfigField("boolean", "ADMOB_TEST_IDS", (System.getenv("ADMOB_APP_ID").isNullOrBlank()).toString())
-        // Genuine copies are signed with one of these (SHA-256 of the signing certificate). The first is Leanline's
+        // Genuine copies are signed with one of these (SHA-256 of the signing certificate). The first is Lemy's
         // own key; PLAY_SIGNING_SHA256 adds Google's app-signing key if Play signs the app with its own.
         val certs = listOf("E70536A0E1EA3C6049B445F98FBD67E97EA5FF5F829CAC29E422C4BE5CB72D55",
             System.getenv("PLAY_SIGNING_SHA256").orEmpty().replace(":", "").uppercase()).filter { it.isNotBlank() }
         buildConfigField("String", "SIGNING_CERTS", "\"${certs.joinToString(",")}\"")
     }
 
-    // Two versions, both with Leanline Plus and adverts: "github" (sideloaded, updates itself from GitHub releases)
+    // Two versions, both with Lemy Plus and adverts: "github" (sideloaded, updates itself from GitHub releases)
     // and "play" (Google Play, which doesn't allow apps to update themselves).
     flavorDimensions += "store"
     productFlavors {
@@ -189,7 +189,7 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("com.google.guava:guava:33.3.1-android") // CameraX hands back a Guava ListenableFuture
 
-    // Leanline Plus purchases and adverts (with the UK consent form)
+    // Lemy Plus purchases and adverts (with the UK consent form)
     implementation("com.android.billingclient:billing-ktx:8.3.0")
     implementation("com.google.android.gms:play-services-ads:25.4.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")

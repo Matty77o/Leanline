@@ -271,7 +271,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                         card { DiabetesCard(health) { setHealth(it) } }
                         if (health.usesInsulin(false)) card { AppCard {
                             Text("💉 Before you change carbs or activity", style = MaterialTheme.typography.titleMedium)
-                            Text("Leanline never gives insulin dosing or treatment advice. Eating fewer carbs, eating less overall or moving more can change how much insulin you need and raise the risk of hypos. " +
+                            Text("Lemy never gives insulin dosing or treatment advice. Eating fewer carbs, eating less overall or moving more can change how much insulin you need and raise the risk of hypos. " +
                                 "Please talk to your diabetes team before changing your calorie or carb targets, and keep treating hypos as your team has told you.",
                                 style = MaterialTheme.typography.bodyMedium)
                         } }
@@ -284,7 +284,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
                     SetupStep.GLUCOSE -> {
                         AppSetup.GlucoseSource.entries.forEach { s -> card { Choice(s.title, s.detail, source == s) { source = s; AppSetup.saveDraft(ctx, null, source) } } }
                         if (source == AppSetup.GlucoseSource.CAMAPS) {
-                            card { Guide(listOf("Tap Open notification access below", "Find Leanline in the list and switch it on", "Tap Allow, then come back here. I'll keep your place.")) }
+                            card { Guide(listOf("Tap Open notification access below", "Find Lemy in the list and switch it on", "Tap Allow, then come back here. I'll keep your place.")) }
                             card { CamApsAccessCard() }
                         }
                         if (source == AppSetup.GlucoseSource.NIGHTSCOUT) {
@@ -515,7 +515,7 @@ private fun LemyCompanionStep() {
     }
     if (on) AppCard { CardTitle("✅ ${uk.matty77o.leanline.lemy.LemyName.value} is on"); Text("${uk.matty77o.leanline.lemy.LemyP.Theyll} pop up in shopping and takeaway apps with lighter swaps.", color = Muted) }
     else {
-        Guide(listOf("Tap Open accessibility settings", "Tap Installed apps (on Samsung), then Leanline", "Switch it on and tap Allow", "Come back here: this card turns green"))
+        Guide(listOf("Tap Open accessibility settings", "Tap Installed apps (on Samsung), then Lemy", "Switch it on and tap Allow", "Come back here: this card turns green"))
         FilledTonalButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
             shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { ButtonText("Open accessibility settings") }
     }
@@ -579,18 +579,18 @@ fun CamApsAccessCard() {
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
     AppCard {
-        CardTitle(if (granted) "✅ Reading CamAPS FX" else "Let Leanline read CamAPS FX")
+        CardTitle(if (granted) "✅ Reading CamAPS FX" else "Let Lemy read CamAPS FX")
         if (granted) {
             val last = CamApsListener.lastValue
             Text(last?.let { "Latest: ${"%.1f".format(it.mmol)} mmol/L ${it.arrow.orEmpty()}" } ?: "Waiting for CamAPS FX's next update (usually within 5 minutes).", color = Muted)
         } else {
-            Text("Android asks you to allow notification access. Leanline only looks at CamAPS FX's ongoing glucose notification and keeps the readings on this phone.", color = Muted)
+            Text("Android asks you to allow notification access. Lemy only looks at CamAPS FX's ongoing glucose notification and keeps the readings on this phone.", color = Muted)
             FilledTonalButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, shape = RoundedCornerShape(50)) { ButtonText("Open notification access") }
         }
     }
 }
 
-/** Your hypo treatment from your diabetes team. Leanline never makes up amounts; Lemy just reminds you of your plan. */
+/** Your hypo treatment from your diabetes team. Lemy never makes up amounts; Lemy just reminds you of your plan. */
 @Composable
 fun HypoPlanCard() {
     val ctx = LocalContext.current

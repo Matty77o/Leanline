@@ -32,7 +32,7 @@ import uk.matty77o.leanline.ui.OneUi
 
 /**
  * Shown full screen when a blocked workout app is opened during the 48 hours after a seizure: Lemy explains why, and
- * the only ways on are the home screen or Leanline. Back goes home, not into the blocked app.
+ * the only ways on are the home screen or Lemy. Back goes home, not into the blocked app.
  */
 class SeizureBlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,7 +67,7 @@ class SeizureBlockActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodyLarge, color = Immersive.Text)
                             Text(if (seizure) "Eat, drink and keep an eye on your sugars. Logging is optional. If you're unsure when it's safe to exercise again, check with your doctor or epilepsy nurse."
                                 else if (feast != null) "Enjoy it. Everything picks back up once the holidays are over."
-                                else if (onBreak) "Enjoy the rest. You can end the break early from Today in Leanline."
+                                else if (onBreak) "Enjoy the rest. You can end the break early from Today in Lemy."
                                 else "Treat the low the way your diabetes team has told you, then rest. You can turn the hypo lock off in your glucose settings.",
                                 style = MaterialTheme.typography.bodyMedium, color = Immersive.Sub, modifier = Modifier.padding(top = 10.dp))
                             if (seizure) Text("Call 999 if a seizure lasts 5 minutes or more, they keep coming, or there's a serious injury or trouble breathing.",
@@ -80,7 +80,7 @@ class SeizureBlockActivity : ComponentActivity() {
                         OutlinedButton(onClick = {
                             startActivity(Intent(this@SeizureBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
                         }, modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Immersive.Sub.copy(alpha = 0.5f))) { Text("Open Leanline", color = Immersive.Text, style = MaterialTheme.typography.titleMedium) }
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Immersive.Sub.copy(alpha = 0.5f))) { Text("Open Lemy", color = Immersive.Text, style = MaterialTheme.typography.titleMedium) }
                     }
                 }
             }

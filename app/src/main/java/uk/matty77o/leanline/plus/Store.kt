@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import uk.matty77o.leanline.BuildConfig
 
 /**
- * Leanline Plus purchases (Google Play Billing) and AdMob banners (with consent, never personalised), in both the
+ * Lemy Plus purchases (Google Play Billing) and AdMob banners (with consent, never personalised), in both the
  * Google Play and the GitHub versions. Purchases in the GitHub version work when it's signed with the same key
  * as the Play version and the phone has Google Play.
  */
@@ -180,7 +180,7 @@ fun AdBanner(placement: String, modifier: Modifier = Modifier) {
             adUnitId = BuildConfig.ADMOB_BANNER
             setAdSize(AdSize.BANNER)
             contentDescription = "Advert"
-            // Never personalised: Leanline doesn't let ad networks use what you log.
+            // Never personalised: Lemy doesn't let ad networks use what you log.
             loadAd(AdRequest.Builder().addNetworkExtrasBundle(com.google.ads.mediation.admob.AdMobAdapter::class.java,
                 Bundle().apply { putString("npa", "1") }).build())
         }

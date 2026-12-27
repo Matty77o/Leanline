@@ -15,7 +15,7 @@ object Backup {
 
     suspend fun export(db: LeanDb): String {
         val d = db.dao()
-        val root = JSONObject().put("app", "Leanline").put("format", FORMAT).put("exportedAt", System.currentTimeMillis())
+        val root = JSONObject().put("app", "Lemy").put("format", FORMAT).put("exportedAt", System.currentTimeMillis())
         d.profileNow()?.let { p ->
             root.put("profile", JSONObject().put("sex", p.sex).put("birthYear", p.birthYear).put("heightCm", p.heightCm)
                 .put("startWeightKg", p.startWeightKg).put("startEpochDay", p.startEpochDay).put("targetWeightKg", p.targetWeightKg)
@@ -104,9 +104,9 @@ object Backup {
     /** Replaces all data with the backup's contents, in one transaction (all or nothing). Returns a summary. */
     suspend fun restore(db: LeanDb, json: String): String {
         val r = JSONObject(json)
-        require(r.optString("app") == "Leanline") { "This isn't a Leanline backup file" }
+        require(r.optString("app") in setOf("Lemy", "Lemy")) { "This isn't a Lemy backup file" }
         val format = r.optInt("format", 1)
-        require(format in 1..FORMAT) { "This backup format isn't supported by this version of Leanline" }
+        require(format in 1..FORMAT) { "This backup format isn't supported by this version of Lemy" }
         val d = db.dao()
         val foods = r.optJSONArray("foods").mapObj { o ->
             FoodEntity(o.getLong("id"), o.getString("name"), o.optString("brand"), o.optS("barcode"), o.optD("servingG"), o.optS("servingLabel"),

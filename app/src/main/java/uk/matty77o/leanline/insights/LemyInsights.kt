@@ -155,7 +155,7 @@ object LemyInsights {
                 when {
                     d.monthValue == 12 && d.dayOfMonth == 25 -> "🎄 Merry Christmas from ${uk.matty77o.leanline.lemy.LemyName.value}!" to "Your ${uk.matty77o.leanline.lemy.LemyName.value} Wrapped is ready: your whole year in one story. Sound on!"
                     d.monthValue == 1 -> "🎆 Happy New Year from ${uk.matty77o.leanline.lemy.LemyName.value}!" to "Before we start the new year, here's a look back at the last one. Sound on!"
-                    else -> "🎁 Your ${uk.matty77o.leanline.lemy.LemyName.value} Wrapped is ready" to "Your year with Leanline: top foods, steps, streaks and your title for the year."
+                    else -> "🎁 Your ${uk.matty77o.leanline.lemy.LemyName.value} Wrapped is ready" to "Your year with Lemy: top foods, steps, streaks and your title for the year."
                 }
             }
         }

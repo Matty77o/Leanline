@@ -89,14 +89,14 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                 Spacer(Modifier.height(8.dp))
                 NumField("Typical steps a day", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
                 NumField("Typical exercise per week (energy above resting)", exWeekly, { exWeekly = it.filter(Char::isDigit) }, suffix = "kcal", decimal = false)
-                Text("If unsure, leave 0. Once you log sessions, Leanline uses your real average instead.",
+                Text("If unsure, leave 0. Once you log sessions, Lemy uses your real average instead.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
             OCard {
                 CardTitle("Weekly active and rest days")
-                Text("Choose your usual active days. Leanline shifts part of the weekly calorie allowance onto those days and reduces rest-day budgets by an equivalent amount, keeping the planned weekly total steady.",
+                Text("Choose your usual active days. Lemy shifts part of the weekly calorie allowance onto those days and reduces rest-day budgets by an equivalent amount, keeping the planned weekly total steady.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -127,13 +127,13 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                 PillRow(listOf("Gentle\n0.25 kg/wk", "Steady\n0.5 kg/wk", "Faster\n0.75 kg/wk"), listOf(0.25, 0.5, 0.75).indexOf(rate)) {
                     rate = listOf(0.25, 0.5, 0.75)[it]
                 }
-                Text("Leanline caps the deficit at 25% of your maintenance and won't set calories below a safe minimum.",
+                Text("Lemy caps the deficit at 25% of your maintenance and won't set calories below a safe minimum.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("I use insulin", style = MaterialTheme.typography.bodyLarge)
-                        Text("Shows safety reminders. Leanline never suggests doses.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Shows safety reminders. Lemy never suggests doses.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(insulin, { insulin = it })
                 }
@@ -181,6 +181,6 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
         }
         item { Spacer(Modifier.height(32.dp)) }
     }
-    if (first || onBack == null) uk.matty77o.leanline.ui.TabPage("Welcome to Leanline", "A few measurements so the maths fits you", content = body)
+    if (first || onBack == null) uk.matty77o.leanline.ui.TabPage("Welcome to Lemy", "A few measurements so the maths fits you", content = body)
     else uk.matty77o.leanline.ui.SubPage("Goals and details", onBack, "Targets recalculate as soon as you save", content = body)
 }

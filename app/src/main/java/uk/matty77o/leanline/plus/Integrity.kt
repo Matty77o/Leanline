@@ -8,7 +8,7 @@ import uk.matty77o.leanline.BuildConfig
 import java.security.MessageDigest
 
 /**
- * Is this a genuine copy of Leanline? A copy that's been unpacked, changed and re-signed has a different signing
+ * Is this a genuine copy of Lemy? A copy that's been unpacked, changed and re-signed has a different signing
  * certificate, and one made debuggable has been tampered with. A changed copy keeps working, including every
  * safety feature, but Plus (bought or by access code) is switched off and adverts stay on.
  */

@@ -51,7 +51,7 @@
     <application
         android:name=".LeanApp"
         android:allowBackup="false"
-        android:label="Leanline"
+        android:label="Lemy"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
@@ -145,7 +145,7 @@
         <service
             android:name=".lemy.LemyService"
             android:exported="false"
-            android:label="Lemy (Leanline)"
+            android:label="Lemy on-screen helper"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -225,7 +225,7 @@
             </intent-filter>
         </receiver>
         <service android:name=".glucose.CamApsListener" android:exported="true"
-            android:label="Leanline glucose (CamAPS FX)"
+            android:label="Lemy glucose (CamAPS FX)"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
@@ -263,7 +263,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".widget.LeanlineWidgetProvider" android:exported="true" android:label="Leanline">
+        <receiver android:name=".widget.LeanlineWidgetProvider" android:exported="true" android:label="Lemy">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/leanline_widget_info" />
         </receiver>

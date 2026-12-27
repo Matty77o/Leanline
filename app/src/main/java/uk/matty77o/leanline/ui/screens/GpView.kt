@@ -74,7 +74,7 @@ import uk.matty77o.leanline.ui.OneUi
 import java.util.Locale
 
 /**
- * "Show my GP": the doctor's report made for holding up on a phone. A short opening (the Leanline logo, then Lemy
+ * "Show my GP": the doctor's report made for holding up on a phone. A short opening (the Lemy logo, then Lemy
  * says hello), then clean swipeable pages of the numbers that matter. Screen stays on while it's open.
  */
 @Composable
@@ -134,7 +134,7 @@ private fun GpIntro(name: String, days: Long, onDone: () -> Unit) {
             drawIntoCanvas { DoctorReport.drawLogo(it.nativeCanvas, 0f, 0f, size.width) }
         }
         Spacer(Modifier.height(14.dp))
-        Text("LEANLINE", color = Color.White.copy(alpha = logo.value), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+        Text("LEMY", color = Color.White.copy(alpha = logo.value), fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
         Text("Health summary", color = Color(0xFF9DB4D6).copy(alpha = logo.value), fontSize = 15.sp)
         Spacer(Modifier.height(30.dp))
         AnimatedVisibility(lemy, enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut()) {
@@ -143,7 +143,7 @@ private fun GpIntro(name: String, days: Long, onDone: () -> Unit) {
                 modifier = Modifier.size(150.dp))
         }
         AnimatedVisibility(words, enter = fadeIn(tween(400))) {
-            Text("Hi, I'm ${uk.matty77o.leanline.lemy.LemyName.value}. Here's ${if (name.isNotBlank()) "$name's" else "a"} summary of the last ${periodWords(days)}, from what's been recorded in Leanline.",
+            Text("Hi, I'm ${uk.matty77o.leanline.lemy.LemyName.value}. Here's ${if (name.isNotBlank()) "$name's" else "a"} summary of the last ${periodWords(days)}, from what's been recorded in Lemy.",
                 color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.10f)).padding(16.dp))
         }
@@ -171,7 +171,7 @@ fun GpPages(d0: ReportData, name: String, onClose: () -> Unit, startPage: Int = 
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(30.dp)) { drawIntoCanvas { DoctorReport.drawLogo(it.nativeCanvas, 0f, 0f, size.width) } }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(listOfNotNull(name.ifBlank { null }, d.ageYears?.let { "$it y" }, d.sex?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Leanline summary" },
+                Text(listOfNotNull(name.ifBlank { null }, d.ageYears?.let { "$it y" }, d.sex?.lowercase()?.replaceFirstChar { it.uppercase() }).joinToString(" · ").ifBlank { "Lemy summary" },
                     color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text("${date(d.fromDay)} – ${date(d.toDay)}", color = Color(0xFF9DB4D6), fontSize = 12.sp)
             }
@@ -191,7 +191,7 @@ fun GpPages(d0: ReportData, name: String, onClose: () -> Unit, startPage: Int = 
                     .background(if (i == pager.currentPage) Color.White else Color.White.copy(alpha = 0.35f)))
             }
         }
-        Text("Recorded by the patient in Leanline, not a clinical record. No diagnosis, treatment or insulin advice.",
+        Text("Recorded by the patient in Lemy, not a clinical record. No diagnosis, treatment or insulin advice.",
             color = Color(0xFF9DB4D6), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp))
     }
 }

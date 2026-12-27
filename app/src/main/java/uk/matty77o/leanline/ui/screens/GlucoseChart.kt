@@ -114,10 +114,10 @@ fun GlucoseSourceBanner(lastReadingMs: Long?, onSync: () -> Unit) {
         val st = remember(tick, lastReadingMs) { CamApsStatus.status(ctx, lastReadingMs) }
         when (st.state) {
             CamApsStatus.State.OK -> {}   // all good: the card's top line says so
-            CamApsStatus.State.NO_ACCESS -> Banner(bad, "Leanline can't see CamAPS FX", "Allow Leanline to read notifications, so it can read CamAPS FX's glucose. Only CamAPS FX's notification is read, and nothing leaves your phone.") {
+            CamApsStatus.State.NO_ACCESS -> Banner(bad, "Lemy can't see CamAPS FX", "Allow Lemy to read notifications, so it can read CamAPS FX's glucose. Only CamAPS FX's notification is read, and nothing leaves your phone.") {
                 TextButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow") } }
             CamApsStatus.State.NOT_RUNNING -> Banner(warn, "The notification reader isn't running",
-                "Android has stopped Leanline's notification reader. Tap Restart. If that doesn't work, switch Leanline off and back on in Notification access, and on Samsung add Leanline to Never sleeping apps (Settings → Battery → Background usage limits).") {
+                "Android has stopped Lemy's notification reader. Tap Restart. If that doesn't work, switch Lemy off and back on in Notification access, and on Samsung add Lemy to Never sleeping apps (Settings → Battery → Background usage limits).") {
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Restart") }
                 TextButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Notification access") } }
             CamApsStatus.State.NO_NOTIFICATION -> Banner(warn, "No CamAPS FX notification",
@@ -125,19 +125,19 @@ fun GlucoseSourceBanner(lastReadingMs: Long?, onSync: () -> Unit) {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
             CamApsStatus.State.UNREADABLE -> Banner(warn, "Can't find a number in CamAPS FX's notification",
-                "The notification is there, but it doesn't show a glucose value Leanline can read. Check CamAPS FX shows your glucose in its notification." + (st.raw?.let { "\nLeanline sees: \"$it\"" } ?: "")) {
+                "The notification is there, but it doesn't show a glucose value Lemy can read. Check CamAPS FX shows your glucose in its notification." + (st.raw?.let { "\nLeanline sees: \"$it\"" } ?: "")) {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
             CamApsStatus.State.NO_VALUE -> Banner(warn, "No reading in CamAPS FX right now",
-                "CamAPS FX is showing \"---\" instead of a number. That happens while the sensor warms up or loses signal. Leanline picks the reading up as soon as a number shows." +
-                    (st.minutesSinceReading?.let { "\nLast reading Leanline got: $it min ago." } ?: "")) {
+                "CamAPS FX is showing \"---\" instead of a number. That happens while the sensor warms up or loses signal. Lemy picks the reading up as soon as a number shows." +
+                    (st.minutesSinceReading?.let { "\nLast reading Lemy got: $it min ago." } ?: "")) {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
             CamApsStatus.State.STALE -> Banner(warn, "No new reading for ${st.minutesSinceReading} min",
-                "CamAPS FX may have lost the sensor signal, or its notification was dismissed or paused. Open CamAPS FX to check. On Samsung, make sure Leanline is in Never sleeping apps.") {
+                "CamAPS FX may have lost the sensor signal, or its notification was dismissed or paused. Open CamAPS FX to check. On Samsung, make sure Lemy is in Never sleeping apps.") {
                 TextButton(onClick = openCamAps) { ButtonText("Open CamAPS FX") }
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check again") } }
-            CamApsStatus.State.WAITING -> Banner(warn, "Waiting for CamAPS FX", "Leanline can read notifications. The first reading arrives when CamAPS FX next updates (about every 5 minutes).") {
+            CamApsStatus.State.WAITING -> Banner(warn, "Waiting for CamAPS FX", "Lemy can read notifications. The first reading arrives when CamAPS FX next updates (about every 5 minutes).") {
                 TextButton(onClick = { CamApsListener.recheck(ctx); tick++ }) { ButtonText("Check now") } }
         }
     } else if (uk.matty77o.leanline.net.Nightscout.config(ctx) != null) {

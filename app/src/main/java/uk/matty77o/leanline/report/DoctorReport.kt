@@ -440,7 +440,7 @@ object DoctorReport {
         page?.let { doc.finishPage(it) }
         dir.mkdirs()
         val stamp = java.time.LocalDateTime.now(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HHmm"))
-        val out = File(dir, "Leanline report ${Dates.uk(d.fromDay).replace('/', '-')} to ${Dates.uk(d.toDay).replace('/', '-')} (made $stamp).pdf")
+        val out = File(dir, "Lemy report ${Dates.uk(d.fromDay).replace('/', '-')} to ${Dates.uk(d.toDay).replace('/', '-')} (made $stamp).pdf")
         out.outputStream().use { doc.writeTo(it) }
         doc.close()
         return out
@@ -476,14 +476,14 @@ object DoctorReport {
             // Header band
             c.drawRect(0f, 0f, W.toFloat(), 62f, p.fill(NAVY))
             drawLogo(c, M, 13f, 36f)
-            c.drawText("LEANLINE", M + 46f, 24f, p.text(8.5f, Color.rgb(150, 180, 230), bold = true, spacing = 0.18f))
+            c.drawText("LEMY", M + 46f, 24f, p.text(8.5f, Color.rgb(150, 180, 230), bold = true, spacing = 0.18f))
             c.drawText(pageTitle, M + 46f, 46f, p.text(16f, Color.WHITE, bold = true))
             p.right(c, period, W - M, 26f, p.text(9f, Color.rgb(210, 222, 240)))
             p.right(c, "Generated ${Dates.uk(d.generatedDay)}", W - M, 42f, p.text(8.5f, Color.rgb(170, 190, 220)))
             c.drawRect(0f, 62f, W.toFloat(), 65f, p.fill(BLUE))
             // Footer
             c.drawLine(M, H - 40f, W - M, H - 40f, p.stroke(LINE, 0.8f))
-            c.drawText("DISCLAIMER  Patient-generated data recorded in the Leanline app by the patient and connected devices. Not a clinical record and not",
+            c.drawText("DISCLAIMER  Patient-generated data recorded in the Lemy app by the patient and connected devices. Not a clinical record and not",
                 M, H - 29f, p.text(6.6f, MUTED))
             c.drawText("verified by a clinician. Calories and some values are estimates. No diagnosis, treatment, medication or insulin advice is given or implied.",
                 M, H - 20f, p.text(6.6f, MUTED))
@@ -628,7 +628,7 @@ object DoctorReport {
             val head = p.text(12.5f, NAVY, bold = true)
             var hy = y + 16f
             wrap(s.headline, W - 2 * M - 70f, head).forEach { c.drawText(it, M + 62f, hy, head); hy += 16f }
-            c.drawText("${uk.matty77o.leanline.lemy.LemyName.value} is Leanline's coach. ${uk.matty77o.leanline.lemy.LemyP.They} ${uk.matty77o.leanline.lemy.LemyP.v("sum", "sums")} up the numbers in this report and ${uk.matty77o.leanline.lemy.LemyP.v("suggest", "suggests")} everyday habits only.", M + 62f, hy + 2f, p.text(7.6f, MUTED))
+            c.drawText("${uk.matty77o.leanline.lemy.LemyName.value} is the app's coach. ${uk.matty77o.leanline.lemy.LemyP.They} ${uk.matty77o.leanline.lemy.LemyP.v("sum", "sums")} up the numbers in this report and ${uk.matty77o.leanline.lemy.LemyP.v("suggest", "suggests")} everyday habits only.", M + 62f, hy + 2f, p.text(7.6f, MUTED))
             y = maxOf(y + 62f, hy + 14f)
             // Key numbers strip
             val keys = s.keyNumbers.take(5)
@@ -1019,7 +1019,7 @@ object DoctorReport {
                 y = table(M, y, (W - 2 * M) / 2, "STABILITY OVER THE PERIOD", rows) + 8f
                 c.drawText("Day-to-day changes of 1–2 kg are usually water and food, not body fat.", M, y, p.text(7.4f, MUTED)); y += 10f
             }
-            c.drawText("Patient-entered details are reproduced as written and have not been checked by Leanline. Leanline does not set or adjust insulin, ratios or medication.",
+            c.drawText("Patient-entered details are reproduced as written and have not been checked by Lemy. Lemy does not set or adjust insulin, ratios or medication.",
                 M, minOf(y + 4f, H - 60f), p.text(7.2f, MUTED))
         }
 
@@ -1311,7 +1311,7 @@ object DoctorReport {
         return pageNo
     }
 
-    /** The Leanline app icon (gradient tile, progress ring and falling line), drawn as vectors so it's crisp in the PDF. */
+    /** The Lemy app icon (gradient tile, progress ring and falling line), drawn as vectors so it's crisp in the PDF. */
     fun drawLogo(c: Canvas, x: Float, y: Float, size: Float) {
         val k = size / 108f
         val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply {

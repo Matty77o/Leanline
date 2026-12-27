@@ -84,7 +84,7 @@ fun InsightsScreen(vm: AppViewModel) {
         else if (r.isEmpty()) item { AppCard { Text("Nothing to flag right now. Keep logging and I'll spot patterns as they appear.", color = Muted) } }
         else r.forEach { rec -> item(key = rec.id) { InsightCard(rec) } }
         item { AppCard(onClick = { nav.push(Route.Health) }) { Text("Update your goals and health", style = MaterialTheme.typography.titleMedium); Text("Insights change with your answers.", color = Muted) } }
-        item { Note("Patterns compare your own days and show what tends to go together, not what causes what. General nutrition and fitness guidance, not medical advice. Leanline never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
+        item { Note("Patterns compare your own days and show what tends to go together, not what causes what. General nutrition and fitness guidance, not medical advice. Lemy never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
     }
 }
 

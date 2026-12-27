@@ -193,7 +193,7 @@ class MainActivity : ComponentActivity() {
         uk.matty77o.leanline.track.AutoWalkDetection.register(this)
         uk.matty77o.leanline.remind.SleepTracking.captureSoon(this)
         vm.refreshDate()
-        // Leanline's own step count (used when Health Connect has nothing or is behind).
+        // Lemy's own step count (used when Health Connect has nothing or is behind).
         uk.matty77o.leanline.move.PhoneSteps.schedule(this)
         uk.matty77o.leanline.sync.HouseholdSync.schedule(this)
         val app = applicationContext
@@ -525,7 +525,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
                         if (Updater.canInstall(ctx)) { Updater.install(ctx, f); status = "Confirm the install on the next screen." }
                         else {
                             PendingInstall.file = f
-                            status = "Turn on \"Allow from this source\" for Leanline, then come back. The install starts by itself."
+                            status = "Turn on \"Allow from this source\" for Lemy, then come back. The install starts by itself."
                             Updater.openInstallPermission(ctx)
                         }
                     } catch (e: Exception) { status = "Couldn't download: ${e.message}. Check your connection and try again." }
@@ -540,7 +540,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
 }
 
 
-/** If Leanline closes unexpectedly, keep the error (on this phone only) so it can be copied and sent to fix it. */
+/** If Lemy closes unexpectedly, keep the error (on this phone only) so it can be copied and sent to fix it. */
 object CrashNote {
     private fun file(ctx: android.content.Context) = java.io.File(ctx.noBackupFilesDir, "last_crash.txt")
     fun install(ctx: android.content.Context) {
@@ -548,7 +548,7 @@ object CrashNote {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
-                file(app).writeText("Leanline ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android ${android.os.Build.VERSION.RELEASE}, " +
+                file(app).writeText("Lemy ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), Android ${android.os.Build.VERSION.RELEASE}, " +
                     "${java.text.SimpleDateFormat("d MMM yyyy HH:mm", java.util.Locale.UK).format(java.util.Date())}\n\n" + android.util.Log.getStackTraceString(e))
             }
             prev?.uncaughtException(t, e)
@@ -564,11 +564,11 @@ private fun CrashNoteDialog() {
     var text by remember { mutableStateOf(CrashNote.read(ctx)) }
     val t = text ?: return
     AlertDialog(onDismissRequest = { CrashNote.clear(ctx); text = null },
-        title = { Text("Leanline closed unexpectedly") },
+        title = { Text("Lemy closed unexpectedly") },
         text = { Text("Sorry about that. Copy the details below and send them on so it can be fixed. Nothing personal is in them.\n\n" + t.lineSequence().take(8).joinToString("\n"),
             style = MaterialTheme.typography.bodySmall) },
         confirmButton = { TextButton(onClick = {
-            ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Leanline crash", t))
+            ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Lemy crash", t))
             CrashNote.clear(ctx); text = null }) { Text("Copy details") } },
         dismissButton = { TextButton(onClick = { CrashNote.clear(ctx); text = null }) { Text("Close") } })
 }

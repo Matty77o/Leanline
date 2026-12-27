@@ -20,18 +20,18 @@ import uk.matty77o.leanline.engine.ExerciseType
 import java.time.LocalDate
 
 /**
- * Copies what you log in Leanline into Health Connect, so Google Fit, Samsung Health, Nothing Health and other apps
- * can show it: food (as nutrition, by meal) and workouts done in Leanline (Lemy's lock, workouts you add, GPS walks).
- * Each Leanline entry has a fixed id in Health Connect, so editing it updates the copy and deleting it removes it.
+ * Copies what you log in Lemy into Health Connect, so Google Fit, Samsung Health, Nothing Health and other apps
+ * can show it: food (as nutrition, by meal) and workouts done in the app (Lemy's lock, workouts you add, GPS walks).
+ * Each Lemy entry has a fixed id in Health Connect, so editing it updates the copy and deleting it removes it.
  * Only runs when you've allowed the matching "Write" permission. Water and weigh-ins are written as you log them.
  *
  * Workouts are written as sessions without calories: phones and watches already count the energy, and writing it
- * again would add it twice in other apps (and in Leanline's own daily total read back from Health Connect).
+ * again would add it twice in other apps (and in Lemy's own daily total read back from Health Connect).
  */
 object HealthWrite {
     val PERMISSIONS: Map<String, String> = linkedMapOf(
         HealthPermission.getWritePermission(NutritionRecord::class) to "Write: food you log (calories, protein, carbs, sugar, fat, fibre, salt)",
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class) to "Write: workouts done in Leanline (${uk.matty77o.leanline.lemy.LemyName.value}'s lock, workouts you add, GPS walks)"
+        HealthPermission.getWritePermission(ExerciseSessionRecord::class) to "Write: workouts done in the app (${uk.matty77o.leanline.lemy.LemyName.value}'s lock, workouts you add, GPS walks)"
     )
 
     private fun mealType(m: String) = when (m.uppercase()) {
@@ -88,17 +88,17 @@ object HealthWrite {
             metadata = Metadata.manualEntry(clientRecordId = "leanline-workout-${e.id}",
                 clientRecordVersion = version(e.epochDay, e.minuteOfDay, e.minutes, e.type, e.notes)),
             exerciseType = hcType(e.type),
-            title = (e.notes.takeIf { it.isNotBlank() && !it.startsWith("≈") } ?: "Leanline").take(100),
-            notes = "From Leanline (${e.source})")
+            title = (e.notes.takeIf { it.isNotBlank() && !it.startsWith("≈") } ?: "Lemy").take(100),
+            notes = "From Lemy (${e.source})")
     }
 
-    /** Workouts that started in Leanline, not ones read from Health Connect, and not GPS stretches of another app's walk. */
+    /** Workouts that started in Lemy, not ones read from Health Connect, and not GPS stretches of another app's walk. */
     fun ownWorkouts(list: List<ExerciseEntity>): List<ExerciseEntity> {
         val hidden = uk.matty77o.leanline.engine.WalkGroups.hidden(uk.matty77o.leanline.ui.screens.walkGroups(list))
         return list.filter { it.externalId == null && it.id !in hidden && it.minutes > 0 }
     }
 
-    /** Brings Health Connect's copy of the last [days] days in line with Leanline. Returns a short summary, or null if not allowed. */
+    /** Brings Health Connect's copy of the last [days] days in line with Lemy. Returns a short summary, or null if not allowed. */
     suspend fun mirror(ctx: Context, dao: LeanDao, days: Int = 3): String? {
         if (!HealthSync.isAvailable(ctx)) return null
         val client = HealthConnectClient.getOrCreate(ctx)

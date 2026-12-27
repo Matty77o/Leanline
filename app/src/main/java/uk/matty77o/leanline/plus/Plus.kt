@@ -7,7 +7,7 @@ import java.security.MessageDigest
 import java.time.LocalDate
 
 /**
- * Leanline Plus: the optional paid extras, in both the Google Play and GitHub versions.
+ * Lemy Plus: the optional paid extras, in both the Google Play and GitHub versions.
  *
  * Never behind Plus: logging, targets, steps, water, weight, workouts and the exercise lock, every diabetes,
  * hypo, epilepsy and seizure feature, eating-disorder safeguards, Show my GP on the phone, rewards and Lemy.
@@ -28,11 +28,11 @@ enum class PlusFeature(val label: String, val emoji: String, val blurb: String) 
 data class PlusOffer(val id: String, val title: String, val price: String, val note: String, val token: String? = null)
 
 object Plus {
-    const val SUBSCRIPTION = "leanline_plus"          // base plans "monthly" and "yearly"
-    const val LIFETIME = "leanline_plus_lifetime"     // one-off purchase
+    const val SUBSCRIPTION = "lemy_plus"              // base plans "monthly" and "yearly"
+    const val LIFETIME = "lemy_plus_lifetime"         // one-off purchase
 
     private val _active = MutableStateFlow(false)
-    /** Has Plus: bought through Google Play or unlocked with an access code, on a genuine copy of Leanline. */
+    /** Has Plus: bought through Google Play or unlocked with an access code, on a genuine copy of Lemy. */
     val active: StateFlow<Boolean> = _active
     private var purchased = false
     private var code = false

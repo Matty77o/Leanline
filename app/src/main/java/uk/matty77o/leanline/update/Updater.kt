@@ -18,7 +18,7 @@ data class UpdateInfo(val build: Int, val name: String, val url: String, val siz
 
 /**
  * In-app updates from GitHub Releases, same scheme as BudgetApp:
- * tag "v<version>-build<N>", asset "Leanline.apk", installed build = versionCode - 100.
+ * tag "v<version>-build<N>", asset "Lemy.apk", installed build = versionCode - 100.
  * Checked at most every 3 hours; an update can be skipped 3 times, then it's required.
  */
 object Updater {
@@ -42,14 +42,14 @@ object Updater {
         }
         val c = URL(LATEST).openConnection() as HttpURLConnection
         c.setRequestProperty("Accept", "application/vnd.github+json")
-        c.setRequestProperty("User-Agent", "Leanline-Android")
+        c.setRequestProperty("User-Agent", "Lemy-Android")
         c.connectTimeout = 15000; c.readTimeout = 15000
         try {
             if (c.responseCode != 200) return@withContext null
             val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val build = Regex("build(\\d+)").find(j.optString("tag_name"))?.groupValues?.get(1)?.toIntOrNull() ?: return@withContext null
             val assets = j.optJSONArray("assets") ?: return@withContext null
-            val asset = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == "Leanline.apk" }
+            val asset = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name") == "Lemy.apk" }
                 ?: return@withContext null
             val info = UpdateInfo(build, j.optString("name", j.optString("tag_name")), asset.getString("browser_download_url"), asset.optLong("size"))
             p.edit().putLong("checked", System.currentTimeMillis()).putInt("pending_build", build).putString("pending_name", info.name)
@@ -61,7 +61,7 @@ object Updater {
     /** Downloads the APK into the app cache, following GitHub's redirect to its download host by hand. */
     suspend fun download(ctx: Context, info: UpdateInfo, progress: (Int) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
-        val f = File(dir, "Leanline.apk")
+        val f = File(dir, "Lemy.apk")
         var c = URL(info.url).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = true
         c.connectTimeout = 20000; c.readTimeout = 30000

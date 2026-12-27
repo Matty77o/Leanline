@@ -33,7 +33,7 @@ object OneUi {
 val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalDark = staticCompositionLocalOf { false }
 
-// Leanline's own colours (used when wallpaper colours are off, or before Android 12).
+// Lemy's own colours (used when wallpaper colours are off, or before Android 12).
 private val LightColors = lightColorScheme(
     primary = Color(0xFF2B6BF3), onPrimary = Color.White, primaryContainer = Color(0xFFDCE6FF), onPrimaryContainer = Color(0xFF00205F),
     secondaryContainer = Color(0xFFDDE5F9), onSecondaryContainer = Color(0xFF14233F), tertiary = Color(0xFF6D5BD0),

@@ -48,4 +48,4 @@ Schemas are exported to `app/schemas/`. **Every future schema change ships an ex
 
 ## Updates and signing
 
-`versionCode = GITHUB_RUN_NUMBER + 100`. Release tag `v<version>-build<run>`, asset `Leanline.apk`. The app compares the tag's build number with `versionCode − 100`. The APK is downloaded to cache and handed to the system installer through a `FileProvider`.
+`versionCode = GITHUB_RUN_NUMBER + 100`. Release tag `v<version>-build<run>`, asset `Lemy.apk`. The app compares the tag's build number with `versionCode − 100`. The APK is downloaded to cache and handed to the system installer through a `FileProvider`.

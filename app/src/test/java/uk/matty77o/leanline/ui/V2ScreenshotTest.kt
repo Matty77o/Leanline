@@ -26,7 +26,7 @@ import uk.matty77o.leanline.ui.screens.MoveData
 import uk.matty77o.leanline.ui.screens.MoveWorkout
 import java.io.File
 
-/** Leanline 2.0 screens in light and dark (saved to build/lemy-preview, attached to each release). */
+/** Lemy 2.0 screens in light and dark (saved to build/lemy-preview, attached to each release). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h838dp-xxhdpi", application = android.app.Application::class)

@@ -156,7 +156,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
         item {
             AppCard {
                 CardTitle("Progress photos")
-                Text("Kept only on this phone, in Leanline's private storage: not in your gallery, not backed up, never uploaded. ${uk.matty77o.leanline.lemy.LemyName.value} reads each one on the phone and tells you how it compares and what to do next.",
+                Text("Kept only on this phone, in Lemy's private storage: not in your gallery, not backed up, never uploaded. ${uk.matty77o.leanline.lemy.LemyName.value} reads each one on the phone and tells you how it compares and what to do next.",
                     style = MaterialTheme.typography.bodyMedium)
                 PillRow(listOf("Front", "Side"), view) { view = it }
                 Note(if (view == 0) "Front on, arms a little out from your sides, phone propped at waist height 2–3 m away. Same spot, light and clothes each time."

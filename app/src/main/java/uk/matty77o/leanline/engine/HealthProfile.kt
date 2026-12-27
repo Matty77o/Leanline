@@ -1,11 +1,11 @@
 package uk.matty77o.leanline.engine
 
 /**
- * Everything about a person's goals and health that shapes Leanline: goals (several can be combined), diabetes type
+ * Everything about a person's goals and health that shapes Lemy: goals (several can be combined), diabetes type
  * with its own follow-up answers, other conditions, medication, food preferences, exercise background and meal timing.
  *
  * Diabetes details (insulin types, ratios, correction factors) are the person's own care-plan information, kept for
- * context and their doctor's report only. Leanline never calculates, suggests or changes doses or ratios.
+ * context and their doctor's report only. Lemy never calculates, suggests or changes doses or ratios.
  * Every field is optional so the profile can be filled in gradually.
  */
 data class HealthProfile(

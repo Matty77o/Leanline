@@ -65,7 +65,7 @@ class LemyService : AccessibilityService() {
             s.lemy.emerge()
             fun away() { s.sticky = false; s.quiet(); if (currentApp == null || dismissedFor == currentApp) { s.lemy.onHidden = { removeStage() }; s.lemy.retreat() } }
             main.postDelayed({
-                s.say(line, listOf("Got it" to { away() }, "Open Leanline" to { away(); onOpen() }))
+                s.say(line, listOf("Got it" to { away() }, "Open Lemy" to { away(); onOpen() }))
             }, 900)
             // Don't stay forever: tuck away after 2 minutes if nobody answers.
             main.postDelayed({ if (s.sticky) away() }, 120_000L)

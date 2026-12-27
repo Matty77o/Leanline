@@ -65,7 +65,7 @@ private fun loadWants(ctx: Context): List<TreatScheduler.Want> = runCatching {
 }.getOrDefault(emptyList())
 
 /**
- * Meal & exercise scheduler: put in the foods you want this week with their calories, and Leanline fits them in with
+ * Meal & exercise scheduler: put in the foods you want this week with their calories, and Lemy fits them in with
  * exercise you like (within safe limits), borrowing a little from other days only if needed.
  */
 @OptIn(ExperimentalLayoutApi::class)

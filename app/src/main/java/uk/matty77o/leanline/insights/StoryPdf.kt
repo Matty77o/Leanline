@@ -85,7 +85,7 @@ object StoryPdf {
         fun room(h: Float) { if (y + h > H - 56f) { footer(); next() } }
         fun footer() {
             val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 7.5f; color = MUTED }
-            c.drawText("Made by Leanline from your own records. General guidance, not medical advice.", M, H - 26f, p)
+            c.drawText("Made by Lemy from your own records. General guidance, not medical advice.", M, H - 26f, p)
             c.drawText("Page $n", W - M - p.measureText("Page $n"), H - 26f, p)
         }
     }
@@ -209,7 +209,7 @@ object StoryPdf {
         pen.room(70f); pen.y += 6f
         pen.text(closing(s), tp(11.5f, INK), after = 10f)
         pen.text("${uk.matty77o.leanline.lemy.LemyName.value}", tp(16f, DEEP, true), after = 2f)
-        pen.text("Your Leanline leopard", tp(9f, MUTED))
+        pen.text("Your Lemy leopard", tp(9f, MUTED))
         pen.footer()
     }
 

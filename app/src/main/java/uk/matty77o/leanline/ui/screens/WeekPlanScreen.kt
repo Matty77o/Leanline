@@ -97,7 +97,7 @@ fun WeekPlanScreen(vm: AppViewModel) {
             }
         }
         if (p == null && busy == null) item {
-            AppCard { Text("No plan yet. Pick your cuisines and Leanline fills in the week, using what you've already got first, then puts what you need on the shopping list.",
+            AppCard { Text("No plan yet. Pick your cuisines and Lemy fills in the week, using what you've already got first, then puts what you need on the shopping list.",
                 style = MaterialTheme.typography.bodyLarge, color = Muted) }
         }
         if (p != null) {
@@ -199,7 +199,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                     chosen = chosen + c; newCuisine = ""
                 }) { Text("Add") }
             }
-            if (custom.any { it in chosen } && !(ai && hasWorker)) Text("Leanline's own recipes don't cover ${custom.filter { it in chosen }.joinToString(", ")} yet; turn on Fresh ideas with AI below for those.",
+            if (custom.any { it in chosen } && !(ai && hasWorker)) Text("Lemy's own recipes don't cover ${custom.filter { it in chosen }.joinToString(", ")} yet; turn on Fresh ideas with AI below for those.",
                 style = MaterialTheme.typography.bodySmall, color = Muted)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

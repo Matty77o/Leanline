@@ -139,7 +139,7 @@ fun MoodSettingsCard() {
         val notifOk = remember(tick) { androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
         val exactOk = remember(tick) { uk.matty77o.leanline.move.MoveReminder.canExact(ctx) }
         if (on && !notifOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Text("⚠️ Notifications are off for Leanline, so check-ins can't reach you.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Text("⚠️ Notifications are off for Lemy, so check-ins can't reach you.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }) { ButtonText("Turn on") }
         }
         if (on && !exactOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -184,7 +184,7 @@ fun HomeOnlyCard(onSetHome: () -> Unit) {
         }
         if (!hasHome) TextButton(onClick = onSetHome) { ButtonText("Set home on the GPS walk page") }
         else if (on && !H.hasBackground(ctx)) {
-            Text("To know you're out while Leanline is closed, location needs \"Allow all the time\". Without it, ${uk.matty77o.leanline.lemy.LemyName.value} assumes you're at home.",
+            Text("To know you're out while Lemy is closed, location needs \"Allow all the time\". Without it, ${uk.matty77o.leanline.lemy.LemyName.value} assumes you're at home.",
                 style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Orange)
             TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
                 ButtonText("Open settings: Permissions → Location") }

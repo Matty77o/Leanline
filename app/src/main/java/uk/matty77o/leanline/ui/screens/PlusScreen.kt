@@ -41,7 +41,7 @@ import uk.matty77o.leanline.ui.SubPage
 
 fun Context.findActivity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.findActivity(); else -> null }
 
-/** Leanline Plus: what it adds, what's always free, prices from Google Play, restore and access codes. */
+/** Lemy Plus: what it adds, what's always free, prices from Google Play, restore and access codes. */
 @Composable
 fun PlusScreen(highlight: PlusFeature? = null) {
     val nav = LocalNav.current
@@ -50,12 +50,12 @@ fun PlusScreen(highlight: PlusFeature? = null) {
     val offers by Store.offers.collectAsState()
     val status by Store.status.collectAsState()
     val play = true
-    SubPage("Leanline Plus", { nav.pop() }, if (active && play) "You've got Plus. Thank you!" else "Optional extras. Everything that keeps you safe stays free.") {
+    SubPage("Lemy Plus", { nav.pop() }, if (active && play) "You've got Plus. Thank you!" else "Optional extras. Everything that keeps you safe stays free.") {
         if (!Plus.isGenuine()) item(key = "changed") {
             AppCard(padding = 18.dp) {
-                Text("⚠️ This copy of Leanline has been changed", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
+                Text("⚠️ This copy of Lemy has been changed", style = MaterialTheme.typography.titleMedium, color = OneUi.Red)
                 Text("Plus can't be used in a changed copy. Everything else, including all the safety features, still works. " +
-                    "Install Leanline from Google Play or the official GitHub page to use Plus.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    "Install Lemy from Google Play or the official GitHub page to use Plus.", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
         highlight?.takeIf { play && !active }?.let { f -> item(key = "why") {
@@ -123,7 +123,7 @@ fun PlusScreen(highlight: PlusFeature? = null) {
         }
         if (play) item(key = "privacy") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Adverts are never personalised and never use anything you log. There are none for under-18s or anyone who's told Leanline about eating-disorder history.",
+                Text("Adverts are never personalised and never use anything you log. There are none for under-18s or anyone who's told Lemy about eating-disorder history.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 ctx.findActivity()?.takeIf { Store.privacyOptionsNeeded(it) }?.let { a ->
                     TextButton(onClick = { Store.openPrivacyOptions(a) }) { Text("Advert privacy choices") }

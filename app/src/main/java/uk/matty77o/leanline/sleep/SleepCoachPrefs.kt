@@ -65,7 +65,7 @@ object SleepCoachPrefs {
     /** Opens the clock app's "set alarm" with tomorrow's wake-up time filled in. */
     fun alarmIntent(wake: Int): Intent = Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, SleepCoach.clock(wake) / 60).putExtra(AlarmClock.EXTRA_MINUTES, SleepCoach.clock(wake) % 60)
-        .putExtra(AlarmClock.EXTRA_MESSAGE, "Leanline sleep coach").putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        .putExtra(AlarmClock.EXTRA_MESSAGE, "Lemy sleep coach").putExtra(AlarmClock.EXTRA_SKIP_UI, true)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun notify(ctx: Context, title: String, text: String, wake: Int) {

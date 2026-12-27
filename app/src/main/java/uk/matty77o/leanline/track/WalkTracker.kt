@@ -128,7 +128,7 @@ class WalkTrackerService : Service() {
             true
         } catch (e: Exception) {
             // Android 12+ can refuse a location service started from the background
-            state.value = TrackState(result = "Android didn't let Leanline start GPS in the background. Open Leanline and start the walk from there.")
+            state.value = TrackState(result = "Android didn't let Lemy start GPS in the background. Open Lemy and start the walk from there.")
             false
         }
         if (!ok) { stopSelf(); return START_NOT_STICKY }
@@ -208,7 +208,7 @@ class WalkTrackerService : Service() {
         LeanDb.get(this).dao().insertExercise(ExerciseEntity(
             epochDay = start.toLocalDate().toEpochDay(), minuteOfDay = start.hour * 60 + start.minute,
             type = (if (speed >= 8.0) ExerciseType.RUNNING else ExerciseType.WALKING).name, intensity = Gait.intensity(speed).name,
-            minutes = minutes, distanceKm = s.distanceM / 1000, countedInSteps = true, source = "Leanline GPS",
+            minutes = minutes, distanceKm = s.distanceM / 1000, countedInSteps = true, source = "Lemy GPS",
             avgSpeedKmh = speed, sessionSteps = steps, route = route, notes = String.format(java.util.Locale.UK, "≈ %.1f MET from pace", Gait.met(speed))))
         return String.format(java.util.Locale.UK, "Saved: %.2f km in %.0f min (%.1f km/h).", s.distanceM / 1000, minutes, speed) + strideNote
     }

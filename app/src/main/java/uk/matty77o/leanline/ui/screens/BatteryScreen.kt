@@ -36,7 +36,7 @@ import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.SubPage
 
-/** One thing Leanline can do in the background, how much battery it costs, and how to switch it. */
+/** One thing Lemy can do in the background, how much battery it costs, and how to switch it. */
 private class BgFeature(val name: String, val what: String, val cost: Cost, val isOn: (Context) -> Boolean,
                         val set: ((Context, Boolean) -> Unit)? = null, val settings: ((Context) -> Unit)? = null, val canTurnOn: Boolean = true, val note: () -> String? = { null })
 
@@ -71,11 +71,11 @@ private fun features() = listOf(
         { uk.matty77o.leanline.remind.ExerciseNudges.enabled(it) }, { c, on -> uk.matty77o.leanline.remind.ExerciseNudges.setEnabled(c, on) }),
     BgFeature("Ask ${uk.matty77o.leanline.lemy.LemyName.value} notification", "A pinned notification to ask questions quickly", Cost.LOW,
         { uk.matty77o.leanline.lemy.AskLemy.enabled(it) }, { c, on -> uk.matty77o.leanline.lemy.AskLemy.setEnabled(c, on) }),
-    BgFeature("Live app icon", "The ring on Leanline's icon fills up as you eat", Cost.LOW,
+    BgFeature("Live app icon", "The ring on Lemy's icon fills up as you eat", Cost.LOW,
         { uk.matty77o.leanline.LiveIcon.enabled(it) }, { c, on -> uk.matty77o.leanline.LiveIcon.setEnabled(c, on) }),
 )
 
-/** Battery and background: what Leanline does when it's closed, with switches. */
+/** Battery and background: what Lemy does when it's closed, with switches. */
 @Composable
 fun BatteryScreen(vm: AppViewModel) {
     val nav = LocalNav.current
@@ -88,20 +88,20 @@ fun BatteryScreen(vm: AppViewModel) {
         owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o) }
     }
     val states = remember(tick) { FEATURES.map { f -> runCatching { f.isOn(ctx) }.getOrDefault(false) } }
-    SubPage("Battery and background", { nav.pop() }, "What Leanline does while it's closed") {
+    SubPage("Battery and background", { nav.pop() }, "What Lemy does while it's closed") {
         item(key = "summary") {
             val on = states.count { it }; val high = FEATURES.indices.count { states[it] && FEATURES[it].cost == Cost.HIGH }
             val unrestricted = remember(tick) { ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName) }
             AppCard(padding = 16.dp) {
                 Text("$on of ${FEATURES.size} running", style = MaterialTheme.typography.titleLarge)
-                Text(if (high > 0) "GPS walk tracking uses the most battery. Everything else is light." else "Nothing heavy is running. Leanline should barely touch your battery.",
+                Text(if (high > 0) "GPS walk tracking uses the most battery. Everything else is light." else "Nothing heavy is running. Lemy should barely touch your battery.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(top = 4.dp))
-                Text(if (unrestricted) "Battery optimisation is off for Leanline, so reminders arrive on time." else
-                    "Android may delay reminders to save battery. If alarms arrive late, set Leanline's battery use to Unrestricted.",
+                Text(if (unrestricted) "Battery optimisation is off for Lemy, so reminders arrive on time." else
+                    "Android may delay reminders to save battery. If alarms arrive late, set Lemy's battery use to Unrestricted.",
                     style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
                 if (!unrestricted) OutlinedButton(onClick = {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                }, modifier = Modifier.padding(top = 8.dp)) { Text("Open Leanline's battery settings") }
+                }, modifier = Modifier.padding(top = 8.dp)) { Text("Open Lemy's battery settings") }
             }
         }
         item(key = "list") {

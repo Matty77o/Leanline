@@ -75,7 +75,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
         vm.refreshHcStatus(); vm.syncAll(true)
     }
 
-    SubPage("Connections", { nav.pop() }, "Choose what Leanline reads or writes through Health Connect. Your data stays under your control.") {
+    SubPage("Connections", { nav.pop() }, "Choose what Lemy reads or writes through Health Connect. Your data stays under your control.") {
         item { HouseholdSyncCard() }
         // ---------------- Health Connect ----------------
         item {
@@ -85,7 +85,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 when {
                     s == null -> Text("Checking…", color = Muted)
                     !s.available -> {
-                        Text(if (s.needsUpdate) "Health Connect needs updating before Leanline can use it." else "Health Connect isn't available on this phone.",
+                        Text(if (s.needsUpdate) "Health Connect needs updating before Lemy can use it." else "Health Connect isn't available on this phone.",
                             style = MaterialTheme.typography.bodyLarge)
                         Button(onClick = {
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -98,7 +98,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             Spacer(Modifier.width(8.dp))
                             if (connected) Text("Last sync ${Dates.ago(s.lastSyncMs)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
                         }
-                        Text("Imports steps, sleep, workouts, weight and supported body-composition readings (including compatible VeSync scales via Samsung Health). Leanline can optionally write back only weigh-ins and water you record here.",
+                        Text("Imports steps, sleep, workouts, weight and supported body-composition readings (including compatible VeSync scales via Samsung Health). Lemy can optionally write back only weigh-ins and water you record here.",
                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
                         Button(onClick = { permissionLauncher.launch(HealthSync.PERMISSIONS.keys) }, shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp)) {
@@ -128,7 +128,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                         Expandable("Getting your scale and Samsung Health in") {
                             listOf(
                                 "In Samsung Health: Settings → Health Connect → allow it to share steps, exercise, sleep, weight and body composition.",
-                                "VeSync scale: in the VeSync app, link Samsung Health. Readings then flow VeSync → Samsung Health → Health Connect → Leanline.",
+                                "VeSync scale: in the VeSync app, link Samsung Health. Readings then flow VeSync → Samsung Health → Health Connect → Lemy.",
                                 "Health Connect aggregates daily steps using its configured source priority. Workout sessions are separately checked for time overlap before import.",
                                 "Your own manual entry for a day always wins over imported data."
                             ).forEach { Note("• $it") }
@@ -149,7 +149,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
             var testing by remember { mutableStateOf(false) }
             AppCard {
                 CardTitle("Nightscout", if (ns != null) "Connected" else "Optional", Icons.Rounded.Bloodtype, OneUi.Red)
-                Text("Shows your CGM glucose next to meals and on Today. Display only. Leanline never gives insulin or treatment advice.",
+                Text("Shows your CGM glucose next to meals and on Today. Display only. Lemy never gives insulin or treatment advice.",
                     style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(12.dp))
                 TextFieldRow("Nightscout address", url, { url = it; testResult = null }, placeholder = "yoursite.herokuapp.com")

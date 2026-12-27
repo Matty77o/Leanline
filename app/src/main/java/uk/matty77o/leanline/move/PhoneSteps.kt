@@ -20,13 +20,13 @@ import uk.matty77o.leanline.data.LeanDb
 import java.util.concurrent.TimeUnit
 
 /**
- * Leanline's own step count, from the phone's step sensor. It's used when Google Fit, Samsung Health or another app
+ * Lemy's own step count, from the phone's step sensor. It's used when Google Fit, Samsung Health or another app
  * isn't sending steps through Health Connect, or when the phone has counted more than they have so far (Health
  * Connect can lag by hours), so the hourly 100 steps show up straight away. Never added on top: today's steps are
  * whichever is higher, so the same walk is never counted twice. Steps you type in yourself are never changed.
  */
 object PhoneSteps {
-    const val SOURCE = "Phone (Leanline)"
+    const val SOURCE = "Phone (Lemy)"
     private const val P = "phone_steps"
 
     /** Pure counting so it can be tested: the sensor counts since the phone was switched on and resets on restart. */

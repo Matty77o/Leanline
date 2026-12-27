@@ -240,7 +240,7 @@ fun feastGreeting(f: uk.matty77o.leanline.engine.FeastDays.Feast): String = when
 
 /**
  * Feast days lock the whole app out: a festive cover instead of the app. Everything that asks something of you is
- * off for the day. Glucose alerts carry on, and "Open Leanline anyway" is always there.
+ * off for the day. Glucose alerts carry on, and "Open Lemy anyway" is always there.
  */
 @Composable
 fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = uk.matty77o.leanline.data.SeizureSafetyPrefs.feastEndMs(), onOpen: () -> Unit) {
@@ -271,7 +271,7 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = 
             Text(if (back != null) "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back on $back to help with your mission." else "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back once the holidays are over to help with your mission.", color = uk.matty77o.leanline.ui.Immersive.Faint,
                 style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             TextButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
-                Text("Open Leanline anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }
+                Text("Open Lemy anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }
         }
     }
 }

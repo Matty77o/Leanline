@@ -54,7 +54,7 @@ data class NsConfig(val url: String, val credential: String, val isApiSecret: Bo
 
 /**
  * Optional, read-only Nightscout connection. Glucose is shown next to meals and activity for context.
- * Leanline never gives insulin dosing or treatment advice.
+ * Lemy never gives insulin dosing or treatment advice.
  */
 object Nightscout {
     private const val PREFS = "nightscout"

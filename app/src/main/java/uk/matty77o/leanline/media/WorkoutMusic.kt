@@ -26,7 +26,7 @@ object WorkoutMusic {
     fun setEnabled(ctx: Context, on: Boolean) = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putBoolean("on", on).apply()
     fun installed(ctx: Context) = runCatching { ctx.packageManager.getPackageInfo(SPOTIFY, 0); true }.getOrDefault(false)
 
-    /** Spotify's media session, readable through Leanline's notification access (the same access CamAPS FX reading uses). */
+    /** Spotify's media session, readable through Lemy's notification access (the same access CamAPS FX reading uses). */
     private fun spotify(ctx: Context): MediaController? = runCatching {
         ctx.getSystemService(MediaSessionManager::class.java)
             .getActiveSessions(ComponentName(ctx, uk.matty77o.leanline.glucose.CamApsListener::class.java))
@@ -64,6 +64,6 @@ object WorkoutMusic {
         else key(ctx, KeyEvent.KEYCODE_MEDIA_PAUSE)
     }
 
-    /** Whether Leanline can see Spotify's player (needs notification access) to check if it's already playing. */
+    /** Whether Lemy can see Spotify's player (needs notification access) to check if it's already playing. */
     fun canSeePlayer(ctx: Context) = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 }

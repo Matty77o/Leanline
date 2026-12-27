@@ -46,7 +46,7 @@ object LemyGif {
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); paint.textSize = 30 * s
         c.drawText(look.name, 200 * s, 40 * s, paint)
         paint.typeface = Typeface.DEFAULT; paint.textSize = 14 * s; paint.color = Color.argb(160, 92, 48, 18)
-        c.drawText("Made with Leanline", 200 * s, 384 * s, paint)
+        c.drawText("Made with Lemy", 200 * s, 384 * s, paint)
 
         // Lemy: two hops, a wave, a blink, a cheeky wink at the end
         val tau = 2 * PI.toFloat()

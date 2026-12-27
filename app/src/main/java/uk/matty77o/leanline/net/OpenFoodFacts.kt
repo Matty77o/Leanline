@@ -59,7 +59,7 @@ class OffException(msg: String) : Exception(msg)
 
 object OpenFoodFacts {
     private const val BASE = "https://uk.openfoodfacts.org"
-    const val USER_AGENT = "Leanline/1.0 (Android; https://github.com/Matty77o/leanline)"
+    const val USER_AGENT = "Lemy/1.0 (Android; https://github.com/Matty77o/leanline)"
     private const val FIELDS = "code,product_name,product_name_en,brands,quantity,serving_size,serving_quantity,nutriments," +
         "countries_tags,image_front_small_url,data_sources_tags,last_modified_t,stores,categories_tags"
     private val MANUFACTURER_MARKERS = listOf("producer", "gs1", "equadis", "agena3000", "codeonline", "salsifi", "manufacturer")

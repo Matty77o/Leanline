@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 /**
  * Lemy's comments on glucose, from the current reading, the trend arrow (or the slope of recent readings) and what
- * was eaten recently. Information and everyday food/activity habits only: Leanline never suggests insulin doses,
+ * was eaten recently. Information and everyday food/activity habits only: Lemy never suggests insulin doses,
  * corrections or other treatment. For lows and long highs it points to the person's own plan from their diabetes team.
  */
 object GlucoseCoach {

@@ -106,7 +106,7 @@ fun LemyScreen(vm: AppViewModel) {
                     "Shocked" to Line("1,650 kcal for one burger?! That's your whole day, that is.", Mood.SURPRISED),
                     "Worried" to Line("Only 180 kcal left. Snack-sized, not feast-sized.", Mood.WORRIED),
                     "Sad" to Line("We're a bit over today. Not cross. Just... sad in my cave.", Mood.SAD),
-                    "Sleepy" to Line("Pop into Leanline so I know what you've eaten. Zzz.", Mood.SLEEPY)
+                    "Sleepy" to Line("Pop into the app so I know what you've eaten. Zzz.", Mood.SLEEPY)
                 )
                 // Even chips that wrap onto a second line, rather than squashed text in fixed rows.
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -135,12 +135,12 @@ fun LemyScreen(vm: AppViewModel) {
                     }
                 }
                 if (!serviceOn) {
-                    Text("1. Because Leanline isn't from the Play Store, Android blocks this at first. Tap below, then the ⋮ menu (top right) → Allow restricted settings.",
+                    Text("1. Because Lemy isn't from the Play Store, Android blocks this at first. Tap below, then the ⋮ menu (top right) → Allow restricted settings.",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
                     OutlinedButton(onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open Leanline's app info") }
-                    Text("2. Then open Accessibility → Installed apps → ${uk.matty77o.leanline.lemy.LemyName.value} (Leanline) and switch it on.",
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open Lemy's app info") }
+                    Text("2. Then open Accessibility → Installed apps → Lemy on-screen helper and switch it on.",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
                     Button(onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

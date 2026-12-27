@@ -262,7 +262,7 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
             passed -> "Heard you loud and clear.${PepTalkPrefs.streak(ctx).let { if (it > 0 && !PepTalkPrefs.doneToday(ctx)) " That's ${it + 1} days in a row." else "" }}"
             listening -> "Listening\u2026 ${PepTalk.combine(heard, partial).takeLast(80)}"
             problem != null -> problem!!
-            !canListen -> "Speech recognition on this phone isn't available offline, so type it out instead (or allow online recognition in Leanline's settings)."
+            !canListen -> "Speech recognition on this phone isn't available offline, so type it out instead (or allow online recognition in Lemy's settings)."
             else -> "Tap the mic and read it out loud. I'll check you said it."
         }
         Text(status, color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))

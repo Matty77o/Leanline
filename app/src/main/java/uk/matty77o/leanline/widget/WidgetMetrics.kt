@@ -40,7 +40,7 @@ object WidgetMetrics {
     fun line(s: State): String {
         val left = s.target - s.eaten
         return when {
-            s.target <= 0 -> "Open Leanline to set up your day."
+            s.target <= 0 -> "Open Lemy to set up your day."
             s.eaten < 1 && s.minute < 11 * 60 -> "Morning! Breakfast with some protein is a great start."
             left < -50 -> "A bit over today. A walk helps, and tomorrow's a fresh start."
             s.minute >= 22 * 60 -> "Kitchen's closed. Time to wind down."

@@ -16,7 +16,7 @@ object AssistantSafety {
         return when {
             urgent.containsMatchIn(q) ->
                 "This could need urgent care. If you're having a hypo, treat it as your diabetes team taught you. " +
-                    "For anything severe call 999, or NHS 111 for urgent advice. Leanline can't assess symptoms."
+                    "For anything severe call 999, or NHS 111 for urgent advice. Lemy can't assess symptoms."
             dosing.containsMatchIn(q) ->
                 "I can't give insulin or medication doses, or suggest changing a dose or treatment. " +
                     "Please ask your diabetes team, GP or pharmacist. I can show your logged food, CGM readings and activity to take with you."

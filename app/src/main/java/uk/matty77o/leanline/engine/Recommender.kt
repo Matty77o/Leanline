@@ -57,7 +57,7 @@ object Recommender {
                 if (loss != null && i.weeksOfData >= 2 && (loss > 1.0 || loss > 0.01 * i.weightKg)) out += Rec("too_fast",
                     "You're losing faster than planned (${f1(loss)} kg a week)",
                     "Losing more than about 1 kg (or 1% of your weight) a week makes it harder to keep muscle and to stick with it.",
-                    listOf("Check you're eating up to your calorie target, especially protein.", "If it carries on, review your target with Leanline's settings or your GP."), 1)
+                    listOf("Check you're eating up to your calorie target, especially protein.", "If it carries on, review your target with Lemy's settings or your GP."), 1)
             }
             EnergyMode.MAINTAIN, EnergyMode.MAINTAIN_AFTER_LOSS -> {
                 if (loss != null && i.weeksOfData >= 2 && loss > 0.25) out += Rec("maint_losing",
@@ -84,7 +84,7 @@ object Recommender {
         if (muscle && i.strengthSets7 < 20) out += Rec("strength",
             if (i.strengthSets7 == 0) "No strength sessions logged this week" else "Only ${i.strengthSets7} strength sets this week",
             "Muscle grows when it's trained. About 10–20 hard sets per muscle group a week is a good range.",
-            listOf("Follow the plan on the Move tab and log your sets so Leanline can track each muscle group."), 2)
+            listOf("Follow the plan on the Move tab and log your sets so Lemy can track each muscle group."), 2)
         // Activity
         if (i.exerciseSessions7 >= 3 || (i.avgSteps != null && i.avgSteps > i.typicalSteps * 1.3))
             out += Rec("active", "You've been active this week",
@@ -108,7 +108,7 @@ object Recommender {
                 out += Rec("t1_carbs", "Carb counting check",
                     "You carb count, so accurate carb numbers in your diary help you and your team spot patterns.",
                     listOf("Scan barcodes or weigh foods where you can; restaurant and homemade carbs are the hardest to judge.",
-                        "Leanline shows carbs on every food but never suggests insulin doses or ratio changes: those stay with your diabetes team."), 4)
+                        "Lemy shows carbs on every food but never suggests insulin doses or ratio changes: those stay with your diabetes team."), 4)
             else -> {}
         }
         if (h.pregnancyRelated) out += Rec("pregnancy", "Pregnancy or breastfeeding",

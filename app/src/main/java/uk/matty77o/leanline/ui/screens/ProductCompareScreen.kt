@@ -235,7 +235,7 @@ fun ProductCompareScreen() {
             }
         }
         item {
-            Note("Open Food Facts does not provide a reliable live UK supermarket price or stock feed. Enter the price you see in store to calculate a unit price. Community price observations are dated and may be incomplete or out of date; they are not live offers or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are not independently verified by Leanline; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
+            Note("Open Food Facts does not provide a reliable live UK supermarket price or stock feed. Enter the price you see in store to calculate a unit price. Community price observations are dated and may be incomplete or out of date; they are not live offers or availability. Missing nutrient values are shown as —, not zero. Manufacturer/producer source tags are not independently verified by Lemy; other records are labelled community-submitted. Compare like-for-like units and check the pack label where accuracy matters.")
         }
     }
 }

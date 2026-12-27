@@ -48,7 +48,7 @@ data class HcStatus(
 )
 
 object HealthSync {
-    /** Reads activity, sleep and body data; writes back water, weigh-ins, food and workouts you enter in Leanline. */
+    /** Reads activity, sleep and body data; writes back water, weigh-ins, food and workouts you enter in Lemy. */
     val PERMISSIONS: Map<String, String> = linkedMapOf(
         HealthPermission.getReadPermission(StepsRecord::class) to "Steps",
         HealthPermission.getReadPermission(DistanceRecord::class) to "Distance",
@@ -64,8 +64,8 @@ object HealthSync {
         HealthPermission.getReadPermission(BoneMassRecord::class) to "Bone mass (scale)",
         HealthPermission.getReadPermission(BodyWaterMassRecord::class) to "Body water (scale)",
         HealthPermission.getReadPermission(BasalMetabolicRateRecord::class) to "BMR (scale)",
-        HealthPermission.getWritePermission(HydrationRecord::class) to "Write: water you log in Leanline",
-        HealthPermission.getWritePermission(WeightRecord::class) to "Write: weigh-ins you type in Leanline"
+        HealthPermission.getWritePermission(HydrationRecord::class) to "Write: water you log in Lemy",
+        HealthPermission.getWritePermission(WeightRecord::class) to "Write: weigh-ins you type in Lemy"
     ) + HealthWrite.PERMISSIONS
 
     private val KNOWN_APPS = mapOf(
@@ -129,7 +129,7 @@ object HealthSync {
         return startClose && endClose
     }
 
-    /** Writes water logged in Leanline to Health Connect, if allowed. Failures are silent: Leanline's own record is the source of truth. */
+    /** Writes water logged in Lemy to Health Connect, if allowed. Failures are silent: Lemy's own record is the source of truth. */
     suspend fun writeWater(ctx: Context, epochDay: Long, minute: Int, ml: Int, id: Long) = runCatching {
         if (!isAvailable(ctx)) return@runCatching
         val client = HealthConnectClient.getOrCreate(ctx)
@@ -189,7 +189,7 @@ object HealthSync {
                 if (has(DistanceRecord::class)) client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]
                     ?.let { upd = upd.copy(distanceKm = it.inKilometers) }
                 if (has(HydrationRecord::class)) {
-                    // Sum other apps' drinks only, so water logged in Leanline (and written to Health Connect) isn't counted twice
+                    // Sum other apps' drinks only, so water logged in Lemy (and written to Health Connect) isn't counted twice
                     val recs = client.readRecords(ReadRecordsRequest(HydrationRecord::class, range)).records.filter { it.metadata.dataOrigin.packageName != ctx.packageName }
                     upd = upd.copy(hcWaterMl = recs.sumOf { it.volume.inMilliliters }.toInt())
                 }
@@ -264,7 +264,7 @@ object HealthSync {
         // ---- workouts ----
         if (has(ExerciseSessionRecord::class)) try {
             for (s in client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, all)).records) {
-                if (s.metadata.dataOrigin.packageName == ctx.packageName) continue   // Leanline's own write-back
+                if (s.metadata.dataOrigin.packageName == ctx.packageName) continue   // Lemy's own write-back
                 val range = TimeRangeFilter.between(s.startTime, s.endTime)
                 val kcal = if (has(ActiveCaloriesBurnedRecord::class)) runCatching {
                     client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories

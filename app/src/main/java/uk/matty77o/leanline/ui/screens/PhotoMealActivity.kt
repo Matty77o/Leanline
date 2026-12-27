@@ -140,9 +140,9 @@ private fun PhotoFlow(vm: AppViewModel, menu: Boolean, close: () -> Unit) {
             }.onFailure { error = it.message ?: "Something went wrong"; stage = "error" }
         }
     }
-    // The system camera needs Leanline's camera permission (Leanline declares it for counting reps).
+    // The system camera needs Lemy's camera permission (Lemy declares it for counting reps).
     val askCam = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) take.launch(uri) else { error = "Leanline needs camera permission to take the photo."; stage = "error" }
+        if (granted) take.launch(uri) else { error = "Lemy needs camera permission to take the photo."; stage = "error" }
     }
     LaunchedEffect(Unit) {
         if (!FoodPhoto.configured(ctx)) { error = "Photo logging isn't set up yet. Add your Worker address and password in Me → Connections → Food photos."; stage = "error" }
@@ -248,7 +248,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                 Text("Total: ${f0(total)} kcal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                 if (diabetic) {
                     Text("Carbohydrate: ${"%.0f".format(carbs)} g", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)
-                    Note("For information only. Use your own diabetes plan for anything to do with insulin; Leanline never suggests doses.")
+                    Note("For information only. Use your own diabetes plan for anything to do with insulin; Lemy never suggests doses.")
                 }
                 Button(enabled = ready && !saving && name.isNotBlank(), onClick = {
                     saving = true

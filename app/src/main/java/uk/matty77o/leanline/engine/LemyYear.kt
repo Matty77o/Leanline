@@ -9,7 +9,7 @@ import uk.matty77o.leanline.engine.LemyStory.Sound
 import uk.matty77o.leanline.engine.LemyStory.Tone
 
 /**
- * Lemy Wrapped: the person's year in Leanline, like a music app's year in review.
+ * Lemy Wrapped: the person's year in Lemy, like a music app's year in review.
  * Every number comes from their own records. Nothing is estimated or compared with made-up values.
  */
 object LemyYear {

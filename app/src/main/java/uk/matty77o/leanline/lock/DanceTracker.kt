@@ -6,7 +6,7 @@ import kotlin.math.sqrt
  * Times a dance session from movement, either the camera's view of your body or the phone's motion sensor (phone in a
  * pocket). Each second is still, light, moderate or vigorous, judged over the last 5 seconds so a single big arm
  * swing doesn't count as vigorous. Only moving seconds count as dancing. Calories use Compendium of Physical
- * Activities values (light ≈ 3.0 MET, moderate ≈ 5.0, vigorous ≈ 7.3), above resting, like Leanline's other workouts.
+ * Activities values (light ≈ 3.0 MET, moderate ≈ 5.0, vigorous ≈ 7.3), above resting, like Lemy's other workouts.
  *
  * Pocket: ENMO (how much the phone's acceleration exceeds gravity), with the hip cut-points from Hildebrand et al.
  * 2014 (moderate from 69 mg, vigorous from 259 mg). Camera: how much your whole body moves up and down (your hips,

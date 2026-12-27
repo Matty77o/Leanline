@@ -64,8 +64,8 @@ fun ReportScreen(vm: AppViewModel) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf")
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(gpEmail.trim()))
-            .putExtra(Intent.EXTRA_SUBJECT, "Health report: " + file.nameWithoutExtension.removePrefix("Leanline report "))
-            .putExtra(Intent.EXTRA_TEXT, "Hello,\n\nPlease find attached my health report from Leanline, as requested.\n\nThank you")
+            .putExtra(Intent.EXTRA_SUBJECT, "Health report: " + file.nameWithoutExtension.removePrefix("Lemy report "))
+            .putExtra(Intent.EXTRA_TEXT, "Hello,\n\nPlease find attached my health report from Lemy, as requested.\n\nThank you")
             .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Email to your GP"))
     }
     fun share(file: java.io.File) {
@@ -130,7 +130,7 @@ fun ReportScreen(vm: AppViewModel) {
                 CardTitle("Earlier reports")
                 saved.take(10).forEach { f ->
                     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(f.nameWithoutExtension.removePrefix("Leanline report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(f.nameWithoutExtension.removePrefix("Lemy report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         if (emailOk) TextButton(onClick = { email(f) }) { Text("Email GP") }
                         TextButton(onClick = { share(f) }) { Text("Share") }
                         TextButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
@@ -138,6 +138,6 @@ fun ReportScreen(vm: AppViewModel) {
                 }
             }
         }
-        item { Note("It only shows what's in your records. Each item is marked as recorded, entered by you, or an estimate. Medication and health background follow your choices in Goals and health. Leanline never includes insulin or medication advice.", Modifier.padding(horizontal = 24.dp)) }
+        item { Note("It only shows what's in your records. Each item is marked as recorded, entered by you, or an estimate. Medication and health background follow your choices in Goals and health. Lemy never includes insulin or medication advice.", Modifier.padding(horizontal = 24.dp)) }
     }
 }

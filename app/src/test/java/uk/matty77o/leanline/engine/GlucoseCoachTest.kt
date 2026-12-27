@@ -56,7 +56,7 @@ class GlucoseCoachTest {
     }
 
     @Test fun camApsLayoutFromTheRealPhone() {
-        // Exactly what Leanline saw in CamAPS FX's layout: with a number, and with "---" during a sensor gap.
+        // Exactly what Lemy saw in CamAPS FX's layout: with a number, and with "---" during a sensor gap.
         assertEquals(6.8, GlucoseWatch.parse("Auto mode On CamAPS FX Auto mode On 6.8 mmol/L Sensor trend")!!.mmol, 0.001)
         assertNull(GlucoseWatch.parse("Auto mode On CamAPS FX Auto mode On --- mmol/L Sensor trend"))
     }

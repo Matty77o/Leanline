@@ -33,7 +33,7 @@ object PortableBackupCrypto {
     }
 
     fun decrypt(envelope: ByteArray, passphrase: String): ByteArray {
-        require(isPortable(envelope)) { "This is not a portable Leanline backup" }
+        require(isPortable(envelope)) { "This is not a portable Lemy backup" }
         require(passphrase.length >= 12) { "Enter the backup passphrase" }
         val saltStart = magic.size
         val ivStart = saltStart + SALT_BYTES

@@ -42,7 +42,7 @@ class GlucoseAlertActivity : ComponentActivity() {
         stage.postDelayed({
             stage.say(Line(text, mood), listOf(
                 "Got it" to { stage.quiet(); stage.lemy.retreat() },
-                "Open Leanline" to { startActivity(Intent(this, uk.matty77o.leanline.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }))
+                "Open Lemy" to { startActivity(Intent(this, uk.matty77o.leanline.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }))
         }, 900)
     }
 }

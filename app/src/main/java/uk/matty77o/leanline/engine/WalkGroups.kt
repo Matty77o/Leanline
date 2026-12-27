@@ -1,7 +1,7 @@
 package uk.matty77o.leanline.engine
 
 /**
- * The same walk often arrives several times: Google Fit's whole walk, Samsung Health's pieces of it and Leanline's own
+ * The same walk often arrives several times: Google Fit's whole walk, Samsung Health's pieces of it and Lemy's own
  * GPS stretches. Walks that overlap in time (or follow on within a couple of minutes) are one outing: the diary and
  * Move tab show one entry, and its page lists the other recordings. The main entry is the longest walk from a health
  * app; a GPS walk leads only when no health app recorded the outing.

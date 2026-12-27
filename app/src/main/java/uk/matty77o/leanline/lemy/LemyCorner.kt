@@ -171,7 +171,7 @@ object PhotoBooth {
         f.color = Color.argb(215, 255, 255, 255); c.drawRoundRect(RectF(540 - w / 2 - 34, 40f, 540 + w / 2 + 34, 124f), 42f, 42f, f)
         f.color = Color.rgb(60, 40, 30); f.textAlign = Paint.Align.CENTER; c.drawText(text, 540f, 98f, f)
         f.textSize = 28f; f.typeface = Typeface.DEFAULT; f.color = Color.argb(200, 255, 255, 255)
-        c.drawText("Made with Leanline", 540f, SIZE - 24f, f); f.textAlign = Paint.Align.LEFT
+        c.drawText("Made with Lemy", 540f, SIZE - 24f, f); f.textAlign = Paint.Align.LEFT
         return bmp
     }
 }

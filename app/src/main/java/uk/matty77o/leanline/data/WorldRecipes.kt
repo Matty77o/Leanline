@@ -9,7 +9,7 @@ import uk.matty77o.leanline.engine.Nutrients
 import java.io.File
 
 /**
- * Leanline's own simple recipes from around the world (breakfast, lunch, dinner and snacks), plus any fresh ideas the
+ * Lemy's own simple recipes from around the world (breakfast, lunch, dinner and snacks), plus any fresh ideas the
  * person's AI Worker has written. Every ingredient is a CoFID 2021 food, so the nutrition is calculated, never made
  * up. Extras (herbs, spices, stock) aren't counted.
  */

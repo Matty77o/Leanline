@@ -85,7 +85,7 @@ data class MoveData(
 fun walkGroups(list: List<uk.matty77o.leanline.data.ExerciseEntity>): Map<Long, List<Long>> =
     uk.matty77o.leanline.engine.WalkGroups.group(list.map { e ->
         val t = runCatching { ExerciseType.valueOf(e.type) }.getOrNull()
-        uk.matty77o.leanline.engine.WalkGroups.W(e.id, e.epochDay, e.minuteOfDay, e.minutes, e.source == "Leanline GPS", t?.stepBased == true)
+        uk.matty77o.leanline.engine.WalkGroups.W(e.id, e.epochDay, e.minuteOfDay, e.minutes, e.source == "Lemy GPS", t?.stepBased == true)
     })
 
 @Composable

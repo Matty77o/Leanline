@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AutoBackupValidationTest {
-    private fun backup(app: String = "Leanline", format: Int = 1, includeFoods: Boolean = true): String {
+    private fun backup(app: String = "Lemy", format: Int = 1, includeFoods: Boolean = true): String {
         val foods = if (includeFoods) "[]" else "null"
         return """{"app":"$app","format":$format,"foods":$foods,
             "foodLog":[],"weights":[],"days":[],"exercises":[],"toilet":[],"drinks":[],

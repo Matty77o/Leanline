@@ -67,7 +67,7 @@ fun InRangeScreen(vm: AppViewModel) {
             val minutes = ((now - start) / 60_000.0).coerceAtLeast(1.0)
             val z = java.time.Instant.ofEpochMilli(start).atZone(Dates.zone)
             vm.addExercise(ExerciseEntity(epochDay = z.toLocalDate().toEpochDay(), minuteOfDay = z.hour * 60 + z.minute, type = "WALKING", intensity = "MODERATE",
-                minutes = minutes, countedInSteps = true, notes = "Exercise till I'm in range", source = "Leanline"))
+                minutes = minutes, countedInSteps = true, notes = "Exercise till I'm in range", source = "Lemy"))
         }
     }
     fun f1(v: Double) = String.format(Locale.UK, "%.1f", v)
@@ -102,7 +102,7 @@ fun InRangeScreen(vm: AppViewModel) {
                         val minutes = ((System.currentTimeMillis() - start) / 60_000.0).coerceAtLeast(1.0)
                         val z = java.time.Instant.ofEpochMilli(start).atZone(Dates.zone)
                         vm.addExercise(ExerciseEntity(epochDay = z.toLocalDate().toEpochDay(), minuteOfDay = z.hour * 60 + z.minute, type = "WALKING", intensity = "MODERATE",
-                            minutes = minutes, countedInSteps = true, notes = "Exercise till I'm in range", source = "Leanline")) },
+                            minutes = minutes, countedInSteps = true, notes = "Exercise till I'm in range", source = "Lemy")) },
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Stop") }
                 }
             }
@@ -134,6 +134,6 @@ fun InRangeScreen(vm: AppViewModel) {
                 }
             }
         }
-        item { Note("Not a substitute for your diabetes team's advice for high sugar. Leanline never gives insulin doses.", Modifier.padding(horizontal = 24.dp)) }
+        item { Note("Not a substitute for your diabetes team's advice for high sugar. Lemy never gives insulin doses.", Modifier.padding(horizontal = 24.dp)) }
     }
 }

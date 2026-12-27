@@ -61,7 +61,7 @@ fun HealthScreen(vm: AppViewModel) {
     val age = java.time.LocalDate.ofEpochDay(Dates.today()).year - p.birthYear
     val bmi = p.startWeightKg / ((p.heightCm / 100) * (p.heightCm / 100))
 
-    SubPage("Goals and health", { nav.pop() }, "Everything's optional and saves as you go. Leanline adapts targets, plans and reports to your answers.") {
+    SubPage("Goals and health", { nav.pop() }, "Everything's optional and saves as you go. Lemy adapts targets, plans and reports to your answers.") {
         item { SectionLabel("Your goals") }
         item { GoalsCard(h) { set(it) } }
         item { SectionLabel("Diabetes") }
@@ -76,7 +76,7 @@ fun HealthScreen(vm: AppViewModel) {
         if (h.hasEpilepsy || seizureEnd > System.currentTimeMillis()) item {
             AppCard {
                 CardTitle("Epilepsy and seizures")
-                if (seizureEvents.isEmpty()) Text("No seizure events have been recorded in Leanline.", color = Muted, style = MaterialTheme.typography.bodySmall)
+                if (seizureEvents.isEmpty()) Text("No seizure events have been recorded in Lemy.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 else {
                     Text("${seizureEvents.size} user-reported event(s). These are not medically verified diagnoses.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     seizureEvents.sortedByDescending { it.recordedAtMs }.take(10).forEach { event -> SeizureRow(vm, event) }
@@ -103,7 +103,7 @@ fun HealthScreen(vm: AppViewModel) {
                 ToggleRow("Include medication in doctor's reports", "Exactly as you've typed it, marked as user-entered.", h.reportMedication) { set(h.copy(reportMedication = it)) }
             }
         }
-        item { Note("Leanline gives general nutrition and fitness guidance. It never prescribes or changes insulin, ratios or medication. Your doctor or diabetes team decide those.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
+        item { Note("Lemy gives general nutrition and fitness guidance. It never prescribes or changes insulin, ratios or medication. Your doctor or diabetes team decide those.", Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
     }
 }
 
@@ -112,7 +112,7 @@ fun HealthScreen(vm: AppViewModel) {
 fun GoalsCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
     AppCard {
         CardTitle("What are you working towards?")
-        Text("Pick as many as you like. Leanline combines them.", color = Muted, style = MaterialTheme.typography.bodySmall)
+        Text("Pick as many as you like. Lemy combines them.", color = Muted, style = MaterialTheme.typography.bodySmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             Goal.entries.forEach { g ->
                 FilterChip(selected = g in h.goals, onClick = {
@@ -148,13 +148,13 @@ fun DiabetesCard(h: HealthProfile, onChange: (HealthProfile) -> Unit) {
         when (h.diabetes) {
             Diabetes.TYPE1 -> Type1Questions(h, onChange)
             Diabetes.TYPE2 -> Type2Questions(h, onChange)
-            Diabetes.PREDIABETES -> Note("Leanline will focus on eating habits, activity and weight, and show glucose readings only if you connect a monitor.")
+            Diabetes.PREDIABETES -> Note("Lemy will focus on eating habits, activity and weight, and show glucose readings only if you connect a monitor.")
             Diabetes.GESTATIONAL -> Note("No calorie deficits or fasting options are set during pregnancy. Follow your diabetes and maternity team's advice.")
             Diabetes.NONE -> Note("No diabetes features, glucose cards or hypo warnings will be shown.")
-            Diabetes.NOT_SET -> Note("Answering this lets Leanline show (or hide) diabetes features.")
+            Diabetes.NOT_SET -> Note("Answering this lets Lemy show (or hide) diabetes features.")
         }
         if (h.glucoseRelevant) DiabetesAppLock(h)
-        if (h.hasDiabetes) Note("These answers are for context and your doctor's report. Leanline never suggests insulin doses or changes to ratios or medication.")
+        if (h.hasDiabetes) Note("These answers are for context and your doctor's report. Lemy never suggests insulin doses or changes to ratios or medication.")
     }
 }
 
@@ -209,7 +209,7 @@ private fun OtherHealthCard(h: HealthProfile, onChange: (HealthProfile) -> Unit)
         TextFieldRow("Injuries or physical limitations (optional)", h.limitations, { onChange(h.copy(limitations = it)) })
         ToggleRow("Pregnant", null, h.pregnant) { onChange(h.copy(pregnant = it)) }
         ToggleRow("Breastfeeding", null, h.breastfeeding) { onChange(h.copy(breastfeeding = it)) }
-        ToggleRow("Past or current eating disorder", "If yes, Leanline won't offer fasting options.", h.eatingDisorderHistory) { onChange(h.copy(eatingDisorderHistory = it)) }
+        ToggleRow("Past or current eating disorder", "If yes, Lemy won't offer fasting options.", h.eatingDisorderHistory) { onChange(h.copy(eatingDisorderHistory = it)) }
         TextFieldRow("Previous weight-loss attempts (optional)", h.weightHistory, { onChange(h.copy(weightHistory = it)) })
         TextFieldRow("Sleep notes (optional, e.g. shifts, waking at night)", h.sleepNotes, { onChange(h.copy(sleepNotes = it)) })
     }
@@ -359,16 +359,16 @@ private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean, onChange:
         }
         error?.let { Note(it) }
         ToggleRow("Respond to weight gain after starting a medicine",
-            "If your weight goes up after starting (or changing) a medicine linked to gain, Leanline takes 150 kcal a day off (never below your safe minimum, and never with insulin or hypo-risk medicines) and suggests more activity. Add the start date to each medicine above.",
+            "If your weight goes up after starting (or changing) a medicine linked to gain, Lemy takes 150 kcal a day off (never below your safe minimum, and never with insulin or hypo-risk medicines) and suggests more activity. Add the start date to each medicine above.",
             h.medicineAdjust) { onChange(h.copy(medicineAdjust = it)) }
-        Note("If your weight is moving more slowly than planned, a medicine can be part of the reason, so Leanline mentions it. Never stop or change a medicine for weight without talking to your GP or pharmacist.")
+        Note("If your weight is moving more slowly than planned, a medicine can be part of the reason, so Lemy mentions it. Never stop or change a medicine for weight without talking to your GP or pharmacist.")
     }
 }
 
 
 /**
  * Your medicines, one row each: name, dose and how often (for the weight check and your doctor's report).
- * Insulin has no dose box: Leanline doesn't record or use insulin doses. Saved as a readable comma-separated list.
+ * Insulin has no dose box: Lemy doesn't record or use insulin doses. Saved as a readable comma-separated list.
  */
 @Composable
 private fun MedicineList(text: String, onChange: (String) -> Unit) {
@@ -379,7 +379,7 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             TextFieldRow("Medicine ${i + 1}", e.name, { rows[i] = e.copy(name = it); save() })
             TextFieldRow("Started or last changed (dd/mm/yyyy)", e.since, { rows[i] = e.copy(since = it); save() })
-            if (e.insulin) Note("Insulin: no dose needed. Leanline never records or uses insulin doses.")
+            if (e.insulin) Note("Insulin: no dose needed. Lemy never records or uses insulin doses.")
             else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextFieldRow("Dose (e.g. 500 mg)", e.dose, { rows[i] = e.copy(dose = it); save() }, Modifier.weight(1f))
                 TextFieldRow("How often", e.often, { rows[i] = e.copy(often = it); save() }, Modifier.weight(1f))

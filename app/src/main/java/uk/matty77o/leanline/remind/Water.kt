@@ -209,7 +209,7 @@ object WaterNotifications {
 
     fun sendTest(ctx: Context): Boolean = post(
         ctx,
-        "Leanline water reminder test",
+        "Lemy water reminder test",
         "Notifications are working. Your morning water nudge is set.",
         9072
     )

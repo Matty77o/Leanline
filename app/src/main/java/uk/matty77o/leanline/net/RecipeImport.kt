@@ -50,7 +50,7 @@ object RecipeImport {
     suspend fun fetch(url: String): WebRecipe = withContext(Dispatchers.IO) {
         require(url.startsWith("https://") || url.startsWith("http://")) { "That doesn't look like a web link." }
         val c = URL(url).openConnection() as HttpURLConnection
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Leanline/1.0")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Lemy/1.0")
         c.setRequestProperty("Accept", "text/html")
         c.connectTimeout = 15000; c.readTimeout = 20000
         try {

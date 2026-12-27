@@ -37,7 +37,7 @@ Each stage ships as a signed release that installs over the previous one and kee
 - [x] Automatic restore skips damaged or incomplete newest backups and tries older retained local copies. Code-level off-device write/read-back, byte-integrity, decrypt and content validation implemented; user confirmed applicable off-device backup and restore checks work. Keep the passphrase safe; it cannot be recovered.
 - [x] Assistant historical nutrition averages and descriptive step/exercise-versus-weight comparisons, with incomplete-data and non-causation caveats; highest-calorie-food routing corrected.
 - [x] Assistant weekly summaries for recorded steps, sleep, exercise duration, water intake and weigh-in change; missing days are excluded rather than treated as zero, with unit-tested averaging.
-- Live supermarket prices and stock remain unavailable from an official public retailer feed. Leanline does not scrape retailer sites or present community observations as live offers. Community price observations are now available where submitted; manual shelf-price entry remains available.
+- Live supermarket prices and stock remain unavailable from an official public retailer feed. Lemy does not scrape retailer sites or present community observations as live offers. Community price observations are now available where submitted; manual shelf-price entry remains available.
 - [x] User-confirmed real-device checks across the applicable Samsung Galaxy, Health Connect, smart-scale, Nightscout and backup workflows. See [DEVICE-VERIFICATION.md](DEVICE-VERIFICATION.md); detailed model/provider versions were not supplied.
 
 ## Navigation and usability

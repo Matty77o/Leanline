@@ -41,7 +41,7 @@ import kotlin.math.floor
 data class WeightDay(val day: Long, val scale: Double?, val trend: Double)
 
 /**
- * Leanline 3.0 weight chart. The time shown fits the data you have (a week of weigh-ins fills the chart, not a
+ * Lemy 3.0 weight chart. The time shown fits the data you have (a week of weigh-ins fills the chart, not a
  * sliver of it), with a short look ahead. The trend is a thick line over a soft glow, weigh-ins are small dots,
  * plan and forecast are dashed. The goal is drawn when it's near; when it's far off it's a label at the edge so it
  * doesn't flatten everything. Press and drag to read any day.

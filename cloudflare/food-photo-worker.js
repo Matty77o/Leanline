@@ -1,14 +1,14 @@
-// Leanline food photo worker (Cloudflare Workers + Workers AI).
+// Lemy food photo worker (Cloudflare Workers + Workers AI).
 //
 // The app sends one photo; this returns what foods it can see and a rough weight for each (/analyse),
 // or, for a menu photo, the dishes and any calories printed on the menu (/menu), or new recipe ideas (/recipes) built
 // only from a list of UK food data ingredients the app sends.
-// It never returns calories or nutrients: Leanline looks those up in UK food data and you confirm before logging.
+// It never returns calories or nutrients: Lemy looks those up in UK food data and you confirm before logging.
 // Photos are not stored or logged here. The model (Llama 3.2 11B Vision) is listed by Cloudflare as zero data retention.
 //
 // Needs, in the Worker's settings:
 //   Binding:  Workers AI, variable name AI
-//   Secret:   APP_KEY  (a long random password; the same one goes into Leanline → Connections)
+//   Secret:   APP_KEY  (a long random password; the same one goes into Lemy → Connections)
 
 const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // recipe ideas (text only)

@@ -116,7 +116,7 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                 }
             }
         }
-        item { Note("Leanline's own simple recipes. Nutrition is worked out from UK food data (CoFID 2021) for each ingredient; herbs, spices and stock aren't counted.",
+        item { Note("Lemy's own simple recipes. Nutrition is worked out from UK food data (CoFID 2021) for each ingredient; herbs, spices and stock aren't counted.",
             Modifier.padding(horizontal = 24.dp)) }
     }
 }

@@ -3,7 +3,7 @@ package uk.matty77o.leanline.engine
 import kotlin.math.abs
 
 /**
- * Glucose from the CamAPS FX ongoing notification, and how fast it's moving. Information only: Leanline never
+ * Glucose from the CamAPS FX ongoing notification, and how fast it's moving. Information only: Lemy never
  * decides treatment. When it's falling, it shows the hypo plan you entered from your diabetes team.
  */
 object GlucoseWatch {
@@ -57,7 +57,7 @@ object GlucoseWatch {
         return Trend(last.second, slope, to4, falling, slope <= -0.1)
     }
 
-    /** Your own plan, typed in from your diabetes team. Leanline only shows it back; it never invents amounts. */
+    /** Your own plan, typed in from your diabetes team. Lemy only shows it back; it never invents amounts. */
     data class HypoPlan(val fast: String, val slow: String)
 
     /**

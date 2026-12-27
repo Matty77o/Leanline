@@ -322,8 +322,8 @@ object LemyBrain {
 
     fun greeting(app: String, s: DaySnapshot?, rnd: Random = Random.Default): Line {
         if (s == null || !s.isToday) return Line(pick(rnd,
-            "Alright? Open Leanline once today so I know what you've eaten, then I'm all yours.",
-            "Oi, I've been asleep in this cave. Pop into Leanline so I can catch up on today."), Mood.SLEEPY)
+            "Alright? Open the app once today so I know what you've eaten, then I'm all yours.",
+            "Oi, I've been asleep in this cave. Pop into the app so I can catch up on today."), Mood.SLEEPY)
         val left = s.kcalLeft
         val carbs = if (s.carbsTarget > 0 && s.focus != "CARBS") " and about ${n(s.carbsLeft.coerceAtLeast(0.0))} g carbs" else ""
         // Sugar, fat or another nutrient in the big ring: Lemy leads with that. Menus only list calories, so those follow.
