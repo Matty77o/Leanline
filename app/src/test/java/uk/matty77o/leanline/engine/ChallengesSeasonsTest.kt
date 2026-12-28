@@ -27,8 +27,8 @@ class ChallengesSeasonsTest {
         assertEquals(9000, Challenges.bestDay(listOf(a, b), mon, mon + 6)[0].value)
         val imp = Challenges.improved(listOf(a, b), mon)
         assertEquals("A", imp[0].member.name); assertEquals(100, imp[0].value); assertEquals(-25, imp[1].value)
-        assertEquals(2, Challenges.streak(listOf(b), mon + 2).first().value + 0 - 0 + 0)   // 9000 and 8500 (6000 breaks it)
-        assertEquals(0, Challenges.streak(listOf(a), mon + 1).first().value)
+        assertEquals(2, Challenges.streak(listOf(b), mon + 2).first().value)   // 9000 and 8500 (6000 breaks it)
+        assertEquals(1, Challenges.streak(listOf(a), mon + 1).first().value)   // today not reached yet, yesterday was
     }
     @Test fun drawHasNoWinner() {
         val a = Challenges.Member("a", "A", mapOf(mon - 7 to 5000)); val b = Challenges.Member("b", "B", mapOf(mon - 6 to 5000))
