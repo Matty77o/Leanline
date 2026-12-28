@@ -101,6 +101,7 @@ private fun waterLabel(ml: Int): String = uk.matty77o.leanline.engine.Fluid.labe
 
 @Composable
 fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
+    val guarded = uk.matty77o.leanline.engine.Safeguards.on(androidx.compose.ui.platform.LocalContext.current)
     val nav = LocalNav.current
     val order by vm.cardOrder.collectAsState()
     val hidden by vm.hiddenCards.collectAsState()
@@ -214,7 +215,8 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
             if (!simple) item(key = "extras") { ExtrasCard(vm) }
             m.profile.healthProfile().let { hp -> hp.mealTiming.windowHours?.let { hrs ->
-                item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
+                // No fasting timer for under-18s or eating-disorder history, even if a window was set before.
+                if (!guarded) item(key = "window") { FastingCard(vm, hp.eatingWindowStart, hrs, hp.mealTiming.label) }
             } }
             // Need a day off? 24 hours with no exercise, alarms or calorie logging.
             if (!simple) item(key = "rewards") { RewardsStrip(rewardsState?.tokens ?: mapOf(uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF to breaksLeft)) }
@@ -256,6 +258,7 @@ private fun ExtrasCard(vm: AppViewModel) {
     val nav = LocalNav.current
     val e by vm.extras.collectAsState()
     val x = e ?: return
+    val minor = uk.matty77o.leanline.engine.Safeguards.minor(androidx.compose.ui.platform.LocalContext.current)
     AppCard(onClick = { nav.push(Route.FoodInsights) }, padding = 16.dp) {
         Row(Modifier.fillMaxWidth()) {
             @Composable fun cell(emoji: String, value: String, sub: String, over: Boolean, mod: Modifier) = Column(mod, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -263,9 +266,10 @@ private fun ExtrasCard(vm: AppViewModel) {
                 uk.matty77o.leanline.ui.FitLine(value, style = MaterialTheme.typography.titleMedium, color = if (over) OneUi.Orange else MaterialTheme.colorScheme.onSurface)
                 uk.matty77o.leanline.ui.FitLine(sub, style = MaterialTheme.typography.labelSmall, color = Muted)
             }
-            cell("☕", (if (x.today.caffeineAtLeast) "≥" else "") + f0(x.today.caffeineMg) + " mg", "caffeine · guide 400",
-                x.today.caffeineMg > uk.matty77o.leanline.engine.DailyExtras.CAFFEINE_GUIDE_MG, Modifier.weight(1f))
-            cell("🍷", String.format(java.util.Locale.UK, "%.1f", x.weekUnits) + " units", "this week · guide 14",
+            cell("☕", (if (x.today.caffeineAtLeast) "≥" else "") + f0(x.today.caffeineMg) + " mg", if (minor) "caffeine today" else "caffeine · guide 400",
+                !minor && x.today.caffeineMg > uk.matty77o.leanline.engine.DailyExtras.CAFFEINE_GUIDE_MG, Modifier.weight(1f))
+            // No alcohol tracking for under-18s.
+            if (!minor) cell("🍷", String.format(java.util.Locale.UK, "%.1f", x.weekUnits) + " units", "this week · guide 14",
                 x.weekUnits > uk.matty77o.leanline.engine.DailyExtras.ALCOHOL_WEEK_UNITS, Modifier.weight(1f))
             cell("🥦", String.format(java.util.Locale.UK, "%.1f", x.today.fiveADay).removeSuffix(".0") + " of 5", "5 A Day", false, Modifier.weight(1f))
         }

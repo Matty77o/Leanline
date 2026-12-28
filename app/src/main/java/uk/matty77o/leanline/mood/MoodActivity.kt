@@ -111,14 +111,17 @@ class MoodActivity : ComponentActivity() {
             // Mix it up: a practical tip or some movement, never exercise twice in a row.
             val last = dao.moodsSince(System.currentTimeMillis() - 24 * 3_600_000L).maxByOrNull { it.epochMs }
             val lastWasMove = last != null && !last.suggestion.startsWith("Tip: ") && !last.suggestion.startsWith("Non-exercise")
-            val plan = MoodCoach.plan(m, slot, (System.currentTimeMillis() / 60_000L).toInt(), lastWasMove)
+            gentle = uk.matty77o.leanline.engine.Safeguards.on(this@MoodActivity)
+            val plan = MoodCoach.plan(m, slot, (System.currentTimeMillis() / 60_000L).toInt(), lastWasMove, gentle)
             val id = dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name,
                 suggestion = if (plan.leadWithMove) plan.move.text else "Tip: ${plan.tip}", promised = false))
             if (plan.leadWithMove) offerMove(id, plan, face, note) else offerTip(id, plan, face, note)
         }
     }
 
+    private var gentle = false
     private fun offerTip(id: Long, plan: MoodCoach.Plan, face: Mood, note: String) {
+        if (gentle) { stage.say(Line(plan.tipText + note, face), listOf("Thanks, Lemy" to { goHome() })); return }
         stage.say(Line(plan.tipText + note, face), listOf(
             "Thanks, I'll try it" to { goHome() },
             "I'd rather move" to { switchTo(id, plan.move.text); offerMove(id, plan.copy(moveText = MoodCoach.askFor(plan.move)), face, "") }))

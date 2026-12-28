@@ -19,7 +19,8 @@ object RewardsPrefs {
     fun forfeitSeen(ctx: Context) = p(ctx).getLong("forfeit_seen", -1L)
     fun setForfeitSeen(ctx: Context, day: Long) = p(ctx).edit().putLong("forfeit_seen", day).apply()
 
-    fun forfeitsOn(ctx: Context) = p(ctx).getBoolean("forfeits", true)
+    // No forfeits or penalties at all for under-18s or eating-disorder history.
+    fun forfeitsOn(ctx: Context) = p(ctx).getBoolean("forfeits", true) && !uk.matty77o.leanline.engine.Safeguards.on(ctx)
     fun setForfeitsOn(ctx: Context, on: Boolean) = p(ctx).edit().putBoolean("forfeits", on).apply()
 
     data class Forfeit(val day: Long, val reason: String, val task: Rewards.Task, val penalty: Rewards.Penalty, val status: Rewards.Status)

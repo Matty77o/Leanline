@@ -23,8 +23,9 @@ object SnackAlerts {
     const val CHANNEL = "lemy_snack_v1"
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    fun enabled(ctx: Context) = p(ctx).getBoolean("enabled", false)
-    fun setEnabled(ctx: Context, on: Boolean) {
+    fun enabled(ctx: Context) = p(ctx).getBoolean("enabled", false) && !uk.matty77o.leanline.engine.Safeguards.on(ctx)
+    fun setEnabled(ctx: Context, on0: Boolean) {
+        val on = on0 && !uk.matty77o.leanline.engine.Safeguards.on(ctx)
         p(ctx).edit().putBoolean("enabled", on).apply()
         if (on) CoroutineScope(Dispatchers.IO).launch { scheduleNext(ctx) } else cancel(ctx)
     }

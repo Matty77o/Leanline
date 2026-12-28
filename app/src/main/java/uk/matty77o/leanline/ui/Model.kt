@@ -167,11 +167,18 @@ object Calc {
         }
         val overrides = Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs)
         val health = p.healthProfile()
+        // Under-18s: no deficit at all. Eating-disorder history: no faster than the gentle pace, no borrowing,
+        // no calorie penalties and no feast burn-off. See Safeguards.
+        val minor = uk.matty77o.leanline.engine.Safeguards.isMinor(p.birthYear)
+        val guarded = minor || health.eatingDisorderHistory
+        val pace = uk.matty77o.leanline.engine.Safeguards.pace(p.goalKgPerWeek, minor, health.eatingDisorderHistory)
+        val borrowsSafe = if (guarded) emptyList() else borrows
+        val rewardSafe = if (guarded) rewardKcal.filterValues { it > 0 } else rewardKcal
         // Weight going up after starting a medicine linked to gain: a little less food (where safe) and more activity.
         val medGain = uk.matty77o.leanline.engine.MedGain.assess(uk.matty77o.leanline.engine.MedWeight.entries(health.medications) +
             uk.matty77o.leanline.engine.MedWeight.entries(health.type1.insulinTypes) + uk.matty77o.leanline.engine.MedWeight.entries(health.type2.otherMeds),
-            trend, p.goalKgPerWeek, today, health, p.usesInsulin)
-        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, p.goalKgPerWeek, observed, fullDays.size, overrides, health = health,
+            trend, pace, today, health, p.usesInsulin)
+        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, pace, observed, fullDays.size, overrides, health = health,
             medicineKcal = medGain?.extraKcal ?: 0.0)
         // Going over is only balanced across the week if the person chose that, and only while losing weight.
         // Muscle gain and maintenance are never cut back; leftover allowance is only passed on while losing weight.
@@ -196,7 +203,7 @@ object Calc {
         val isChristmasExcused = feast != null
         val eatenByDay = allLogs.groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } }
         // Never with a history of eating disorders (no hard cuts), when maintaining (pregnancy) or with a fixed target.
-        val shareFeast = uk.matty77o.leanline.engine.FeastDays.recoveryOn && !health.eatingDisorderHistory && p.overrideKcal == null && deficitMode
+        val shareFeast = uk.matty77o.leanline.engine.FeastDays.recoveryOn && !guarded && p.overrideKcal == null && deficitMode
         // After a holiday season: food at the safe minimum and more moving until the (assumed) extra is burned off.
         fun feastRecovery(d: Long) = if (shareFeast && d !in pauseDays)
             uk.matty77o.leanline.engine.FeastDays.recoveryKcal(d, eatenByDay, baseTargets.kcal, minimumKcal, p.insulin()) else 0.0
@@ -210,7 +217,7 @@ object Calc {
         // what goes beyond the planned bonus (never both). Rest days keep their planned reduction, but
         // unplanned activity still earns its measured bonus.
         val takeawayToday = (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today, takeaway, baseTargets.kcal) else 0.0) +
-            uk.matty77o.leanline.engine.CalorieBorrow.adjustment(today, borrows) + (rewardKcal[today] ?: 0.0)
+            uk.matty77o.leanline.engine.CalorieBorrow.adjustment(today, borrowsSafe) + (rewardSafe[today] ?: 0.0)
         val combinedAdjustment = (if (weeklyAdjustment > 0) maxOf(bonus, weeklyAdjustment) else bonus + weeklyAdjustment) + takeawayToday
         val activityTargets = if (kotlin.math.abs(combinedAdjustment) > 0.5)
             TargetCalculator.withActivityAdjustment(baseTargets, combinedAdjustment)
@@ -233,14 +240,14 @@ object Calc {
                     .filter { it.counted }.sumOf { it.netKcal } / 0.9
                 val allowed = baseTargets.kcal + (if (plan > 0) maxOf(plan, workouts) else plan + workouts) +
                     (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(d, takeaway, baseTargets.kcal) else 0.0) +
-                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrows) + (rewardKcal[d] ?: 0.0) - feastRecovery(d)
+                    uk.matty77o.leanline.engine.CalorieBorrow.adjustment(d, borrowsSafe) + (rewardSafe[d] ?: 0.0) - feastRecovery(d)
                 allowed - eaten
             }
         // Feast days never reduce their own target or feed the rolling balance. What was eaten above a normal
         // day is shared over the week after (at most 10% a day); see FeastDays.recoveryKcal.
         val recoveryToday = feastRecovery(today)
         val daysRemaining = 8 - todayDate.dayOfWeek.value
-        val rollingShare = (if (p.overrideKcal == null && !isChristmasExcused && deficitMode) RollingNutritionPlan.dailyAdjustment(
+        val rollingShare = (if (p.overrideKcal == null && !isChristmasExcused && deficitMode && !guarded) RollingNutritionPlan.dailyAdjustment(
             RollingNutritionPlan.Amounts(kcal = rollingKcal),
             daysRemaining, RollingNutritionPlan.Amounts(kcal = activityTargets.kcal)
         ).kcal else 0.0).let { if (it < 0 && !health.balanceOverspend) 0.0 else it }
@@ -307,7 +314,7 @@ object Calc {
             targets, eaten, exp, eaten.kcal - exp.total, meals, prediction, m, day, exSource, fullDays.size, alerts,
             baseTargets.kcal, targets.kcal - baseTargets.kcal, active,
             Glucose.summary(glucose, java.time.LocalDate.ofEpochDay(today).atStartOfDay(Dates.zone).toInstant().toEpochMilli(), System.currentTimeMillis()),
-            uk.matty77o.leanline.engine.CalorieBorrow.maxToday(today, borrows,
+            if (guarded) 0.0 else uk.matty77o.leanline.engine.CalorieBorrow.maxToday(today, borrows,
                 baseTargets.kcal + (if (p.overrideKcal == null) uk.matty77o.leanline.engine.WeeklyPlan.adjustment(plannedActiveDays, p.activeDayBonusKcal,
                     java.time.LocalDate.ofEpochDay(today + 1).dayOfWeek.value, baseTargets.kcal, minimumKcal) else 0.0) +
                     (if (p.overrideKcal == null) uk.matty77o.leanline.engine.TakeawayPlan.adjustment(today + 1, takeaway, baseTargets.kcal) else 0.0),

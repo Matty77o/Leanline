@@ -109,18 +109,20 @@ object MoodCoach {
      * Mixes it up: roughly half the time a tip leads, more often when tired, low, worried or late in the evening.
      * [seed] varies the pick; [lastWasMove] stops it suggesting exercise twice in a row.
      */
-    fun plan(mood: Mood, slot: Slot, seed: Int, lastWasMove: Boolean = false): Plan {
+    /** [gentle]: under-18s and eating-disorder history get tips only, with nothing about snacks or checking up on them. */
+    fun plan(mood: Mood, slot: Slot, seed: Int, lastWasMove: Boolean = false, gentle: Boolean = false): Plan {
         val (moveText, move) = assess(mood, slot, seed)
-        val list = tips(mood, slot)
+        val list = tips(mood, slot).filter { !gentle || !it.contains("snack", ignoreCase = true) }.ifEmpty { listOf("Take a few minutes for something you enjoy.") }
         val tip = list[Math.floorMod(seed, list.size)]
         val movePercent = when {
-            lastWasMove -> 0
+            gentle || lastWasMove -> 0
             slot == Slot.EVENING -> 25
             mood == Mood.TIRED || mood == Mood.LOW || mood == Mood.ANXIOUS -> 35
             mood == Mood.GREAT || mood == Mood.GOOD || mood == Mood.BORED -> 55
             else -> 45
         }
-        return Plan(tip, "${read(mood, slot)} Here's an idea: $tip", moveText, move, Math.floorMod(seed * 37 + 11, 100) < movePercent)
+        val said = if (gentle && mood == Mood.BORED) "Bored happens." else read(mood, slot)
+        return Plan(tip, "$said Here's an idea: $tip", moveText, move, Math.floorMod(seed * 37 + 11, 100) < movePercent)
     }
 
     /** Non-exercise response while the post-seizure precaution is active. */

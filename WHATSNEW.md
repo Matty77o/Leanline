@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Extra protection for under-18s and eating-disorder history.** On top of no adverts, these are now locked: the exercise lock, forfeits and calorie penalties, Meal & exercise, burn-it-off and borrowing calories, snack alerts, body photos and measurements, and the fasting timer. Mood check-ins give gentle tips only. Under-18s get no weight-loss deficit and no alcohol tracking; with eating-disorder history weight loss is kept to the gentle pace. Safety features like the not eaten enough warning always stay on.
 - **Mood check-ins give real advice, not just exercise.** Lemy now mixes practical tips (a drink, fresh air, a breathing trick, messaging a friend, winding down for bed) with movement, and never suggests exercise twice in a row. Tap "I'd rather move" or "Just a tip" to swap.
 - **A nicer "How are you feeling?" card.** It follows light and dark mode, with a soft coloured tile for each mood instead of emojis on plain white.
 - **Food corrections are shared with your household.** Fix a food on one phone and it's fixed on the other too, through household sync. Past diary entries are never changed.

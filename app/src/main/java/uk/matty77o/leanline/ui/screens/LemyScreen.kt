@@ -219,11 +219,12 @@ internal fun LockCard(serviceOn: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Exercise lock", style = MaterialTheme.typography.titleMedium)
-                    Text(if (!serviceOn) "Switch ${uk.matty77o.leanline.lemy.LemyName.value} on above first: ${uk.matty77o.leanline.lemy.LemyP.theyre} the one who does the locking."
+                    val guarded = uk.matty77o.leanline.engine.Safeguards.on(ctx)
+                    Text(if (guarded) "🔒 " + uk.matty77o.leanline.engine.Safeguards.reason(ctx) else if (!serviceOn) "Switch ${uk.matty77o.leanline.lemy.LemyName.value} on above first: ${uk.matty77o.leanline.lemy.LemyP.theyre} the one who does the locking."
                         else if (enabled && next > 0) "Next one: around ${java.time.Instant.ofEpochMilli(next).atZone(java.time.ZoneId.systemDefault()).let { z -> String.format(java.util.Locale.UK, "%s %02d:%02d", if (z.toLocalDate() == java.time.LocalDate.now()) "today" else "tomorrow", z.hour, z.minute) }}"
                         else "Off", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-                Switch(enabled, { on -> L.setEnabled(ctx, on); enabled = L.enabled(ctx); next = L.nextAt(ctx) }, enabled = serviceOn)
+                Switch(enabled, { on -> L.setEnabled(ctx, on); enabled = L.enabled(ctx); next = L.nextAt(ctx) }, enabled = serviceOn && !uk.matty77o.leanline.engine.Safeguards.on(ctx))
             }
             if (uk.matty77o.leanline.media.WorkoutMusic.installed(ctx)) {
                 var music by remember { mutableStateOf(uk.matty77o.leanline.media.WorkoutMusic.enabled(ctx)) }

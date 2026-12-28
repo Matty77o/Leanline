@@ -341,7 +341,7 @@ private fun Root(vm: AppViewModel) {
                             Route.InRange -> uk.matty77o.leanline.ui.screens.InRangeScreen(vm)
                             Route.FoodInsights -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.INSIGHTS) { uk.matty77o.leanline.ui.screens.FoodInsightsScreen(m) }
                             Route.Restaurant -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.EATING_OUT) { uk.matty77o.leanline.ui.screens.RestaurantScreen(vm, m) }
-                            Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m)
+                            Route.TreatScheduler -> uk.matty77o.leanline.ui.screens.SafeguardLocked("Meal & exercise") { uk.matty77o.leanline.ui.screens.TreatSchedulerScreen(vm, m) }
                             Route.Rewards -> uk.matty77o.leanline.ui.screens.RewardsScreen(vm, m)
                             Route.FeastDays -> uk.matty77o.leanline.ui.screens.FeastDaysScreen(vm)
                             Route.Battery -> uk.matty77o.leanline.ui.screens.BatteryScreen(vm)
@@ -352,9 +352,9 @@ private fun Root(vm: AppViewModel) {
                             Route.WeekPlan -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) { uk.matty77o.leanline.ui.screens.WeekPlanScreen(vm) }
                             is Route.GpView -> uk.matty77o.leanline.ui.screens.GpViewScreen(vm, route.days)
                             Route.RecipeLink -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.RECIPES) { uk.matty77o.leanline.ui.screens.RecipeLinkScreen(vm) }
-                            Route.NeedMore -> uk.matty77o.leanline.ui.screens.NeedMoreScreen(vm, m)
+                            Route.NeedMore -> uk.matty77o.leanline.ui.screens.SafeguardLocked("Earn more calories") { uk.matty77o.leanline.ui.screens.NeedMoreScreen(vm, m) }
                             Route.Dance -> uk.matty77o.leanline.ui.screens.DanceScreen(vm)
-                            Route.Body -> uk.matty77o.leanline.ui.screens.BodyScreen(vm, m)
+                            Route.Body -> uk.matty77o.leanline.ui.screens.SafeguardLocked("Body and photos") { uk.matty77o.leanline.ui.screens.BodyScreen(vm, m) }
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
                             Route.MealPlan -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) { uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m) }
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()

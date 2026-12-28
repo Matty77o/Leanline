@@ -209,7 +209,7 @@ private fun OtherHealthCard(h: HealthProfile, onChange: (HealthProfile) -> Unit)
         TextFieldRow("Injuries or physical limitations (optional)", h.limitations, { onChange(h.copy(limitations = it)) })
         ToggleRow("Pregnant", null, h.pregnant) { onChange(h.copy(pregnant = it)) }
         ToggleRow("Breastfeeding", null, h.breastfeeding) { onChange(h.copy(breastfeeding = it)) }
-        ToggleRow("Past or current eating disorder", "If yes, Lemy won't offer fasting options.", h.eatingDisorderHistory) { onChange(h.copy(eatingDisorderHistory = it)) }
+        ToggleRow("Past or current eating disorder", "If yes, Lemy keeps weight loss gentle and switches off fasting, the exercise lock, penalties, burn-off, snack alerts and body photos.", h.eatingDisorderHistory) { onChange(h.copy(eatingDisorderHistory = it)) }
         TextFieldRow("Previous weight-loss attempts (optional)", h.weightHistory, { onChange(h.copy(weightHistory = it)) })
         TextFieldRow("Sleep notes (optional, e.g. shifts, waking at night)", h.sleepNotes, { onChange(h.copy(sleepNotes = it)) })
     }

@@ -22,8 +22,9 @@ object LockPrefs {
 
     private fun p(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun enabled(ctx: Context) = p(ctx).getBoolean("enabled", false) && hasCode(ctx)
-    fun setEnabled(ctx: Context, on: Boolean) {
+    fun enabled(ctx: Context) = p(ctx).getBoolean("enabled", false) && hasCode(ctx) && !uk.matty77o.leanline.engine.Safeguards.on(ctx)
+    fun setEnabled(ctx: Context, on0: Boolean) {
+        val on = on0 && !uk.matty77o.leanline.engine.Safeguards.on(ctx)   // locked for under-18s and eating-disorder history
         p(ctx).edit().putBoolean("enabled", on).apply()
         if (on) scheduleNext(ctx, System.currentTimeMillis()) else unlock(ctx)
     }

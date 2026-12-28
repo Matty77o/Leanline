@@ -67,6 +67,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             profile.collect { p ->
                 val age = p?.let { java.time.LocalDate.now().year - it.birthYear }
                 uk.matty77o.leanline.plus.Plus.adsUnsuitable = p == null || (age != null && age < 18) || p.healthProfile().eatingDisorderHistory
+                // Lock the features that aren't suitable for them too (see Safeguards).
+                if (p != null) uk.matty77o.leanline.engine.Safeguards.update(getApplication(), age != null && age < 18, p.healthProfile().eatingDisorderHistory)
             }
         }
     }
