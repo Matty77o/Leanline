@@ -55,6 +55,9 @@ private fun features() = listOf(
                 c.startActivity(Intent(c, uk.matty77o.leanline.MainActivity::class.java).putExtra("open", "track")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }),
+    BgFeature("Keep ready for walks", "A quiet notification so automatic walks always start, even when Lemy's closed (like LibreLink)", Cost.LOW,
+        { uk.matty77o.leanline.track.AutoWalkDetection.enabled(it) && uk.matty77o.leanline.track.WalkWatchService.wanted(it) },
+        { c, on -> uk.matty77o.leanline.track.WalkWatchService.setWanted(c, on) }),
     BgFeature("Hourly move alarm", "Asks you to get up and move each hour", Cost.MEDIUM,
         { uk.matty77o.leanline.move.MoveReminder.enabled(it) }, { c, on -> uk.matty77o.leanline.move.MoveReminder.setEnabled(c, on) }),
     BgFeature("${uk.matty77o.leanline.lemy.LemyName.value} in other apps", "Pops up in food and shopping apps, and runs the exercise lock", Cost.MEDIUM,

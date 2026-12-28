@@ -82,6 +82,7 @@ object AutoWalkDetection {
         )
         ActivityRecognition.getClient(ctx).requestActivityTransitionUpdates(
             ActivityTransitionRequest(transitions), activityPendingIntent(ctx))
+        WalkWatchService.start(ctx)
         } catch (_: SecurityException) {
             // A permission was revoked between the check and the call; detection simply stays off.
         }
@@ -99,6 +100,7 @@ object AutoWalkDetection {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, false).apply()
         runCatching { LocationServices.getGeofencingClient(ctx).removeGeofences(geofencePendingIntent(ctx)) }
         runCatching { ActivityRecognition.getClient(ctx).removeActivityTransitionUpdates(activityPendingIntent(ctx)) }
+        WalkWatchService.stop(ctx)
     }
 
     /** What's still missing for automatic detection, in the order Android requires them to be asked for. */

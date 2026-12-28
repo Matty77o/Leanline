@@ -132,6 +132,10 @@
             android:name=".track.WalkTrackerService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service
+            android:name=".track.WalkWatchService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <receiver android:name=".remind.WaterActionReceiver" android:exported="false" />
         <activity
             android:name=".lock.LockActivity"
