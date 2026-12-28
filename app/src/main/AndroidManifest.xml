@@ -156,6 +156,7 @@
             <intent-filter>
                 <action android:name="uk.matty77o.leanline.AUTO_WALK_GEOFENCE" />
                 <action android:name="uk.matty77o.leanline.AUTO_WALK_ACTIVITY" />
+                <action android:name="uk.matty77o.leanline.AUTO_WALK_CHECK" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>

@@ -19,6 +19,7 @@ import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.DetectedActivity
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.launch
 
 /**
  * On-device home geofence + activity transitions. The home coordinates never leave
@@ -137,6 +138,30 @@ object AutoWalkDetection {
             .setContentIntent(open).setAutoCancel(true).setTimeoutAfter(20 * 60_000L).build())
     }
 
+    private const val CHECKS = "checks"
+    private const val CHECK_ACTION = "uk.matty77o.leanline.AUTO_WALK_CHECK"
+    private const val MAX_CHECKS = 10   // about 20 minutes of walking
+
+    private fun checkIntent(ctx: Context) = PendingIntent.getBroadcast(ctx, 713,
+        Intent(ctx, AutoWalkReceiver::class.java).setAction(CHECK_ACTION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun scheduleCheck(ctx: Context, inMs: Long) {
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+        am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + inMs, checkIntent(ctx))
+    }
+    private fun cancelCheck(ctx: Context) = ctx.getSystemService(android.app.AlarmManager::class.java).cancel(checkIntent(ctx))
+
+    /** One location check while you're walking: away from home → start; still near home → look again in 2 minutes. */
+    internal suspend fun check(ctx: Context) {
+        val p = ctx.getSharedPreferences(PREFS, 0)
+        if (!enabled(ctx) || p.getString(MOVING, null) != "walk" || WalkTrackerService.state.value.running) return
+        val away = runCatching { uk.matty77o.leanline.move.HomePlace.awayNowRaw(ctx) }.getOrNull()
+        if (away == true) { p.edit().putBoolean(AWAY, true).apply(); tryStart(ctx); return }
+        if (away == false) p.edit().putBoolean(AWAY, false).apply()
+        val n = p.getInt(CHECKS, 0) + 1
+        p.edit().putInt(CHECKS, n).apply()
+        if (n < MAX_CHECKS) scheduleCheck(ctx, 2 * 60_000L)
+    }
+
     private fun stopAuto(ctx: Context) {
         val p = ctx.getSharedPreferences(PREFS, 0)
         if (p.getBoolean("auto_started", false) && WalkTrackerService.state.value.running) WalkTrackerService.stop(ctx)
@@ -168,10 +193,15 @@ object AutoWalkDetection {
         for (event in result.transitionEvents) {
             if (event.transitionType != ActivityTransition.ACTIVITY_TRANSITION_ENTER) continue
             when (event.activityType) {
-                DetectedActivity.WALKING, DetectedActivity.ON_FOOT -> { p.edit().putString(MOVING, "walk").apply(); tryStart(ctx) }
-                DetectedActivity.STILL -> { p.edit().putString(MOVING, "still").apply(); stopAuto(ctx) }
-                DetectedActivity.IN_VEHICLE -> { p.edit().putString(MOVING, "vehicle").apply(); stopAuto(ctx) }
-                DetectedActivity.ON_BICYCLE -> { p.edit().putString(MOVING, "bike").apply(); stopAuto(ctx) }
+                DetectedActivity.WALKING, DetectedActivity.ON_FOOT -> {
+                    p.edit().putString(MOVING, "walk").putInt(CHECKS, 0).apply()
+                    tryStart(ctx)
+                    // Like the exercise lock: look at where the phone really is, every couple of minutes while you're walking.
+                    if (!WalkTrackerService.state.value.running) scheduleCheck(ctx, 30_000L)
+                }
+                DetectedActivity.STILL -> { p.edit().putString(MOVING, "still").apply(); cancelCheck(ctx); stopAuto(ctx) }
+                DetectedActivity.IN_VEHICLE -> { p.edit().putString(MOVING, "vehicle").apply(); cancelCheck(ctx); stopAuto(ctx) }
+                DetectedActivity.ON_BICYCLE -> { p.edit().putString(MOVING, "bike").apply(); cancelCheck(ctx); stopAuto(ctx) }
             }
         }
     }
@@ -185,6 +215,12 @@ class AutoWalkReceiver : BroadcastReceiver() {
                 AutoWalkDetection.onGeofence(context, event)
             }
             "uk.matty77o.leanline.AUTO_WALK_ACTIVITY" -> AutoWalkDetection.onActivity(context, intent)
+            "uk.matty77o.leanline.AUTO_WALK_CHECK" -> {
+                val done = goAsync()
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try { AutoWalkDetection.check(context) } finally { done.finish() }
+                }
+            }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> AutoWalkDetection.register(context)
         }
     }

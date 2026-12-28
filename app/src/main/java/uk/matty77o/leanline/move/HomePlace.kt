@@ -54,6 +54,9 @@ object HomePlace {
     private fun away(loc: Location?, home: Location?) =
         if (loc == null || home == null) null else loc.distanceTo(home) > AutoWalkDetection.HOME_ZONE_M + 100f + minOf(loc.accuracy, 200f)
 
+    /** Walk tracking: where the phone actually is right now, whether or not "only at home" is on. Null if it can't tell. */
+    suspend fun awayNowRaw(ctx: Context): Boolean? = away(lastKnown(ctx, 3 * 60_000L) ?: current(ctx, 12_000), home(ctx))
+
     /** Quick check (no waiting): a recent location if there is one, otherwise what the home geofence last said. */
     fun awayNow(ctx: Context): Boolean {
         if (!enabled(ctx)) return false
