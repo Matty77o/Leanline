@@ -148,11 +148,38 @@ class RepCounterTest {
 
     @Test fun countsButtKicks() {
         val c = RepCounter(Move.BUTT_KICKS)
+        c.hold(stand, 3)   // standing still for a moment first, so Lemy learns your legs
         repeat(3) {
             c.hold(stand.copy(lAnkle = Pt(270f, 500f)), 3); c.hold(stand, 3)
             c.hold(stand.copy(rAnkle = Pt(330f, 500f)), 3); c.hold(stand, 3)
         }
         assertEquals(6, c.reps)
+    }
+
+    @Test fun buttKicksCountWhenTheHeelIsHardToSee() {
+        // Facing the camera, a flicked heel is often only half-seen; it still counts.
+        val c = RepCounter(Move.BUTT_KICKS)
+        c.hold(stand, 4)
+        repeat(3) {
+            c.hold(stand.copy(lAnkle = Pt(270f, 520f, 0.4f)), 2); c.hold(stand, 3)
+            c.hold(stand.copy(rAnkle = Pt(330f, 515f, 0.4f)), 2); c.hold(stand, 3)
+        }
+        assertEquals(6, c.reps)
+    }
+
+    @Test fun buttKicksWithOneLegOutOfView() {
+        val c = RepCounter(Move.BUTT_KICKS)
+        c.hold(stand.copy(rAnkle = null), 4)
+        repeat(4) { c.hold(stand.copy(rAnkle = null, lAnkle = Pt(270f, 500f)), 2); c.hold(stand.copy(rAnkle = null), 3) }
+        assertEquals(4, c.reps)
+    }
+
+    @Test fun fastButtKicksStillCount() {
+        // One frame up is enough (quick kicks at 15 frames a second).
+        val c = RepCounter(Move.BUTT_KICKS)
+        c.hold(stand, 4)
+        repeat(5) { c.hold(stand.copy(lAnkle = Pt(270f, 505f)), 1); c.hold(stand, 2); c.hold(stand.copy(rAnkle = Pt(330f, 505f)), 1); c.hold(stand, 2) }
+        assertEquals(10, c.reps)
     }
 
     @Test fun highKneesAreNotButtKicks() {
