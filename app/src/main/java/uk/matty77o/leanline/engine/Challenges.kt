@@ -55,13 +55,15 @@ object Challenges {
         members.map { m -> Standing(m, (from..to).maxOf { m.steps[it] ?: 0 }) }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
 
     /**
-     * Most improved: this week so far against the same days last week, as a percentage (whole numbers).
+     * Most improved: this week's finished days against the same days last week, as a percentage (whole numbers).
      * Someone with no steps last week isn't ranked (there's nothing to improve on).
      */
     fun improved(members: List<Member>, today: Long): List<Standing> {
-        val s = weekStart(today); val days = (today - s).toInt()
+        // Whole days only (up to yesterday), so a morning doesn't look like a collapse. Nothing on a Monday.
+        val s = weekStart(today); val days = (today - s).toInt() - 1
+        if (days < 0) return emptyList()
         return members.mapNotNull { m ->
-            val now = (s..today).sumOf { m.steps[it] ?: 0 }; val before = (s - 7..s - 7 + days).sumOf { m.steps[it] ?: 0 }
+            val now = (s..s + days).sumOf { m.steps[it] ?: 0 }; val before = (s - 7..s - 7 + days).sumOf { m.steps[it] ?: 0 }
             if (before <= 0) null else Standing(m, ((now - before) * 100.0 / before).toInt())
         }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
     }
