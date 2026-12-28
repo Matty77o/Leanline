@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**Foods that come in pieces.** For packs that say \"2 pigs in blankets\" or \"3 slices of ham\" instead of grams, Lemy works out one piece from the label (the serving's weight, or its calories divided by the calories per 100 g), then you just tap how many you had. Or tap \"Work out one piece\" and give it the pack weight and how many are in it, or the weight or calories for a few. Tick \"Remember this\" to keep it for next time.",
         "**Household challenges.** Race everyone on your household code in the weekly step race, with last week's winner. With Plus there are eight more: today's duel, 10K days, a team goal, weekend warrior, best day, most improved, streaks and a two-week race. Join in Me → Household challenges; it only shares your daily step totals and first name.",
         "**Plus: seasonal themes.** The app's colours change for the feast days you celebrate: red and green for Christmas, teal and gold for Eid, purple and orange for Diwali and more.",
         "**Plus: seasonal outfits.** Lemy dresses head to toe for each holiday (Christmas jumper and slippers, kilt for Burns Night, bat wings at Halloween…), and dresses up for Diwali, Hanukkah, Passover, Rosh Hashanah, Vaisakhi, Mother's and Father's Day, Thanksgiving and the Fourth of July too.",

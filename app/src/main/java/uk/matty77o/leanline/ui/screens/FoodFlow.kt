@@ -260,6 +260,7 @@ private fun FoodRow(title: String, sub: String, uk: Boolean, mine: Boolean, mfr:
 @Composable
 fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val nav = LocalNav.current
+    val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val food = r.food
     var grams by remember { mutableStateOf(f0(food.servingG ?: 100.0).replace(",", "")) }
@@ -312,6 +313,10 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 var spoons by remember { mutableStateOf(false) }
                 TextButton(onClick = { spoons = true }) { Text("🥄 Measured it in spoons?") }
                 if (spoons) SpoonGuideDialog(onDismiss = { spoons = false }) { grams = f0(it).replace(",", ""); spoons = false }
+                // Packs that count pieces ("2 pigs in blankets", "3 slices of ham"): how many did you have?
+                PieceCounter(food, onGrams = { grams = String.format(java.util.Locale.UK, "%.1f", it).removeSuffix(".0") }) { g, noun ->
+                    scope.launch { vm.saveFoodNow(food.copy(servingG = g, servingLabel = "1 $noun (${String.format(java.util.Locale.UK, "%.0f", g)} g)")) }
+                }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     food.servingG?.let { s ->
                         Pill("½ serving", false) { grams = f0(s / 2).replace(",", "") }
