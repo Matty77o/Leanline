@@ -32,6 +32,36 @@ object Challenges {
     fun team(members: List<Member>, from: Long, to: Long): Pair<Int, Int> =
         members.sumOf { sum(it, from, to) } to members.size * 7 * TEAM_PER_PERSON_DAY
 
+    /** Saturday and Sunday of this week. */
+    fun weekend(members: List<Member>, today: Long): List<Standing> { val s = weekStart(today); return race(members, s + 5, s + 6) }
+
+    /** Each person's best single day this week. */
+    fun bestDay(members: List<Member>, from: Long, to: Long) =
+        members.map { m -> Standing(m, (from..to).maxOf { m.steps[it] ?: 0 }) }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
+
+    /**
+     * Most improved: this week so far against the same days last week, as a percentage (whole numbers).
+     * Someone with no steps last week isn't ranked (there's nothing to improve on).
+     */
+    fun improved(members: List<Member>, today: Long): List<Standing> {
+        val s = weekStart(today); val days = (today - s).toInt()
+        return members.mapNotNull { m ->
+            val now = (s..today).sumOf { m.steps[it] ?: 0 }; val before = (s - 7..s - 7 + days).sumOf { m.steps[it] ?: 0 }
+            if (before <= 0) null else Standing(m, ((now - before) * 100.0 / before).toInt())
+        }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
+    }
+
+    /** Days in a row at [goal] or more, counting back from today (today only counts once it's reached). */
+    fun streak(members: List<Member>, today: Long, goal: Int = TEAM_PER_PERSON_DAY) = members.map { m ->
+        var d = if ((m.steps[today] ?: 0) >= goal) today else today - 1
+        var n = 0
+        while ((m.steps[d] ?: 0) >= goal) { n++; d-- }
+        Standing(m, n)
+    }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
+
+    /** The last 14 days added up. */
+    fun fortnight(members: List<Member>, today: Long) = race(members, today - 13, today)
+
     /** Last week's race winner, if anyone walked at all. A draw has no winner. */
     fun lastWeekWinner(members: List<Member>, today: Long): Member? {
         val start = weekStart(today) - 7

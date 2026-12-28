@@ -20,6 +20,16 @@ class ChallengesSeasonsTest {
         assertEquals(1, Challenges.tenKDays(listOf(a, b), mon, mon + 6).first { it.member.id == "a" }.value)
         assertEquals(33_000 to 2 * 7 * Challenges.TEAM_PER_PERSON_DAY, Challenges.team(listOf(a, b), mon, mon + 6))
     }
+    @Test fun moreChallenges() {
+        val a = Challenges.Member("a", "A", mapOf(mon - 7 to 4000, mon to 8000, mon + 5 to 3000, mon + 6 to 9000))
+        val b = Challenges.Member("b", "B", mapOf(mon - 7 to 8000, mon to 6000, mon + 1 to 9000, mon + 2 to 8500))
+        assertEquals("A", Challenges.weekend(listOf(a, b), mon + 6)[0].member.name)
+        assertEquals(9000, Challenges.bestDay(listOf(a, b), mon, mon + 6)[0].value)
+        val imp = Challenges.improved(listOf(a, b), mon)
+        assertEquals("A", imp[0].member.name); assertEquals(100, imp[0].value); assertEquals(-25, imp[1].value)
+        assertEquals(2, Challenges.streak(listOf(b), mon + 2).first().value + 0 - 0 + 0)   // 9000 and 8500 (6000 breaks it)
+        assertEquals(0, Challenges.streak(listOf(a), mon + 1).first().value)
+    }
     @Test fun drawHasNoWinner() {
         val a = Challenges.Member("a", "A", mapOf(mon - 7 to 5000)); val b = Challenges.Member("b", "B", mapOf(mon - 6 to 5000))
         assertNull(Challenges.lastWeekWinner(listOf(a, b), mon))

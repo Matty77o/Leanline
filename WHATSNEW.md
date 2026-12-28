@@ -3,7 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
-- **Household challenges.** Race everyone on your household code: this week's step race, who's ahead today, 10K days and a team goal you hit together, with last week's winner. Join in Me → Household challenges; it only shares your daily step totals and first name.
+- **Household challenges.** Race everyone on your household code in the weekly step race, with last week's winner. With Plus there are eight more: today's duel, 10K days, a team goal, weekend warrior, best day, most improved, streaks and a two-week race. Join in Me → Household challenges; it only shares your daily step totals and first name.
 - **Plus: seasonal themes.** The app's colours change for the feast days you celebrate: red and green for Christmas, teal and gold for Eid, purple and orange for Diwali and more.
 - **Plus: seasonal outfits.** Lemy dresses head to toe for each holiday (Christmas jumper and slippers, kilt for Burns Night, bat wings at Halloween…), and dresses up for Diwali, Hanukkah, Passover, Rosh Hashanah, Vaisakhi, Mother's and Father's Day, Thanksgiving and the Fourth of July too.
 - **Plus: Lemy's sound and voice.** Pick a sound for Lemy's reminders (chirp, bell, pop, marimba or purr), and have Lemy say reminders and his speech bubbles out loud. Safety alerts keep their own sounds.

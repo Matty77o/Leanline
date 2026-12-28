@@ -17,6 +17,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,7 @@ fun ChallengesScreen() {
         members = listOf(Challenges.Member(ChallengeStore.myId(ctx), "You", mine, me = true)) + if (joined) ChallengeStore.others(ctx) else emptyList()
     }
     val hasSync = remember { HouseholdSync.config(ctx) != null }
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
     SubPage("Household challenges", { nav.pop() }, "Step races with everyone on your household code") {
         if (!hasSync) item {
             AppCard {
@@ -99,45 +101,71 @@ fun ChallengesScreen() {
                     race.forEachIndexed { i, s -> Bar(listOf("🥇", "🥈", "🥉").getOrElse(i) { "${i + 1}." }, s.member, s.value, top) }
                 }
             }
-            item {
-                AppCard {
-                    CardTitle("👟 Today")
-                    val t = Challenges.today(members, today); val tTop = t.firstOrNull()?.value?.coerceAtLeast(1) ?: 1
-                    t.forEach { Bar("", it.member, it.value, tTop) }
-                }
-            }
-            item {
-                AppCard {
-                    CardTitle("🔟 10K days this week")
-                    Challenges.tenKDays(members, from, to).forEach { s ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                            Text(if (s.member.me) "You" else s.member.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                            Text("${s.value} of 7", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            if (!plus) {
+                item { PlusLocked(uk.matty77o.leanline.plus.PlusFeature.CHALLENGES, Modifier.padding(horizontal = 14.dp)) }
+                item {
+                    AppCard {
+                        CardTitle("🔒 More challenges with Plus")
+                        listOf("👟 Today's duel", "🔟 10K days", "🤝 Team goal", "🏖️ Weekend warrior", "⭐ Best day", "📈 Most improved",
+                            "🔥 Streaks", "📅 Two-week race").forEach {
+                            Text(it, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(vertical = 3.dp))
                         }
                     }
                 }
-            }
-            item {
-                AppCard {
-                    val (total, goal) = Challenges.team(members, from, to)
-                    CardTitle("🤝 Team goal", "${n(total)} of ${n(goal)}")
-                    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth((total.toFloat() / goal).coerceIn(0f, 1f)).clip(RoundedCornerShape(50)).background(OneUi.Green))
+            } else {
+                item { Board("👟 Today's duel", null, Challenges.today(members, today)) { n(it) } }
+                item { Board("🔟 10K days this week", "Days at 10,000 steps or more", Challenges.tenKDays(members, from, to), bars = false) { "$it of 7" } }
+                item {
+                    AppCard {
+                        val (total, goal) = Challenges.team(members, from, to)
+                        CardTitle("🤝 Team goal", "${n(total)} of ${n(goal)}")
+                        Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth((total.toFloat() / goal).coerceIn(0f, 1f)).clip(RoundedCornerShape(50)).background(OneUi.Green))
+                        }
+                        Note(if (total >= goal) "You did it together this week!" else "Everyone's steps added up, aiming for ${n(Challenges.TEAM_PER_PERSON_DAY)} each a day.")
                     }
-                    Note(if (total >= goal) "You did it together this week!" else "Everyone's steps added up, aiming for ${n(Challenges.TEAM_PER_PERSON_DAY)} each a day.")
                 }
+                item { Board("🏖️ Weekend warrior", "Saturday and Sunday steps", Challenges.weekend(members, today)) { n(it) } }
+                item { Board("⭐ Best day", "Each person's biggest day this week", Challenges.bestDay(members, from, to)) { n(it) } }
+                item {
+                    val imp = Challenges.improved(members, today)
+                    if (imp.isEmpty()) AppCard { CardTitle("📈 Most improved"); Note("Shows up once there are steps from last week to compare with.") }
+                    else Board("📈 Most improved", "This week so far against the same days last week", imp, bars = false) { (if (it > 0) "+" else "") + "$it%" }
+                }
+                item { Board("🔥 Streaks", "Days in a row at ${n(Challenges.TEAM_PER_PERSON_DAY)} steps or more", Challenges.streak(members, today), bars = false) {
+                    "$it day${if (it == 1) "" else "s"}" } }
+                item { Board("📅 Two-week race", "The last 14 days added up", Challenges.fortnight(members, today)) { n(it) } }
+            }
+        }
+    }
+}
+
+/** A leaderboard card: medals for the top three, with bars when [bars] is on. */
+@Composable
+private fun Board(title: String, sub: String?, rows: List<Challenges.Standing>, bars: Boolean = true, fmt: (Int) -> String) {
+    AppCard {
+        CardTitle(title)
+        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted)
+        val top = rows.maxOfOrNull { it.value }?.coerceAtLeast(1) ?: 1
+        rows.forEachIndexed { i, s ->
+            val medal = if (s.value > 0) listOf("🥇", "🥈", "🥉").getOrElse(i) { "${i + 1}." } else "${i + 1}."
+            if (bars) Bar(medal, s.member, s.value, top, fmt(s.value))
+            else Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(medal, style = MaterialTheme.typography.titleMedium); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Text(if (s.member.me) "You" else s.member.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(fmt(s.value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
 @Composable
-private fun Bar(place: String, m: Challenges.Member, value: Int, top: Int) {
+private fun Bar(place: String, m: Challenges.Member, value: Int, top: Int, label: String = n(value)) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (place.isNotEmpty()) { Text(place, style = MaterialTheme.typography.titleMedium); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)) }
             Text(if (m.me) "You" else m.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text(n(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(10.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Box(Modifier.fillMaxHeight().fillMaxWidth((value.toFloat() / top).coerceIn(0f, 1f)).clip(RoundedCornerShape(50))
