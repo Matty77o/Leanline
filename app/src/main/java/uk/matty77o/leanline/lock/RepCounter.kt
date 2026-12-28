@@ -69,9 +69,8 @@ class RepCounter(val move: Move) {
     private var skateSide = 0
     private var standTorso = 0f
     private var lastShoulderY: Float? = null
-    // Butt kicks: each leg's standing shin length (knee to ankle, on screen) and standing knee height.
+    // Butt kicks: each leg's thigh length on screen (hip to knee, the longest seen).
     private val bkShin = floatArrayOf(0f, 0f)
-    private val bkKnee = floatArrayOf(0f, 0f)
 
     private fun ok(p: Pt?) = p != null && p.seen >= 0.7f
 
@@ -214,22 +213,15 @@ class RepCounter(val move: Move) {
                 fun seen(p: Pt?) = p != null && p.seen >= 0.3f
                 val lOk = seen(b.lKnee) && seen(b.lAnkle); val rOk = seen(b.rKnee) && seen(b.rAnkle)
                 if (!lOk && !rOk) { hint = "Step back so I can see your legs, feet included."; return false }
-                // Learn each leg while it's on the floor: where the knee and foot sit, and how long the shin looks.
-                fun learn(k: Pt, a: Pt, left: Boolean) {
-                    val shin = a.y - k.y
-                    val i = if (left) 0 else 1
-                    if (shin > bkShin[i] * 0.9f) {
-                        bkShin[i] = maxOf(bkShin[i] * 0.995f, shin)
-                        bkKnee[i] = if (bkKnee[i] == 0f) k.y else bkKnee[i] * 0.9f + k.y * 0.1f
-                    }
-                }
-                // A kick: the foot comes up by at least 40% of the shin while that knee stays down (unlike high knees).
-                fun kicked(k: Pt, a: Pt, i: Int) = bkShin[i] > 0f && (a.y - k.y) < bkShin[i] * 0.6f && k.y > bkKnee[i] - torso * 0.15f
-                fun down(k: Pt, a: Pt, i: Int) = bkShin[i] > 0f && (a.y - k.y) > bkShin[i] * 0.8f
-                if (lOk) learn(b.lKnee!!, b.lAnkle!!, true)
-                if (rOk) learn(b.rKnee!!, b.rAnkle!!, false)
-                val lUp = held("bk-lu", lOk && kicked(b.lKnee!!, b.lAnkle!!, 0), 1); val lDown = held("bk-ld", lOk && down(b.lKnee!!, b.lAnkle!!, 0), 2)
-                val rUp = held("bk-ru", rOk && kicked(b.rKnee!!, b.rAnkle!!, 1), 1); val rDown = held("bk-rd", rOk && down(b.rKnee!!, b.rAnkle!!, 1), 2)
+                // Each thigh's length (hip to knee, the longest seen) is the ruler: standing, the foot sits about a thigh's
+                // length below the knee; kicked, it comes right up. The knee has to stay down, so high knees don't count.
+                fun learn(h: Pt, k: Pt, i: Int) { bkShin[i] = maxOf(bkShin[i] * 0.998f, dist(h, k)) }
+                fun kicked(h: Pt, k: Pt, a: Pt, i: Int) = bkShin[i] > 0f && (a.y - k.y) < bkShin[i] * 0.55f && (k.y - h.y) > bkShin[i] * 0.6f
+                fun down(k: Pt, a: Pt, i: Int) = bkShin[i] > 0f && (a.y - k.y) > bkShin[i] * 0.75f
+                if (lOk) learn(b.lHip, b.lKnee!!, 0)
+                if (rOk) learn(b.rHip, b.rKnee!!, 1)
+                val lUp = held("bk-lu", lOk && kicked(b.lHip, b.lKnee!!, b.lAnkle!!, 0), 1); val lDown = held("bk-ld", lOk && down(b.lKnee!!, b.lAnkle!!, 0), 2)
+                val rUp = held("bk-ru", rOk && kicked(b.rHip, b.rKnee!!, b.rAnkle!!, 1), 1); val rDown = held("bk-rd", rOk && down(b.rKnee!!, b.rAnkle!!, 1), 2)
                 if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
                 if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Heels to your bum!"
