@@ -67,13 +67,17 @@ object AutoWalkDetection {
             .setCircularRegion(lat, lng, HOME_RADIUS_M)
             .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
             .setLoiteringDelay(60_000).setExpirationDuration(Geofence.NEVER_EXPIRE).build()
-        val request = GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+        // Ask for the starting state either way, so "away" is right even if you set this up while out.
+        val request = GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT)
             .addGeofence(geofence).build()
         LocationServices.getGeofencingClient(ctx).addGeofences(request, geofencePendingIntent(ctx))
         val transitions = listOf(
             ActivityTransition.Builder().setActivityType(DetectedActivity.WALKING).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build(),
             ActivityTransition.Builder().setActivityType(DetectedActivity.ON_FOOT).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build(),
-            ActivityTransition.Builder().setActivityType(DetectedActivity.STILL).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build()
+            ActivityTransition.Builder().setActivityType(DetectedActivity.STILL).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build(),
+            // Buses, cars and bikes: so a ride out of the home zone isn't mistaken for a walk.
+            ActivityTransition.Builder().setActivityType(DetectedActivity.IN_VEHICLE).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build(),
+            ActivityTransition.Builder().setActivityType(DetectedActivity.ON_BICYCLE).setActivityTransition(ActivityTransition.ACTIVITY_TRANSITION_ENTER).build()
         )
         ActivityRecognition.getClient(ctx).requestActivityTransitionUpdates(
             ActivityTransitionRequest(transitions), activityPendingIntent(ctx))
@@ -108,16 +112,50 @@ object AutoWalkDetection {
         Intent(ctx, AutoWalkReceiver::class.java).setAction(ACTIVITY_ACTION),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
 
+    private const val MOVING = "moving"   // last thing the phone noticed: walk, still, vehicle or bike
+
+    /**
+     * Start the walk once both are true, whichever happens second: you're out of the home zone, and the phone last
+     * saw you walking. (Most walks start at the front door, so "walking" usually comes before "left home".)
+     */
+    private fun tryStart(ctx: Context) {
+        val p = ctx.getSharedPreferences(PREFS, 0)
+        if (!enabled(ctx) || !p.getBoolean(AWAY, false) || p.getString(MOVING, null) != "walk") return
+        if (WalkTrackerService.state.value.running || uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return
+        // Android can refuse to start tracking from the background: then a tap on a notification starts it instead.
+        if (runCatching { WalkTrackerService.start(ctx) }.isSuccess) p.edit().putBoolean("auto_started", true).apply()
+        else askToTrack(ctx)
+    }
+
+    private fun askToTrack(ctx: Context) {
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        ensureChannel(ctx)
+        val open = PendingIntent.getActivity(ctx, 712, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java).putExtra("open", "track")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(7120, androidx.core.app.NotificationCompat.Builder(ctx, WalkTrackerService.CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
+            .setContentTitle("Out for a walk?").setContentText("Tap and ${uk.matty77o.leanline.lemy.LemyName.value} will track it.")
+            .setContentIntent(open).setAutoCancel(true).setTimeoutAfter(20 * 60_000L).build())
+    }
+
+    private fun stopAuto(ctx: Context) {
+        val p = ctx.getSharedPreferences(PREFS, 0)
+        if (p.getBoolean("auto_started", false) && WalkTrackerService.state.value.running) WalkTrackerService.stop(ctx)
+        p.edit().putBoolean("auto_started", false).apply()
+    }
+
     internal fun onGeofence(ctx: Context, event: GeofencingEvent) {
         if (event.hasError()) return
         event.triggeringGeofences?.forEach { fence ->
             if (fence.requestId != "leanline_home") return@forEach
             when (event.geofenceTransition) {
-                Geofence.GEOFENCE_TRANSITION_EXIT -> ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(AWAY, true).apply()
+                Geofence.GEOFENCE_TRANSITION_EXIT -> {
+                    ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(AWAY, true).apply()
+                    tryStart(ctx)
+                }
                 Geofence.GEOFENCE_TRANSITION_ENTER -> {
                     ctx.getSharedPreferences(PREFS, 0).edit().putBoolean(AWAY, false).apply()
-                    if (WalkTrackerService.state.value.running && ctx.getSharedPreferences(PREFS, 0).getBoolean("auto_started", false))
-                        WalkTrackerService.stop(ctx)
+                    stopAuto(ctx)
+                    ctx.getSystemService(android.app.NotificationManager::class.java).cancel(7120)
                 }
             }
         }
@@ -125,26 +163,15 @@ object AutoWalkDetection {
 
     internal fun onActivity(ctx: Context, intent: Intent) {
         if (!enabled(ctx)) return
-        // No auto walks on feast days, breaks or after a seizure
-        if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return
         val result = ActivityTransitionResult.extractResult(intent) ?: return
+        val p = ctx.getSharedPreferences(PREFS, 0)
         for (event in result.transitionEvents) {
-            val p = ctx.getSharedPreferences(PREFS, 0)
-            when {
-                event.activityType == DetectedActivity.STILL &&
-                    event.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER -> {
-                    if (p.getBoolean("auto_started", false) && WalkTrackerService.state.value.running) {
-                        WalkTrackerService.stop(ctx)
-                        p.edit().putBoolean("auto_started", false).apply()
-                    }
-                }
-                (event.activityType == DetectedActivity.WALKING || event.activityType == DetectedActivity.ON_FOOT) &&
-                    event.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
-                    p.getBoolean(AWAY, false) && !WalkTrackerService.state.value.running -> {
-                    // Android can refuse a background service start; never crash the receiver over it.
-                    if (runCatching { WalkTrackerService.start(ctx) }.isSuccess)
-                        p.edit().putBoolean("auto_started", true).apply()
-                }
+            if (event.transitionType != ActivityTransition.ACTIVITY_TRANSITION_ENTER) continue
+            when (event.activityType) {
+                DetectedActivity.WALKING, DetectedActivity.ON_FOOT -> { p.edit().putString(MOVING, "walk").apply(); tryStart(ctx) }
+                DetectedActivity.STILL -> { p.edit().putString(MOVING, "still").apply(); stopAuto(ctx) }
+                DetectedActivity.IN_VEHICLE -> { p.edit().putString(MOVING, "vehicle").apply(); stopAuto(ctx) }
+                DetectedActivity.ON_BICYCLE -> { p.edit().putString(MOVING, "bike").apply(); stopAuto(ctx) }
             }
         }
     }
