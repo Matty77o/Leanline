@@ -46,7 +46,7 @@ object Cheer {
     enum class Kind { JOIN, WIN, LOSE }
 }
 
-private data class Bit(val x: Float, val speed: Float, val drift: Float, val spin: Float, val size: Float, val colour: Color, val delay: Float)
+private data class CheerBit(val x: Float, val speed: Float, val drift: Float, val spin: Float, val size: Float, val colour: Color, val delay: Float)
 
 @Composable
 fun Celebration(kind: Cheer.Kind, who: String?, onDone: () -> Unit) {
@@ -73,7 +73,7 @@ fun Celebration(kind: Cheer.Kind, who: String?, onDone: () -> Unit) {
             else -> listOf(Color(0xFFF2B24F), Color(0xFF23B26D), Color(0xFF3E7BFA), Color(0xFFE5404A), Color(0xFFB36AE2), Color(0xFFFFFFFF))
         }
         List(if (kind == Cheer.Kind.LOSE) 22 else 70) {
-            Bit(r.nextFloat(), 0.6f + r.nextFloat() * 0.8f, (r.nextFloat() - 0.5f) * 0.15f, r.nextFloat() * 720f, 6f + r.nextFloat() * 8f, cols[r.nextInt(cols.size)], r.nextFloat())
+            CheerBit(r.nextFloat(), 0.6f + r.nextFloat() * 0.8f, (r.nextFloat() - 0.5f) * 0.15f, r.nextFloat() * 720f, 6f + r.nextFloat() * 8f, cols[r.nextInt(cols.size)], r.nextFloat())
         }
     }
     Box(Modifier.fillMaxSize().background(Color(0xCC0E1020))
