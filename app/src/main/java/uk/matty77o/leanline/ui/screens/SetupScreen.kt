@@ -183,7 +183,12 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
     }
     androidx.activity.compose.BackHandler(step > 0) { step-- }
 
+    // First time only: a big welcome from Lemy before any questions.
+    var welcomed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(existing != null) }
+    if (!welcomed) { SetupWelcome { welcomed = true }; return }
+
     CompositionLocalProvider(LocalNav provides detour) {
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${step + 1} of ${steps_.size}", color = Muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
@@ -352,6 +357,9 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
             }
         }
     }
+    // The last page: confetti while Lemy celebrates with you.
+    if (cur == SetupStep.DONE && existing == null) SetupConfetti()
+    }
     }
 }
 
@@ -375,7 +383,7 @@ private enum class SetupStep(val emoji: String, val mood: Mood) {
 }
 
 private fun lemyLine(s: SetupStep, name: String, focus: AppSetup.Focus?, age: Int?) = when (s) {
-    SetupStep.HELLO -> "Hi! I'm ${uk.matty77o.leanline.lemy.LemyName.value}, your leopard cub coach. What should I call you?"
+    SetupStep.HELLO -> "Right then, first things first. What should I call you?"
     SetupStep.ABOUT -> "Lovely to meet you, $name! These help me work out your calories properly."
     SetupStep.BODY -> "No judgement here, ever. This is just our starting line."
     SetupStep.DAY -> "Tell me how active a normal day is. Honest answers give the best numbers."
@@ -386,7 +394,7 @@ private fun lemyLine(s: SetupStep, name: String, focus: AppSetup.Focus?, age: In
     SetupStep.LEMY -> "I can pop up in shopping apps, sit in your notifications and share tips. Your call!"
     SetupStep.REMINDERS -> "Pick the nudges that help, $name. I've marked the ones I'd choose for you."
     SetupStep.PERMISSIONS -> "Android needs your OK for a few things. I only use them for what's written here."
-    SetupStep.DONE -> "I'm proud of you already, $name. Let's do this together!"
+    SetupStep.DONE -> "We're a team now, $name. Small steps, big changes, and I'll be with you for every one of them."
 }
 
 private fun activityHint(a: ActivityLevel) = when (a) {

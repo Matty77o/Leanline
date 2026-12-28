@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**A proper welcome.** New to Lemy? Setup now opens with a big welcome: a starry sky, Lemy climbing out of his cave, and what he's all about. It finishes with confetti.",
         "**Fixed: Lemy looking different from the wardrobe preview.** Holiday outfits no longer swap out things you chose yourself (they only fill empty slots), and the wardrobe preview now shows Lemy exactly as he looks today, with a note saying which holiday he's dressed up for.",
         "**Keep ready for walks.** With automatic walk tracking on, Lemy now keeps a quiet notification (like LibreLink does), so Android can't stop it starting your walk when you leave home. It uses no GPS until you're out. Switch it off in Battery and background if you'd rather not have it.",
         "**Fixed: automatic walk tracking couldn't be switched back on** in Battery and background. It now turns straight back on with the home you saved, or opens the walk page if something's missing.",
