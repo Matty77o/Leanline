@@ -44,7 +44,8 @@ import javax.crypto.spec.SecretKeySpec
  * - The database login is typed into the app and kept encrypted on the phone (Android Keystore). It is never in
  *   the app's code or on GitHub.
  * - Everything sent is encrypted with a key made from the household code, so the database host can't read it.
- *   The table only holds a hash of the code, the list name, a time and the encrypted, compressed list.
+ * - Each household has its own table (named from a fingerprint of its code), holding only the list name, a time and
+ *   the encrypted, compressed list. Friend groups never use this database: they go through the Lemy Worker.
  * - It stays far under 10 MB: compressed text, old deletions dropped, ticked-off shopping removed after 30 days,
  *   and a sync is refused if a list would ever pass 2 MB.
  */
@@ -54,7 +55,12 @@ object HouseholdSync {
     private const val P = "household_sync"
     private const val KEY = "leanline_household_sync"
     private const val MAX_BYTES = 2_000_000
-    internal const val TABLE = "leanline_household"
+    /** The old shared table (every household's rows together). Read once to move a household into its own table. */
+    private const val OLD_TABLE = "leanline_household"
+    /** Each household has its own table, named from a fingerprint of its code (the code itself is never stored). */
+    internal fun tableFor(code: String) = "lemy_hh_" + SyncMerge.hash("table:" + code.uppercase().filter { it.isLetterOrDigit() })
+    private fun createTable(conn: java.sql.Connection, t: String) = conn.createStatement().use {
+        it.execute("CREATE TABLE IF NOT EXISTS $t (kind VARCHAR(24) NOT NULL PRIMARY KEY, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL)") }
 
     // ---------- keeping the login safe on the phone ----------
     private fun key(): SecretKey {
@@ -244,7 +250,13 @@ object HouseholdSync {
         val hh = householdId(c.code); val k = codeKey(c.code); val now = System.currentTimeMillis()
         val (conn0, tls) = connect(c)
         conn0.use { conn ->
-            conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
+            val table = tableFor(c.code)
+            createTable(conn, table)
+            // Moving over from the old shared table: read this household's rows from there until its own table has them.
+            fun oldRow(kind: String): ByteArray? = runCatching {
+                conn.prepareStatement("SELECT data FROM $OLD_TABLE WHERE hh = ? AND kind = ?").use { st ->
+                    st.setString(1, hh); st.setString(2, kind); st.executeQuery().use { rs -> if (rs.next()) rs.getBytes(1) else null } }
+            }.getOrNull()
             var changed = 0
             var repaired = false
             // Step challenges: only when this phone has joined, or to take its steps back off after leaving.
@@ -259,12 +271,12 @@ object HouseholdSync {
                     else -> dao.shoppingNow().filter { !(it.done && now - it.addedMs > 30L * 86_400_000) }.associate { it.uid to shopBody(it) }
                 }
                 val mine = SyncMerge.local(current, seen(ctx, kind), now)
-                val remote = conn.prepareStatement("SELECT data FROM $TABLE WHERE hh = ? AND kind = ?").use { st ->
-                    st.setString(1, hh); st.setString(2, kind)
-                    // A copy that can't be decrypted can only mean someone tampered with it (each household's row is found and locked
-                    // by its own code). Nothing is lost: this phone's copy repairs it, and the other phone adds its own at its next sync.
-                    st.executeQuery().use { rs -> if (rs.next()) runCatching { SyncMerge.decode(unpack(rs.getBytes(1), k)) }.getOrElse { repaired = true; emptyList() } else emptyList() }
-                }
+                val stored = conn.prepareStatement("SELECT data FROM $table WHERE kind = ?").use { st ->
+                    st.setString(1, kind); st.executeQuery().use { rs -> if (rs.next()) rs.getBytes(1) else null }
+                } ?: oldRow(kind)
+                // A copy that can't be decrypted can only mean someone tampered with it (each household's table is named and locked
+                // by its own code). Nothing is lost: this phone's copy repairs it, and the other phone adds its own at its next sync.
+                val remote = stored?.let { b -> runCatching { SyncMerge.decode(unpack(b, k)) }.getOrElse { repaired = true; emptyList() } } ?: emptyList()
                 val merged = SyncMerge.prune(SyncMerge.merge(mine, remote), now)
                 // Bring this phone up to date with anything newer from the other phone.
                 val mineBy = mine.associateBy { it.uid }
@@ -287,8 +299,8 @@ object HouseholdSync {
                 }
                 val bytes = pack(SyncMerge.encode(merged), k)
                 if (bytes.size > MAX_BYTES) return "Not synced: the ${when (kind) { "pantry" -> "cupboard list"; "recipes" -> "recipes"; "foods" -> "corrected foods"; "steps" -> "step challenges"; else -> "shopping list" }} ${if (kind == "recipes" || kind == "foods" || kind == "steps") "are" else "is"} too big (over 2 MB)."
-                conn.prepareStatement("INSERT INTO $TABLE (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
-                    st.setString(1, hh); st.setString(2, kind); st.setLong(3, now); st.setBytes(4, bytes); st.executeUpdate()
+                conn.prepareStatement("INSERT INTO $table (kind, updated, data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
+                    st.setString(1, kind); st.setLong(2, now); st.setBytes(3, bytes); st.executeUpdate()
                 }
                 // For steps, only this phone's own days count as "seen" (the others' are never on this phone as items).
                 setSeen(ctx, kind, if (kind == "steps") merged.filter { it.uid.startsWith(ChallengeStore.myId(ctx) + ":") } else merged)
@@ -298,6 +310,8 @@ object HouseholdSync {
                         (it.uid.substringAfter(':').toLongOrNull() ?: 0) >= cut }.associate { it.uid to it.body })
                 }
             }
+            // Everything's in this household's own table now: take its rows out of the old shared one.
+            runCatching { conn.prepareStatement("DELETE FROM $OLD_TABLE WHERE hh = ?").use { st -> st.setString(1, hh); st.executeUpdate() } }
             val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone)" else "") +
                 (if (repaired) ". The shared copy had been damaged, so this phone's copy was used to repair it." else "") +
@@ -309,7 +323,7 @@ object HouseholdSync {
     suspend fun test(c: Config): String = withContext(Dispatchers.IO) {
         runCatching {
             val (conn, tls) = connect(c)
-            conn.use { it.createStatement().use { st -> st.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") } }
+            conn.use { createTable(it, tableFor(c.code)) }
             if (tls) "Connected (encrypted connection)" else "Connected, but the server has no encrypted connection. Your lists are still encrypted with the household code."
         }.getOrElse { "Couldn't connect: ${it.message ?: it.javaClass.simpleName}" }
     }

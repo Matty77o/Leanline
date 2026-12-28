@@ -37,31 +37,46 @@ import uk.matty77o.leanline.ui.AppCard
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.Note
 
-/** Start, join, invite to or leave a friend group (challenges only). [onChanged] after joining or leaving. */
+/** Start, join, invite to or leave a friend group (challenges only). Needs household sync first. */
 @Composable
 fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
     val ctx = LocalContext.current
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
     val scope = rememberCoroutineScope()
     var cfg by remember { mutableStateOf(FriendSync.config(ctx)) }
-    var starting by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(FriendSync.status(ctx)) }
+    val worker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
     AppCard {
         Text("👫 Friend group", style = MaterialTheme.typography.titleMedium)
         val c = cfg
         if (c == null) {
-            Text("Race friends and family outside your home. A friend group only shares challenge numbers: steps, calories burnt from activity, workout minutes, distance and workouts, with your first name.",
+            Text("Race other households too. Only your challenge numbers are shared (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), and nobody's database login is ever shared.",
                 style = MaterialTheme.typography.bodySmall, color = Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
-                Button(onClick = { starting = true }, modifier = Modifier.weight(1f)) { Text("Start a group") }
+                Button(enabled = worker && !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching { FriendSync.start(ctx) }.onSuccess { n ->
+                            cfg = n; ChallengeStore.setJoined(ctx, true); status = FriendSync.syncNow(ctx); onJoined()
+                        }.onFailure { status = "Couldn't start the group: ${it.message}" }
+                        busy = false
+                    }
+                }, modifier = Modifier.weight(1f)) { Text(if (busy) "Starting…" else "Start a group") }
                 OutlinedButton(onClick = { joining = true }, modifier = Modifier.weight(1f)) { Text("Join with an invite") }
             }
+            if (!worker) {
+                Note("To start a group, set up your free Lemy Worker first (the same one as AI photos), then add the friends storage to it. Joining someone else's group needs nothing.")
+                TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Connections) }) { Text("Set up the Worker") }
+            } else Note("Your group runs on your Lemy Worker. If starting fails, add the friends storage to it: see \"Friend groups\" in the Lemy help guides.")
+            status?.let { Note(it) }
         } else {
             Text("You're in a friend group. Send the invite to anyone you'd like to race.", style = MaterialTheme.typography.bodySmall, color = Muted)
             Button(onClick = {
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, FriendSync.invite(c)), "Invite a friend"))
             }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Invite a friend") }
-            Note("The invite holds the group's database login and code, so anyone with it can join. Only send it to people you know.")
+            Note("The invite only has the group's address and code. No passwords or database logins.")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
                 OutlinedButton(onClick = { scope.launch { status = FriendSync.syncNow(ctx); onChanged() } }, modifier = Modifier.weight(1f)) { Text("Update now") }
                 TextButton(onClick = { scope.launch { FriendSync.leave(ctx); cfg = null; status = null; onChanged() } }, modifier = Modifier.weight(1f)) { Text("Leave group") }
@@ -70,14 +85,6 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
         }
     }
 
-    if (starting) StartGroupDialog(onDismiss = { starting = false }) { newCfg ->
-        scope.launch {
-            val t = HouseholdSync.test(newCfg)
-            if (t.startsWith("Couldn't")) { status = t; return@launch }
-            FriendSync.save(ctx, newCfg); cfg = newCfg; starting = false
-            ChallengeStore.setJoined(ctx, true); status = FriendSync.syncNow(ctx); onJoined()
-        }
-    }
     if (joining) JoinGroupDialog(onDismiss = { joining = false }) { newCfg ->
         scope.launch {
             FriendSync.save(ctx, newCfg); cfg = newCfg; joining = false
@@ -87,42 +94,7 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
 }
 
 @Composable
-private fun StartGroupDialog(onDismiss: () -> Unit, onStart: (HouseholdSync.Config) -> Unit) {
-    val ctx = LocalContext.current
-    val house = remember { HouseholdSync.config(ctx) }
-    var same by remember { mutableStateOf(house != null) }
-    var host by remember { mutableStateOf("") }; var port by remember { mutableStateOf("3306") }
-    var db by remember { mutableStateOf("") }; var user by remember { mutableStateOf("") }; var pass by remember { mutableStateOf("") }
-    val code = remember { HouseholdSync.newCode() }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Start a friend group") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Friend groups use a MySQL database, like household sync. Everything is encrypted with the group's own code.", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                if (house != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Checkbox(same, { same = it }); Text("Use the same database as household sync", style = MaterialTheme.typography.bodyMedium)
-                }
-                if (!same) {
-                    OutlinedTextField(host, { host = it }, label = { Text("Server address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(port, { port = it.filter { c -> c.isDigit() } }, label = { Text("Port") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(db, { db = it }, label = { Text("Database name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(user, { user = it }, label = { Text("Username") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(pass, { pass = it }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                }
-                Note("Your group code: $code. It goes in the invite, so you don't need to write it down.")
-            }
-        },
-        confirmButton = {
-            val ready = same || (host.isNotBlank() && db.isNotBlank() && user.isNotBlank() && port.toIntOrNull() != null)
-            TextButton(enabled = ready, onClick = {
-                onStart(if (same && house != null) house.copy(code = code) else HouseholdSync.Config(host, port.toInt(), db, user, pass, code))
-            }) { Text("Start") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
-}
-
-@Composable
-private fun JoinGroupDialog(onDismiss: () -> Unit, onJoin: (HouseholdSync.Config) -> Unit) {
+private fun JoinGroupDialog(onDismiss: () -> Unit, onJoin: (FriendSync.Config) -> Unit) {
     var text by remember { mutableStateOf("") }
     val cfg = FriendSync.parseInvite(text)
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Join a friend group") },

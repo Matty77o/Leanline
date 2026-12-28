@@ -14,105 +14,120 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import uk.matty77o.leanline.engine.SyncMerge
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Friend groups: like household sync, but only for the challenges. Phones with the same friend code share their
- * daily steps, calories burnt from activity, workout minutes, distance and workouts, with a first name. Nothing else:
- * no lists, recipes, food, weight or health.
+ * Friend groups: households racing each other, without anyone sharing a database login.
  *
- * - Uses a MySQL database, like household sync. With household sync set up, the same database can be used.
- * - Everything sent is encrypted with a key made from the friend code (separate from any household code).
- * - Without a friend group, challenges use the household; with both, your numbers go to both and you can switch
- *   between them on the challenges page.
+ * Household sync (your own database) is still where your household's challenges live; a friend group is optional and
+ * extra. Two databases can't talk to each other directly, so the group goes through the Lemy Worker of whoever started
+ * it (the same Cloudflare Worker used for AI photos, with a KV binding called FRIENDS). Only that person's Worker
+ * password can create a group; friends just get the Worker's address and the group code in the invite.
+ *
+ * Each phone posts only its own challenge numbers (steps, calories burnt from activity, workout minutes, distance,
+ * workouts and first name), encrypted on the phone with the group code, so the Worker can't read them either.
+ * Never lists, recipes, food, weight or health.
  */
 object FriendSync {
     private const val P = "friend_sync"
-    private const val KIND = "steps"
+    data class Config(val url: String, val code: String)
 
-    fun config(ctx: Context): HouseholdSync.Config? = runCatching {
-        val s = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("cfg", null) ?: return null
+    fun config(ctx: Context): Config? = runCatching {
+        val s = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("cfg2", null) ?: return null
         val j = JSONObject(HouseholdSync.open(s))
-        HouseholdSync.Config(j.getString("host"), j.getInt("port"), j.getString("db"), j.getString("user"), j.getString("password"), j.getString("code"))
+        Config(j.getString("url"), j.getString("code"))
     }.getOrNull()
 
-    private fun json(c: HouseholdSync.Config) = JSONObject().put("host", c.host.trim()).put("port", c.port).put("db", c.db.trim())
-        .put("user", c.user.trim()).put("password", c.password).put("code", c.code.trim())
+    private fun json(c: Config) = JSONObject().put("url", c.url.trim().trimEnd('/')).put("code", c.code.trim())
 
-    fun save(ctx: Context, c: HouseholdSync.Config) {
-        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("cfg", HouseholdSync.seal(json(c).toString())).apply()
+    fun save(ctx: Context, c: Config) {
+        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("cfg2", HouseholdSync.seal(json(c).toString())).remove("cfg").apply()
         schedule(ctx)
     }
 
-    /** Leave the group: your numbers are taken off at the next sync, then friend sync stops. */
-    suspend fun leave(ctx: Context) {
+    fun groupId(code: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(("lemy-friends:" + code.uppercase().filter { it.isLetterOrDigit() }).toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Starts a group on your own Worker (set up in Me → AI photos and ideas). */
+    suspend fun start(ctx: Context): Config {
+        val url = uk.matty77o.leanline.net.FoodPhoto.url(ctx)
+        val code = HouseholdSync.newCode()
+        uk.matty77o.leanline.net.FoodPhoto.createFriendGroup(ctx, groupId(code))
+        return Config(url, code).also { save(ctx, it) }
+    }
+
+    /** Leave: your numbers come off the Worker straight away, and friend sync stops. */
+    suspend fun leave(ctx: Context) = withContext(Dispatchers.IO) {
+        config(ctx)?.let { c -> runCatching { post(c, "/friends/leave", JSONObject().put("group", groupId(c.code)).put("member", ChallengeStore.myId(ctx))) } }
         ChallengeStore.saveOthers(ctx, emptyMap(), ChallengeStore.FRIENDS)
-        runCatching { run(ctx, leaving = true) }
         ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().clear().apply()
         WorkManager.getInstance(ctx).cancelUniqueWork("friend_sync"); WorkManager.getInstance(ctx).cancelUniqueWork("friend_sync_soon")
     }
 
     fun status(ctx: Context): String? = ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("status", null)
 
-    // ---------- invites ----------
-    private const val PREFIX = "LEMYFRIENDS:"
+    // ---------- invites: the Worker's address and the group code, nothing else ----------
+    private const val PREFIX = "LEMYFRIENDS2:"
 
-    /**
-     * Text to send a friend. It holds the database login and the friend code, so anyone with it can join the group:
-     * only send it to people you'd race. The login is the one you set up for the group.
-     */
-    fun invite(c: HouseholdSync.Config): String =
+    fun invite(c: Config): String =
         "Join my Lemy friends group! Open Lemy → Me → Challenges → Join with an invite, and paste this whole message.\n\n" +
             PREFIX + Base64.encodeToString(json(c).toString().toByteArray(), Base64.NO_WRAP)
 
-    /** Reads an invite pasted from a message. Null if it isn't one. */
-    fun parseInvite(text: String): HouseholdSync.Config? = runCatching {
+    fun parseInvite(text: String): Config? = runCatching {
         val b64 = text.substringAfter(PREFIX, "").trim().takeWhile { !it.isWhitespace() }
         if (b64.isEmpty()) return null
         val j = JSONObject(String(Base64.decode(b64, Base64.NO_WRAP)))
-        HouseholdSync.Config(j.getString("host"), j.getInt("port"), j.getString("db"), j.getString("user"), j.getString("password"), j.getString("code"))
+        Config(j.getString("url"), j.getString("code")).takeIf { it.url.startsWith("https://") && it.code.isNotBlank() }
     }.getOrNull()
 
-    // ---------- syncing ----------
-    private fun groupId(code: String) = SyncMerge.hash("friends:" + code.uppercase().filter { it.isLetterOrDigit() }) +
-        SyncMerge.hash("fid2:" + code.uppercase().filter { it.isLetterOrDigit() })
+    // ---------- talking to the Worker (no password needed for these) ----------
+    private fun post(c: Config, path: String, body: JSONObject): JSONObject {
+        val conn = URL(c.url.trimEnd('/') + path).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000; conn.readTimeout = 30_000
+            conn.requestMethod = "POST"; conn.doOutput = true
+            conn.setRequestProperty("content-type", "application/json")
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val j = runCatching { JSONObject(text) }.getOrElse { JSONObject().put("ok", false).put("error", "Unexpected reply (HTTP $code)") }
+            if (code !in 200..299 || !j.optBoolean("ok")) throw IllegalStateException(j.optString("error", "HTTP $code"))
+            return j
+        } finally { conn.disconnect() }
+    }
 
     suspend fun syncNow(ctx: Context): String = withContext(Dispatchers.IO) {
-        if (config(ctx) == null) return@withContext "Friend group isn't set up."
-        val msg = runCatching { run(ctx) }.getOrElse { "Couldn't sync: ${it.message ?: it.javaClass.simpleName}" }
+        val c = config(ctx) ?: return@withContext "Friend group isn't set up."
+        val msg = runCatching { run(ctx, c) }.getOrElse { "Couldn't sync with friends: ${it.message ?: it.javaClass.simpleName}" }
         ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("status", msg).apply(); msg
     }
 
-    private suspend fun run(ctx: Context, leaving: Boolean = false): String {
-        val c = config(ctx) ?: return "Friend group isn't set up."
-        val joined = ChallengeStore.joined(ctx) && !leaving
-        val hh = groupId(c.code)
-        // Friend codes get their own encryption key, kept apart from household codes.
+    private suspend fun run(ctx: Context, c: Config): String {
+        val group = groupId(c.code)
         val k = HouseholdSync.codeKey("friends-" + c.code)
-        val now = System.currentTimeMillis()
-        val (conn0, _) = HouseholdSync.connect(c)
-        conn0.use { conn ->
-            conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS ${HouseholdSync.TABLE} (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
-            val current = if (joined) HouseholdSync.challengeBodies(ctx) else emptyMap()
-            val mine = SyncMerge.local(current, HouseholdSync.seen(ctx, KIND, P), now)
-            val remote = conn.prepareStatement("SELECT data FROM ${HouseholdSync.TABLE} WHERE hh = ? AND kind = ?").use { st ->
-                st.setString(1, hh); st.setString(2, KIND)
-                st.executeQuery().use { rs -> if (rs.next()) runCatching { SyncMerge.decode(HouseholdSync.unpack(rs.getBytes(1), k)) }.getOrDefault(emptyList()) else emptyList() }
+        val me = ChallengeStore.myId(ctx)
+        if (ChallengeStore.joined(ctx)) {
+            val mine = JSONObject(HouseholdSync.challengeBodies(ctx) as Map<*, *>).toString()
+            post(c, "/friends/put", JSONObject().put("group", group).put("member", me)
+                .put("data", Base64.encodeToString(HouseholdSync.pack(mine, k), Base64.NO_WRAP)))
+        } else runCatching { post(c, "/friends/leave", JSONObject().put("group", group).put("member", me)) }
+        val got = post(c, "/friends/get", JSONObject().put("group", group)).optJSONArray("data")
+        val cut = uk.matty77o.leanline.data.Dates.today() - 13
+        val others = HashMap<String, String>()
+        for (i in 0 until (got?.length() ?: 0)) {
+            // Anything that doesn't open with the group code is ignored.
+            val j = runCatching { JSONObject(HouseholdSync.unpack(Base64.decode(got!!.getString(i), Base64.NO_WRAP), k)) }.getOrNull() ?: continue
+            j.keys().forEach { uid ->
+                if (!uid.startsWith("$me:") && (uid.substringAfter(':').toLongOrNull() ?: 0) >= cut) others[uid] = j.getString(uid)
             }
-            val merged = SyncMerge.prune(SyncMerge.merge(mine, remote), now)
-            conn.prepareStatement("INSERT INTO ${HouseholdSync.TABLE} (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
-                st.setString(1, hh); st.setString(2, KIND); st.setLong(3, now); st.setBytes(4, HouseholdSync.pack(SyncMerge.encode(merged), k)); st.executeUpdate()
-            }
-            val me = ChallengeStore.myId(ctx)
-            HouseholdSync.setSeen(ctx, KIND, merged.filter { it.uid.startsWith("$me:") }, P)
-            val cut = uk.matty77o.leanline.data.Dates.today() - 13
-            val others = merged.filter { !it.deleted && !it.uid.startsWith("$me:") && (it.uid.substringAfter(':').toLongOrNull() ?: 0) >= cut }
-            ChallengeStore.saveOthers(ctx, if (joined) others.associate { it.uid to it.body } else emptyMap(), ChallengeStore.FRIENDS)
-            val people = others.map { it.uid.substringBefore(':') }.toSet().size
-            val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-            return "Synced at $t: $people friend${if (people == 1) "" else "s"} in the group"
         }
+        ChallengeStore.saveOthers(ctx, if (ChallengeStore.joined(ctx)) others else emptyMap(), ChallengeStore.FRIENDS)
+        val people = others.keys.map { it.substringBefore(':') }.toSet().size
+        val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        return "Synced with friends at $t: $people friend${if (people == 1) "" else "s"} in the group"
     }
 
     private val net = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -123,7 +138,7 @@ object FriendSync {
         soon(ctx)
     }
     fun soon(ctx: Context) {
-        if (ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("cfg", null) == null) return
+        if (config(ctx) == null) return
         WorkManager.getInstance(ctx).enqueueUniqueWork("friend_sync_soon", ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<FriendSyncWorker>().setInitialDelay(20, TimeUnit.SECONDS).setConstraints(net).build())
     }

@@ -55,6 +55,9 @@ object FoodPhoto {
         } finally { c.disconnect() }
     }
 
+    /** Friend groups: registers a new group on your own Worker (needs your Worker password). */
+    suspend fun createFriendGroup(ctx: Context, groupId: String) { call(ctx, "/friends/create", JSONObject().put("group", groupId), timeoutMs = 20_000) }
+
     /** "Test" in Me → AI photos and ideas: is the address right and the password accepted? */
     suspend fun ping(ctx: Context): String = call(ctx, "/ping", timeoutMs = 20_000).optString("model")
 

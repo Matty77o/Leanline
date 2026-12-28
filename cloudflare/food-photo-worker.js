@@ -9,6 +9,12 @@
 // Needs, in the Worker's settings:
 //   Binding:  Workers AI, variable name AI
 //   Secret:   APP_KEY  (a long random password; the same one goes into Lemy → Me → AI photos and ideas)
+//   Optional, for friend groups:  Binding: KV namespace, variable name FRIENDS
+//
+// Friend groups (/friends/...): a go-between so households can race each other without sharing any database login.
+// Only the Worker's owner (with APP_KEY) can create a group. Friends then only need the group's id and code: each phone
+// stores its own challenge numbers here, encrypted on the phone with the group code, so this Worker can't read them.
+// Entries expire after 30 days without an update.
 
 const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"; // recipe ideas (text only)
@@ -130,9 +136,55 @@ async function readImage(req) {
   return image;
 }
 
+const GROUP_RE = /^[0-9a-f]{64}$/;
+const MEMBER_RE = /^[a-z0-9-]{6,40}$/;
+const MAX_BLOB = 65_536;
+const TTL = 60 * 60 * 24 * 30;
+
+async function friends(req, env, url) {
+  if (!env.FRIENDS) return json({ ok: false, error: "Friend groups aren't switched on in this Worker yet (add a KV binding called FRIENDS)." }, 501);
+  if (req.method !== "POST") return json({ ok: false, error: "Not found" }, 404);
+  let body;
+  try { body = await req.json(); } catch { return json({ ok: false, error: "Bad request" }, 400); }
+  const group = typeof body.group === "string" ? body.group : "";
+  if (!GROUP_RE.test(group)) return json({ ok: false, error: "Bad group" }, 400);
+  const marker = "group/" + group;
+
+  if (url.pathname === "/friends/create") {
+    if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+    await env.FRIENDS.put(marker, String(Date.now()));
+    return json({ ok: true });
+  }
+  // Everything else needs a group this Worker's owner made.
+  if ((await env.FRIENDS.get(marker)) === null) return json({ ok: false, error: "This friend group doesn't exist on that Worker." }, 404);
+
+  if (url.pathname === "/friends/put") {
+    const member = typeof body.member === "string" ? body.member : "";
+    const data = typeof body.data === "string" ? body.data : "";
+    if (!MEMBER_RE.test(member) || data.length === 0 || data.length > MAX_BLOB) return json({ ok: false, error: "Bad request" }, 400);
+    await env.FRIENDS.put("m/" + group + "/" + member, data, { expirationTtl: TTL });
+    return json({ ok: true });
+  }
+  if (url.pathname === "/friends/get") {
+    const list = await env.FRIENDS.list({ prefix: "m/" + group + "/", limit: 50 });
+    const out = [];
+    for (const k of list.keys) { const v = await env.FRIENDS.get(k.name); if (v) out.push(v); }
+    return json({ ok: true, data: out });
+  }
+  if (url.pathname === "/friends/leave") {
+    const member = typeof body.member === "string" ? body.member : "";
+    if (!MEMBER_RE.test(member)) return json({ ok: false, error: "Bad request" }, 400);
+    await env.FRIENDS.delete("m/" + group + "/" + member);
+    return json({ ok: true });
+  }
+  return json({ ok: false, error: "Not found" }, 404);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+
+    if (url.pathname.startsWith("/friends/")) return friends(req, env, url);
 
     // Health check, so the app's "Test" button can tell you the address and key are right.
     if (url.pathname === "/ping") {

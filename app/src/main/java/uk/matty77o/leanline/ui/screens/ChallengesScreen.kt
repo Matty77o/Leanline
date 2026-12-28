@@ -95,9 +95,10 @@ fun ChallengesScreen() {
     // Where the challenges are: your household, a friend group, or both (switch between them).
     val hasHouse = remember(refresh) { HouseholdSync.config(ctx) != null }
     val hasFriends = remember(refresh) { uk.matty77o.leanline.sync.FriendSync.config(ctx) != null }
-    val hasSync = hasHouse || hasFriends
+    // Challenges need household sync; a friend group is optional, on top.
+    val hasSync = hasHouse
     var friendsView by remember { mutableStateOf(false) }
-    val showFriends = hasFriends && (friendsView || !hasHouse)
+    val showFriends = hasFriends && friendsView
     LaunchedEffect(refresh, joined, showFriends) {
         members = listOf(ChallengeStore.me(ctx, ChallengeStore.myDays(ctx))) +
             if (joined) ChallengeStore.others(ctx, if (showFriends) ChallengeStore.FRIENDS else ChallengeStore.HOUSEHOLD) else emptyList()
@@ -141,13 +142,12 @@ fun ChallengesScreen() {
         else "Steps, calories burnt, workouts and more with your household or friends") {
         if (!hasSync) item {
             AppCard {
-                Text("Who do you want to race?", style = MaterialTheme.typography.titleMedium)
-                Text("Race the people you live with through household sync, or start a friend group below for anyone else.",
+                Text("Set up household sync first", style = MaterialTheme.typography.titleMedium)
+                Text("Challenges run through household sync. Once it's on, you can race your household, and add a friend group to race other households too.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                OutlinedButton(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Set up household sync") }
+                Button(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Set up household sync") }
             }
         }
-        if (!hasSync) item { FriendGroupCard(onJoined = { joined = true; refresh++; celebrate = Cheer.Kind.JOIN to null }, onChanged = { refresh++ }) }
         if (joined && hasHouse && hasFriends) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 uk.matty77o.leanline.ui.Pill("🏠 Household", !showFriends, Modifier.weight(1f)) { friendsView = false }
