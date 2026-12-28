@@ -365,7 +365,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 impossible.forEach { Text("⚠ $it", style = MaterialTheme.typography.bodyMedium, color = OneUi.Red, modifier = Modifier.padding(top = 4.dp)) }
                 Text("Correct this food", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).clickable {
-                        nav.push(Route.ManualFood(meal, r.day, food, "Your correction is saved to your food library."))
+                        nav.push(Route.ManualFood(meal, r.day, food, "Your correction is saved to your food library, and shared with your household if household sync is on."))
                     }.padding(vertical = 6.dp))
             }
         }

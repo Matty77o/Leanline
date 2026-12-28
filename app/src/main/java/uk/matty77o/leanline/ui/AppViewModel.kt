@@ -916,7 +916,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (day == Dates.today()) refreshWidget()
     }
 
-    suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food)
+    suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food).also { if (food.source == "MANUAL") uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication()) }
     fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l); if (l.epochDay == Dates.today()) refreshWidget() }
     /** Change amount (nutrients rescale), time or meal of a logged item. */
     fun editLog(l: FoodLogEntity, grams: Double, minute: Int, meal: Meal) = viewModelScope.launch {

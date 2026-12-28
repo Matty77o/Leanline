@@ -1,9 +1,10 @@
 package uk.matty77o.leanline.engine
 
 /**
- * Mood check-ins (10:00, 15:00 and 22:00). Lemy reflects the mood back and always suggests a bit of movement that
- * suits it and the time of day, then checks it was done: steps for indoor moves, GPS distance plus steps for anything
- * outside. Everyday wellbeing only, not mental-health advice.
+ * Mood check-ins (10:00, 15:00 and 22:00). Lemy reflects the mood back and offers either a practical tip that suits
+ * it (a drink, fresh air, a breathing trick, a message to a friend) or a bit of movement, not always exercise.
+ * Movement is checked afterwards: steps for indoor moves, GPS distance plus steps for anything outside.
+ * Everyday wellbeing only, not mental-health advice.
  */
 object MoodCoach {
     enum class Mood(val emoji: String, val label: String) {
@@ -43,22 +44,83 @@ object MoodCoach {
             Mood.LOW -> if (evening) HOUSE else listOf(STROLL, SHOP)[pick % 2]
             Mood.STRESSED, Mood.ANXIOUS, Mood.ANGRY -> if (evening) STAIRS else listOf(STROLL, BLOCK)[pick % 2]
         }
-        val read = when (mood) {
-            Mood.GREAT -> "Love that! Let's use the good energy."
-            Mood.GOOD -> "Good to hear. Let's keep it rolling."
-            Mood.OKAY -> "Okay is okay. A bit of movement usually nudges it up."
-            Mood.BORED -> "Bored is when the snack cupboard starts calling. Let's beat it to it."
-            Mood.TIRED -> if (evening) "Sounds like bedtime's close. Something gentle, then rest." else "Tired days are hard. A little movement and some daylight can wake you up more than a snack."
-            Mood.LOW -> "Sorry you're feeling low. You don't have to fix it all, just one small thing."
-            Mood.STRESSED -> "That sounds a lot. Moving is one of the quickest ways to let some of it out."
-            Mood.ANXIOUS -> "Let's slow things down. Steady walking and slow breaths help settle things."
-            Mood.ANGRY -> "Fair enough. Walk it off before it turns into a snack."
+        val why = when (mood) {
+            Mood.GREAT -> "Let's use the good energy."
+            Mood.GOOD -> "Let's keep it rolling."
+            Mood.OKAY -> "A bit of movement usually nudges it up."
+            Mood.BORED -> "Moving is a good way to break it up."
+            Mood.TIRED -> if (evening) "Something gentle, then rest." else "A little movement and some daylight can wake you up more than a snack."
+            Mood.LOW -> "You don't have to fix it all, just one small thing."
+            Mood.STRESSED -> "Moving is one of the quickest ways to let some of it out."
+            Mood.ANXIOUS -> "Steady walking and slow breaths help settle things."
+            Mood.ANGRY -> "Walk it off before it turns into a snack."
         }
-        val ask = when {
-            move.outside -> "How about ${move.text}? About ${move.minutes} minutes. I'll check you really went out."
-            else -> "How about ${move.text}? About ${move.minutes} minutes. I'll count the steps."
+        val ask = askFor(move)
+        return "${read(mood, slot)} $why $ask" to move
+    }
+
+    /** Lemy's first reaction to the mood; works whether a tip or a move follows. */
+    fun read(mood: Mood, slot: Slot): String = when (mood) {
+        Mood.GREAT -> "Love that!"
+        Mood.GOOD -> "Good to hear."
+        Mood.OKAY -> "Okay is okay."
+        Mood.BORED -> "Bored is when the snack cupboard starts calling. Let's beat it to it."
+        Mood.TIRED -> if (slot == Slot.EVENING) "Sounds like bedtime's close." else "Tired days are hard."
+        Mood.LOW -> "Sorry you're feeling low."
+        Mood.STRESSED -> "That sounds like a lot."
+        Mood.ANXIOUS -> "Let's slow things down a bit."
+        Mood.ANGRY -> "Fair enough, that's annoying."
+    }
+
+    /** Everyday, non-medical ideas for each mood. Evening ones are calm and bedtime-friendly. */
+    fun tips(mood: Mood, slot: Slot): List<String> {
+        val evening = slot == Slot.EVENING
+        return when (mood) {
+            Mood.GREAT -> if (evening) listOf("Write down what made today good, so you can look back on it.", "Get tomorrow's breakfast or lunch ready while you're in a good mood.")
+                else listOf("Use the good energy on one job you've been putting off.", "Send someone a message and share the good mood.", "Get your next meal planned now, so later-you doesn't have to think.")
+            Mood.GOOD -> if (evening) listOf("Wind down with something you enjoy, and keep screens dim before bed.", "Write down one thing that went well today.")
+                else listOf("Have a glass of water now. It helps keep your energy steady.", "Plan a proper meal for later so you're not grabbing snacks.", "Write down one thing that went well so far today.")
+            Mood.OKAY -> if (evening) listOf("Have a warm, caffeine-free drink and get comfy.", "Put on something easy to watch and give yourself a proper break.")
+                else listOf("Have a glass of water, and a proper snack if it's been ages since you ate.", "Open a window or step outside for a minute of fresh air.", "Put on a song you love, loud.")
+            Mood.BORED -> listOf("Boredom often feels like hunger. Have a glass of water and wait ten minutes before you snack.",
+                "Do one tiny job: one drawer, one shelf or one pile.", "Message someone you haven't spoken to for a while.",
+                "Play one of the snack games in Lemy instead of reaching for a snack.")
+            Mood.TIRED -> if (evening) listOf("Screens off a little before bed, and keep the room cool and dark.", "Skip caffeine now so sleep comes easier, and head to bed a bit earlier tonight.")
+                else listOf("Have a drink of water. Feeling tired is often a bit of thirst.", "Get some daylight: stand by a window or step outside for a few minutes.",
+                    "Pick a proper snack with some protein instead of sugar. Sugar gives a quick lift, then a slump.")
+            Mood.LOW -> listOf("Be kind to yourself today. One small thing is enough.", "Message someone you trust, even just to say hi.",
+                "Have a warm drink and a proper meal, not just snacks.", "Write down three small things that went okay today, however small.")
+            Mood.STRESSED -> listOf("Try box breathing: breathe in for 4, hold for 4, out for 4, hold for 4. Do it four times.",
+                "Write down everything on your mind, then pick just one thing to deal with.", "Step away from the screen for five minutes and let your shoulders drop.")
+            Mood.ANXIOUS -> listOf("Try 5-4-3-2-1: notice 5 things you can see, 4 you can hear, 3 you can touch, 2 you can smell and 1 you can taste.",
+                "Breathe out for longer than you breathe in: in for 4, out for 6, a few times.", "Sit down with a warm drink, feet flat on the floor, and take your time.")
+            Mood.ANGRY -> listOf("Count slowly to ten before you reply to anyone.", "Write down what annoyed you, then leave it for an hour before you decide what to do.",
+                "Splash some cool water on your face and take a few slow breaths.")
         }
-        return "$read $ask" to move
+    }
+
+    /** What Lemy offers: a tip, a move, or both (the other one is a button away). */
+    data class Plan(val tip: String, val tipText: String, val moveText: String, val move: Move, val leadWithMove: Boolean)
+    fun askFor(move: Move) =
+        if (move.outside) "How about ${move.text}? About ${move.minutes} minutes. I'll check you really went out."
+        else "How about ${move.text}? About ${move.minutes} minutes. I'll count the steps."
+
+    /**
+     * Mixes it up: roughly half the time a tip leads, more often when tired, low, worried or late in the evening.
+     * [seed] varies the pick; [lastWasMove] stops it suggesting exercise twice in a row.
+     */
+    fun plan(mood: Mood, slot: Slot, seed: Int, lastWasMove: Boolean = false): Plan {
+        val (moveText, move) = assess(mood, slot, seed)
+        val list = tips(mood, slot)
+        val tip = list[Math.floorMod(seed, list.size)]
+        val movePercent = when {
+            lastWasMove -> 0
+            slot == Slot.EVENING -> 25
+            mood == Mood.TIRED || mood == Mood.LOW || mood == Mood.ANXIOUS -> 35
+            mood == Mood.GREAT || mood == Mood.GOOD || mood == Mood.BORED -> 55
+            else -> 45
+        }
+        return Plan(tip, "${read(mood, slot)} Here's an idea: $tip", moveText, move, Math.floorMod(seed * 37 + 11, 100) < movePercent)
     }
 
     /** Non-exercise response while the post-seizure precaution is active. */
@@ -82,7 +144,7 @@ object MoodCoach {
         "Nailed it. That's how you look after yourself."
     )[move.id.length % 3]
 
-    const val GIVE_UP = "Okay… I'm a bit gutted. Just please avoid the snacks, and say how you feel out loud. It really helps."
+    const val GIVE_UP = "No worries, it happens. Maybe avoid the snacks for now, and try saying how you feel out loud. It really helps."
 
     /** Was it done? Steps since the promise, and for outside moves GPS distance too (null distance = GPS not running). */
     fun done(move: Move, stepsSince: Long?, gpsMetres: Double?): Boolean? {

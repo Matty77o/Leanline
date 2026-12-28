@@ -43,22 +43,45 @@ class MoodActivity : ComponentActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END; isClickable = true }
         stage = LemyStage(this).apply { sticky = true }
         stage.lemy.onHidden = { if (leaving) finish() }
-        grid = GridLayout(this).apply { columnCount = 3; setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = GradientDrawable().apply { cornerRadius = 26 * d; setColor(Color.WHITE) } }
+        // A proper card that follows light/dark mode, with a soft tinted tile for each mood.
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val cardBg = if (night) Color.rgb(32, 34, 44) else Color.rgb(250, 250, 252)
+        val ink = if (night) Color.rgb(236, 237, 243) else Color.rgb(23, 25, 43)
+        fun tint(m: MoodCoach.Mood) = when (m) {
+            MoodCoach.Mood.GREAT, MoodCoach.Mood.GOOD -> if (night) Color.rgb(28, 64, 48) else Color.rgb(222, 245, 232)
+            MoodCoach.Mood.OKAY, MoodCoach.Mood.BORED -> if (night) Color.rgb(44, 48, 64) else Color.rgb(234, 237, 245)
+            MoodCoach.Mood.TIRED, MoodCoach.Mood.LOW -> if (night) Color.rgb(36, 46, 74) else Color.rgb(226, 233, 250)
+            else -> if (night) Color.rgb(72, 50, 26) else Color.rgb(253, 238, 214)
+        }
+        grid = GridLayout(this).apply {
+            columnCount = 3; setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = GradientDrawable().apply { cornerRadius = 28 * d; setColor(cardBg) }
+            elevation = 10 * d
+        }
         MoodCoach.Mood.entries.forEach { m ->
             grid.addView(TextView(this).apply {
-                text = "${m.emoji}\n${m.label}"; gravity = Gravity.CENTER; setTextColor(Color.rgb(35, 30, 28))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f); setPadding(dp(6), dp(10), dp(6), dp(10))
+                text = android.text.SpannableStringBuilder().apply {
+                    append(m.emoji, android.text.style.RelativeSizeSpan(1.7f), 0); append("\n")
+                    append(m.label)
+                }
+                gravity = Gravity.CENTER; setTextColor(ink); setLineSpacing(dp(2).toFloat(), 1f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f); setPadding(dp(4), dp(12), dp(4), dp(12))
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.argb(40, 128, 128, 128)),
+                    GradientDrawable().apply { cornerRadius = 20 * d; setColor(tint(m)) }, null)
+                contentDescription = m.label
                 setOnClickListener { picked(m) }
-            }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
+            }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
+                width = 0; setMargins(dp(4), dp(4), dp(4), dp(4))
+            })
         }
         val later = TextView(this).apply {
-            text = "Not now"; setTextColor(Color.WHITE); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setPadding(dp(14), dp(8), dp(14), dp(8)); setOnClickListener { goHome() }
+            text = "Not now"; setTextColor(ink); setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            background = GradientDrawable().apply { cornerRadius = 50 * d; setColor(cardBg) }
+            setPadding(dp(16), dp(8), dp(16), dp(8)); setOnClickListener { goHome() }
         }
         column.addView(stage, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         column.addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        column.addView(later, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END })
+        column.addView(later, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = dp(8) })
         root.addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply { setMargins(dp(14), 0, dp(14), dp(14)) })
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets -> val b = insets.getInsets(WindowInsetsCompat.Type.systemBars()); v.setPadding(0, b.top, 0, b.bottom); insets }
         setContentView(root)
@@ -75,19 +98,41 @@ class MoodActivity : ComponentActivity() {
             val recentLow = dao.moodsSince(System.currentTimeMillis() - 14 * 86_400_000L).count { it.mood in setOf("LOW", "ANXIOUS", "STRESSED") } +
                 if (m in setOf(MoodCoach.Mood.LOW, MoodCoach.Mood.ANXIOUS, MoodCoach.Mood.STRESSED)) 1 else 0
             val exercisePaused = uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(this@MoodActivity)
-            val assessed = if (exercisePaused) null else MoodCoach.assess(m, slot, (System.currentTimeMillis() / 60_000L % 2).toInt())
-            val text = assessed?.first ?: MoodCoach.assessDuringExercisePause(m)
-            val move = assessed?.second
-            val id = dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name,
-                suggestion = move?.text ?: "Non-exercise wellbeing suggestion during post-seizure safety pause", promised = false))
             val face = when (m) { MoodCoach.Mood.GREAT, MoodCoach.Mood.GOOD -> Mood.HAPPY; MoodCoach.Mood.LOW, MoodCoach.Mood.TIRED -> Mood.SAD
                 MoodCoach.Mood.STRESSED, MoodCoach.Mood.ANXIOUS -> Mood.WORRIED; MoodCoach.Mood.ANGRY -> Mood.SURPRISED; else -> Mood.CHEEKY }
             val note = MoodCoach.supportNote(recentLow)?.let { " $it" } ?: ""
-            if (exercisePaused) stage.say(Line(text + note, face), listOf("Got it" to { goHome() }))
-            else stage.say(Line(text + note, face), listOf(
-                "I'll do it" to { promise(id, move!!) },
-                "Not today" to { declined(id) }))
+            if (exercisePaused) {
+                val text = MoodCoach.assessDuringExercisePause(m)
+                dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name,
+                    suggestion = "Non-exercise wellbeing suggestion during post-seizure safety pause", promised = false))
+                stage.say(Line(text + note, face), listOf("Got it" to { goHome() }))
+                return@launch
+            }
+            // Mix it up: a practical tip or some movement, never exercise twice in a row.
+            val last = dao.moodsSince(System.currentTimeMillis() - 24 * 3_600_000L).maxByOrNull { it.epochMs }
+            val lastWasMove = last != null && !last.suggestion.startsWith("Tip: ") && !last.suggestion.startsWith("Non-exercise")
+            val plan = MoodCoach.plan(m, slot, (System.currentTimeMillis() / 60_000L).toInt(), lastWasMove)
+            val id = dao.insertMood(MoodEntity(epochMs = System.currentTimeMillis(), slot = slot.name, mood = m.name,
+                suggestion = if (plan.leadWithMove) plan.move.text else "Tip: ${plan.tip}", promised = false))
+            if (plan.leadWithMove) offerMove(id, plan, face, note) else offerTip(id, plan, face, note)
         }
+    }
+
+    private fun offerTip(id: Long, plan: MoodCoach.Plan, face: Mood, note: String) {
+        stage.say(Line(plan.tipText + note, face), listOf(
+            "Thanks, I'll try it" to { goHome() },
+            "I'd rather move" to { switchTo(id, plan.move.text); offerMove(id, plan.copy(moveText = MoodCoach.askFor(plan.move)), face, "") }))
+    }
+
+    private fun offerMove(id: Long, plan: MoodCoach.Plan, face: Mood, note: String) {
+        stage.say(Line(plan.moveText + note, face), listOf(
+            "I'll do it" to { promise(id, plan.move) },
+            "Just a tip" to { switchTo(id, "Tip: ${plan.tip}"); stage.say(Line("No problem. Here's an idea: ${plan.tip}", face), listOf("Thanks, Lemy" to { goHome() })) },
+            "Not today" to { declined(id) }))
+    }
+
+    private fun switchTo(id: Long, suggestion: String) {
+        lifecycleScope.launch { val dao = LeanDb.get(this@MoodActivity).dao(); dao.mood(id)?.let { dao.updateMood(it.copy(suggestion = suggestion)) } }
     }
 
     private fun promise(id: Long, move: MoodCoach.Move) {

@@ -37,7 +37,9 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Household sync: two phones with the same household code share What have I got and the shopping list, through
- * your own MySQL database. Recipes are shared too, marked with who made them. Diaries, weights and health stay on each phone.
+ * your own MySQL database. Recipes are shared too, marked with who made them, and so are foods typed in or corrected
+ * by hand, so a fix on one phone fixes it on the other. Diaries, weights and health stay on each phone, and past diary
+ * entries are never changed by a correction.
  *
  * - The database login is typed into the app and kept encrypted on the phone (Android Keystore). It is never in
  *   the app's code or on GitHub.
@@ -170,6 +172,33 @@ object HouseholdSync {
         dao.deleteRecipeItemsOf(r.foodId); dao.deleteRecipeRow(r.foodId)
     }
 
+    // A hand-entered or corrected food: matched by barcode, or by name and brand when there isn't one.
+    private fun foodUid(f: uk.matty77o.leanline.data.FoodEntity) = f.barcode?.takeIf { it.isNotBlank() }?.let { "bc:$it" }
+        ?: ("nm:" + f.name.trim().lowercase() + "|" + f.brand.trim().lowercase())
+    private fun foodOwner(ctx: Context, f: uk.matty77o.leanline.data.FoodEntity) = f.reliability.removePrefix("Corrected by ").takeIf { f.reliability.startsWith("Corrected by ") } ?: myName(ctx)
+    private suspend fun foodBodies(ctx: Context, dao: uk.matty77o.leanline.data.LeanDao): Map<String, String> =
+        dao.manualFoodsNow().filter { it.name.isNotBlank() }.associate { f ->
+            foodUid(f) to JSONObject().put("owner", foodOwner(ctx, f)).put("name", f.name).put("brand", f.brand).put("barcode", f.barcode ?: JSONObject.NULL)
+                .put("servingG", f.servingG ?: JSONObject.NULL).put("servingLabel", f.servingLabel ?: JSONObject.NULL).put("packageSize", f.packageSize ?: JSONObject.NULL)
+                .put("isLiquid", f.isLiquid).put("kcal", f.kcal).put("protein", f.protein).put("fat", f.fat).put("satFat", f.satFat).put("carbs", f.carbs)
+                .put("sugars", f.sugars).put("fibre", f.fibre).put("salt", f.salt).put("polyols", f.polyols).toString()
+        }
+    /** The other phone's correction replaces this phone's values for the same food. Favourites stay as they are here. */
+    private suspend fun applyFood(ctx: Context, dao: uk.matty77o.leanline.data.LeanDao, body: String) {
+        val j = JSONObject(body)
+        val barcode = if (j.isNull("barcode")) null else j.getString("barcode")
+        val old = barcode?.let { dao.foodByBarcode(it) } ?: dao.foodByNameBrand(j.getString("name"), j.optString("brand"))
+        val owner = j.optString("owner").ifBlank { "the other phone" }
+        val base = old ?: uk.matty77o.leanline.data.FoodEntity(name = "", kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0, source = "MANUAL", reliability = "")
+        dao.insertFood(base.copy(name = j.getString("name"), brand = j.optString("brand"), barcode = barcode ?: base.barcode,
+            servingG = dbl(j, "servingG"), servingLabel = if (j.isNull("servingLabel")) null else j.getString("servingLabel"),
+            packageSize = if (j.isNull("packageSize")) base.packageSize else j.getString("packageSize"), isLiquid = j.optBoolean("isLiquid"),
+            kcal = j.getDouble("kcal"), protein = j.getDouble("protein"), fat = j.getDouble("fat"), satFat = j.optDouble("satFat", 0.0), carbs = j.getDouble("carbs"),
+            sugars = j.getDouble("sugars"), fibre = j.optDouble("fibre", 0.0), salt = j.optDouble("salt", 0.0), polyols = j.optDouble("polyols", 0.0),
+            source = "MANUAL", reliability = if (owner == myName(ctx)) "Entered by you" else "Corrected by $owner", ukConfirmed = true,
+            lastVerifiedEpochSec = System.currentTimeMillis() / 1000))
+    }
+
     private fun shopBody(s: ShoppingItemEntity) = JSONObject().put("name", s.name).put("amount", s.amount).put("done", s.done)
         .put("fromRecipe", s.fromRecipe ?: JSONObject.NULL).put("addedMs", s.addedMs).toString()
     private fun shopFrom(uid: String, body: String, id: Long, updated: Long): ShoppingItemEntity { val j = JSONObject(body)
@@ -210,10 +239,11 @@ object HouseholdSync {
         conn0.use { conn ->
             conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
             var changed = 0
-            for (kind in listOf("pantry", "shopping", "recipes")) {
+            for (kind in listOf("pantry", "shopping", "recipes", "foods")) {
                 val current: Map<String, String> = when (kind) {
                     "pantry" -> dao.pantryNow().associate { it.uid to pantryBody(it) }
                     "recipes" -> recipeBodies(ctx, dao)
+                    "foods" -> foodBodies(ctx, dao)
                     else -> dao.shoppingNow().filter { !(it.done && now - it.addedMs > 30L * 86_400_000) }.associate { it.uid to shopBody(it) }
                 }
                 val mine = SyncMerge.local(current, seen(ctx, kind), now)
@@ -228,7 +258,10 @@ object HouseholdSync {
                     val m = mineBy[r.uid]
                     if (m != null && m.updated == r.updated && m.deleted == r.deleted && m.body == r.body) continue
                     changed++
-                    if (kind == "recipes") {
+                    if (kind == "foods") {
+                        // A food removed on one phone stays on the other: diary entries may still point at it.
+                        if (!r.deleted) applyFood(ctx, dao, r.body)
+                    } else if (kind == "recipes") {
                         if (r.deleted) removeRecipe(dao, r.uid) else applyRecipe(ctx, dao, r.uid, r.body)
                     } else if (kind == "pantry") {
                         if (r.deleted) dao.deletePantryUid(r.uid) else dao.savePantry(pantryFrom(r.uid, r.body, dao.pantryByUid(r.uid)?.id ?: 0, r.updated))
@@ -237,7 +270,7 @@ object HouseholdSync {
                     }
                 }
                 val bytes = pack(SyncMerge.encode(merged), k)
-                if (bytes.size > MAX_BYTES) return "Not synced: the ${when (kind) { "pantry" -> "cupboard list"; "recipes" -> "recipes"; else -> "shopping list" }} ${if (kind == "recipes") "are" else "is"} too big (over 2 MB)."
+                if (bytes.size > MAX_BYTES) return "Not synced: the ${when (kind) { "pantry" -> "cupboard list"; "recipes" -> "recipes"; "foods" -> "corrected foods"; else -> "shopping list" }} ${if (kind == "recipes" || kind == "foods") "are" else "is"} too big (over 2 MB)."
                 conn.prepareStatement("INSERT INTO $TABLE (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
                     st.setString(1, hh); st.setString(2, kind); st.setLong(3, now); st.setBytes(4, bytes); st.executeUpdate()
                 }

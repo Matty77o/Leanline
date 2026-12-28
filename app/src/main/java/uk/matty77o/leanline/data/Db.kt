@@ -23,6 +23,9 @@ interface LeanDao {
 
     @Query("SELECT * FROM food WHERE NOT (source = 'RECIPE' AND id NOT IN (SELECT foodId FROM recipe)) ORDER BY favourite DESC, lastUsed DESC LIMIT 200") fun library(): Flow<List<FoodEntity>>
     @Query("SELECT * FROM food WHERE barcode = :code LIMIT 1") suspend fun foodByBarcode(code: String): FoodEntity?
+    /** Foods typed in or corrected by hand: these are shared with the household. */
+    @Query("SELECT * FROM food WHERE source = 'MANUAL'") suspend fun manualFoodsNow(): List<FoodEntity>
+    @Query("SELECT * FROM food WHERE LOWER(name) = LOWER(:name) AND LOWER(brand) = LOWER(:brand) AND source != 'RECIPE' LIMIT 1") suspend fun foodByNameBrand(name: String, brand: String): FoodEntity?
     @Query("SELECT * FROM food WHERE (name LIKE '%' || :q || '%' OR brand LIKE '%' || :q || '%') AND NOT (source = 'RECIPE' AND id NOT IN (SELECT foodId FROM recipe)) ORDER BY favourite DESC, lastUsed DESC LIMIT 50")
     suspend fun searchLocal(q: String): List<FoodEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertFood(f: FoodEntity): Long
