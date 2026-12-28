@@ -48,8 +48,13 @@ private fun openApp(ctx: Context, action: String) = runCatching {
 
 private fun features() = listOf(
     BgFeature("Automatic walk tracking", "Notices when you go out walking and records it with GPS", Cost.HIGH,
-        { uk.matty77o.leanline.track.AutoWalkDetection.enabled(it) }, { c, on -> if (!on) uk.matty77o.leanline.track.AutoWalkDetection.disable(c) },
-        canTurnOn = false),
+        { uk.matty77o.leanline.track.AutoWalkDetection.enabled(it) }, { c, on ->
+            if (!on) uk.matty77o.leanline.track.AutoWalkDetection.disable(c)
+            // Back on with the home you've already saved; if home or a permission is missing, open the walk page to finish.
+            else if (!uk.matty77o.leanline.track.AutoWalkDetection.turnOn(c))
+                c.startActivity(Intent(c, uk.matty77o.leanline.MainActivity::class.java).putExtra("open", "track")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }),
     BgFeature("Hourly move alarm", "Asks you to get up and move each hour", Cost.MEDIUM,
         { uk.matty77o.leanline.move.MoveReminder.enabled(it) }, { c, on -> uk.matty77o.leanline.move.MoveReminder.setEnabled(c, on) }),
     BgFeature("${uk.matty77o.leanline.lemy.LemyName.value} in other apps", "Pops up in food and shopping apps, and runs the exercise lock", Cost.MEDIUM,
@@ -131,7 +136,7 @@ fun BatteryScreen(vm: AppViewModel) {
             }
         }
         item(key = "note") {
-            Text("Automatic walk tracking is set up from Move → Walk, because it needs your home location. ${uk.matty77o.leanline.lemy.LemyName.value} in other apps and CamAPS glucose are switched in Android's own settings.",
+            Text("Automatic walk tracking uses the home you saved in Move → Walk; if that's missing, switching it on takes you there. ${uk.matty77o.leanline.lemy.LemyName.value} in other apps and CamAPS glucose are switched in Android's own settings.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 26.dp, vertical = 8.dp))
         }
     }

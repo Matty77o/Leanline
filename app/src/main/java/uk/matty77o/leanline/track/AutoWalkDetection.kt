@@ -87,6 +87,13 @@ object AutoWalkDetection {
         }
     }
 
+    /** Switch it back on (Battery and background), using the home already saved. False if home or a permission is missing. */
+    fun turnOn(ctx: Context): Boolean {
+        if (!hasHome(ctx) || missingStep(ctx) != null) return false
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, true).apply()
+        register(ctx); return true
+    }
+
     /** Turn detection off properly: stop the geofence and activity updates, not just the setting. */
     fun disable(ctx: Context) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, false).apply()
