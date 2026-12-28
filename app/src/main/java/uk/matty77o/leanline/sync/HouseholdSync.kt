@@ -54,7 +54,7 @@ object HouseholdSync {
     private const val P = "household_sync"
     private const val KEY = "leanline_household_sync"
     private const val MAX_BYTES = 2_000_000
-    private const val TABLE = "leanline_household"
+    internal const val TABLE = "leanline_household"
 
     // ---------- keeping the login safe on the phone ----------
     private fun key(): SecretKey {
@@ -65,11 +65,11 @@ object HouseholdSync {
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
         return g.generateKey()
     }
-    private fun seal(plain: String): String {
+    internal fun seal(plain: String): String {
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, key())
         return Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
     }
-    private fun open(sealed: String): String {
+    internal fun open(sealed: String): String {
         val b = Base64.decode(sealed, Base64.NO_WRAP)
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
         return String(c.doFinal(b, 12, b.size - 12))
@@ -99,7 +99,7 @@ object HouseholdSync {
     fun newCode(): String { val a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; val r = SecureRandom(); return (1..12).map { a[r.nextInt(a.length)] }.joinToString("").chunked(4).joinToString("-") }
 
     // ---------- encrypting what's sent ----------
-    private fun codeKey(code: String): SecretKeySpec {
+    internal fun codeKey(code: String): SecretKeySpec {
         val norm = code.uppercase().filter { it.isLetterOrDigit() }
         val f = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         val k = f.generateSecret(PBEKeySpec(norm.toCharArray(), "leanline-household".toByteArray(), 60_000, 256)).encoded
@@ -107,13 +107,13 @@ object HouseholdSync {
     }
     private fun householdId(code: String) = SyncMerge.hash("household:" + code.uppercase().filter { it.isLetterOrDigit() }) +
         SyncMerge.hash("id2:" + code.uppercase().filter { it.isLetterOrDigit() })
-    private fun pack(text: String, k: SecretKeySpec): ByteArray {
+    internal fun pack(text: String, k: SecretKeySpec): ByteArray {
         val bo = ByteArrayOutputStream(); GZIPOutputStream(bo).use { it.write(text.toByteArray()) }
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, k, GCMParameterSpec(128, iv))
         return iv + c.doFinal(bo.toByteArray())
     }
-    private fun unpack(b: ByteArray, k: SecretKeySpec): String {
+    internal fun unpack(b: ByteArray, k: SecretKeySpec): String {
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, b, 0, 12))
         return GZIPInputStream(c.doFinal(b, 12, b.size - 12).inputStream()).bufferedReader().use { it.readText() }
     }
@@ -140,6 +140,13 @@ object HouseholdSync {
             .put("kcal", f.kcal).put("protein", f.protein).put("fat", f.fat).put("satFat", f.satFat).put("carbs", f.carbs).put("sugars", f.sugars)
             .put("fibre", f.fibre).put("salt", f.salt).put("polyols", f.polyols).put("items", items).toString()
     }.toMap()
+
+    /** This phone's challenge days as sync records (also used by friend groups). */
+    internal suspend fun challengeBodies(ctx: Context): Map<String, String> {
+        val me = ChallengeStore.myId(ctx)
+        return ChallengeStore.myDays(ctx).entries.associate { (d, v) -> "$me:$d" to JSONObject().put("name", myName(ctx)).put("steps", v[0])
+            .put("burn", v[1]).put("mins", v[2]).put("m", v[3]).put("workouts", v[4]).toString() }
+    }
 
     /** Your first name from setup, which goes with your recipes so the other phone can show who made them. */
     fun myName(ctx: Context): String = ctx.getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", "").orEmpty().trim().ifBlank { "Me" }
@@ -205,12 +212,12 @@ object HouseholdSync {
         return ShoppingItemEntity(id = id, name = j.getString("name"), amount = j.optString("amount"), done = j.optBoolean("done"),
             fromRecipe = if (j.isNull("fromRecipe")) null else j.getString("fromRecipe"), addedMs = j.optLong("addedMs"), uid = uid, updatedMs = updated) }
 
-    private fun seen(ctx: Context, kind: String): Map<String, SyncMerge.Seen> =
-        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).getString("seen_$kind", null)?.let { s -> runCatching { JSONObject(s).let { j ->
+    internal fun seen(ctx: Context, kind: String, prefs: String = P): Map<String, SyncMerge.Seen> =
+        ctx.getSharedPreferences(prefs, Context.MODE_PRIVATE).getString("seen_$kind", null)?.let { s -> runCatching { JSONObject(s).let { j ->
             j.keys().asSequence().associateWith { k -> j.getString(k).split('|').let { SyncMerge.Seen(it[0], it[1].toLong()) } } } }.getOrNull() } ?: emptyMap()
-    private fun setSeen(ctx: Context, kind: String, l: List<SyncMerge.Rec>) {
+    internal fun setSeen(ctx: Context, kind: String, l: List<SyncMerge.Rec>, prefs: String = P) {
         val j = JSONObject(); l.filter { !it.deleted }.forEach { j.put(it.uid, SyncMerge.hash(it.body) + "|" + it.updated) }
-        ctx.getSharedPreferences(P, Context.MODE_PRIVATE).edit().putString("seen_$kind", j.toString()).apply()
+        ctx.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().putString("seen_$kind", j.toString()).apply()
     }
 
     /** Sync now. Returns a short status for the screen. */
@@ -224,7 +231,7 @@ object HouseholdSync {
      * Opens the database. Tries an encrypted connection first; if the server doesn't offer one, connects without
      * (the lists themselves are still encrypted with the household code).
      */
-    private fun connect(c: Config): Pair<java.sql.Connection, Boolean> {
+    internal fun connect(c: Config): Pair<java.sql.Connection, Boolean> {
         Class.forName("com.mysql.jdbc.Driver")
         DriverManager.setLoginTimeout(20)
         val base = "jdbc:mysql://${c.host.trim()}:${c.port}/${c.db.trim()}?connectTimeout=20000&socketTimeout=30000&useUnicode=true&characterEncoding=utf8"
@@ -244,11 +251,7 @@ object HouseholdSync {
             val kinds = listOf("pantry", "shopping", "recipes", "foods") + if (joined || seen(ctx, "steps").isNotEmpty()) listOf("steps") else emptyList()
             for (kind in kinds) {
                 val current: Map<String, String> = when (kind) {
-                    "steps" -> if (!joined) emptyMap() else {
-                        val me = ChallengeStore.myId(ctx)
-                        ChallengeStore.myDays(ctx).entries.associate { (d, v) -> "$me:$d" to JSONObject().put("name", myName(ctx)).put("steps", v[0])
-                            .put("burn", v[1]).put("mins", v[2]).put("m", v[3]).put("workouts", v[4]).toString() }
-                    }
+                    "steps" -> if (!joined) emptyMap() else challengeBodies(ctx)
                     "pantry" -> dao.pantryNow().associate { it.uid to pantryBody(it) }
                     "recipes" -> recipeBodies(ctx, dao)
                     "foods" -> foodBodies(ctx, dao)

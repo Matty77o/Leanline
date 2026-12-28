@@ -92,10 +92,16 @@ fun ChallengesScreen() {
     val today = Dates.today()
     val from = Challenges.weekStart(today); val to = from + 6
     val dayNo = (today - from).toInt()   // 0 = Monday
-    LaunchedEffect(refresh, joined) {
-        members = listOf(ChallengeStore.me(ctx, ChallengeStore.myDays(ctx))) + if (joined) ChallengeStore.others(ctx) else emptyList()
+    // Where the challenges are: your household, a friend group, or both (switch between them).
+    val hasHouse = remember(refresh) { HouseholdSync.config(ctx) != null }
+    val hasFriends = remember(refresh) { uk.matty77o.leanline.sync.FriendSync.config(ctx) != null }
+    val hasSync = hasHouse || hasFriends
+    var friendsView by remember { mutableStateOf(false) }
+    val showFriends = hasFriends && (friendsView || !hasHouse)
+    LaunchedEffect(refresh, joined, showFriends) {
+        members = listOf(ChallengeStore.me(ctx, ChallengeStore.myDays(ctx))) +
+            if (joined) ChallengeStore.others(ctx, if (showFriends) ChallengeStore.FRIENDS else ChallengeStore.HOUSEHOLD) else emptyList()
     }
-    val hasSync = remember { HouseholdSync.config(ctx) != null }
     val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
     var celebrate by remember { mutableStateOf<Pair<Cheer.Kind, String?>?>(null) }
     // Last week's result: a party if you won, a pat on the back if someone else did. Once per week.
@@ -131,21 +137,30 @@ fun ChallengesScreen() {
     val (teamTotal, teamGoal) = Challenges.team(members, from, to)
 
     Box(Modifier.fillMaxWidth()) {
-    SubPage("Household challenges", { nav.pop() }, if (joined) "Week ${java.time.LocalDate.ofEpochDay(from).let { "of ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK)}" }}, day ${dayNo + 1} of 7"
-        else "Steps, calories burnt, workouts and more with everyone on your household code") {
+    SubPage("Challenges", { nav.pop() }, if (joined) "Week ${java.time.LocalDate.ofEpochDay(from).let { "of ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.UK)}" }}, day ${dayNo + 1} of 7"
+        else "Steps, calories burnt, workouts and more with your household or friends") {
         if (!hasSync) item {
             AppCard {
-                Text("Set up household sync first", style = MaterialTheme.typography.titleMedium)
-                Text("Challenges work between phones with the same household code.", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                Button(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Open household sync") }
+                Text("Who do you want to race?", style = MaterialTheme.typography.titleMedium)
+                Text("Race the people you live with through household sync, or start a friend group below for anyone else.",
+                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                OutlinedButton(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Set up household sync") }
             }
         }
-        if (!joined) item { JoinCard(hasSync) { joined = true; ChallengeStore.setJoined(ctx, true); celebrate = Cheer.Kind.JOIN to null } }
+        if (!hasSync) item { FriendGroupCard(onJoined = { joined = true; refresh++; celebrate = Cheer.Kind.JOIN to null }, onChanged = { refresh++ }) }
+        if (joined && hasHouse && hasFriends) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                uk.matty77o.leanline.ui.Pill("🏠 Household", !showFriends, Modifier.weight(1f)) { friendsView = false }
+                uk.matty77o.leanline.ui.Pill("👫 Friends", showFriends, Modifier.weight(1f)) { friendsView = true }
+            }
+        }
+        if (!joined && hasSync) item { JoinCard(hasSync) { joined = true; ChallengeStore.setJoined(ctx, true); celebrate = Cheer.Kind.JOIN to null } }
 
         if (joined) {
             // The week at a glance: who's leading the most challenges.
             item { Scoreboard(members, (if (plus) more else emptyList()) + stepRace, Challenges.lastWeekWinner(members, today)) }
-            if (members.size < 2) item { AppCard { Note("No one else has joined yet. Once someone on your household code switches challenges on, they'll show up here after the next sync.") } }
+            if (members.size < 2) item { AppCard { Note(if (showFriends) "No friends here yet. Tap \"Invite a friend\" below and send them the invite."
+                else "No one else has joined yet. Once someone on your household code switches challenges on, they'll show up here after the next sync.") } }
             item { RaceCard(stepRace, members) }
             item { TeamCard(teamTotal, teamGoal, members.size) }
             item { SectionLabel(if (plus) "More challenges" else "More challenges with Plus") }
@@ -162,18 +177,22 @@ fun ChallengesScreen() {
                 AppCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Sharing with your household", style = MaterialTheme.typography.titleSmall)
+                            Text(if (hasHouse && hasFriends) "Sharing with your household and friends" else if (hasFriends) "Sharing with your friend group" else "Sharing with your household",
+                                style = MaterialTheme.typography.titleSmall)
                             Text("Daily steps, calories burnt from activity, workout minutes, distance and workouts, with your first name. Never food, weight or health.",
                                 style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         Switch(true, { joined = false; ChallengeStore.setJoined(ctx, false) })
                     }
-                    OutlinedButton(onClick = { syncing = true; scope.launch { status = HouseholdSync.syncNow(ctx); syncing = false; refresh++ } }, enabled = !syncing,
+                    OutlinedButton(onClick = { syncing = true; scope.launch {
+                        status = listOfNotNull(if (hasHouse) HouseholdSync.syncNow(ctx) else null, if (hasFriends) uk.matty77o.leanline.sync.FriendSync.syncNow(ctx) else null).joinToString("\n")
+                        syncing = false; refresh++ } }, enabled = !syncing,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (syncing) "Updating…" else "Update now") }
                     status?.let { Note(it) }
                 }
             }
         }
+        if (hasSync) item { FriendGroupCard(onJoined = { joined = true; refresh++; celebrate = Cheer.Kind.JOIN to null }, onChanged = { refresh++ }) }
     }
     open?.let { c -> ChallengeSheet(c, members) { open = null } }
     celebrate?.let { (k, who) -> Celebration(k, who) { celebrate = null } }
@@ -188,7 +207,7 @@ private fun JoinCard(hasSync: Boolean, onJoin: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("Fancy a race?", style = MaterialTheme.typography.headlineSmall)
-                Text("A weekly step race with your household, and twelve more challenges with Plus.", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text("A weekly step race with your household or friends, and twelve more challenges with Plus.", style = MaterialTheme.typography.bodyMedium, color = Muted)
             }
         }
         Note("Joining shares your daily steps, calories burnt from activity, workout minutes, distance and workouts, with your first name. Never food, weight or health.")

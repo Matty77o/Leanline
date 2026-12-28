@@ -201,7 +201,7 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("${uk.matty77o.leanline.lemy.LemyName.value}", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
             ListRow("${uk.matty77o.leanline.lemy.LemyName.value}'s insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
             ListRow("Reminders", "Water, alarms, pep talk", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = onReminders)
-            ListRow("Household challenges", "Step races with your household", androidx.compose.material.icons.Icons.Rounded.Star, OneUi.Orange,
+            ListRow("Challenges", "Races with your household or friends", androidx.compose.material.icons.Icons.Rounded.Star, OneUi.Orange,
                 onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Challenges) } })
             ListRow("Feast days", "Calories off on holidays you celebrate", androidx.compose.material.icons.Icons.Rounded.Celebration, OneUi.Pink, onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.FeastDays) } })
         } }

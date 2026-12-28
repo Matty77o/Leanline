@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Friend groups.** Race friends and family outside your home: start a group in Me → Challenges, then send the invite. A friend group only shares challenge numbers (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), never your lists, food, weight or health. With a household and a friend group, your numbers go to both and you can switch between them.
 - **Fixed: butt kicks not counting.** Lemy now learns your legs while you stand, then counts each kick when your heel comes up, facing the camera or side-on, even when the camera can only half-see your heel or one leg is out of view, and even when you're kicking fast.
 - **A better-looking challenges page.** A scoreboard of who's leading the most challenges, the step race up front with how far ahead or behind you are, the team goal, and every other challenge as a tidy tile you can tap for the full board. Most improved now waits for whole days, so Monday mornings don't look like a disaster.
 - **Foods that come in pieces.** For packs that say "2 pigs in blankets" or "3 slices of ham" instead of grams, Lemy works out one piece from the label (the serving's weight, or its calories divided by the calories per 100 g), then you just tap how many you had. Or tap "Work out one piece" and give it the pack weight and how many are in it, or the weight or calories for a few. Tick "Remember this" to keep it for next time.

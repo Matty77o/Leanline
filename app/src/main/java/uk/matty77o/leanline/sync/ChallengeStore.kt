@@ -16,8 +16,8 @@ object ChallengeStore {
     fun joined(ctx: Context) = p(ctx).getBoolean("joined", false) && !uk.matty77o.leanline.engine.Safeguards.on(ctx)
     fun setJoined(ctx: Context, on: Boolean) {
         p(ctx).edit().putBoolean("joined", on && !uk.matty77o.leanline.engine.Safeguards.on(ctx)).apply()
-        if (!on) p(ctx).edit().remove("others").apply()
-        HouseholdSync.soon(ctx)
+        if (!on) p(ctx).edit().remove(HOUSEHOLD).remove(FRIENDS).apply()
+        HouseholdSync.soon(ctx); FriendSync.soon(ctx)
     }
 
     fun myId(ctx: Context): String = p(ctx).getString("me", null) ?: java.util.UUID.randomUUID().toString().take(12).also { p(ctx).edit().putString("me", it).apply() }
@@ -47,10 +47,12 @@ object ChallengeStore {
     }
 
     /** uid "<phone id>:<epoch day>" → body {"name", "steps", "burn", "mins", "m", "workouts"} */
-    fun saveOthers(ctx: Context, recs: Map<String, String>) = p(ctx).edit().putString("others", JSONObject(recs).toString()).apply()
+    const val HOUSEHOLD = "others"
+    const val FRIENDS = "others_friends"
+    fun saveOthers(ctx: Context, recs: Map<String, String>, group: String = HOUSEHOLD) = p(ctx).edit().putString(group, JSONObject(recs).toString()).apply()
 
-    fun others(ctx: Context): List<Challenges.Member> {
-        val j = runCatching { JSONObject(p(ctx).getString("others", "{}")!!) }.getOrNull() ?: return emptyList()
+    fun others(ctx: Context, group: String = HOUSEHOLD): List<Challenges.Member> {
+        val j = runCatching { JSONObject(p(ctx).getString(group, "{}")!!) }.getOrNull() ?: return emptyList()
         data class Row(val id: String, val day: Long, val name: String, val steps: Int, val burn: Int, val mins: Int, val metres: Int, val workouts: Int)
         val rows = j.keys().asSequence().mapNotNull { uid ->
             val id = uid.substringBefore(':'); val day = uid.substringAfter(':').toLongOrNull() ?: return@mapNotNull null
