@@ -290,6 +290,15 @@ object HouseholdSync {
                 for (r in merged) {
                     val m = mineBy[r.uid]
                     if (m != null && m.updated == r.updated && m.deleted == r.deleted && m.body == r.body) continue
+                    // A deletion note for something this phone never had (or already removed): nothing to do, and not a change.
+                    // The shared copy keeps these notes for 60 days, so counting them made the same number show on every sync.
+                    if (r.deleted && m == null) {
+                        val here = when (kind) {
+                            "shopping" -> dao.shoppingByUid(r.uid) != null; "pantry" -> dao.pantryByUid(r.uid) != null
+                            "recipes" -> dao.recipeByUid(r.uid) != null; else -> false
+                        }
+                        if (!here) continue
+                    }
                     if (kind != "steps") { changed++; byKind[kind] = (byKind[kind] ?: 0) + 1 }
                     if (kind == "steps") {
                         // Nothing to save here; the other phones' steps are kept below.
