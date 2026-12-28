@@ -190,7 +190,9 @@ object HouseholdSync {
         ?: ("nm:" + f.name.trim().lowercase() + "|" + f.brand.trim().lowercase())
     private fun foodOwner(ctx: Context, f: uk.matty77o.leanline.data.FoodEntity) = f.reliability.removePrefix("Corrected by ").takeIf { f.reliability.startsWith("Corrected by ") } ?: myName(ctx)
     private suspend fun foodBodies(ctx: Context, dao: uk.matty77o.leanline.data.LeanDao): Map<String, String> =
-        dao.manualFoodsNow().filter { it.name.isNotBlank() }.associate { f ->
+        // The same food can be on a phone more than once (corrected twice, say). One entry per food: the newest.
+        dao.manualFoodsNow().filter { it.name.isNotBlank() }.groupBy { foodUid(it) }
+            .mapValues { (_, l) -> l.maxWith(compareBy<uk.matty77o.leanline.data.FoodEntity>({ it.lastVerifiedEpochSec ?: 0L }, { it.id })) }.values.associate { f ->
             foodUid(f) to JSONObject().put("owner", foodOwner(ctx, f)).put("name", f.name).put("brand", f.brand).put("barcode", f.barcode ?: JSONObject.NULL)
                 .put("servingG", f.servingG ?: JSONObject.NULL).put("servingLabel", f.servingLabel ?: JSONObject.NULL).put("packageSize", f.packageSize ?: JSONObject.NULL)
                 .put("isLiquid", f.isLiquid).put("kcal", f.kcal).put("protein", f.protein).put("fat", f.fat).put("satFat", f.satFat).put("carbs", f.carbs)
@@ -200,18 +202,20 @@ object HouseholdSync {
     private suspend fun applyFood(ctx: Context, dao: uk.matty77o.leanline.data.LeanDao, body: String) {
         val j = JSONObject(body)
         val barcode = if (j.isNull("barcode")) null else j.getString("barcode")
-        // Match exactly the same item the other phone has: by barcode if it has one, otherwise only a hand-entered food
-        // without a barcode. (Matching a barcoded food by name changed which item it was, so it bounced between phones forever.)
-        val old = if (!barcode.isNullOrBlank()) dao.foodByBarcode(barcode) else dao.manualByNameBrand(j.getString("name"), j.optString("brand"))
+        // Match exactly the same item the other phone has: by barcode if it has one, otherwise only hand-entered foods
+        // without a barcode. Every copy on this phone gets the same values, so the two phones agree and it stops there.
+        val matches = if (!barcode.isNullOrBlank()) dao.foodsByBarcode(barcode) else dao.manualsByNameBrand(j.getString("name"), j.optString("brand"))
         val owner = j.optString("owner").ifBlank { "the other phone" }
-        val base = old ?: uk.matty77o.leanline.data.FoodEntity(name = "", kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0, source = "MANUAL", reliability = "")
-        dao.insertFood(base.copy(name = j.getString("name"), brand = j.optString("brand"), barcode = barcode ?: base.barcode,
+        val stamp = System.currentTimeMillis() / 1000
+        fun apply(base: uk.matty77o.leanline.data.FoodEntity) = base.copy(name = j.getString("name"), brand = j.optString("brand"), barcode = barcode ?: base.barcode,
             servingG = dbl(j, "servingG"), servingLabel = if (j.isNull("servingLabel")) null else j.getString("servingLabel"),
-            packageSize = if (j.isNull("packageSize")) base.packageSize else j.getString("packageSize"), isLiquid = j.optBoolean("isLiquid"),
+            packageSize = if (j.isNull("packageSize")) null else j.getString("packageSize"), isLiquid = j.optBoolean("isLiquid"),
             kcal = j.getDouble("kcal"), protein = j.getDouble("protein"), fat = j.getDouble("fat"), satFat = j.optDouble("satFat", 0.0), carbs = j.getDouble("carbs"),
             sugars = j.getDouble("sugars"), fibre = j.optDouble("fibre", 0.0), salt = j.optDouble("salt", 0.0), polyols = j.optDouble("polyols", 0.0),
-            source = "MANUAL", reliability = if (owner == myName(ctx)) "Entered by you" else "Corrected by $owner", ukConfirmed = true,
-            lastVerifiedEpochSec = System.currentTimeMillis() / 1000))
+            source = "MANUAL", reliability = if (owner == myName(ctx)) "Entered by you" else "Corrected by $owner", ukConfirmed = true, lastVerifiedEpochSec = stamp)
+        if (matches.isEmpty()) dao.insertFood(apply(uk.matty77o.leanline.data.FoodEntity(name = "", kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0,
+            carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0, source = "MANUAL", reliability = "")))
+        else matches.forEach { dao.insertFood(apply(it)) }
     }
 
     private fun shopBody(s: ShoppingItemEntity) = JSONObject().put("name", s.name).put("amount", s.amount).put("done", s.done)
@@ -260,6 +264,7 @@ object HouseholdSync {
                     st.setString(1, hh); st.setString(2, kind); st.executeQuery().use { rs -> if (rs.next()) rs.getBytes(1) else null } }
             }.getOrNull()
             var changed = 0
+            val byKind = LinkedHashMap<String, Int>()
             var repaired = false
             // Step challenges: only when this phone has joined, or to take its steps back off after leaving.
             val joined = ChallengeStore.joined(ctx)
@@ -285,7 +290,7 @@ object HouseholdSync {
                 for (r in merged) {
                     val m = mineBy[r.uid]
                     if (m != null && m.updated == r.updated && m.deleted == r.deleted && m.body == r.body) continue
-                    if (kind != "steps") changed++
+                    if (kind != "steps") { changed++; byKind[kind] = (byKind[kind] ?: 0) + 1 }
                     if (kind == "steps") {
                         // Nothing to save here; the other phones' steps are kept below.
                     } else if (kind == "foods") {
@@ -315,7 +320,9 @@ object HouseholdSync {
             // Everything's in this household's own table now: take its rows out of the old shared one.
             runCatching { conn.prepareStatement("DELETE FROM $OLD_TABLE WHERE hh = ?").use { st -> st.setString(1, hh); st.executeUpdate() } }
             val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-            return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone)" else "") +
+            val names = mapOf("pantry" to "cupboard", "shopping" to "shopping", "recipes" to "recipes", "foods" to "foods")
+            return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone: " +
+                byKind.entries.joinToString(", ") { "${names[it.key] ?: it.key} ${it.value}" } + ")" else "") +
                 (if (repaired) ". The shared copy had been damaged, so this phone's copy was used to repair it." else "") +
                 (if (!tls) ". The server has no encrypted connection, so only your lists are encrypted." else "")
         }
