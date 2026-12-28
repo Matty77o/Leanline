@@ -7,6 +7,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -115,11 +117,39 @@ fun LeanTheme(content: @Composable () -> Unit) {
         if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else androidx.compose.material3.dynamicLightColorScheme(ctx)
     } else if (dark) DarkColors else LightColors
     // Calm tinted background, cards a step lighter (light) or raised (dark): tonal layers instead of borders.
-    val scheme = base.copy(
+    val scheme0 = base.copy(
         background = if (dark) base.surfaceContainerLowest else base.surfaceContainer,
         surface = if (dark) base.surfaceContainer else base.surfaceContainerLowest,
         surfaceVariant = if (dark) base.surfaceContainerHighest else base.surfaceContainerHigh)
+    // Plus: seasonal colours for the feast days this phone celebrates (Christmas red and green, Eid teal and gold…).
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
+    val seasonOn = remember(version.intValue) { SeasonTheme.on(ctx) }
+    val season = remember(plus, seasonOn) { if (plus && seasonOn) uk.matty77o.leanline.engine.Seasons.now() else null }
+    val scheme = season?.let { SeasonTheme.apply(scheme0, it, dark) } ?: scheme0
     CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark, LocalLookVersion provides version) {
         MaterialTheme(colorScheme = scheme, typography = Type, shapes = ExpressiveShapes, content = content)
+    }
+}
+
+
+/** Plus: the app's seasonal colours. On by default once you have Plus; switch off in Me → Appearance. */
+object SeasonTheme {
+    fun on(ctx: android.content.Context) = ctx.getSharedPreferences("look", android.content.Context.MODE_PRIVATE).getBoolean("season_theme", true)
+    fun set(ctx: android.content.Context, v: Boolean) = ctx.getSharedPreferences("look", android.content.Context.MODE_PRIVATE).edit().putBoolean("season_theme", v).apply()
+
+    private fun mix(a: Color, b: Color, t: Float) = Color(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t, 1f)
+
+    /** Swaps the accent colours for the season's, keeping text readable in light and dark mode. */
+    fun apply(s: androidx.compose.material3.ColorScheme, season: uk.matty77o.leanline.engine.Seasons.Season, dark: Boolean): androidx.compose.material3.ColorScheme {
+        val p = Color(0xFF000000 or season.primary.toLong()); val q = Color(0xFF000000 or season.second.toLong())
+        val w = Color.White; val k = Color.Black
+        return if (dark) s.copy(
+            primary = mix(p, w, 0.45f), onPrimary = mix(p, k, 0.7f), primaryContainer = mix(p, k, 0.45f), onPrimaryContainer = mix(p, w, 0.85f),
+            secondary = mix(q, w, 0.45f), onSecondary = mix(q, k, 0.7f), secondaryContainer = mix(q, k, 0.5f), onSecondaryContainer = mix(q, w, 0.85f),
+            tertiary = mix(q, w, 0.35f), background = mix(s.background, p, 0.06f), surface = mix(s.surface, p, 0.05f))
+        else s.copy(
+            primary = p, onPrimary = w, primaryContainer = mix(p, w, 0.82f), onPrimaryContainer = mix(p, k, 0.55f),
+            secondary = q, onSecondary = w, secondaryContainer = mix(q, w, 0.8f), onSecondaryContainer = mix(q, k, 0.55f),
+            tertiary = q, background = mix(s.background, p, 0.05f), surface = s.surface)
     }
 }

@@ -356,6 +356,7 @@ private fun Root(vm: AppViewModel) {
                             Route.Dance -> uk.matty77o.leanline.ui.screens.DanceScreen(vm)
                             Route.Body -> uk.matty77o.leanline.ui.screens.SafeguardLocked("Body and photos") { uk.matty77o.leanline.ui.screens.BodyScreen(vm, m) }
                             Route.Achievements -> uk.matty77o.leanline.ui.screens.AchievementsScreen(vm)
+                            Route.Challenges -> uk.matty77o.leanline.ui.screens.SafeguardLocked("Household challenges") { uk.matty77o.leanline.ui.screens.ChallengesScreen() }
                             Route.MealPlan -> uk.matty77o.leanline.ui.screens.PlusGate(uk.matty77o.leanline.plus.PlusFeature.MEAL_PLANNER) { uk.matty77o.leanline.ui.screens.MealPlanScreen(vm, m) }
                             Route.WhatsNew -> uk.matty77o.leanline.ui.screens.WhatsNewScreen()
                             Route.Setup -> uk.matty77o.leanline.ui.screens.SetupScreen(vm, p, onFinish = { nav.pop() })

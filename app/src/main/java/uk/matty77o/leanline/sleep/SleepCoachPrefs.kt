@@ -75,7 +75,7 @@ object SleepCoachPrefs {
             NotificationChannel(CHANNEL, "Sleep coach", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Wind-down and bedtime reminders" })
         val setAlarm = PendingIntent.getActivity(ctx, 7503, alarmIntent(wake), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val open = PendingIntent.getActivity(ctx, 7504, Intent(ctx, uk.matty77o.leanline.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(7505, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
+        uk.matty77o.leanline.motivate.LemySounds.post(ctx, nm, 7505, NotificationCompat.Builder(ctx, uk.matty77o.leanline.motivate.LemySounds.channel(ctx, CHANNEL)).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy)
             .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open)
             .addAction(0, "Set alarm for ${SleepCoach.hhmm(wake)}", setAlarm).setAutoCancel(true).build())
     }

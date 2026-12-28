@@ -1,0 +1,33 @@
+package uk.matty77o.leanline.engine
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+
+class ChallengesSeasonsTest {
+    private val mon = LocalDate.of(2026, 12, 28).toEpochDay()   // a Monday
+
+    @Test fun weekStartsMonday() {
+        (0..6).forEach { assertEquals(mon, Challenges.weekStart(mon + it)) }
+        assertEquals(mon - 7, Challenges.weekStart(mon - 1))
+    }
+    @Test fun raceAndTeam() {
+        val a = Challenges.Member("a", "Matt", mapOf(mon to 12_000, mon + 1 to 3_000), me = true)
+        val b = Challenges.Member("b", "Sev", mapOf(mon to 9_000, mon + 1 to 9_000))
+        val r = Challenges.race(listOf(a, b), mon, mon + 6)
+        assertEquals("Sev", r[0].member.name); assertEquals(18_000, r[0].value)
+        assertEquals(1, Challenges.tenKDays(listOf(a, b), mon, mon + 6).first { it.member.id == "a" }.value)
+        assertEquals(33_000 to 2 * 7 * Challenges.TEAM_PER_PERSON_DAY, Challenges.team(listOf(a, b), mon, mon + 6))
+    }
+    @Test fun drawHasNoWinner() {
+        val a = Challenges.Member("a", "A", mapOf(mon - 7 to 5000)); val b = Challenges.Member("b", "B", mapOf(mon - 6 to 5000))
+        assertNull(Challenges.lastWeekWinner(listOf(a, b), mon))
+    }
+    @Test fun seasonsFollowChosenFeastDays() {
+        val dates: (String, Int) -> List<LocalDate> = { id, y -> if (id == "christmas") listOf(LocalDate.of(y, 12, 25)) else emptyList() }
+        assertEquals(Seasons.CHRISTMAS, Seasons.on(LocalDate.of(2026, 12, 10), setOf("christmas"), dates))
+        assertNull(Seasons.on(LocalDate.of(2026, 12, 10), emptySet(), dates))
+        assertEquals(Seasons.HALLOWEEN, Seasons.on(LocalDate.of(2026, 10, 30), emptySet(), dates))
+    }
+}

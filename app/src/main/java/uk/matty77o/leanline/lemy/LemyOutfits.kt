@@ -42,9 +42,16 @@ enum class LemyOutfit(val label: String, val slot: Slot = Slot.HEAD) {
     NAME_TAG("Name tag", Slot.NECK)
 }
 
-/** Picks what Lemy wears: his holiday outfit (by the date and the feast days this phone celebrates), else what you chose. */
+/**
+ * Picks what Lemy wears for the holidays this phone celebrates (Me → Feast days).
+ * Everyone gets the holiday hat for the classic seasons. With Lemy Plus he dresses head to toe for each season,
+ * and also dresses up for Diwali, Hanukkah, Passover, Rosh Hashanah, Vaisakhi, Mother's and Father's Day,
+ * Thanksgiving and the Fourth of July.
+ */
 object LemySeason {
     @Volatile var enabled = true
+    private val S = uk.matty77o.leanline.engine.Seasons
+    private fun plus() = runCatching { uk.matty77o.leanline.plus.Plus.active.value }.getOrDefault(false)
 
     fun outfit(d: LocalDate = LocalDate.now()): LemyItem {
         val look = LemyLook.current
@@ -52,29 +59,54 @@ object LemySeason {
         return seasonal(d).takeIf { it != LemyOutfit.NONE }?.let { LemyItem(it) } ?: look.wear
     }
 
-    /** The holiday outfit for a date, or NONE. */
-    fun seasonal(d: LocalDate = LocalDate.now()): LemyOutfit {
-        val on = runCatching { uk.matty77o.leanline.engine.FeastDays.enabled() }.getOrDefault(emptySet())
-        val y = d.year
-        val md = MonthDay.from(d)
-        fun between(a: MonthDay, b: MonthDay) = !md.isBefore(a) && !md.isAfter(b)
-        fun near(id: String, before: Int, after: Int) = id in on && runCatching {
-            uk.matty77o.leanline.engine.FeastDays.CATALOGUE.first { it.id == id }.dates(y).any { f -> !d.isBefore(f.minusDays(before.toLong())) && !d.isAfter(f.plusDays(after.toLong())) }
-        }.getOrDefault(false)
-        return when {
-            near("eid_fitr", 1, 1) || near("eid_adha", 1, 1) -> LemyOutfit.CRESCENT
-            near("lunar_new_year", 2, 3) -> LemyOutfit.LANTERN
-            near("pancake", 0, 0) -> LemyOutfit.CHEF
-            near("easter", 2, 0) -> LemyOutfit.BUNNY
-            near("st_patricks", 2, 0) -> LemyOutfit.SHAMROCK
-            near("valentines", 4, 0) -> LemyOutfit.HEARTS
-            near("burns", 4, 0) -> LemyOutfit.TAM
-            near("st_andrews", 4, 0) -> LemyOutfit.SALTIRE
-            ("christmas" in on || "christmas_eve" in on) && between(MonthDay.of(12, 1), MonthDay.of(12, 26)) -> LemyOutfit.SANTA
-            ("hogmanay" in on || "new_year" in on) && (between(MonthDay.of(12, 27), MonthDay.of(12, 31)) || between(MonthDay.of(1, 1), MonthDay.of(1, 2))) -> LemyOutfit.PARTY
-            between(MonthDay.of(10, 24), MonthDay.of(10, 31)) -> LemyOutfit.WITCH
+    /** The holiday hat for a date, or NONE. */
+    fun seasonal(d: LocalDate = LocalDate.now(), plus: Boolean = plus()): LemyOutfit {
+        val season = S.now(d) ?: return LemyOutfit.NONE
+        return when (season) {
+            S.EID -> LemyOutfit.CRESCENT; S.LUNAR -> LemyOutfit.LANTERN; S.PANCAKE -> LemyOutfit.CHEF; S.EASTER -> LemyOutfit.BUNNY
+            S.ST_PATRICKS -> LemyOutfit.SHAMROCK; S.VALENTINES -> LemyOutfit.HEARTS; S.BURNS -> LemyOutfit.TAM; S.ST_ANDREWS -> LemyOutfit.SALTIRE
+            S.CHRISTMAS -> LemyOutfit.SANTA; S.HOGMANAY -> LemyOutfit.PARTY; S.HALLOWEEN -> LemyOutfit.WITCH
+            // Plus-only seasons
+            S.DIWALI, S.VAISAKHI -> if (plus) LemyOutfit.FLOWER_CROWN else LemyOutfit.NONE
+            S.HANUKKAH -> if (plus) LemyOutfit.BOBBLE else LemyOutfit.NONE
+            S.PASSOVER, S.ROSH -> if (plus) LemyOutfit.FLOWER else LemyOutfit.NONE
+            S.MOTHERS -> if (plus) LemyOutfit.FLOWER else LemyOutfit.NONE
+            S.FATHERS -> if (plus) LemyOutfit.TOP_HAT else LemyOutfit.NONE
+            S.THANKSGIVING -> if (plus) LemyOutfit.CHEF else LemyOutfit.NONE
+            S.JULY_4 -> if (plus) LemyOutfit.PARTY else LemyOutfit.NONE
             else -> LemyOutfit.NONE
         }
+    }
+
+    /** Plus: the rest of the seasonal outfit (clothes, face, back, paw, feet). Empty without Plus. */
+    fun fullOutfit(d: LocalDate = LocalDate.now(), plus: Boolean = plus()): List<LemyOutfit> {
+        if (!plus) return emptyList()
+        return when (S.now(d)) {
+            S.CHRISTMAS -> listOf(LemyOutfit.XMAS_JUMPER, LemyOutfit.SLIPPERS)
+            S.HOGMANAY -> listOf(LemyOutfit.TUXEDO, LemyOutfit.BALLOON, LemyOutfit.STAR_GLASSES)
+            S.BURNS -> listOf(LemyOutfit.KILT, LemyOutfit.SALTIRE_FLAG)
+            S.ST_ANDREWS -> listOf(LemyOutfit.KILT, LemyOutfit.SALTIRE_FLAG)
+            S.VALENTINES -> listOf(LemyOutfit.HEART_GLASSES, LemyOutfit.BOUQUET)
+            S.PANCAKE, S.THANKSGIVING -> listOf(LemyOutfit.APRON)
+            S.ST_PATRICKS -> listOf(LemyOutfit.HOODIE, LemyOutfit.BALLOON)
+            S.EASTER -> listOf(LemyOutfit.DUNGAREES, LemyOutfit.BOUQUET, LemyOutfit.WELLIES)
+            S.EID -> listOf(LemyOutfit.ROYAL_ROBE, LemyOutfit.BALLOON)
+            S.LUNAR -> listOf(LemyOutfit.ROYAL_ROBE, LemyOutfit.BALLOON)
+            S.DIWALI, S.VAISAKHI -> listOf(LemyOutfit.ROYAL_ROBE, LemyOutfit.BALLOON)
+            S.HANUKKAH -> listOf(LemyOutfit.HOODIE, LemyOutfit.SLIPPERS)
+            S.PASSOVER, S.ROSH -> listOf(LemyOutfit.TUXEDO)
+            S.MOTHERS -> listOf(LemyOutfit.BOUQUET)
+            S.FATHERS -> listOf(LemyOutfit.BOWTIE, LemyOutfit.TUXEDO)
+            S.JULY_4 -> listOf(LemyOutfit.STAR_GLASSES, LemyOutfit.BALLOON)
+            S.HALLOWEEN -> listOf(LemyOutfit.BAT_WINGS, LemyOutfit.WAND)
+            else -> emptyList()
+        }
+    }
+
+    /** [look] dressed for today's season, if holiday outfits are on. */
+    fun dressed(look: LemyLook): LemyLook {
+        if (!enabled || !look.seasonal) return look
+        return fullOutfit().fold(look) { l, o -> l.with(LemyItem(o)) }
     }
 }
 

@@ -201,6 +201,8 @@ fun MeContent(d: MeData, onName: () -> Unit, onGoals: () -> Unit, onLemy: () -> 
             ListRow("${uk.matty77o.leanline.lemy.LemyName.value}", if (d.lemyOn) "On" else "Off", Icons.Rounded.Pets, OneUi.Orange, onClick = onLemy)
             ListRow("${uk.matty77o.leanline.lemy.LemyName.value}'s insights", "Personal suggestions", Icons.Rounded.Lightbulb, OneUi.Amber, onClick = onInsights)
             ListRow("Reminders", "Water, alarms, pep talk", Icons.Rounded.WaterDrop, OneUi.Teal, onClick = onReminders)
+            ListRow("Household challenges", "Step races with your household", androidx.compose.material.icons.Icons.Rounded.EmojiEvents, OneUi.Orange,
+                onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.Challenges) } })
             ListRow("Feast days", "Calories off on holidays you celebrate", androidx.compose.material.icons.Icons.Rounded.Celebration, OneUi.Pink, onClick = uk.matty77o.leanline.ui.LocalNav.current.let { n -> { n.push(uk.matty77o.leanline.ui.Route.FeastDays) } })
         } }
         item { SectionLabel("Setup") }
@@ -421,6 +423,14 @@ fun DataScreen(vm: AppViewModel) {
                     androidx.compose.material3.Switch(on, { v -> on = v; uk.matty77o.leanline.ui.LookPrefs.setWallpaper(ctx, v); version.intValue++ },
                         enabled = android.os.Build.VERSION.SDK_INT >= 31)
                 }) }
+        }
+        item {
+            if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) SeasonThemeCard()
+            else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.SEASONS, Modifier.padding(horizontal = 14.dp))
+        }
+        item {
+            if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value) LemySoundCard()
+            else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.SOUNDS, Modifier.padding(horizontal = 14.dp))
         }
         item { SectionLabel("Danger zone") }
         item {

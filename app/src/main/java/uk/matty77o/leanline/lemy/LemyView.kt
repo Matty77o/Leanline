@@ -221,7 +221,7 @@ class LemyView(context: Context) : View(context) {
         val sec = (t % 1_000_000L) / 1000f
         val m = mood
         val since = (t - moodSince) / 1000f
-        if (reduced) { val l0 = look ?: LemyLook.current
+        if (reduced) { val l0 = look ?: LemySeason.dressed(LemyLook.current)
             return LemyArt.Pose(mood = m, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: l0.body, neckItem = neckItem ?: l0.neck,
                 faceItem = l0.face, backItem = l0.back, handItem = l0.hand, feetItem = l0.feet, time = sec, look = look) }
         // Blinks (sometimes twice), not while his eyes are already shut
@@ -297,7 +297,7 @@ class LemyView(context: Context) : View(context) {
         if (phase == Phase.OUT && t - phaseStart in 0..1800 && cave) { val w = (t - phaseStart) / 1000f; wave = minOf(1f, w * 5f, (1.8f - w) * 5f); swing = kotlin.math.sin(w * 14f) * 22f }
         lastSpin = if (lastSpinOverride != 0f) lastSpinOverride else spin; lastSpinOverride = 0f
         val talk = if (t < talkingUntil) kotlin.math.abs(kotlin.math.sin(sec * 14f)) else 0f
-        val lk = look ?: LemyLook.current
+        val lk = look ?: LemySeason.dressed(LemyLook.current)
         return LemyArt.Pose(mood = moodNow, item = item ?: LemySeason.outfit(), bodyItem = bodyItem ?: lk.body, neckItem = neckItem ?: lk.neck,
             faceItem = lk.face, backItem = lk.back, handItem = lk.hand, feetItem = lk.feet, prop = prop, propT = propT,
             blink = blinkNow, lookX = lookX, lookY = lookY, talk = talk, bounce = bounce, stretch = stretch, headTilt = tilt, tailWag = wag,
@@ -511,6 +511,9 @@ class LemyStage(context: Context) : LinearLayout(context) {
     }
 
     fun say(line: Line, buttons: List<Pair<String, () -> Unit>> = emptyList()) {
+        // Plus: Lemy says it out loud too, if that's switched on.
+        if (runCatching { uk.matty77o.leanline.plus.Plus.active.value }.getOrDefault(false) && uk.matty77o.leanline.motivate.LemySounds.voiceInApp(context))
+            uk.matty77o.leanline.motivate.LemyVoice.say(context, line.text)
         actions.removeAllViews()
         buttons.take(3).forEach { (label, onClick) ->
             actions.addView(TextView(context).apply {

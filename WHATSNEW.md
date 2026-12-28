@@ -3,6 +3,10 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Household challenges.** Race everyone on your household code: this week's step race, who's ahead today, 10K days and a team goal you hit together, with last week's winner. Join in Me → Household challenges; it only shares your daily step totals and first name.
+- **Plus: seasonal themes.** The app's colours change for the feast days you celebrate: red and green for Christmas, teal and gold for Eid, purple and orange for Diwali and more.
+- **Plus: seasonal outfits.** Lemy dresses head to toe for each holiday (Christmas jumper and slippers, kilt for Burns Night, bat wings at Halloween…), and dresses up for Diwali, Hanukkah, Passover, Rosh Hashanah, Vaisakhi, Mother's and Father's Day, Thanksgiving and the Fourth of July too.
+- **Plus: Lemy's sound and voice.** Pick a sound for Lemy's reminders (chirp, bell, pop, marimba or purr), and have Lemy say reminders and his speech bubbles out loud. Safety alerts keep their own sounds.
 - **Extra protection for under-18s and eating-disorder history.** On top of no adverts, these are now locked: the exercise lock, forfeits and calorie penalties, Meal & exercise, burn-it-off and borrowing calories, snack alerts, body photos and measurements, and the fasting timer. Mood check-ins give gentle tips only. Under-18s get no weight-loss deficit and no alcohol tracking; with eating-disorder history weight loss is kept to the gentle pace. Safety features like the not eaten enough warning always stay on.
 - **Mood check-ins give real advice, not just exercise.** Lemy now mixes practical tips (a drink, fresh air, a breathing trick, messaging a friend, winding down for bed) with movement, and never suggests exercise twice in a row. Tap "I'd rather move" or "Just a tip" to swap.
 - **A nicer "How are you feeling?" card.** It follows light and dark mode, with a soft coloured tile for each mood instead of emojis on plain white.

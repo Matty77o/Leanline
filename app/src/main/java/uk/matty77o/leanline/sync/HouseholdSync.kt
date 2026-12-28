@@ -239,8 +239,16 @@ object HouseholdSync {
         conn0.use { conn ->
             conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
             var changed = 0
-            for (kind in listOf("pantry", "shopping", "recipes", "foods")) {
+            // Step challenges: only when this phone has joined, or to take its steps back off after leaving.
+            val joined = ChallengeStore.joined(ctx)
+            val kinds = listOf("pantry", "shopping", "recipes", "foods") + if (joined || seen(ctx, "steps").isNotEmpty()) listOf("steps") else emptyList()
+            for (kind in kinds) {
                 val current: Map<String, String> = when (kind) {
+                    "steps" -> if (!joined) emptyMap() else {
+                        val me = ChallengeStore.myId(ctx); val today = uk.matty77o.leanline.data.Dates.today()
+                        dao.daysRange(today - 13, today).filter { (it.steps ?: 0) > 0 }
+                            .associate { "$me:${it.epochDay}" to JSONObject().put("name", myName(ctx)).put("steps", it.steps).toString() }
+                    }
                     "pantry" -> dao.pantryNow().associate { it.uid to pantryBody(it) }
                     "recipes" -> recipeBodies(ctx, dao)
                     "foods" -> foodBodies(ctx, dao)
@@ -257,8 +265,10 @@ object HouseholdSync {
                 for (r in merged) {
                     val m = mineBy[r.uid]
                     if (m != null && m.updated == r.updated && m.deleted == r.deleted && m.body == r.body) continue
-                    changed++
-                    if (kind == "foods") {
+                    if (kind != "steps") changed++
+                    if (kind == "steps") {
+                        // Nothing to save here; the other phones' steps are kept below.
+                    } else if (kind == "foods") {
                         // A food removed on one phone stays on the other: diary entries may still point at it.
                         if (!r.deleted) applyFood(ctx, dao, r.body)
                     } else if (kind == "recipes") {
@@ -270,11 +280,17 @@ object HouseholdSync {
                     }
                 }
                 val bytes = pack(SyncMerge.encode(merged), k)
-                if (bytes.size > MAX_BYTES) return "Not synced: the ${when (kind) { "pantry" -> "cupboard list"; "recipes" -> "recipes"; "foods" -> "corrected foods"; else -> "shopping list" }} ${if (kind == "recipes" || kind == "foods") "are" else "is"} too big (over 2 MB)."
+                if (bytes.size > MAX_BYTES) return "Not synced: the ${when (kind) { "pantry" -> "cupboard list"; "recipes" -> "recipes"; "foods" -> "corrected foods"; "steps" -> "step challenges"; else -> "shopping list" }} ${if (kind == "recipes" || kind == "foods" || kind == "steps") "are" else "is"} too big (over 2 MB)."
                 conn.prepareStatement("INSERT INTO $TABLE (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->
                     st.setString(1, hh); st.setString(2, kind); st.setLong(3, now); st.setBytes(4, bytes); st.executeUpdate()
                 }
-                setSeen(ctx, kind, merged)
+                // For steps, only this phone's own days count as "seen" (the others' are never on this phone as items).
+                setSeen(ctx, kind, if (kind == "steps") merged.filter { it.uid.startsWith(ChallengeStore.myId(ctx) + ":") } else merged)
+                if (kind == "steps") {
+                    val me = ChallengeStore.myId(ctx); val cut = uk.matty77o.leanline.data.Dates.today() - 13
+                    ChallengeStore.saveOthers(ctx, if (!joined) emptyMap() else merged.filter { !it.deleted && !it.uid.startsWith("$me:") &&
+                        (it.uid.substringAfter(':').toLongOrNull() ?: 0) >= cut }.associate { it.uid to it.body })
+                }
             }
             val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone)" else "") +

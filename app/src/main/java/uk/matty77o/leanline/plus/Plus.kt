@@ -23,6 +23,8 @@ enum class PlusFeature(val label: String, val emoji: String, val blurb: String) 
     LEMY_EXTRAS("Lemy extras", "📸", "Photo booth and the animated show-off GIF"),
     HOME_LEMY("Your Lemy on your home screen", "🏠", "Your dressed-up Lemy as a home-screen icon, with the name you've given them"),
     ALL_GAMES("All snack games", "🎮", "All seven games for cravings (two are free)"),
+    SEASONS("Seasonal themes and outfits", "🎄", "The app's colours change for the feast days you celebrate, and Lemy dresses head to toe for each one"),
+    SOUNDS("Notification sounds and Lemy's voice", "🔔", "Pick Lemy's notification sound, and have Lemy say reminders out loud"),
 }
 
 /** A way to buy Plus, as Google Play prices it. */

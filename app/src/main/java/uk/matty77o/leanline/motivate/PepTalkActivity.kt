@@ -131,7 +131,7 @@ object PepTalkPrefs {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val line = PepTalk.forDay(Dates.today())
         if (uk.matty77o.leanline.data.SeizureSafetyPrefs.isRestricted(ctx)) return
-        nm.notify(NOTIF, NotificationCompat.Builder(ctx, CHANNEL)
+        uk.matty77o.leanline.motivate.LemySounds.post(ctx, nm, NOTIF, NotificationCompat.Builder(ctx, uk.matty77o.leanline.motivate.LemySounds.channel(ctx, CHANNEL))
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}'s pep talk: read this out loud")
             .setContentText(line)

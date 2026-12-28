@@ -59,7 +59,7 @@ object MoodCheck {
         val slot = MoodCoach.slotFor(Dates.nowMinute())
         val open = PendingIntent.getActivity(ctx, ASK_ID, Intent(ctx, MoodActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        ctx.getSystemService(NotificationManager::class.java).notify(ASK_ID, NotificationCompat.Builder(ctx, CHANNEL)
+        uk.matty77o.leanline.motivate.LemySounds.post(ctx, ctx.getSystemService(NotificationManager::class.java), ASK_ID, NotificationCompat.Builder(ctx, uk.matty77o.leanline.motivate.LemySounds.channel(ctx, CHANNEL))
             .setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy).setColor(0xFFCD781E.toInt())
             .setContentTitle("${uk.matty77o.leanline.lemy.LemyName.value}: how are you feeling this ${slot.label.lowercase()}?").setContentText("Tap to tell me. It takes 5 seconds.")
             .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open).setAutoCancel(true).build())
@@ -107,13 +107,13 @@ object MoodCheck {
 
     private fun result(ctx: Context, title: String, text: String, askYesNo: Boolean, moodId: Long) {
         channel(ctx)
-        val b = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy).setColor(0xFFCD781E.toInt())
+        val b = NotificationCompat.Builder(ctx, uk.matty77o.leanline.motivate.LemySounds.channel(ctx, CHANNEL)).setSmallIcon(uk.matty77o.leanline.R.drawable.ic_stat_lemy).setColor(0xFFCD781E.toInt())
             .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true)
         if (askYesNo) {
             b.addAction(0, "Yes, done", pending(ctx, ACTION_YES, 7860 + (moodId % 50).toInt(), moodId))
             b.addAction(0, "No", pending(ctx, ACTION_NO, 7910 + (moodId % 50).toInt(), moodId))
         }
-        ctx.getSystemService(NotificationManager::class.java).notify(RESULT_ID, b.build())
+        uk.matty77o.leanline.motivate.LemySounds.post(ctx, ctx.getSystemService(NotificationManager::class.java), RESULT_ID, b.build())
     }
 }
 
