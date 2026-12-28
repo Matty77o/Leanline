@@ -70,5 +70,4 @@ object ChallengeStore {
     /** Shown once each: joining, and each week's result. */
     fun shown(ctx: Context, key: String) = p(ctx).getBoolean("shown_$key", false)
     fun markShown(ctx: Context, key: String) = p(ctx).edit().putBoolean("shown_$key", true).apply()
-    }
 }
