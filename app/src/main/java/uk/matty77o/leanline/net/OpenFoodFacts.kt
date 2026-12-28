@@ -1,5 +1,6 @@
 package uk.matty77o.leanline.net
 
+import uk.matty77o.leanline.engine.PieceMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -100,7 +101,7 @@ object OpenFoodFacts {
             // No serving weight? Work it out from the label: grams written in the serving ("2 pigs in blankets (46 g)"),
             // or the calories per serving divided by the calories per 100 g.
             servingG = (p.num("serving_quantity")?.takeIf { it > 0 }
-                ?: uk.matty77o.leanline.engine.PieceMath.grams(servingLabel)
+                ?: PieceMath.grams(servingLabel)
                 ?: n.num("energy-kcal_serving")?.let { ks -> kcal?.takeIf { it > 0 }?.let { ks / it * 100.0 } })
                 ?.takeIf { it > 0 && (!liquid || per100ml) },
             isLiquid = liquid, nutritionPer100ml = per100ml,
