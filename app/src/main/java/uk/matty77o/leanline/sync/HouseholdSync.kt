@@ -200,7 +200,9 @@ object HouseholdSync {
     private suspend fun applyFood(ctx: Context, dao: uk.matty77o.leanline.data.LeanDao, body: String) {
         val j = JSONObject(body)
         val barcode = if (j.isNull("barcode")) null else j.getString("barcode")
-        val old = barcode?.let { dao.foodByBarcode(it) } ?: dao.foodByNameBrand(j.getString("name"), j.optString("brand"))
+        // Match exactly the same item the other phone has: by barcode if it has one, otherwise only a hand-entered food
+        // without a barcode. (Matching a barcoded food by name changed which item it was, so it bounced between phones forever.)
+        val old = if (!barcode.isNullOrBlank()) dao.foodByBarcode(barcode) else dao.manualByNameBrand(j.getString("name"), j.optString("brand"))
         val owner = j.optString("owner").ifBlank { "the other phone" }
         val base = old ?: uk.matty77o.leanline.data.FoodEntity(name = "", kcal = 0.0, protein = 0.0, fat = 0.0, satFat = 0.0, carbs = 0.0, sugars = 0.0, fibre = 0.0, salt = 0.0, source = "MANUAL", reliability = "")
         dao.insertFood(base.copy(name = j.getString("name"), brand = j.optString("brand"), barcode = barcode ?: base.barcode,

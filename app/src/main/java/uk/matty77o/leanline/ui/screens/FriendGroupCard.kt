@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,7 +55,8 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
         if (c == null) {
             Text("Race other households too. Only your challenge numbers are shared (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), and nobody's database login is ever shared.",
                 style = MaterialTheme.typography.bodySmall, color = Muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+            // Stacked full width, so neither label wraps or gets squashed.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Button(enabled = worker && !busy, onClick = {
                     busy = true
                     scope.launch {
@@ -63,8 +65,8 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
                         }.onFailure { status = "Couldn't start the group: ${it.message}" }
                         busy = false
                     }
-                }, modifier = Modifier.weight(1f)) { Text(if (busy) "Starting…" else "Start a group") }
-                OutlinedButton(onClick = { joining = true }, modifier = Modifier.weight(1f)) { Text("Join with an invite") }
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (busy) "Starting…" else "Start a group") }
+                OutlinedButton(onClick = { joining = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Join with an invite") }
             }
             if (!worker) {
                 Note("To start a group, set up your free Lemy Worker first (the same one as AI photos), then add the friends storage to it. Joining someone else's group needs nothing.")
@@ -77,10 +79,8 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, FriendSync.invite(c)), "Invite a friend"))
             }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Invite a friend") }
             Note("The invite only has the group's address and code. No passwords or database logins.")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
-                OutlinedButton(onClick = { scope.launch { status = FriendSync.syncNow(ctx); onChanged() } }, modifier = Modifier.weight(1f)) { Text("Update now") }
-                TextButton(onClick = { scope.launch { FriendSync.leave(ctx); cfg = null; status = null; onChanged() } }, modifier = Modifier.weight(1f)) { Text("Leave group") }
-            }
+            OutlinedButton(onClick = { scope.launch { status = FriendSync.syncNow(ctx); onChanged() } }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp)) { Text("Update now") }
+            TextButton(onClick = { scope.launch { FriendSync.leave(ctx); cfg = null; status = null; onChanged() } }, modifier = Modifier.fillMaxWidth()) { Text("Leave group") }
             status?.let { Note(it) }
         }
     }

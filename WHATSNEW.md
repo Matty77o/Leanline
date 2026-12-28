@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Fixed: household sync saying "156 changes" every time.** A shared food correction without a barcode could be matched to a different food that had one, so it bounced between the two phones on every sync. It now only matches the same item.
 - **Friend groups.** Race other households. Challenges run on household sync, and a friend group is an optional extra: start one in Me → Challenges and send the invite. No database login is ever shared: the group goes through the Lemy Worker of whoever started it, and each phone's challenge numbers (steps, calories burnt from activity, workout minutes, distance and workouts, with a first name) are encrypted on the phone so even the Worker can't read them. Never your lists, food, weight or health.
 - **Each household now has its own table** in your household sync database, and moves itself over automatically at the next sync.
 - **Fixed: butt kicks not counting.** Lemy now learns your legs while you stand, then counts each kick when your heel comes up, facing the camera or side-on, even when the camera can only half-see your heel or one leg is out of view, and even when you're kicking fast.
