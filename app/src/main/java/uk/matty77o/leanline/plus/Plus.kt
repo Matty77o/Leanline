@@ -24,7 +24,7 @@ enum class PlusFeature(val label: String, val emoji: String, val blurb: String) 
     HOME_LEMY("Your Lemy on your home screen", "🏠", "Your dressed-up Lemy as a home-screen icon, with the name you've given them"),
     ALL_GAMES("All snack games", "🎮", "All seven games for cravings (two are free)"),
     SEASONS("Seasonal themes and outfits", "🎄", "The app's colours change for the feast days you celebrate, and Lemy dresses head to toe for each one"),
-    CHALLENGES("Every household challenge", "🏆", "Today's duel, 10K days, team goal, weekend warrior, best day, most improved, streaks and the two-week race (the weekly step race is free)"),
+    CHALLENGES("Every household challenge", "🏆", "Most calories burnt, active minutes, distance and workouts, plus today's duel, 10K days, team goal, weekend warrior, best day, most improved, streaks and the two-week race (the weekly step race is free)"),
     SOUNDS("Notification sounds and Lemy's voice", "🔔", "Pick Lemy's notification sound, and have Lemy say reminders out loud"),
 }
 

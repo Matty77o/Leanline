@@ -60,12 +60,22 @@ fun ChallengesScreen() {
     val today = Dates.today()
     val from = Challenges.weekStart(today); val to = from + 6
     LaunchedEffect(refresh, joined) {
-        val mine = LeanDb.get(ctx).dao().daysRange(today - 13, today).associate { it.epochDay to (it.steps ?: 0) }
-        members = listOf(Challenges.Member(ChallengeStore.myId(ctx), "You", mine, me = true)) + if (joined) ChallengeStore.others(ctx) else emptyList()
+        members = listOf(ChallengeStore.me(ctx, ChallengeStore.myDays(ctx))) + if (joined) ChallengeStore.others(ctx) else emptyList()
     }
     val hasSync = remember { HouseholdSync.config(ctx) != null }
     val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
-    SubPage("Household challenges", { nav.pop() }, "Step races with everyone on your household code") {
+    var celebrate by remember { mutableStateOf<Pair<Cheer.Kind, String?>?>(null) }
+    // Last week's result: a party if you won, a pat on the back if someone else did. Once per week.
+    LaunchedEffect(members) {
+        if (!joined || members.size < 2) return@LaunchedEffect
+        val key = "week_${Challenges.weekStart(today) - 7}"
+        val w = Challenges.lastWeekWinner(members, today) ?: return@LaunchedEffect
+        if (ChallengeStore.shown(ctx, key)) return@LaunchedEffect
+        ChallengeStore.markShown(ctx, key)
+        celebrate = (if (w.me) Cheer.Kind.WIN else Cheer.Kind.LOSE) to w.name
+    }
+    Box(Modifier.fillMaxWidth()) {
+    SubPage("Household challenges", { nav.pop() }, "Steps, calories burnt, workouts and more with everyone on your household code") {
         if (!hasSync) item {
             AppCard {
                 Text("Set up household sync first", style = MaterialTheme.typography.titleMedium)
@@ -81,7 +91,7 @@ fun ChallengesScreen() {
                         Text("Shares your daily step totals and first name with your household. Nothing else: no food, weight or health.",
                             style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
-                    Switch(joined, { joined = it; ChallengeStore.setJoined(ctx, it) }, enabled = hasSync)
+                    Switch(joined, { joined = it; ChallengeStore.setJoined(ctx, it); if (it) celebrate = Cheer.Kind.JOIN to null }, enabled = hasSync)
                 }
                 if (joined) OutlinedButton(onClick = { scope.launch { status = HouseholdSync.syncNow(ctx); refresh++ } },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Update now") }
@@ -106,13 +116,20 @@ fun ChallengesScreen() {
                 item {
                     AppCard {
                         CardTitle("🔒 More challenges with Plus")
-                        listOf("👟 Today's duel", "🔟 10K days", "🤝 Team goal", "🏖️ Weekend warrior", "⭐ Best day", "📈 Most improved",
+                        listOf("🔥 Most calories burnt", "⏱️ Most active minutes", "🗺️ Furthest distance", "🏋️ Most workouts",
+                            "👟 Today's duel", "🔟 10K days", "🤝 Team goal", "🏖️ Weekend warrior", "⭐ Best day", "📈 Most improved",
                             "🔥 Streaks", "📅 Two-week race").forEach {
                             Text(it, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(vertical = 3.dp))
                         }
                     }
                 }
             } else {
+                item { Board("🔥 Most calories burnt", "From steps and workouts this week, worked out the same way for everyone",
+                    Challenges.total(members, Challenges.Metric.BURN, from, to)) { "${n(it)} kcal" } }
+                item { Board("⏱️ Most active minutes", "Logged workouts this week", Challenges.total(members, Challenges.Metric.MINUTES, from, to)) { "${n(it)} min" } }
+                item { Board("🗺️ Furthest distance", "Walks, runs and rides this week", Challenges.total(members, Challenges.Metric.DISTANCE, from, to)) {
+                    String.format(java.util.Locale.UK, "%.1f km", it / 1000.0) } }
+                item { Board("🏋️ Most workouts", "Workouts logged this week", Challenges.total(members, Challenges.Metric.WORKOUTS, from, to), bars = false) { "$it" } }
                 item { Board("👟 Today's duel", null, Challenges.today(members, today)) { n(it) } }
                 item { Board("🔟 10K days this week", "Days at 10,000 steps or more", Challenges.tenKDays(members, from, to), bars = false) { "$it of 7" } }
                 item {
@@ -137,6 +154,8 @@ fun ChallengesScreen() {
                 item { Board("📅 Two-week race", "The last 14 days added up", Challenges.fortnight(members, today)) { n(it) } }
             }
         }
+    }
+    celebrate?.let { (k, who) -> Celebration(k, who) { celebrate = null } }
     }
 }
 

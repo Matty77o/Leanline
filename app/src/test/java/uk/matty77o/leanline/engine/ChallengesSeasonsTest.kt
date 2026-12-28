@@ -30,6 +30,15 @@ class ChallengesSeasonsTest {
         assertEquals(2, Challenges.streak(listOf(b), mon + 2).first().value)   // 9000 and 8500 (6000 breaks it)
         assertEquals(1, Challenges.streak(listOf(a), mon + 1).first().value)   // today not reached yet, yesterday was
     }
+    @Test fun otherMeasures() {
+        val a = Challenges.Member("a", "A", emptyMap(), burn = mapOf(mon to 300, mon + 1 to 250), minutes = mapOf(mon to 30), metres = mapOf(mon to 5200), workouts = mapOf(mon to 1))
+        val b = Challenges.Member("b", "B", emptyMap(), burn = mapOf(mon to 600), minutes = mapOf(mon to 45, mon + 2 to 20), metres = mapOf(mon to 3000), workouts = mapOf(mon to 1, mon + 2 to 1))
+        val l = listOf(a, b)
+        assertEquals("B", Challenges.total(l, Challenges.Metric.BURN, mon, mon + 6)[0].member.name)
+        assertEquals(65, Challenges.total(l, Challenges.Metric.MINUTES, mon, mon + 6)[0].value)
+        assertEquals("A", Challenges.total(l, Challenges.Metric.DISTANCE, mon, mon + 6)[0].member.name)
+        assertEquals(2, Challenges.total(l, Challenges.Metric.WORKOUTS, mon, mon + 6)[0].value)
+    }
     @Test fun drawHasNoWinner() {
         val a = Challenges.Member("a", "A", mapOf(mon - 7 to 5000)); val b = Challenges.Member("b", "B", mapOf(mon - 6 to 5000))
         assertNull(Challenges.lastWeekWinner(listOf(a, b), mon))

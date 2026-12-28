@@ -8,7 +8,22 @@ package uk.matty77o.leanline.engine
  *  - Team goal: everyone's steps added up towards one weekly target.
  */
 object Challenges {
-    data class Member(val id: String, val name: String, val steps: Map<Long, Int>, val me: Boolean = false)
+    /** A person's days: steps, activity calories burnt (steps and workouts), active minutes, distance and workouts. */
+    data class Member(val id: String, val name: String, val steps: Map<Long, Int>, val me: Boolean = false,
+                      val burn: Map<Long, Int> = emptyMap(), val minutes: Map<Long, Int> = emptyMap(),
+                      val metres: Map<Long, Int> = emptyMap(), val workouts: Map<Long, Int> = emptyMap())
+
+    /** What a challenge counts. */
+    enum class Metric(val unit: String) {
+        STEPS("steps"), BURN("kcal"), MINUTES("min"), DISTANCE("km"), WORKOUTS("workouts");
+        fun of(m: Member, day: Long): Int = when (this) {
+            STEPS -> m.steps[day]; BURN -> m.burn[day]; MINUTES -> m.minutes[day]; DISTANCE -> m.metres[day]; WORKOUTS -> m.workouts[day]
+        } ?: 0
+    }
+
+    /** Most of [metric] between [from] and [to]. Distance is in metres. */
+    fun total(members: List<Member>, metric: Metric, from: Long, to: Long) =
+        members.map { m -> Standing(m, (from..to).sumOf { metric.of(m, it) }) }.sortedWith(compareByDescending<Standing> { it.value }.thenBy { it.member.name })
     data class Standing(val member: Member, val value: Int)
 
     const val TEAM_PER_PERSON_DAY = 8_000

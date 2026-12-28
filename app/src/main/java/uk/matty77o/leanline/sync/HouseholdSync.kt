@@ -245,9 +245,9 @@ object HouseholdSync {
             for (kind in kinds) {
                 val current: Map<String, String> = when (kind) {
                     "steps" -> if (!joined) emptyMap() else {
-                        val me = ChallengeStore.myId(ctx); val today = uk.matty77o.leanline.data.Dates.today()
-                        dao.daysRange(today - 13, today).filter { (it.steps ?: 0) > 0 }
-                            .associate { "$me:${it.epochDay}" to JSONObject().put("name", myName(ctx)).put("steps", it.steps).toString() }
+                        val me = ChallengeStore.myId(ctx)
+                        ChallengeStore.myDays(ctx).entries.associate { (d, v) -> "$me:$d" to JSONObject().put("name", myName(ctx)).put("steps", v[0])
+                            .put("burn", v[1]).put("mins", v[2]).put("m", v[3]).put("workouts", v[4]).toString() }
                     }
                     "pantry" -> dao.pantryNow().associate { it.uid to pantryBody(it) }
                     "recipes" -> recipeBodies(ctx, dao)
