@@ -102,7 +102,13 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(28.dp))
                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFE9C7), Color(0xFFFFF7EA)))), contentAlignment = Alignment.Center) {
                     AndroidView(factory = { c -> LemyView(c).apply { cave = false; showInstantly(); mood = Mood.HAPPY; pettable = true; preview = this } },
-                        update = { it.look = look; it.item = look.wear; it.bodyItem = look.body; it.neckItem = look.neck }, modifier = Modifier.size(210.dp))
+                        update = { val (shown, _) = uk.matty77o.leanline.lemy.LemySeason.today(look)
+                            it.look = shown; it.item = shown.wear; it.bodyItem = shown.body; it.neckItem = shown.neck }, modifier = Modifier.size(210.dp))
+                }
+                // The preview shows Lemy as he really looks today, holiday outfit and all, and says so.
+                uk.matty77o.leanline.lemy.LemySeason.today(look).second?.let { s ->
+                    Text("${s.emoji} Dressed up for ${s.name} today. Your own outfit comes back after the holiday, or switch off \"Dress up for holidays\" below.",
+                        style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp))
                 }
                 val unlocked = allIds.count { open(it) }
                 Text(if (stats == null) "" else "$unlocked of ${allIds.size} unlocked · ${st.daysLogged} days logged · best day %,d steps".format(st.bestSteps),

@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Fixed: Lemy looking different from the wardrobe preview.** Holiday outfits no longer swap out things you chose yourself (they only fill empty slots), and the wardrobe preview now shows Lemy exactly as he looks today, with a note saying which holiday he's dressed up for.
 - **Keep ready for walks.** With automatic walk tracking on, Lemy now keeps a quiet notification (like LibreLink does), so Android can't stop it starting your walk when you leave home. It uses no GPS until you're out. Switch it off in Battery and background if you'd rather not have it.
 - **Fixed: automatic walk tracking couldn't be switched back on** in Battery and background. It now turns straight back on with the home you saved, or opens the walk page if something's missing.
 - **Fixed: walks not starting by themselves.** Like the exercise lock, Lemy now checks where your phone actually is: as soon as you start walking it looks every couple of minutes, and starts tracking once you're away from home. Walks that start at the front door no longer get missed. If Android won't let it start in the background, a "Out for a walk?" notification starts it with one tap. Bus, car and bike rides no longer count as walks.

@@ -103,10 +103,22 @@ object LemySeason {
         }
     }
 
-    /** [look] dressed for today's season, if holiday outfits are on. */
+    /**
+     * [look] dressed for today's season, if holiday outfits are on. The holiday extras only go in slots you've left
+     * empty: anything you chose yourself stays on.
+     */
     fun dressed(look: LemyLook): LemyLook {
         if (!enabled || !look.seasonal) return look
-        return fullOutfit().fold(look) { l, o -> l.with(LemyItem(o)) }
+        return fullOutfit().fold(look) { l, o -> if (l.get(o.slot) == LemyItem.PLAIN) l.with(LemyItem(o)) else l }
+    }
+
+    /** What Lemy actually looks like today with [look] (holiday hat and extras included), and the holiday, if any. */
+    fun today(look: LemyLook): Pair<LemyLook, uk.matty77o.leanline.engine.Seasons.Season?> {
+        if (!enabled || !look.seasonal) return look to null
+        val hat = seasonal()
+        if (hat == LemyOutfit.NONE && fullOutfit().isEmpty()) return look to null
+        val withHat = if (hat != LemyOutfit.NONE) look.copy(wear = LemyItem(hat)) else look
+        return dressed(withHat) to S.now()
     }
 }
 
