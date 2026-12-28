@@ -98,7 +98,7 @@ object FriendSync {
             val mine = SyncMerge.local(current, HouseholdSync.seen(ctx, KIND, P), now)
             val remote = conn.prepareStatement("SELECT data FROM ${HouseholdSync.TABLE} WHERE hh = ? AND kind = ?").use { st ->
                 st.setString(1, hh); st.setString(2, KIND)
-                st.executeQuery().use { rs -> if (rs.next()) SyncMerge.decode(HouseholdSync.unpack(rs.getBytes(1), k)) else emptyList() }
+                st.executeQuery().use { rs -> if (rs.next()) runCatching { SyncMerge.decode(HouseholdSync.unpack(rs.getBytes(1), k)) }.getOrDefault(emptyList()) else emptyList() }
             }
             val merged = SyncMerge.prune(SyncMerge.merge(mine, remote), now)
             conn.prepareStatement("INSERT INTO ${HouseholdSync.TABLE} (hh, kind, updated, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE updated = VALUES(updated), data = VALUES(data)").use { st ->

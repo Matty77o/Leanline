@@ -246,6 +246,7 @@ object HouseholdSync {
         conn0.use { conn ->
             conn.createStatement().use { it.execute("CREATE TABLE IF NOT EXISTS $TABLE (hh CHAR(48) NOT NULL, kind VARCHAR(24) NOT NULL, updated BIGINT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (hh, kind))") }
             var changed = 0
+            var repaired = false
             // Step challenges: only when this phone has joined, or to take its steps back off after leaving.
             val joined = ChallengeStore.joined(ctx)
             val kinds = listOf("pantry", "shopping", "recipes", "foods") + if (joined || seen(ctx, "steps").isNotEmpty()) listOf("steps") else emptyList()
@@ -260,7 +261,9 @@ object HouseholdSync {
                 val mine = SyncMerge.local(current, seen(ctx, kind), now)
                 val remote = conn.prepareStatement("SELECT data FROM $TABLE WHERE hh = ? AND kind = ?").use { st ->
                     st.setString(1, hh); st.setString(2, kind)
-                    st.executeQuery().use { rs -> if (rs.next()) SyncMerge.decode(unpack(rs.getBytes(1), k)) else emptyList() }
+                    // A copy that can't be decrypted can only mean someone tampered with it (each household's row is found and locked
+                    // by its own code). Nothing is lost: this phone's copy repairs it, and the other phone adds its own at its next sync.
+                    st.executeQuery().use { rs -> if (rs.next()) runCatching { SyncMerge.decode(unpack(rs.getBytes(1), k)) }.getOrElse { repaired = true; emptyList() } else emptyList() }
                 }
                 val merged = SyncMerge.prune(SyncMerge.merge(mine, remote), now)
                 // Bring this phone up to date with anything newer from the other phone.
@@ -297,6 +300,7 @@ object HouseholdSync {
             }
             val t = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
             return "Synced at $t" + (if (changed > 0) " ($changed change${if (changed == 1) "" else "s"} from the other phone)" else "") +
+                (if (repaired) ". The shared copy had been damaged, so this phone's copy was used to repair it." else "") +
                 (if (!tls) ". The server has no encrypted connection, so only your lists are encrypted." else "")
         }
     }
