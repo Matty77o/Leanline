@@ -138,7 +138,7 @@ object LemyVoice {
                 try {
                     conn.connectTimeout = 10_000; conn.readTimeout = 20_000; conn.requestMethod = "POST"; conn.doOutput = true
                     conn.setRequestProperty("content-type", "application/json")
-                    conn.setRequestProperty("x-leanline-key", uk.matty77o.leanline.data.SecureStore.get(ctx, "food_photo_key").orEmpty())
+                    conn.setRequestProperty("x-leanline-key", uk.matty77o.leanline.net.SecureStore.get(ctx, "food_photo_key").orEmpty())
                     conn.outputStream.use { it.write(org.json.JSONObject().put("text", text).put("speaker", sp).toString().toByteArray()) }
                     if (conn.responseCode != 200 || conn.contentType?.startsWith("audio") != true) null else conn.inputStream.use { it.readBytes() }
                 } finally { conn.disconnect() }
