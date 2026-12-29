@@ -49,6 +49,8 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf(FriendSync.status(ctx)) }
     val worker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
+    // Friend groups are their own optional part of the Worker; it doesn't need the AI part.
+    val friendsOn = remember { uk.matty77o.leanline.net.FoodPhoto.feature(ctx, "friends") }
     AppCard {
         Text("👫 Friend group", style = MaterialTheme.typography.titleMedium)
         val c = cfg
@@ -56,7 +58,7 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
             uk.matty77o.leanline.ui.MoreText("Race other households too. Only your challenge numbers are shared (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), and nobody's database login is ever shared.")
             // Stacked full width, so neither label wraps or gets squashed.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                uk.matty77o.leanline.ui.PillButton(enabled = worker && !busy, onClick = {
+                uk.matty77o.leanline.ui.PillButton(enabled = worker && friendsOn != false && !busy, onClick = {
                     busy = true
                     scope.launch {
                         runCatching { FriendSync.start(ctx) }.onSuccess { n ->
@@ -70,7 +72,8 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
             if (!worker) {
                 Note("To start a group, set up your free Lemy Worker first (the same one as AI photos), then add the friends storage to it. Joining someone else's group needs nothing.")
                 uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Connections) }) { Text("Set up the Worker") }
-            } else Note("Your group runs on your Lemy Worker. If starting fails, add the friends storage to it: see \"Friend groups\" in the Lemy help guides.")
+            } else if (friendsOn == false) Note("Your Worker doesn't have friend groups switched on yet. Add the friends storage to it (see \"Friend groups\" in the Lemy help guides), then press Test in Me → AI photos and ideas. Joining someone else's group needs nothing.")
+            else Note("Your group runs on your Lemy Worker. If starting fails, add the friends storage to it: see \"Friend groups\" in the Lemy help guides.")
             status?.let { Note(it) }
         } else {
             Text("You're in a friend group. Send the invite to anyone you'd like to race.", style = MaterialTheme.typography.bodySmall, color = Muted)

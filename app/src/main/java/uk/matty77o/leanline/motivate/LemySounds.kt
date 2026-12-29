@@ -96,7 +96,8 @@ object LemyVoice {
         "aurora" to "Aurora (cheery)", "apollo" to "Apollo (lively)", "orion" to "Orion (calm)")
 
     private fun p(ctx: Context) = ctx.getSharedPreferences("lemy_sounds", Context.MODE_PRIVATE)
-    fun mode(ctx: Context) = if (p(ctx).getString("voice_mode", null) == "PHONE" || !uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) Mode.PHONE else Mode.NATURAL
+    fun mode(ctx: Context) = if (p(ctx).getString("voice_mode", null) == "PHONE" || !uk.matty77o.leanline.net.FoodPhoto.configured(ctx) ||
+        uk.matty77o.leanline.net.FoodPhoto.feature(ctx, "voice") == false) Mode.PHONE else Mode.NATURAL
     fun setMode(ctx: Context, m: Mode) = p(ctx).edit().putString("voice_mode", m.name).apply()
     fun speaker(ctx: Context) = p(ctx).getString("voice_speaker", "thalia")!!
     fun setSpeaker(ctx: Context, s: String) = p(ctx).edit().putString("voice_speaker", s).apply()

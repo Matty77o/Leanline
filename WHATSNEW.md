@@ -3,6 +3,9 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 4.0: the big Lemy update
+- **Swipe drinks and shopping too.** Drinks in the Diary and items on the shopping list swipe away like foods, with Undo.
+- **Swipe actions for TalkBack.** Screen-reader users get Remove and Change in each row's actions menu, since they can't swipe.
+- **Each Worker extra stands alone.** Your Lemy Worker's three extras (AI photos and ideas, Lemy's natural voice and friend groups) can each be switched on by itself, and Test in Me → AI photos and ideas shows a ✓ or ✗ for each. Friend groups don't need the AI. Lemy only offers the ones that are on. The help guides on the website now have a guide for each. Update your Worker's code to get this.
 - **Swipe foods in your diary.** Swipe a food left to remove it (with Undo, in case it was a slip), or right to change the amount, time or meal. No more bin icon on every row.
 - **Pages open from what you tap.** Tap a card, row or button and its page grows out of it, instead of every page sliding in the same way.
 - **Back swipe preview.** On Android 14 and later, swiping back shrinks the page under your thumb and shows the page you're going back to, so you can change your mind before letting go.

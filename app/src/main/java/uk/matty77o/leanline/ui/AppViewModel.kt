@@ -515,6 +515,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun toggleShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.saveShopping(i.copy(done = !i.done)) }
     fun deleteShopping(i: uk.matty77o.leanline.data.ShoppingItemEntity) = viewModelScope.launch { dao.deleteShopping(i) }
+    /** Swiped off the shopping list, with Undo. */
+    fun deleteShoppingWithUndo(i: uk.matty77o.leanline.data.ShoppingItemEntity) {
+        deleteShopping(i)
+        undo.value = "Removed ${i.name}" to { viewModelScope.launch { dao.saveShopping(i) }; Unit }
+    }
     fun clearDoneShopping() = viewModelScope.launch { dao.clearDoneShopping() }
 
     /** Shopping lines left off because What have I got already covers them. "Add anyway" puts one back. */
@@ -1067,6 +1072,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addWater(ml: Int, day: Long = Dates.today(), minute: Int = Dates.nowMinute(), kind: String = "WATER") =
         viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.add(db, day, ml, minute, kind, getApplication()) }
     fun removeLastWater(day: Long) = viewModelScope.launch { uk.matty77o.leanline.data.WaterRepo.removeLast(db, day) }
+    /** Swiped off the drinks list, with Undo (which adds it back to the day's total too). */
+    fun deleteDrinkWithUndo(w: uk.matty77o.leanline.data.WaterLogEntity) {
+        deleteDrink(w)
+        undo.value = "Removed ${w.ml} ml" to {
+            viewModelScope.launch {
+                db.withTransaction {
+                    dao.insertWater(w)
+                    val d = dao.dayNow(w.epochDay) ?: DayEntity(w.epochDay)
+                    dao.saveDay(d.copy(waterMl = d.waterMl + w.ml))
+                }
+            }; Unit
+        }
+    }
     fun deleteDrink(w: uk.matty77o.leanline.data.WaterLogEntity) = viewModelScope.launch {
         db.withTransaction {
             dao.deleteWater(w)

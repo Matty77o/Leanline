@@ -191,11 +191,12 @@ fun ConnectionsScreen(vm: AppViewModel) {
             var result by remember { mutableStateOf<String?>(null) }
             val hasKey = uk.matty77o.leanline.net.FoodPhoto.hasKey(ctx)
             AppCard {
-                CardTitle("📷 AI photos and ideas")
-                Text("Optional. Snap a meal or a menu from Ask ${uk.matty77o.leanline.lemy.LemyName.value}, type a list of foods for the scheduler, and get fresh recipe ideas in the meal planner. " +
-                    "It runs on your own free Cloudflare Worker, and only when you use it. The AI names the foods; calories always come from UK food data and you check everything before it's logged.",
+                CardTitle("🧰 Your Lemy Worker")
+                Text("Optional, and free on your own Cloudflare account. It can do three things, each switched on separately and each working without the others: " +
+                    "AI photos and ideas (snap a meal or menu, type a list, recipe ideas), ${uk.matty77o.leanline.lemy.LemyName.value}'s natural voice (Plus), and friend groups. " +
+                    "The AI names foods; calories always come from UK food data and you check everything before it's logged. Test shows which parts are on.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://matty77o.github.io/lemy/ai/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://matty77o.github.io/lemy/help/#worker")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
                     shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Open the step-by-step setup guide") }
                 TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
                 TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())
@@ -206,7 +207,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                         uk.matty77o.leanline.net.FoodPhoto.save(ctx, url, key.takeIf { it.isNotBlank() }); key = ""
                         busy = true; result = null
                         scope.launch {
-                            result = try { "Works. Model: " + uk.matty77o.leanline.net.FoodPhoto.ping(ctx) } catch (e: Exception) { "Couldn't connect: ${e.message}" }
+                            result = try { uk.matty77o.leanline.net.FoodPhoto.ping(ctx) } catch (e: Exception) { "Couldn't connect: ${e.message}" }
                             busy = false
                         }
                     }, enabled = url.startsWith("https://") && (hasKey || key.isNotBlank()) && !busy, shape = RoundedCornerShape(50),

@@ -354,28 +354,10 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
     var editing by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
     val ctxS = androidx.compose.ui.platform.LocalContext.current
-    // Swipe left to remove (with Undo), swipe right to edit the amount, time or meal.
-    val swipe = androidx.compose.material3.rememberSwipeToDismissBoxState(confirmValueChange = { v ->
-        when (v) {
-            androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); SwipeHint.markUsed(ctxS); vm.deleteLogWithUndo(l); true }
-            androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); SwipeHint.markUsed(ctxS); editing = true; false }
-            else -> false
-        }
-    }, positionalThreshold = { it * 0.35f })
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    androidx.compose.material3.SwipeToDismissBox(swipe, modifier = Modifier.clip(RoundedCornerShape(14.dp)), backgroundContent = {
-        val dir = swipe.dismissDirection
-        val deleting = dir == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart
-        val c = if (deleting) OneUi.Red else OneUi.Blue
-        Row(Modifier.fillMaxSize().background(c.copy(alpha = if (dir == androidx.compose.material3.SwipeToDismissBoxValue.Settled) 0f else 0.16f)).padding(horizontal = 18.dp),
-            horizontalArrangement = if (deleting) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
-            if (dir != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
-                Icon(if (deleting) Icons.Rounded.DeleteOutline else Icons.Rounded.Edit, null, tint = c)
-                Spacer(Modifier.width(8.dp))
-                Text(if (deleting) "Remove" else "Edit", color = c, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }) {
+    // Swipe left to remove (with Undo), swipe right to edit the amount, time or meal.
+    uk.matty77o.leanline.ui.SwipeRow(onRemove = { SwipeHint.markUsed(ctxS); vm.deleteLogWithUndo(l) },
+        onEdit = { SwipeHint.markUsed(ctxS); editing = true }, removeLabel = "Remove ${l.name}", editLabel = "Change ${l.name}") {
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

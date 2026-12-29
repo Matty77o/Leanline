@@ -58,8 +58,23 @@ object FoodPhoto {
     /** Friend groups: registers a new group on your own Worker (needs your Worker password). */
     suspend fun createFriendGroup(ctx: Context, groupId: String) { call(ctx, "/friends/create", JSONObject().put("group", groupId), timeoutMs = 20_000) }
 
-    /** "Test" in Me → AI photos and ideas: is the address right and the password accepted? */
-    suspend fun ping(ctx: Context): String = call(ctx, "/ping", timeoutMs = 20_000).optString("model")
+    /** "Test" in Me → AI photos and ideas: is the address right and the password accepted? Also notes which optional parts are on. */
+    suspend fun ping(ctx: Context): String {
+        val r = call(ctx, "/ping", timeoutMs = 20_000)
+        val f = r.optJSONObject("features")
+        if (f != null) p(ctx).edit().putString("features", f.toString()).apply() else p(ctx).edit().remove("features").apply()
+        if (f == null) return "Works. (Update your Worker's code to see which parts are switched on.)"
+        fun tick(k: String, label: String) = (if (f.optBoolean(k)) "✓ " else "✗ ") + label
+        return "Works.\n" + listOf(tick("photos", "AI photos and ideas"), tick("voice", "Lemy's natural voice"), tick("friends", "Friend groups")).joinToString("\n") +
+            (if (!f.optBoolean("photos") || !f.optBoolean("voice") || !f.optBoolean("friends")) "\nEach part is optional: the guide on Lemy's website shows how to switch on the ones you want." else "")
+    }
+
+    /**
+     * Whether your Worker has an optional part switched on ("photos", "voice", "friends"), from the last Test or sync.
+     * Null when it isn't known (an older Worker): then Lemy just tries, and shows the Worker's own message if it's off.
+     */
+    fun feature(ctx: Context, name: String): Boolean? =
+        p(ctx).getString("features", null)?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }?.takeIf { it.has(name) }?.optBoolean(name)
 
     /** One-off acceptance of Meta's licence for the vision model. */
     suspend fun setup(ctx: Context): String = call(ctx, "/setup").optString("message")

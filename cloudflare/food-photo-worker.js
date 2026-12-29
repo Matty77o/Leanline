@@ -84,6 +84,29 @@ function parseRecipes(text, allowed, cuisines) {
   }).filter(Boolean);
 }
 
+/*
+ * Each part of this Worker is optional and works on its own:
+ *   - AI photos and ideas (food photos, menus, typed lists, recipes): needs a Workers AI binding called AI.
+ *   - Lemy's natural voice: also uses the AI binding. Set a variable VOICE = off to keep it switched off.
+ *   - Friend groups: needs a KV namespace binding called FRIENDS. Needs no AI.
+ * Set a variable AI_TOOLS = off to switch off the photo and ideas part while keeping the voice.
+ * Every part needs the APP_KEY secret (your Worker password); people joining your friend group don't need it.
+ */
+function features(env) {
+  const ai = !!(env.AI && typeof env.AI.run === "function");
+  return {
+    photos: ai && String(env.AI_TOOLS || "").toLowerCase() !== "off",
+    voice: ai && String(env.VOICE || "").toLowerCase() !== "off",
+    friends: !!env.FRIENDS,
+  };
+}
+
+function notOn(part, how, plural = false) {
+  return json({ ok: false, error: part + (plural ? " aren't" : " isn't") + " switched on in this Worker. " + how, feature: "off" }, 501);
+}
+function toolsHow(env) { return String(env.AI_TOOLS || "").toLowerCase() === "off" ? "It's turned off with AI_TOOLS = off." : AI_HOW; }
+const AI_HOW = "In Cloudflare, add a Workers AI binding called AI to this Worker (Settings, then Bindings).";
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
@@ -142,7 +165,7 @@ const MAX_BLOB = 65_536;
 const TTL = 60 * 60 * 24 * 30;
 
 async function friends(req, env, url) {
-  if (!env.FRIENDS) return json({ ok: false, error: "Friend groups aren't switched on in this Worker yet (add a KV binding called FRIENDS)." }, 501);
+  if (!env.FRIENDS) return notOn("Friend groups", "In Cloudflare, create a KV namespace and add it to this Worker as a binding called FRIENDS (Settings, then Bindings).", true);
   if (req.method !== "POST") return json({ ok: false, error: "Not found" }, 404);
   let body;
   try { body = await req.json(); } catch { return json({ ok: false, error: "Bad request" }, 400); }
@@ -190,6 +213,7 @@ export default {
     // falling back to MeloTTS if that isn't available on the account. Needs the Worker password.
     if (url.pathname === "/speak" && req.method === "POST") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      if (!features(env).voice) return notOn("Lemy's natural voice", String(env.VOICE || "").toLowerCase() === "off" ? "It's turned off with VOICE = off." : AI_HOW);
       let body; try { body = await req.json(); } catch { return json({ ok: false, error: "Bad request" }, 400); }
       const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
       if (!text) return json({ ok: false, error: "Nothing to say" }, 400);
@@ -209,14 +233,22 @@ export default {
     // Health check, so the app's "Test" button can tell you the address and key are right.
     if (url.pathname === "/ping") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
-      return json({ ok: true, model: MODEL });
+      // Says which optional parts are switched on, so the app only offers what works.
+      return json({ ok: true, model: MODEL, features: features(env) });
     }
 
     // One-off: Meta's licence has to be accepted once before the vision model can be used.
     if (url.pathname === "/setup" && req.method === "POST") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      if (!features(env).photos) return notOn("AI photos and ideas", toolsHow(env), true);
       await env.AI.run(MODEL, { prompt: "agree" });
       return json({ ok: true, message: "Licence accepted. You can use photo logging now." });
+    }
+
+    // Everything below is the AI photos and ideas part.
+    if (["/menu", "/parse-foods", "/recipes", "/analyse"].includes(url.pathname) && req.method === "POST") {
+      if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      if (!features(env).photos) return notOn("AI photos and ideas", toolsHow(env), true);
     }
 
     if (url.pathname === "/menu" && req.method === "POST") {

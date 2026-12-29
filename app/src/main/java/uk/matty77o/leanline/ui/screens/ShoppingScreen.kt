@@ -102,7 +102,9 @@ fun ShoppingScreen(vm: AppViewModel) {
                     Text("Your list", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     if (items.any { it.done }) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.clearDoneShopping() }) { Text("Clear ticked") }
                 }
-                items.forEach { i ->
+                items.forEach { i -> androidx.compose.runtime.key(i.id) {
+                    // Swipe left to take it off the list (with Undo).
+                    uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deleteShoppingWithUndo(i) }, removeLabel = "Remove ${i.name}") {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { vm.toggleShopping(i) }) {
                         Checkbox(i.done, { vm.toggleShopping(i) })
                         Column(Modifier.weight(1f)) {
@@ -118,9 +120,10 @@ fun ShoppingScreen(vm: AppViewModel) {
                                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Green)
                             }
                         }
-                        IconButton(onClick = { vm.deleteShopping(i) }) { Icon(Icons.Rounded.Close, "Remove ${i.name}", tint = Muted) }
                     }
-                }
+                    }
+                } }
+                if (items.isNotEmpty()) Note("Tap to tick, swipe left to remove.")
             }
         }
     }

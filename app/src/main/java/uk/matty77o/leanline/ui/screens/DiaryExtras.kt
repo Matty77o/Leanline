@@ -239,14 +239,17 @@ fun DrinksCard(vm: AppViewModel, day: Long) {
             }
         }
         drinks.forEach { w ->
-            var confirm by remember(w.id) { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(Dates.time(w.minuteOfDay), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(54.dp))
-                Text("${w.ml} ml " + w.kind.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                if (confirm) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteDrink(w) }) { Text("Delete", color = OneUi.Red) }
-                else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
+            // Swipe left to remove (with Undo); TalkBack users get "Remove" in the row's actions.
+            androidx.compose.runtime.key(w.id) {
+                uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deleteDrinkWithUndo(w) }, removeLabel = "Remove ${w.ml} ml", modifier = Modifier.padding(top = 4.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(Dates.time(w.minuteOfDay), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(54.dp))
+                        Text("${w.ml} ml " + w.kind.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
+        if (drinks.isNotEmpty()) Note("Swipe a drink left to remove it.")
         Note("Drinks you log as food (tea, juice, beer) count towards energy. Here you log water so hydration can be compared with toilet visits and sleep.")
     }
 }

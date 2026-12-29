@@ -85,7 +85,9 @@ fun LemySoundCard() {
 private fun LemyVoiceChooser() {
     val ctx = LocalContext.current
     val V = uk.matty77o.leanline.motivate.LemyVoice
-    val worker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
+    // The natural voice is its own optional part of the Worker; it works without the photo part or friend groups.
+    val worker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) && uk.matty77o.leanline.net.FoodPhoto.feature(ctx, "voice") != false }
+    val voiceOff = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) && uk.matty77o.leanline.net.FoodPhoto.feature(ctx, "voice") == false }
     var mode by remember { mutableStateOf(V.mode(ctx)) }
     var speaker by remember { mutableStateOf(V.speaker(ctx)) }
     var phoneVoice by remember { mutableStateOf(V.phoneVoice(ctx)) }
@@ -116,7 +118,9 @@ private fun LemyVoiceChooser() {
                 FilterChip(selected = (phoneVoice ?: voices.first().name) == v.name, onClick = { phoneVoice = v.name; V.setPhoneVoice(ctx, v.name); V.say(ctx, sample, force = true) }, label = { Text(label) })
             }
         }
-        Text(if (worker) "Sounding robotic? Try another voice, or pick Natural (AI) above." else "Sounding robotic? Try another voice. For a natural-sounding voice, set up your free Lemy Worker in Me → AI photos and ideas.",
+        Text(if (worker) "Sounding robotic? Try another voice, or pick Natural (AI) above."
+            else if (voiceOff) "Sounding robotic? Try another voice. Your Worker has the natural voice switched off: see \"Lemy's natural voice\" in the Lemy help guides."
+            else "Sounding robotic? Try another voice. For a natural-sounding voice, set up your free Lemy Worker in Me → AI photos and ideas.",
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
