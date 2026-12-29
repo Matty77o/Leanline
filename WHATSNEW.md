@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 4.0: the big Lemy update
+- **Stories like Snapchat.** Once you've watched a story it leaves the row on Today, and comes back when there's a new one. With nothing new to watch, the row disappears. You can rewatch any of them in Me → Lemy's insights.
 - **Long-press shortcuts.** Hold Lemy's icon for Scan a barcode, +250 ml water, Start a walk or Weigh in, without going through the app first.
 - **Quick Settings tiles.** Add "+250 ml water" and "Start a walk" to the panel you pull down from the top of the screen. Water is added straight away, with today's total shown on the tile.
 - **Scan a shopping receipt.** In What have I got, photograph your receipt: the AI reads what you bought and how many (never prices), each item is matched to a food you've saved or UK food data, and you tick what to add. Anything on your shopping list that you bought is ticked off. Needs the AI photos extra on your Lemy Worker (update its code to get this).

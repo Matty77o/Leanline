@@ -24,7 +24,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import uk.matty77o.leanline.data.Dates
 import uk.matty77o.leanline.engine.LemyStory
 
-/** Snapchat-style circles at the top of Today: Lemy's morning, evening and weekly stories. A coloured ring means not watched yet. */
+/** Snapchat-style circles at the top of Today: only stories you haven't watched yet. Each comes back when there's a new one (next morning, evening or week). */
 @Composable
 fun StoryCircles() {
     val ctx = LocalContext.current
@@ -41,8 +41,10 @@ fun StoryCircles() {
             if (now >= 17 * 60 || now < 4 * 60) add(Triple(LemyStory.Kind.EVENING, "🌙", "Evening"))
             add(Triple(LemyStory.Kind.WEEK, "📅", "Your week"))
             LemyInsights.wrappedYear()?.let { add(0, Triple(LemyStory.Kind.YEAR, "🎁", "Wrapped\n$it")) }
-        }.sortedBy { (if (it.first == LemyStory.Kind.YEAR) -1 else 0) + if (LemyInsights.seen(ctx, it.first)) 2 else 0 }   // unwatched first, like stories
+        }.filterNot { LemyInsights.seen(ctx, it.first) }   // like Snapchat: once watched, a story leaves the row until there's a new one
     }
+    // Nothing new to watch: no row at all. (Watched stories are still in Me → Lemy's insights.)
+    if (items.isEmpty()) return
     val unseen = Brush.sweepGradient(listOf(Color(0xFFCD781E), Color(0xFFE24B4A), Color(0xFFD4537E), Color(0xFFCD781E)))
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items.forEach { (kind, emoji, label) ->
