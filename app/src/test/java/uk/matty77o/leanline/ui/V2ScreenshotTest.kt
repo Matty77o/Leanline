@@ -184,7 +184,7 @@ class V2ScreenshotTest {
     @Composable
     private fun Pop(title: String, body: @Composable () -> Unit, confirm: String = "Save", dismiss: String? = "Cancel") =
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)).padding(12.dp),
-            contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            contentAlignment = androidx.compose.ui.Alignment.Center) {
             LemyDialogCard(title = { androidx.compose.material3.Text(title) }, text = body,
                 confirmButton = { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(confirm) } },
                 dismissButton = dismiss?.let { d -> { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(d) } } })
@@ -212,4 +212,18 @@ class V2ScreenshotTest {
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
             ResultPanel("≈ 6.3 g", "Sugar · level", OneUi.Green) }
     }, confirm = "Use 6 g") }
+
+    @Config(qualifiers = "+night") @Test fun popMeal() = shot("pop-meal-dark") {
+        val items = listOf(
+            uk.matty77o.leanline.data.FoodLogEntity(epochDay = day, minuteOfDay = 729, meal = "LUNCH", foodId = null, name = "Example multiseed bread", grams = 100.0, kcal = 270.0, protein = 10.0, fat = 5.0, satFat = 0.8, carbs = 42.0, sugars = 3.0, fibre = 6.0, salt = 0.9),
+            uk.matty77o.leanline.data.FoodLogEntity(epochDay = day, minuteOfDay = 729, meal = "LUNCH", foodId = null, name = "Example ham slices", grams = 18.0, kcal = 19.0, protein = 3.5, fat = 0.4, satFat = 0.1, carbs = 0.5, sugars = 0.4, fibre = 0.0, salt = 0.4),
+            uk.matty77o.leanline.data.FoodLogEntity(epochDay = day, minuteOfDay = 731, meal = "LUNCH", foodId = null, name = "Example corn chips", grams = 30.0, kcal = 144.0, protein = 2.0, fat = 7.0, satFat = 0.7, carbs = 18.0, sugars = 0.5, fibre = 1.2, salt = 0.3))
+        val t = uk.matty77o.leanline.engine.Targets(2050.0, 120.0, 68.0, 20.0, 230.0, 90.0, 30.0, 6.0, 2550.0, 500.0, 0.5, emptyList())
+        Pop("", {
+            Column {
+                uk.matty77o.leanline.ui.screens.FoodNutritionContent(uk.matty77o.leanline.ui.screens.mealTotal(uk.matty77o.leanline.engine.Meal.LUNCH, items), t, subtitle = "3 items · 148 g · 12:09–12:11")
+                uk.matty77o.leanline.ui.screens.MealBreakdown(items, OneUi.Green)
+            }
+        }, confirm = "Close", dismiss = null)
+    }
 }
