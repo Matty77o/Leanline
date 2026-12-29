@@ -30,12 +30,33 @@ object LemyPrefs {
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
+    /**
+     * The calorie target a past day really had: what Lemy last worked out that day, plus the calories from any steps
+     * that were counted after that (a walk home after the app was last opened). Null if Lemy wasn't opened that day.
+     */
+    fun targetFor(ctx: Context, day: Long, finalSteps: Int?): Double? {
+        val p = prefs(ctx)
+        val t = p.getFloat("kcal_target_d$day", 0f).toDouble().takeIf { it > 0 } ?: return null
+        val extra = ((finalSteps ?: 0) - p.getInt("steps_d$day", 0)).coerceAtLeast(0) * p.getFloat("kcal_per_step_d$day", 0f).toDouble()
+        return t + extra
+    }
+
     fun save(ctx: Context, m: DashboardModel) {
         val week = m.trend.takeIf { it.size >= 2 }?.let { t ->
             val last = t.last()
             val ref = t.lastOrNull { it.epochDay <= last.epochDay - 7 } ?: return@let null
             last.trend - ref.trend
         }
+        // Each day's own target (it goes up as you move), kept for 40 days so summaries of past days use the right one.
+        val today = Dates.today()
+        val steps = m.day?.steps ?: 0
+        val stepKcal = m.expenditure.kcalOf(uk.matty77o.leanline.engine.Expenditure.STEPS)
+        prefs(ctx).edit()
+            .putFloat("kcal_target_d$today", m.targets.kcal.toFloat())
+            .putInt("steps_d$today", steps)
+            .putFloat("kcal_per_step_d$today", if (steps > 500) (stepKcal / steps).toFloat() else 0f)
+            .remove("kcal_target_d${today - 40}").remove("steps_d${today - 40}").remove("kcal_per_step_d${today - 40}")
+            .apply()
         prefs(ctx).edit()
             .putLong("day", Dates.today())
             .putFloat("kcal_target", m.targets.kcal.toFloat())

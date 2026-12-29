@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 3.5: the big Lemy update
+- **Fixed: morning summary saying you were over when you weren't.** It compared yesterday's food with this morning's target, before today's steps. Each day now keeps its own target, including the calories you burnt that day (even steps counted after you last opened the app).
 - **A proper welcome.** New to Lemy? Setup now opens with a big welcome: a starry sky, Lemy climbing out of his cave, and what he's all about. It finishes with confetti.
 - **Fixed: Lemy looking different from the wardrobe preview.** Holiday outfits no longer swap out things you chose yourself (they only fill empty slots), and the wardrobe preview now shows Lemy exactly as he looks today, with a note saying which holiday he's dressed up for.
 - **Keep ready for walks.** With automatic walk tracking on, Lemy now keeps a quiet notification (like LibreLink does), so Android can't stop it starting your walk when you leave home. It uses no GPS until you're out. Switch it off in Battery and background if you'd rather not have it.

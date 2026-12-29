@@ -45,7 +45,9 @@ object PersonalData {
                 weightKg = weights[d],
                 lowMoods = moods[d].orEmpty().count { it.mood in setOf("LOW", "STRESSED", "ANXIOUS") }, moodCheckins = moods[d].orEmpty().size,
                 glucoseMean = g?.map { it.mmol }?.average(), tirPct = g?.let { x -> x.count { it.mmol in 3.9..10.0 } * 100.0 / x.size },
-                targetKcal = target,
+                // That day's own target (higher on active days), not this morning's.
+                // Days before Lemy kept these have no target, rather than a wrong one.
+                targetKcal = if (d == Dates.today()) target else uk.matty77o.leanline.lemy.LemyPrefs.targetFor(ctx, d, row?.steps),
                 dayOfWeek = LocalDate.ofEpochDay(d).dayOfWeek.value, fat = l.sumOf { it.fat })
         }
     }
