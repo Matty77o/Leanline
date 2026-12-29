@@ -236,7 +236,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
             },
             confirmButton = {
                 uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
-                    if (name.isBlank()) return@TextButton
+                    if (name.isBlank()) return@DialogPill
                     val k = kcal.toDoubleUk()
                     val manual = est == null && k != p.kcal
                     vm.savePlan(p.copy(name = name.trim(), meal = PlanParse.MealSlot.entries[slot].name, kcal = k,

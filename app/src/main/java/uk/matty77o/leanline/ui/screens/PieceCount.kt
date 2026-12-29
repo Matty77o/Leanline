@@ -119,7 +119,7 @@ private fun WorkItOutDialog(food: FoodEntity, noun0: String, onDismiss: () -> Un
         },
         confirmButton = {
             uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = result != null, onClick = {
-                val r = result ?: return@TextButton
+                val r = result ?: return@DialogPill
                 val nm = noun.trim().ifBlank { "piece" }
                 val why = when (way) {
                     0 -> "Worked out: ${packG} g pack ÷ $pieces."
