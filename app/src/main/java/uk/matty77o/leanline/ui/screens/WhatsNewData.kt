@@ -3,6 +3,11 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 4.0: the big Lemy update", listOf(
+        "**Long-press shortcuts.** Hold Lemy's icon for Scan a barcode, +250 ml water, Start a walk or Weigh in, without going through the app first.",
+        "**Quick Settings tiles.** Add \"+250 ml water\" and \"Start a walk\" to the panel you pull down from the top of the screen. Water is added straight away, with today's total shown on the tile.",
+        "**Scan a shopping receipt.** In What have I got, photograph your receipt: the AI reads what you bought and how many (never prices), each item is matched to a food you've saved or UK food data, and you tick what to add. Anything on your shopping list that you bought is ticked off. Needs the AI photos extra on your Lemy Worker (update its code to get this).",
+        "**Your fast and the lock's time-out as live chips.** On Android 16, you can show your fast in the status bar and Samsung's Now Bar (turn it on in the fasting card on Today). When the exercise lock steps aside for a call or an emergency, a chip counts down until it can come back.",
+        "**On this day.** Morning stories now show what you weighed a year, six months, three months or a month ago today, next to your latest weigh-in.",
         "**Swipe drinks and shopping too.** Drinks in the Diary and items on the shopping list swipe away like foods, with Undo.",
         "**Swipe actions for TalkBack.** Screen-reader users get Remove and Change in each row's actions menu, since they can't swipe.",
         "**Each Worker extra stands alone.** Your Lemy Worker's three extras (AI photos and ideas, Lemy's natural voice and friend groups) can each be switched on by itself, and Test in Me → AI photos and ideas shows a ✓ or ✗ for each. Friend groups don't need the AI. Lemy only offers the ones that are on. The help guides on the website now have a guide for each. Update your Worker's code to get this.",

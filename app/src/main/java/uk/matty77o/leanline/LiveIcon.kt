@@ -53,6 +53,8 @@ object LiveIcon {
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
             }
             prefs.edit().putString("current", want).putBoolean("applied", true).apply()
+            // The long-press shortcuts belong to the icon that's showing, so move them with it.
+            Shortcuts.publish(ctx)
         }
         uk.matty77o.leanline.lemy.HomeLemy.refresh(ctx)
     }

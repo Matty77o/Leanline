@@ -123,6 +123,13 @@ fun PantryScreen(vm: AppViewModel) {
                         PantryShareMenu(vm, shareOpen) { shareOpen = false }
                     }
                 }
+                // Back from the shops: photograph the receipt and fill What have I got in one go (needs the Worker's AI photos part).
+                val rctx = androidx.compose.ui.platform.LocalContext.current
+                var receipt by remember { mutableStateOf(false) }
+                if (remember { receiptAvailable(rctx) }) uk.matty77o.leanline.ui.TonalPillButton(onClick = { receipt = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text("🧾  Scan a shopping receipt")
+                }
+                if (receipt) ReceiptScan(vm) { receipt = false }
             }
         }
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }

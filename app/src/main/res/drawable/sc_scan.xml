@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App shortcut / tile icon: Lemy colour circle with a white symbol. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#2E6BF0" android:pathData="M24,0a24,24 0 1,0 0,48a24,24 0 1,0 0,-48z" />
+    <group android:translateX="12" android:translateY="12">
+        <path android:fillColor="#FFFFFF" android:pathData="M3,5h2v14H3zM6.5,5h1v14h-1zM9,5h2.5v14H9zM13,5h1v14h-1zM15.5,5h2v14h-2zM19,5h1v14h-1zM21,5h0.6v14H21z" />
+    </group>
+</vector>

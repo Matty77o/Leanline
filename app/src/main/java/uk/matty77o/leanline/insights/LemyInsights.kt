@@ -57,7 +57,10 @@ object LemyInsights {
         val name = ctx.getSharedPreferences("me", Context.MODE_PRIVATE).getString("name", null)
         val bed = uk.matty77o.leanline.sleep.SleepCoachPrefs.plan(ctx)?.bed
         val focusTarget = when (focus) { "PROTEIN" -> protein; "FIBRE" -> lemy.getFloat("fibre_target", 0f).toDouble().takeIf { it > 0 }; else -> limits[focus] }
-        val s = Snapshot(days, patterns, tips, LemyStory.Context(name, protein, water, stepGoal, glucose, patterns, tips, bed, focus, focusTarget))
+        // Every weigh-in (one per day, the lightest reading that day being the most comparable), for "On this day".
+        val history = runCatching { LeanDb.get(ctx).dao().allWeights() }.getOrDefault(emptyList())
+            .groupBy { it.epochDay }.map { (d, l) -> d to l.minOf { it.morningKg ?: it.kg } }.sortedBy { it.first }
+        val s = Snapshot(days, patterns, tips, LemyStory.Context(name, protein, water, stepGoal, glucose, patterns, tips, bed, focus, focusTarget, history))
         cache = now to s
         return s
     }

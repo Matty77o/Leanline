@@ -34,7 +34,9 @@ object LemyStory {
     data class Context(
         val name: String?, val proteinTarget: Double?, val waterTarget: Int?, val stepGoal: Int = 10_000,
         val glucose: Boolean, val patterns: List<Patterns.Pattern>, val tips: List<DataTips.Tip>, val bedPlan: Int? = null,
-        val focus: String? = null, val focusTarget: Double? = null      // what's in the big ring on Today (e.g. "SUGARS")
+        val focus: String? = null, val focusTarget: Double? = null,     // what's in the big ring on Today (e.g. "SUGARS")
+        /** Every weigh-in as (day, kg), oldest first, for "On this day". */
+        val weighIns: List<Pair<Long, Double>> = emptyList()
     )
 
     // ---------- Morning ----------
@@ -52,6 +54,7 @@ object LemyStory {
         }
         y?.let { d -> movePage(d, c, "Yesterday")?.let { pages += it } }
         weightPage(days, today)?.let { pages += it }
+        onThisDay(c.weighIns, today)?.let { pages += it }
         c.patterns.firstOrNull()?.let { p -> pages += patternPage(p) }
         val focus = c.tips.firstOrNull { it.slot == LemyTips.Slot.MORNING } ?: c.tips.firstOrNull { it.slot == LemyTips.Slot.ANY } ?: c.tips.firstOrNull()
         pages += Page(Tone.FOCUS, "🎯", "Today's focus", focus?.let { "One thing for today" } ?: "Keep it simple today",
@@ -204,6 +207,30 @@ object LemyStory {
         return Page(Tone.WEIGHT, "⚖️", "Your scales", when { ch <= -0.1 -> "Down ${kg(-ch)} in a week"; ch >= 0.1 -> "Up ${kg(ch)} on last week"; else -> "Steady this week" },
             "Latest ${kg(last.weightKg)}, compared with ${kg(ref.weightKg)} on ${LocalDate.ofEpochDay(ref.day).format(dm)}." +
                 if (ch > 0.1) " Water and food still in you can easily move this; look at the trend over a few weeks." else "", stat = kg(last.weightKg))
+    }
+
+    /**
+     * "On this day": your weight a year, six months or a month ago today (within 3 days), next to your latest.
+     * Only when there's a recent weigh-in to compare with, and never with a scolding tone if it's gone up.
+     */
+    fun onThisDay(weighIns: List<Pair<Long, Double>>, today: Long): Page? {
+        val latest = weighIns.lastOrNull { it.first <= today }?.takeIf { it.first >= today - 7 } ?: return null
+        val anchors = listOf(365 to "A year ago today", 182 to "Six months ago today", 91 to "Three months ago today", 30 to "A month ago today")
+        for ((back, label) in anchors) {
+            val then = weighIns.filter { kotlin.math.abs(it.first - (today - back)) <= 3 }.minByOrNull { kotlin.math.abs(it.first - (today - back)) } ?: continue
+            val ch = latest.second - then.second
+            return Page(Tone.WEIGHT, "📅", "On this day", label,
+                "You weighed ${kg(then.second)} on ${LocalDate.ofEpochDay(then.first).format(dm)}. Your latest weigh-in is ${kg(latest.second)}. " +
+                    when {
+                        ch <= -0.5 -> "That's ${kg(-ch)} lighter. Look how far you've come."
+                        ch >= 0.5 -> "That's ${kg(ch)} more. Weight goes up and down over months; what matters is where the trend heads from here."
+                        else -> "Steady over that time, which counts as a win too."
+                    },
+                stat = if (kotlin.math.abs(ch) >= 0.5) (if (ch < 0) "−" else "+") + kg(kotlin.math.abs(ch)) else kg(latest.second),
+                statLabel = if (kotlin.math.abs(ch) >= 0.5) "since then" else "now",
+                effect = if (ch <= -2.0) Effect.SPARKLE else Effect.NONE)
+        }
+        return null
     }
 
     private fun patternPage(p: Patterns.Pattern) = Page(Tone.PATTERN, "🔍", "A pattern in your data", p.title, p.detail, bullets = listOf(p.tip))

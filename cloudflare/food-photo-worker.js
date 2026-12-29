@@ -39,6 +39,27 @@ Reply with JSON only, no other text, in exactly this shape:
 {"restaurant":"...","dishes":[{"name":"...","printedKcal":512}]}
 List at most 40 dishes. If it isn't a menu, reply {"restaurant":null,"dishes":[]}.`;
 
+const RECEIPT_PROMPT = `This is a photo of a UK supermarket or shop receipt.
+List each food or drink product bought, as a short plain name a person would use (for example "semi-skimmed milk 2 pints",
+"Hovis wholemeal bread", "bananas"), expanding shortened receipt words where you're sure, and how many were bought.
+Leave out bags, discounts, totals, payment lines, deposits and anything that isn't food or drink.
+Never give prices, calories or nutrients.
+Reply with JSON only, no other text, in exactly this shape:
+{"shop":"...","items":[{"name":"...","qty":1}]}
+List at most 60 items. If it isn't a receipt, reply {"shop":null,"items":[]}.`;
+
+function parseReceipt(text) {
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return { shop: null, items: [] };
+  let data;
+  try { data = JSON.parse(text.slice(start, end + 1)); } catch { return { shop: null, items: [] }; }
+  const items = (Array.isArray(data.items) ? data.items : [])
+    .filter((d) => d && typeof d.name === "string" && d.name.trim().length > 1)
+    .slice(0, 60)
+    .map((d) => { const q = Math.round(Number(d.qty)); return { name: d.name.trim().slice(0, 80), qty: Number.isFinite(q) && q > 0 && q < 50 ? q : 1 }; });
+  return { shop: typeof data.shop === "string" ? data.shop.slice(0, 60) : null, items };
+}
+
 /**
  * Recipe ideas. The app sends the meal, cuisines, names of foods the person already has, recipe names to avoid, and a
  * fixed list of ingredients (UK food data codes). The model may only use those codes, so the app can work out the
@@ -246,9 +267,22 @@ export default {
     }
 
     // Everything below is the AI photos and ideas part.
-    if (["/menu", "/parse-foods", "/recipes", "/analyse"].includes(url.pathname) && req.method === "POST") {
+    if (["/menu", "/receipt", "/parse-foods", "/recipes", "/analyse"].includes(url.pathname) && req.method === "POST") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
       if (!features(env).photos) return notOn("AI photos and ideas", toolsHow(env), true);
+    }
+
+    // Shopping receipt: names and quantities only (no prices, no nutrition). Part of AI photos and ideas.
+    if (url.pathname === "/receipt" && req.method === "POST") {
+      const image = await readImage(req);
+      if (!image) return json({ ok: false, error: "Image missing or too large" }, 413);
+      try {
+        const result = await env.AI.run(MODEL, { messages: [{ role: "user", content: RECEIPT_PROMPT }], image, max_tokens: 1500, temperature: 0.1 });
+        const text = typeof result?.response === "string" ? result.response : JSON.stringify(result?.response ?? "");
+        return json({ ok: true, ...parseReceipt(text) });
+      } catch (e) {
+        return json({ ok: false, error: "The receipt reader is unavailable right now" }, 502);
+      }
     }
 
     if (url.pathname === "/menu" && req.method === "POST") {

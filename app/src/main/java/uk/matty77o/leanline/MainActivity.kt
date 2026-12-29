@@ -176,6 +176,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleOpen(intent)
         setContent { LeanTheme { Root(vm) } }
+        Shortcuts.publish(this)
         // Google Play build: check purchases, then ask for advert consent where needed (no-op on the GitHub build)
         uk.matty77o.leanline.plus.Store.init(this)
         uk.matty77o.leanline.motivate.LowFoodAlarm.scheduleNext(this)
@@ -189,14 +190,21 @@ class MainActivity : ComponentActivity() {
     private fun handleOpen(i: android.content.Intent?) {
         when (val o = i?.getStringExtra("open")) {
             "quick_add" -> OpenRequest.quickAdd.value = true
-            "in_range", "dance", "strength", "track" -> OpenRequest.page.value = o
+            "in_range", "dance", "strength", "track", "scan", "weigh" -> OpenRequest.page.value = o
+            // Shortcut: add the water straight away, then say so.
+            "water" -> {
+                vm.addWater(250); vm.message.value = "Added 250 ml of water"
+            }
         }
+        i?.removeExtra("open")
     }
 
     override fun onStop() {
         super.onStop()
         // Update the live app icon once you've left the app, so it never flickers while you're using it.
         LiveIcon.update(this)
+        // A food just logged ends the fast, so the fasting chip (if on) restarts from it.
+        uk.matty77o.leanline.motivate.LiveChips.updateFast(this)
     }
 
     override fun onResume() {
@@ -273,7 +281,11 @@ private fun Root(vm: AppViewModel) {
     // From an exercise nudge notification: open that page.
     val wantPage by OpenRequest.page.collectAsState()
     LaunchedEffect(wantPage) {
-        when (wantPage) { "in_range" -> nav.push(Route.InRange); "dance" -> nav.push(Route.Dance); "strength" -> nav.push(Route.Strength); "track" -> nav.push(Route.Track) }
+        when (wantPage) {
+            "in_range" -> nav.push(Route.InRange); "dance" -> nav.push(Route.Dance); "strength" -> nav.push(Route.Strength); "track" -> nav.push(Route.Track)
+            "scan" -> nav.push(Route.AddFood(mealForNow(), Dates.today(), scan = true))
+            "weigh" -> logWeight = true
+        }
         if (wantPage != null) OpenRequest.page.value = null
     }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }

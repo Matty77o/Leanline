@@ -129,16 +129,26 @@ object FoodPhoto {
         return Menu(if (r.isNull("restaurant")) null else r.optString("restaurant").takeIf { it.isNotBlank() }, dishes)
     }
 
-    /** Shrinks the photo (longest side 1024 px, upright) and encodes it; the original stays on the phone. */
-    suspend fun dataUrl(photo: File): String = withContext(Dispatchers.IO) {
+    /** A shopping receipt: product names and how many (no prices, no nutrition). */
+    suspend fun receipt(ctx: Context, photo: File): Pair<String?, List<Pair<String, Int>>> {
+        // Receipts are long and the print is small, so they're sent a little sharper than food photos.
+        val r = call(ctx, "/receipt", JSONObject().put("image", dataUrl(photo, 1600)), timeoutMs = 90_000)
+        val arr = r.optJSONArray("items")
+        val items = (0 until (arr?.length() ?: 0)).mapNotNull { i -> arr!!.optJSONObject(i)?.let { o -> o.optString("name").trim() to o.optInt("qty", 1).coerceIn(1, 49) } }
+            .filter { it.first.isNotBlank() }
+        return (if (r.isNull("shop")) null else r.optString("shop").takeIf { it.isNotBlank() }) to items
+    }
+
+    /** Shrinks the photo (longest side [maxSide] px, upright) and encodes it; the original stays on the phone. */
+    suspend fun dataUrl(photo: File, maxSide: Int = 1024): String = withContext(Dispatchers.IO) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(photo.absolutePath, bounds)
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1024) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         var bmp = BitmapFactory.decodeFile(photo.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
             ?: throw IllegalStateException("Couldn't read the photo")
         val rotation = runCatching { ExifInterface(photo.absolutePath).rotationDegrees }.getOrDefault(0)
-        val scale = 1024f / maxOf(bmp.width, bmp.height)
+        val scale = maxSide.toFloat() / maxOf(bmp.width, bmp.height)
         if (scale < 1f || rotation != 0) {
             val m = Matrix().apply { if (scale < 1f) postScale(scale, scale); if (rotation != 0) postRotate(rotation.toFloat()) }
             bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)

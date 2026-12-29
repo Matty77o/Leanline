@@ -1672,6 +1672,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
         return if (count == 0) "${hit.name} is used up" else left?.let { "${String.format(java.util.Locale.UK, "%.0f", it)} g of ${hit.name} left" } ?: "${hit.name}: $count left"
     }
+    /** One receipt line, matched (or not) to a real food, for you to check. */
+    data class ReceiptLine(val name: String, val qty: Int, val food: FoodEntity?, val place: String)
+
+    /** Matches receipt lines to your saved foods first, then UK food data (CoFID). Lines with no match keep food = null. */
+    suspend fun receiptLines(items: List<Pair<String, Int>>): List<ReceiptLine> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val ctx = getApplication<Application>()
+        items.filter { uk.matty77o.leanline.engine.ReceiptMatch.isFood(it.first) }.map { (name, qty) ->
+            var food: FoodEntity? = null
+            for (q in uk.matty77o.leanline.engine.ReceiptMatch.queries(name)) {
+                food = dao.searchLocal(q).firstOrNull { it.source != "RECIPE" && it.kcal > 0 }
+                    ?: runCatching { uk.matty77o.leanline.data.CoFidDatabase.search(ctx, q, 5).firstOrNull()?.toFood() }.getOrNull()
+                if (food != null) break
+            }
+            ReceiptLine(name, qty, food, uk.matty77o.leanline.engine.ReceiptMatch.place(name))
+        }
+    }
+
+    /** Adds the checked lines to What have I got and ticks matching things off the shopping list. Returns (added, ticked). */
+    suspend fun applyReceipt(lines: List<ReceiptLine>, allNames: List<String>): Pair<Int, Int> {
+        var added = 0
+        for (l in lines) {
+            val f = l.food ?: continue
+            dao.savePantry(pantryFrom(f, l.place, null, uk.matty77o.leanline.engine.SnackAdvisor.looksLikeSnack(f.name))
+                .copy(count = l.qty, updatedMs = System.currentTimeMillis()))
+            added++
+        }
+        var ticked = 0
+        dao.shoppingNow().filter { !it.done }.forEach { s ->
+            if (allNames.any { uk.matty77o.leanline.engine.ReceiptMatch.matchesShopping(it, s.name) }) { dao.saveShopping(s.copy(done = true)); ticked++ }
+        }
+        if (added > 0 || ticked > 0) uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication())
+        return added to ticked
+    }
+
     fun deletePantry(i: uk.matty77o.leanline.data.PantryItemEntity) = viewModelScope.launch {
         dao.deletePantry(i); uk.matty77o.leanline.sync.HouseholdSync.deleted(getApplication(), "pantry", i.uid) }
 

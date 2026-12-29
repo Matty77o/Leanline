@@ -293,5 +293,15 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <receiver android:name=".motivate.LiveChipReceiver" android:exported="false" />
+        <!-- Quick Settings tiles: add water, start a walk -->
+        <service android:name=".WaterTileService" android:exported="true" android:label="+250 ml water"
+            android:icon="@drawable/ic_stat_water" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".WalkTileService" android:exported="true" android:label="Start a walk"
+            android:icon="@drawable/tile_walk" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
     </application>
 </manifest>

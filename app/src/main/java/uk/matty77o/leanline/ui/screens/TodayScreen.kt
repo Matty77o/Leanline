@@ -305,6 +305,12 @@ private fun FastingCard(vm: AppViewModel, start: Int, hours: Int, label: String)
                 Text("$label · never fast to make up for eating more", style = MaterialTheme.typography.labelSmall, color = Muted)
             }
         }
+        // Optional: the fast as a live chip in the status bar (Android 16), so you don't need to open Lemy to check it.
+        var chip by remember { mutableStateOf(uk.matty77o.leanline.motivate.LiveChips.fastOn(ctx)) }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Show my fast in the status bar", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            androidx.compose.material3.Switch(chip, { chip = it; uk.matty77o.leanline.motivate.LiveChips.setFastOn(ctx, it) })
+        }
     }
 }
 

@@ -40,8 +40,11 @@ object LockPrefs {
 
     /** While a 999 call or an incoming call is going on, the lock steps aside. */
     fun emergencyUntil(ctx: Context) = p(ctx).getLong("emergency_until", 0L)
-    fun allowEmergency(ctx: Context, minutes: Int = 20) =
-        p(ctx).edit().putLong("emergency_until", System.currentTimeMillis() + minutes * 60_000L).apply()
+    fun allowEmergency(ctx: Context, minutes: Int = 20) {
+        val until = System.currentTimeMillis() + minutes * 60_000L
+        p(ctx).edit().putLong("emergency_until", until).apply()
+        runCatching { uk.matty77o.leanline.motivate.LiveChips.emergency(ctx, until) }
+    }
 
     fun lockNow(ctx: Context, rnd: Random = Random.Default) {
         if (uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) return
