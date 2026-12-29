@@ -23,7 +23,7 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "**Mood check-ins give real advice, not just exercise.** Lemy now mixes practical tips (a drink, fresh air, a breathing trick, messaging a friend, winding down for bed) with movement, and never suggests exercise twice in a row. Tap \"I'd rather move\" or \"Just a tip\" to swap.",
         "**A nicer \"How are you feeling?\" card.** It follows light and dark mode, with a soft coloured tile for each mood instead of emojis on plain white.",
         "**Food corrections are shared with your household.** Fix a food on one phone and it's fixed on the other too, through household sync. Past diary entries are never changed.",
-        "**Plus: an orange + on Today and Me.** With Lemy Plus, Today and Me show a small orange coin with a plus by their title, like Today +. It pops in with a little bounce.",
+        "**Plus: a PLUS tag on Today and Me.** With Lemy Plus, a small gold PLUS tag sits next to the title.",
         "**🚨 Not eaten enough warning.** If you're still under the adult minimum (1500 kcal men, 1200 women) in the evening, a full-screen warning pops up with a siren. Pick 7, 8 or 9pm in Me; it checks hourly until 10pm. \"I've eaten, I just haven't logged it\" silences it for the night. The vibration always stops when you close it.",
         "**Fixed: button labels cut in half**, like \"Set up photo logging\" in AI photos and ideas. Buttons now grow to fit their words, even with large text.",
         "**AI photos and ideas has its own place**: Me → AI photos and ideas. It explains what the AI does and has a button for a step-by-step setup guide (free, about 10 minutes, no computer skills needed).",
