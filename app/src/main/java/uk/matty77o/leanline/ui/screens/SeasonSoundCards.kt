@@ -73,8 +73,51 @@ fun LemySoundCard() {
         SwitchRow("Say reminders out loud", "Lemy reads his reminders aloud. Never on silent or vibrate, or during a call.", reminders) { reminders = it; LemySounds.setVoiceReminders(ctx, it) }
         SwitchRow("Talk in the app", "Lemy says his speech bubbles out loud.", inApp) {
             inApp = it; LemySounds.setVoiceInApp(ctx, it)
-            if (it) uk.matty77o.leanline.motivate.LemyVoice.say(ctx, "Hiya! It's me, ${uk.matty77o.leanline.lemy.LemyName.value}.")
+            if (it) uk.matty77o.leanline.motivate.LemyVoice.say(ctx, "Hiya! It's me, ${uk.matty77o.leanline.lemy.LemyName.value}.", force = true)
         }
-        Note("Safety alerts, like glucose warnings and the not eaten enough siren, keep their own sounds. Lemy's voice uses your phone's text-to-speech.")
+        LemyVoiceChooser()
+        Note("Safety alerts, like glucose warnings and the not eaten enough siren, keep their own sounds.")
+    }
+}
+
+/** Which voice Lemy talks in: a natural AI voice through your Worker, or one of the phone's own voices. */
+@Composable
+private fun LemyVoiceChooser() {
+    val ctx = LocalContext.current
+    val V = uk.matty77o.leanline.motivate.LemyVoice
+    val worker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
+    var mode by remember { mutableStateOf(V.mode(ctx)) }
+    var speaker by remember { mutableStateOf(V.speaker(ctx)) }
+    var phoneVoice by remember { mutableStateOf(V.phoneVoice(ctx)) }
+    var voices by remember { mutableStateOf(V.phoneVoices()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { V.init(ctx); kotlinx.coroutines.delay(1200); voices = V.phoneVoices() }
+    val sample = "Hiya! I'm ${uk.matty77o.leanline.lemy.LemyName.value}. Fancy a little walk? I'll come with you."
+    Text("Lemy's voice", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+        FilterChip(selected = mode == uk.matty77o.leanline.motivate.LemyVoice.Mode.NATURAL, enabled = worker,
+            onClick = { mode = uk.matty77o.leanline.motivate.LemyVoice.Mode.NATURAL; V.setMode(ctx, mode); V.say(ctx, sample, force = true) },
+            label = { Text("Natural (AI)") })
+        FilterChip(selected = mode == uk.matty77o.leanline.motivate.LemyVoice.Mode.PHONE,
+            onClick = { mode = uk.matty77o.leanline.motivate.LemyVoice.Mode.PHONE; V.setMode(ctx, mode); V.say(ctx, sample, force = true) },
+            label = { Text("Phone's voice") })
+    }
+    if (mode == uk.matty77o.leanline.motivate.LemyVoice.Mode.NATURAL) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            items(V.NATURAL_VOICES) { (id, label) ->
+                FilterChip(selected = speaker == id, onClick = { speaker = id; V.setSpeaker(ctx, id); V.say(ctx, sample, force = true) }, label = { Text(label) })
+            }
+        }
+        Text("A real-sounding voice made by AI on your own Lemy Worker. Each line is made once and kept on your phone, so it's instant after that. Uses a little of your free Cloudflare allowance.",
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    } else {
+        if (voices.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            items(voices.take(10)) { v ->
+                val label = (if (v.locale.country == "GB") "UK" else v.locale.country.ifBlank { "English" }) + " " + (voices.filter { it.locale.country == v.locale.country }.indexOf(v) + 1) +
+                    (if (v.quality >= android.speech.tts.Voice.QUALITY_VERY_HIGH) " · best" else if (v.quality >= android.speech.tts.Voice.QUALITY_HIGH) " · good" else "")
+                FilterChip(selected = (phoneVoice ?: voices.first().name) == v.name, onClick = { phoneVoice = v.name; V.setPhoneVoice(ctx, v.name); V.say(ctx, sample, force = true) }, label = { Text(label) })
+            }
+        }
+        Text(if (worker) "Sounding robotic? Try another voice, or pick Natural (AI) above." else "Sounding robotic? Try another voice. For a natural-sounding voice, set up your free Lemy Worker in Me → AI photos and ideas.",
+            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }

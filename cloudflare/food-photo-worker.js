@@ -186,6 +186,26 @@ export default {
 
     if (url.pathname.startsWith("/friends/")) return friends(req, env, url);
 
+    // Lemy's natural voice: turns a short line into speech (MP3) with Deepgram Aura 2 on Workers AI,
+    // falling back to MeloTTS if that isn't available on the account. Needs the Worker password.
+    if (url.pathname === "/speak" && req.method === "POST") {
+      if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
+      let body; try { body = await req.json(); } catch { return json({ ok: false, error: "Bad request" }, 400); }
+      const text = typeof body.text === "string" ? body.text.trim().slice(0, 400) : "";
+      if (!text) return json({ ok: false, error: "Nothing to say" }, 400);
+      const speaker = /^[a-z]{3,12}$/.test(body.speaker || "") ? body.speaker : "thalia";
+      try {
+        const audio = await env.AI.run("@cf/deepgram/aura-2-en", { text, speaker, encoding: "mp3" });
+        return new Response(audio, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
+      } catch (e) {
+        try {
+          const r = await env.AI.run("@cf/myshell-ai/melotts", { prompt: text, lang: "en" });
+          const bin = Uint8Array.from(atob(r.audio), c => c.charCodeAt(0));
+          return new Response(bin, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store", "x-lemy-voice": "melotts" } });
+        } catch (e2) { return json({ ok: false, error: "The voice is unavailable right now" }, 502); }
+      }
+    }
+
     // Health check, so the app's "Test" button can tell you the address and key are right.
     if (url.pathname === "/ping") {
       if (!authorised(req, env)) return json({ ok: false, error: "Wrong or missing key" }, 403);
