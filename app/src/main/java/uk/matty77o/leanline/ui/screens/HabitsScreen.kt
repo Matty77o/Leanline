@@ -131,7 +131,7 @@ fun HabitsScreen(vm: AppViewModel) {
         var emoji by remember { mutableStateOf("⭐") }
         uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { adding = false }, title = { Text("New habit") },
             text = { Column {
-                OutlinedTextField(name, { name = it.take(40) }, label = { Text("Habit") }, singleLine = true)
+                androidx.compose.material3.TextField(name, { name = it.take(40) }, label = { Text("Habit") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 Row(Modifier.padding(top = 8.dp)) { listOf("⭐", "🌿", "🧘", "📵", "🍎", "🛏️", "🚰", "☀️").forEach { e ->
                     TextButton(onClick = { emoji = e }) { Text(e, fontSize = if (e == emoji) 26.sp else 18.sp) } } }
             } },

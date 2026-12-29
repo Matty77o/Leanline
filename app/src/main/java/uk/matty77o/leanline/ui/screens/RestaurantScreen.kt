@@ -48,9 +48,9 @@ fun RestaurantScreen(vm: AppViewModel, m: DashboardModel) {
     SubPage(chain?.name ?: "Eating out", { if (chain != null) { chain = null; q = "" } else nav.pop() },
         "${f0(left.coerceAtLeast(0.0))} kcal left today") {
         item {
-            OutlinedTextField(q, { q = it }, singleLine = true, shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Rounded.Search, null) },
+            androidx.compose.material3.TextField(q, { q = it }, singleLine = true, shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 placeholder = { Text(if (chain == null) "Search restaurants or dishes" else "Search ${chain!!.name}") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
         }
         val c = chain
         if (c == null && q.isBlank()) {

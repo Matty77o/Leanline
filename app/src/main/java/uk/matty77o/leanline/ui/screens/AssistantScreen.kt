@@ -95,7 +95,7 @@ fun AssistantScreen(vm: AppViewModel) {
                         Text("Ask about food, activity, weight trends and your estimates.", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                OutlinedTextField(
+                androidx.compose.material3.TextField(
                     value = question,
                     onValueChange = { question = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -103,8 +103,7 @@ fun AssistantScreen(vm: AppViewModel) {
                     placeholder = { Text("e.g. Why has my weight changed?") },
                     minLines = 2,
                     maxLines = 4,
-                    shape = RoundedCornerShape(18.dp)
-                )
+                    shape = RoundedCornerShape(18.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
                 Button(
                     onClick = { ask(question) },
                     enabled = question.isNotBlank() && !loading,

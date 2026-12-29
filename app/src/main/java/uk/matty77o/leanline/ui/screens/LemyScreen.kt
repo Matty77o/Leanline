@@ -200,14 +200,14 @@ internal fun LockCard(serviceOn: Boolean) {
         if (!hasCode) {
             Text("First, set your emergency code. It unlocks the phone straight away if you need it. It's kept scrambled on this phone only.",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
-            androidx.compose.material3.OutlinedTextField(c1, { c1 = it.filter(Char::isDigit) }, label = { Text("Emergency code (6+ digits)") }, singleLine = true,
+            androidx.compose.material3.TextField(c1, { c1 = it.filter(Char::isDigit) }, label = { Text("Emergency code (6+ digits)") }, singleLine = true,
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            androidx.compose.material3.OutlinedTextField(c2, { c2 = it.filter(Char::isDigit) }, label = { Text("Type it again") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            androidx.compose.material3.TextField(c2, { c2 = it.filter(Char::isDigit) }, label = { Text("Type it again") }, singleLine = true,
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             Button(onClick = {
                 msg = when {
                     c1.length < 6 -> "Use at least 6 digits."

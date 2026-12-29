@@ -97,7 +97,7 @@ fun PlusScreen(highlight: PlusFeature? = null) {
             var msg by remember { mutableStateOf<String?>(null) }
             AppCard(padding = 18.dp) {
                 CardTitle("Have an access code?")
-                OutlinedTextField(code, { code = it; msg = null }, label = { Text("Access code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                androidx.compose.material3.TextField(code, { code = it; msg = null }, label = { Text("Access code") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 OutlinedButton(onClick = { msg = if (Plus.redeem(ctx, code)) null else "That code isn't right. Check it and try again." },
                     enabled = code.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) { Text("Unlock") }
                 msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Red) }

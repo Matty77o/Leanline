@@ -96,11 +96,11 @@ fun PantryScreen(vm: AppViewModel) {
             var shareOpen by remember { mutableStateOf(false) }
             val hasStock = items.any { uk.matty77o.leanline.engine.PantryStock.inStock(uk.matty77o.leanline.engine.PantryStock.Item(it.name, it.brand, it.barcode, it.portionG, it.packG, it.count, it.gramsLeft)) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                androidx.compose.material3.OutlinedTextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(50),
+                androidx.compose.material3.TextField(query, { query = it }, singleLine = true, shape = RoundedCornerShape(50),
                     placeholder = { Text("Search everything", maxLines = 1) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     trailingIcon = { if (query.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear search") } },
-                    modifier = Modifier.fillMaxWidth())
+                    modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors())
                 if (query.isBlank() && !snacksOnly) PillRow(PLACES.map { it.second }, place) { place = it }
                 // Tick to see only snacks (everywhere), the ones Lemy can suggest.
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable { snacksOnly = !snacksOnly }) {
@@ -264,7 +264,8 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
         text = {
             // Scrolls, so a long list of recipes never squashes the boxes at the bottom
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                NumField("Amount", grams, { grams = it }, suffix = "g")
+                uk.matty77o.leanline.ui.NumberDial("Amount", grams, { grams = it }, "grams", uk.matty77o.leanline.ui.OneUi.Green, step = 5.0, max = 5000.0,
+                    hint = item.portionG?.let { "portion ${f0(it)} g" })
                 if (recipes.isNotEmpty()) Text("Add it to", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
                 recipes.forEach { r ->
                     TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }, modifier = Modifier.fillMaxWidth()) {
@@ -302,7 +303,7 @@ private fun AteSomeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: () -
                     PillRow(listOf("½", "1", "2").map { "$it portion" + if (it == "2") "s" else "" }, -1) { k ->
                         grams = f0(p * listOf(0.5, 1.0, 2.0)[k]).replace(",", "") }
                 }
-                g?.let { Text("${f0(item.kcal * it / 100)} kcal", style = MaterialTheme.typography.titleMedium) }
+                uk.matty77o.leanline.ui.ResultPanel(g?.let { "${f0(item.kcal * it / 100)} kcal" } ?: "– kcal", "${f0(item.kcal)} kcal per 100 g", uk.matty77o.leanline.ui.OneUi.Orange)
                 PillRow(meals.map { it.label }, meal) { meal = it }
             }
         },

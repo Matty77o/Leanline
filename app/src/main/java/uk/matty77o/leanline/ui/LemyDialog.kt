@@ -80,54 +80,65 @@ fun LemyDialog(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             contentAlignment = Alignment.BottomCenter
         ) {
-            val maxH = maxHeight
-            Column(
-                modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(max = maxH)
+            LemyDialogCard(
+                modifier.heightIn(max = maxHeight)
                     .graphicsLayer {
                         alpha = rise.value.coerceIn(0f, 1f)
                         translationY = (1f - rise.value) * 60.dp.toPx()
                         val s = 0.96f + 0.04f * rise.value; scaleX = s; scaleY = s
                     }
-                    .shadow(24.dp, shape, clip = false)
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, glassEdge(), shape)
                     // Swallow taps on the card so they don't close it.
-                    .clickable(remember { MutableInteractionSource() }, null) {}
-                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 20.dp)
-            ) {
-                // A small grabber line, like the rest of the app's sheets.
-                Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)))
-                Spacer(Modifier.height(18.dp))
-                if (icon != null || title != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (icon != null) {
-                            Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center) {
-                                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) { icon() }
-                            }
-                            Spacer(Modifier.size(14.dp))
-                        }
-                        if (title != null) Box(Modifier.weight(1f)) {
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                                ProvideTextStyle(MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)) { title() }
-                            }
-                        }
+                    .clickable(remember { MutableInteractionSource() }, null) {},
+                icon, title, text, confirmButton, dismissButton, shape)
+        }
+    }
+}
+
+/** The card itself (also drawn straight onto the page for the preview screenshots). */
+@Composable
+fun LemyDialogCard(
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: (@Composable () -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(32.dp),
+) {
+    Column(
+        modifier.widthIn(max = 560.dp).fillMaxWidth()
+            .shadow(24.dp, shape, clip = false)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, glassEdge(), shape)
+            .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 18.dp)
+    ) {
+        if (icon != null || title != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) { icon() }
                     }
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.size(14.dp))
                 }
-                if (text != null) Box(Modifier.weight(1f, fill = false)) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                        ProvideTextStyle(MaterialTheme.typography.bodyLarge) { text() }
+                if (title != null) Box(Modifier.weight(1f)) {
+                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                        ProvideTextStyle(MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)) { title() }
                     }
-                }
-                Spacer(Modifier.height(20.dp))
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CompositionLocalProvider(LocalPillMain provides true) { confirmButton() }
-                    if (dismissButton != null) CompositionLocalProvider(LocalPillMain provides false) { dismissButton() }
                 }
             }
+            Spacer(Modifier.height(16.dp))
+        }
+        if (text != null) Box(Modifier.weight(1f, fill = false)) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                ProvideTextStyle(MaterialTheme.typography.bodyLarge) { text() }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompositionLocalProvider(LocalPillMain provides true) { confirmButton() }
+            if (dismissButton != null) CompositionLocalProvider(LocalPillMain provides false) { dismissButton() }
         }
     }
 }

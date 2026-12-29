@@ -180,4 +180,36 @@ class V2ScreenshotTest {
     @Config(qualifiers = "+night") @Test fun moveDark() = shot("v2-move-dark") { Move() }
     @Config(qualifiers = "+night") @Test fun moveSugarFocus() = shot("v2-move-sugar") {
         WithBar(Tab.MOVE) { MoveContent(move.copy(focus = uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS), {}, {}, {}, {}, {}, {}, {}) } }
+
+    @Composable
+    private fun Pop(title: String, body: @Composable () -> Unit, confirm: String = "Save", dismiss: String? = "Cancel") =
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)).padding(12.dp),
+            contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+            LemyDialogCard(title = { androidx.compose.material3.Text(title) }, text = body,
+                confirmButton = { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(confirm) } },
+                dismissButton = dismiss?.let { d -> { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(d) } } })
+        }
+
+    private val day = 20_816L
+    @Composable private fun StepsSleep() = Pop("Steps and sleep", {
+        uk.matty77o.leanline.ui.screens.StepsSleepBody(day, "2221", {}, 595, {},
+            listOf(8200.0, 11_400.0, null, 6400.0, 9900.0, 12_800.0), listOf(7.5, 6.2, 8.1, null, 7.0, 9.4))
+    }, dismiss = "Use Health Connect")
+    @Test fun popStepsSleep() = shot("pop-steps-sleep") { StepsSleep() }
+    @Config(qualifiers = "+night") @Test fun popStepsSleepDark() = shot("pop-steps-sleep-dark") { StepsSleep() }
+    @Config(qualifiers = "+night") @Test fun popWeigh() = shot("pop-weigh-dark") { Pop("Log weigh-in", {
+        Column {
+            NumberDial("Weight", "92.4", {}, "kg", OneUi.Blue, step = 0.1, decimals = 1, hint = "−0.60 kg since last")
+            MiniTrend(listOf(95.1, 94.8, 94.9, 94.2, 93.8, 93.9, 93.3, 93.0, 92.4), OneUi.Blue, caption = "Your last 8 weigh-ins", modifier = Modifier.padding(top = 12.dp))
+            androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                NumberTile("Body fat (optional)", "", {}, "%", OneUi.Orange, Modifier.weight(1f))
+                NumberTile("Waist", "98", {}, "cm", OneUi.Green, Modifier.weight(1f), hint = "last 99 cm")
+            }
+        }
+    }) }
+    @Test fun popSpoons() = shot("pop-result") { Pop("Spoons to grams", {
+        Column { NumberDial("How many", "1.5", {}, "spoons", OneUi.Blue, step = 0.5, decimals = 1)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+            ResultPanel("≈ 6.3 g", "Sugar · level", OneUi.Green) }
+    }, confirm = "Use 6 g") }
 }

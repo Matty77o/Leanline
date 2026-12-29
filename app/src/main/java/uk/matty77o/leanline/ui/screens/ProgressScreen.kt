@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 
 import androidx.compose.foundation.layout.Column
@@ -282,14 +283,24 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
     val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0)) && empty != null
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "Log weigh-in" else "Edit weigh-in") },
         text = {
-            Column {
-                NumField("Weight", kg, { kg = it }, suffix = "kg")
-                NumField("Body fat (optional)", bf, { bf = it }, suffix = "%")
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Weighed at", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    uk.matty77o.leanline.ui.TimeChip(minute, "Weighed at") { minute = it }
+            val history by vm.weights.collectAsState()
+            val past = history.filter { it.id != existing?.id }.takeLast(14)
+            val last = past.lastOrNull()?.kg
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                uk.matty77o.leanline.ui.NumberDial("Weight", kg, { kg = it }, "kg", OneUi.Blue, step = 0.1, decimals = 1, min = 30.0, max = 300.0,
+                    start = last, hint = last?.let { l -> v?.let { uk.matty77o.leanline.ui.signedKg(it - l) + " since last" } ?: "last ${f1(l)} kg" })
+                if (past.size >= 2) uk.matty77o.leanline.ui.MiniTrend(past.map { it.kg } + listOfNotNull(v?.takeIf { it in 30.0..300.0 }), OneUi.Blue,
+                    caption = "Your last ${past.size} weigh-ins", modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 12.dp))
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 12.dp)) {
+                    uk.matty77o.leanline.ui.NumberTile("Body fat (optional)", bf, { bf = it }, "%", OneUi.Orange, Modifier.weight(1f))
+                    Column(Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Text("Weighed at", style = MaterialTheme.typography.labelMedium, color = Muted)
+                        uk.matty77o.leanline.ui.TimeChip(minute, "Weighed at") { minute = it }
+                    }
                 }
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 330.dp)) { item {
+                Column { run {
                 Text("Had anything to eat or drink yet?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
                 uk.matty77o.leanline.ui.PillRow(listOf("No, empty", "Yes"), when (empty) { true -> 0; false -> 1; null -> -1 }) { empty = it == 0 }
                 Text("Been to the toilet first?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))

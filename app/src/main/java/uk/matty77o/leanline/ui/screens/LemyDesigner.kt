@@ -138,8 +138,8 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                     Text("🔒 Find the name tag to give ${look.name} a new name. It can turn up in any drop, and it's yours for sure after 21 days logged.",
                         style = MaterialTheme.typography.bodySmall, color = Muted)
                 } else {
-                    androidx.compose.material3.OutlinedTextField(typed, { typed = it.take(uk.matty77o.leanline.lemy.LemyName.MAX) }, singleLine = true,
-                        label = { Text("Name") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    androidx.compose.material3.TextField(typed, { typed = it.take(uk.matty77o.leanline.lemy.LemyName.MAX) }, singleLine = true,
+                        label = { Text("Name") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                         Button(onClick = {
                             when (val r = uk.matty77o.leanline.lemy.LemyNameFilter.tryName(ctx, typed)) {

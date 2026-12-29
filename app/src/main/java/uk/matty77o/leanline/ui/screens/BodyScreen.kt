@@ -213,10 +213,24 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
         var arm by remember { mutableStateOf("") }; var thigh by remember { mutableStateOf("") }; var neck by remember { mutableStateOf("") }
         uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { adding = false }, title = { Text("Measurements (cm)") },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    NumField("Waist", waist, { waist = it }, suffix = "cm"); NumField("Hips", hips, { hips = it }, suffix = "cm")
-                    NumField("Chest", chest, { chest = it }, suffix = "cm"); NumField("Upper arm", arm, { arm = it }, suffix = "cm")
-                    NumField("Thigh", thigh, { thigh = it }, suffix = "cm"); NumField("Neck", neck, { neck = it }, suffix = "cm")
+                val past by vm.measurements.collectAsState()
+                fun lastOf(f: (MeasurementEntity) -> Double?) = past.lastOrNull { f(it) != null }?.let(f)?.let { "last ${uk.matty77o.leanline.ui.f0(it)} cm" }
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val waists = past.mapNotNull { it.waistCm }.takeLast(10)
+                    if (waists.size >= 2) uk.matty77o.leanline.ui.MiniTrend(waists + listOfNotNull(waist.toDoubleUk()?.takeIf { it in 20.0..250.0 }),
+                        OneUi.Green, caption = "Waist over your last ${waists.size} measurements", modifier = Modifier.padding(horizontal = 6.dp))
+                    val fields = listOf(
+                        Triple("Waist", waist, { v: String -> waist = v }) to (OneUi.Green to lastOf { it.waistCm }),
+                        Triple("Hips", hips, { v: String -> hips = v }) to (OneUi.Blue to lastOf { it.hipsCm }),
+                        Triple("Chest", chest, { v: String -> chest = v }) to (OneUi.Purple to lastOf { it.chestCm }),
+                        Triple("Upper arm", arm, { v: String -> arm = v }) to (OneUi.Orange to lastOf { it.armCm }),
+                        Triple("Thigh", thigh, { v: String -> thigh = v }) to (OneUi.Pink to lastOf { it.thighCm }),
+                        Triple("Neck", neck, { v: String -> neck = v }) to (OneUi.Teal to lastOf { it.neckCm }))
+                    fields.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { (f, meta) -> uk.matty77o.leanline.ui.NumberTile(f.first, f.second, f.third, "cm", meta.first, Modifier.weight(1f), hint = meta.second ?: "not measured yet") }
+                        }
+                    }
                     Note("Leave any blank. Only sensible values (20–250 cm) are saved.")
                 }
             },

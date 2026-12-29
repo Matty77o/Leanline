@@ -223,7 +223,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
             text = {
                 Column {
                     PillRow(listOf("Brekkie", "Lunch", "Dinner", "Snacks"), slot) { slot = it }
-                    OutlinedTextField(name, { name = it }, label = { Text("What (e.g. chicken stir fry, 2 slices toast)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    androidx.compose.material3.TextField(name, { name = it }, label = { Text("What (e.g. chicken stir fry, 2 slices toast)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     NumField("Calories", kcal, { kcal = it }, suffix = "kcal", decimal = false)
                     TextButton(onClick = {
                         scope.launch {

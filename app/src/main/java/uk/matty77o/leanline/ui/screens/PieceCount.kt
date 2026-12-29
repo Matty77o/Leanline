@@ -1,6 +1,8 @@
 package uk.matty77o.leanline.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,24 +95,29 @@ private fun WorkItOutDialog(food: FoodEntity, noun0: String, onDismiss: () -> Un
                     Pill("Calories", way == 1, Modifier.weight(1f)) { way = 1 }
                     Pill("Weight", way == 2, Modifier.weight(1f)) { way = 2 }
                 }
-                OutlinedTextField(noun, { noun = it.take(30) }, label = { Text("What's one called?") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                when (way) {
-                    0 -> {
-                        NumField("Whole pack weighs", packG, { packG = it }, suffix = "g")
-                        NumField("How many in the pack", pieces, { pieces = it }, decimal = false)
-                    }
-                    1 -> {
-                        NumField("Calories on the label", amount, { amount = it }, suffix = "kcal")
-                        NumField("…for how many", pieces, { pieces = it })
-                        Text("Uses this food's ${g1(food.kcal)} kcal per 100 g.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                    }
-                    else -> {
-                        NumField("Weight on the label", amount, { amount = it }, suffix = "g")
-                        NumField("…for how many", pieces, { pieces = it })
+                androidx.compose.material3.TextField(noun, { noun = it.take(30) }, label = { Text("What's one called?") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+                    val acc = uk.matty77o.leanline.ui.OneUi.Blue; val acc2 = uk.matty77o.leanline.ui.OneUi.Purple
+                    when (way) {
+                        0 -> {
+                            uk.matty77o.leanline.ui.NumberTile("Whole pack", packG, { packG = it }, "g", acc, Modifier.weight(1f))
+                            uk.matty77o.leanline.ui.NumberTile("How many in it", pieces, { pieces = it }, null, acc2, Modifier.weight(1f), decimal = false)
+                        }
+                        1 -> {
+                            uk.matty77o.leanline.ui.NumberTile("Label says", amount, { amount = it }, "kcal", acc, Modifier.weight(1f))
+                            uk.matty77o.leanline.ui.NumberTile("…for how many", pieces, { pieces = it }, null, acc2, Modifier.weight(1f))
+                        }
+                        else -> {
+                            uk.matty77o.leanline.ui.NumberTile("Label says", amount, { amount = it }, "g", acc, Modifier.weight(1f))
+                            uk.matty77o.leanline.ui.NumberTile("…for how many", pieces, { pieces = it }, null, acc2, Modifier.weight(1f))
+                        }
                     }
                 }
-                result?.let { Text("1 ${noun.ifBlank { "piece" }} ≈ ${g1(it)} g", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp)) }
+                if (way == 1) Text("Uses this food's ${g1(food.kcal)} kcal per 100 g.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(10.dp))
+                uk.matty77o.leanline.ui.ResultPanel(result?.let { "1 ${noun.ifBlank { "piece" }} ≈ ${g1(it)} g" } ?: "Fill in both numbers",
+                    result?.let { "≈ ${g1(it * food.kcal / 100)} kcal each" }, uk.matty77o.leanline.ui.OneUi.Green)
                 if (food.id != 0L) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                     Checkbox(keep, { keep = it })
                     Text("Remember this for next time", style = MaterialTheme.typography.bodyMedium)

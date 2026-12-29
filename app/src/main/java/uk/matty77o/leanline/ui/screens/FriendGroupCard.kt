@@ -101,7 +101,7 @@ private fun JoinGroupDialog(onDismiss: () -> Unit, onJoin: (FriendSync.Config) -
         text = {
             Column {
                 Text("Paste the whole invite message your friend sent you.", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                OutlinedTextField(text, { text = it }, label = { Text("Invite") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                androidx.compose.material3.TextField(text, { text = it }, label = { Text("Invite") }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 if (text.isNotBlank() && cfg == null) Text("That doesn't look like a Lemy invite. Paste the whole message.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },

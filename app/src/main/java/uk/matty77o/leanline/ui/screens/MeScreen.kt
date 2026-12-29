@@ -143,7 +143,7 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     if (editName) {
         var t by remember { mutableStateOf(name) }
         uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
-            text = { OutlinedTextField(t, { t = it.take(30) }, singleLine = true, label = { Text("Shown on your profile, kept on this phone") }) },
+            text = { androidx.compose.material3.TextField(t, { t = it.take(30) }, singleLine = true, label = { Text("Shown on your profile, kept on this phone") }, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) },
             confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { name = t.trim(); prefs.edit().putString("name", name).apply(); editName = false }) { Text("Save") } },
             dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { editName = false }) { Text("Cancel") } })
     }
@@ -456,10 +456,10 @@ fun DataScreen(vm: AppViewModel) {
         text = {
             Column {
                 Text("Use at least 12 characters. Future off-device backups will be encrypted with this passphrase so they can be restored after reinstall or on another phone. Keep it safe; Lemy cannot recover it.")
-                OutlinedTextField(newPortablePassphrase, { newPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
-                OutlinedTextField(confirmPortablePassphrase, { confirmPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    label = { Text("Confirm passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                androidx.compose.material3.TextField(newPortablePassphrase, { newPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                androidx.compose.material3.TextField(confirmPortablePassphrase, { confirmPortablePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    label = { Text("Confirm passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             }
         },
         confirmButton = {
@@ -486,8 +486,8 @@ fun DataScreen(vm: AppViewModel) {
         text = {
             Column {
                 Text("Enter the passphrase used when this backup was created.")
-                OutlinedTextField(restorePassphrase, { restorePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                androidx.compose.material3.TextField(restorePassphrase, { restorePassphrase = it }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    label = { Text("Backup passphrase") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             }
         },
         confirmButton = {

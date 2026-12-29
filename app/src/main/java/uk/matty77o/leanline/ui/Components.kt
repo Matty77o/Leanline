@@ -472,22 +472,33 @@ fun PillRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, suffix: String? = null,
              error: Boolean = false, decimal: Boolean = true) {
-    OutlinedTextField(
+    androidx.compose.material3.TextField(
         value = value, onValueChange = { s -> onChange(s.filter { it.isDigit() || it == '.' || it == ',' }) },
         label = { Text(label) }, singleLine = true, isError = error,
         suffix = if (suffix != null) ({ Text(suffix) }) else null,
+        textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         shape = RoundedCornerShape(18.dp), modifier = modifier.fillMaxWidth().padding(vertical = 5.dp),
-        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline)
+        colors = filledFieldColors()
     )
 }
+
+/** Soft filled fields with no underline, matching the app's tonal cards. */
+@Composable
+fun filledFieldColors() = androidx.compose.material3.TextFieldDefaults.colors(
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+    errorContainerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
+    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent)
 
 @Composable
 fun TextFieldRow(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String? = null,
                  visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None) {
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth().padding(vertical = 5.dp), label = { Text(label) }, singleLine = true,
+    androidx.compose.material3.TextField(value, onChange, modifier.fillMaxWidth().padding(vertical = 5.dp), label = { Text(label) }, singleLine = true,
         placeholder = placeholder?.let { { Text(it) } }, visualTransformation = visual, shape = RoundedCornerShape(18.dp),
-        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline))
+        colors = filledFieldColors())
 }
 
 @Composable

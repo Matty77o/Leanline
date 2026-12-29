@@ -107,7 +107,7 @@ fun ProductCompareScreen() {
         item {
             AppCard {
                 Text("Product 1", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(queryA, { queryA = it }, Modifier.fillMaxWidth(), label = { Text("Search first product") }, singleLine = true)
+                androidx.compose.material3.TextField(queryA, { queryA = it }, Modifier.fillMaxWidth(), label = { Text("Search first product") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 Button(onClick = { search(1) }, enabled = queryA.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 1") }
                 selectedA?.let { TextButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsA.forEach { p ->
@@ -120,7 +120,7 @@ fun ProductCompareScreen() {
         item {
             AppCard {
                 Text("Product 2", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(queryB, { queryB = it }, Modifier.fillMaxWidth(), label = { Text("Search second product") }, singleLine = true)
+                androidx.compose.material3.TextField(queryB, { queryB = it }, Modifier.fillMaxWidth(), label = { Text("Search second product") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 Button(onClick = { search(2) }, enabled = queryB.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 2") }
                 selectedB?.let { TextButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsB.forEach { p ->
@@ -172,13 +172,12 @@ fun ProductCompareScreen() {
                         Text("Open Food Facts record updated: ${p.lastModifiedSec?.let { SimpleDateFormat("dd/MM/yyyy", Locale.UK).format(Date(it * 1000L)) } ?: "date not supplied"}", color = Muted, style = MaterialTheme.typography.bodySmall)
                         val enteredPrice = (if (i == 0) priceA else priceB).replace(",", ".").toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 }
                         val packSize = uk.matty77o.leanline.net.ProductPackSize.parse(p.quantity, p.nutritionPer100ml)
-                        OutlinedTextField(
+                        androidx.compose.material3.TextField(
                             value = if (i == 0) priceA else priceB,
                             onValueChange = { if (i == 0) priceA = it else priceB = it },
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             label = { Text("Your shelf price (£) · optional") },
-                            singleLine = true
-                        )
+                            singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                         Text(
                             if (enteredPrice != null && packSize != null && packSize.amount > 0.0)
                                 "Your entered price: £${"%.2f".format(Locale.UK, enteredPrice * 100.0 / packSize.amount)} per 100 ${packSize.unit}"

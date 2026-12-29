@@ -165,15 +165,15 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             Text("Who's eating, and what don't they like?", style = MaterialTheme.typography.labelLarge)
             people.forEachIndexed { i, (name, dis, kcal) ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                    androidx.compose.material3.OutlinedTextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     if (people.size > 1) TextButton(onClick = { people.removeAt(i) }) { Text("Remove") }
                 }
-                androidx.compose.material3.OutlinedTextField(dis, { people[i] = Triple(name, it, kcal) }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
-                    placeholder = { Text("e.g. fish, mushrooms, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                androidx.compose.material3.OutlinedTextField(kcal, { v -> people[i] = Triple(name, dis, v.filter { it.isDigit() }.take(4)) },
+                androidx.compose.material3.TextField(dis, { people[i] = Triple(name, it, kcal) }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
+                    placeholder = { Text("e.g. fish, mushrooms, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                androidx.compose.material3.TextField(kcal, { v -> people[i] = Triple(name, dis, v.filter { it.isDigit() }.take(4)) },
                     label = { Text("Calories a day (optional)") }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             }
             Text("Groups work too: fish, seafood, meat, red meat, pork, dairy, cheese, nuts, gluten, spicy, vegetarian, vegan.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
@@ -191,8 +191,8 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                 (WorldRecipes.CUISINES + custom).forEach { c -> FilterChip(c in chosen, { chosen = if (c in chosen) chosen - c else chosen + c }, label = { Text(c) }) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.OutlinedTextField(newCuisine, { newCuisine = it.take(30) }, label = { Text("Type another cuisine") },
-                    placeholder = { Text("e.g. Greek, Kurdish, Thai") }, singleLine = true, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextField(newCuisine, { newCuisine = it.take(30) }, label = { Text("Type another cuisine") },
+                    placeholder = { Text("e.g. Greek, Kurdish, Thai") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 TextButton(enabled = newCuisine.isNotBlank(), onClick = {
                     val c = newCuisine.trim().replaceFirstChar { it.uppercase() }
                     if (c !in custom && c !in WorldRecipes.CUISINES) custom = custom + c
@@ -267,10 +267,10 @@ private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Bo
     }
     if (kit.hasLevels) {
         var max by remember { mutableStateOf(kit.hobMax.toString()) }
-        androidx.compose.material3.OutlinedTextField(max, { v -> max = v.filter { it.isDigit() }.take(2); max.toIntOrNull()?.takeIf { it in 3..20 }?.let { onChange(kit.copy(hobMax = it)) } },
+        androidx.compose.material3.TextField(max, { v -> max = v.filter { it.isDigit() }.take(2); max.toIntOrNull()?.takeIf { it in 3..20 }?.let { onChange(kit.copy(hobMax = it)) } },
             label = { Text("Hob's highest number") }, singleLine = true,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
     }
     Text("Also", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -284,7 +284,7 @@ private fun KitchenEditor(kit: uk.matty77o.leanline.engine.Kitchen.Kit, open: Bo
         FilterChip(kit.slowCooker, { onChange(kit.copy(slowCooker = !kit.slowCooker)) }, label = { Text("Slow cooker") })
     }
     var typed by remember { mutableStateOf(kit.other.joinToString(", ")) }
-    androidx.compose.material3.OutlinedTextField(typed, { v -> typed = v; onChange(kit.copy(other = v.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() })) },
+    androidx.compose.material3.TextField(typed, { v -> typed = v; onChange(kit.copy(other = v.split(',', '\n').map { it.trim() }.filter { it.isNotBlank() })) },
         label = { Text("Anything else? Type it in") }, placeholder = { Text("e.g. rice cooker, blender, George Foreman grill") },
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
 }

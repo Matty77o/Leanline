@@ -40,8 +40,8 @@ fun RecipeLinkScreen(vm: AppViewModel) {
         item {
             AppCard {
                 CardTitle("Paste the recipe's link")
-                OutlinedTextField(url, { url = it.trim(); error = null }, label = { Text("https://…") }, singleLine = true,
-                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+                androidx.compose.material3.TextField(url, { url = it.trim(); error = null }, label = { Text("https://…") }, singleLine = true,
+                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors())
                 Button(onClick = {
                     busy = true; error = null; result = null
                     scope.launch {

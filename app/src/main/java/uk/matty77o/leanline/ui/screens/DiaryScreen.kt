@@ -7,6 +7,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -528,10 +530,18 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                NumField("Amount", grams, { grams = it }, suffix = "g", error = g == null || g <= 0)
-                g?.takeIf { it > 0 && l.grams > 0 }?.let { Note("${f0(l.kcal * it / l.grams)} kcal") }
+                uk.matty77o.leanline.ui.NumberDial("Amount", grams, { grams = it }, "grams", OneUi.Green, step = 5.0, max = 5000.0,
+                    hint = if (l.grams > 0) "was ${f0(l.grams)} g" else null, error = g == null || g <= 0)
                 Spacer(Modifier.height(10.dp))
-                uk.matty77o.leanline.ui.TimeChip(minute, "Eaten at") { minute = it }
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(g?.takeIf { it > 0 && l.grams > 0 }?.let { "${f0(l.kcal * it / l.grams)} kcal" } ?: "– kcal",
+                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text("for this amount", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                    uk.matty77o.leanline.ui.TimeChip(minute, "Eaten at") { minute = it }
+                }
                 Spacer(Modifier.height(12.dp))
                 // Two rows of two so every meal name fits in full.
                 Meal.entries.chunked(2).forEach { pair ->
@@ -628,23 +638,41 @@ private fun StepsSleepCard(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEn
 @Composable
 fun StepsSleepDialog(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEntity?, day: Long, onDismiss: () -> Unit) {
     var steps by remember { mutableStateOf(de?.steps?.toString() ?: "") }
-    var sleep by remember { mutableStateOf(de?.sleepHours?.let { f1(it) } ?: "") }
+    var sleepMin by remember { mutableStateOf(de?.sleepHours?.let { Math.round(it * 60).toInt() }) }
+    val week by remember(day) { vm.daysFlow(day - 6, day) }.collectAsState(initial = emptyList())
+    val byDay = week.associateBy { it.epochDay }
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text("Steps and sleep") },
         text = {
-            Column {
-                NumField("Steps", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
-                NumField("Sleep", sleep, { sleep = it }, suffix = "hours")
-                Note("Your own entry takes priority over Health Connect for this day.")
-            }
+            StepsSleepBody(day, steps, { steps = it }, sleepMin, { sleepMin = it },
+                (6 downTo 1).map { byDay[day - it]?.steps?.toDouble() }, (6 downTo 1).map { byDay[day - it]?.sleepHours })
         },
         confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
             vm.updateDay(day) { it.copy(steps = steps.toIntOrNull(), stepsSource = if (steps.isNotBlank()) "Manual" else null,
-                sleepHours = sleep.toDoubleUk()?.takeIf { h -> h in 0.0..24.0 }, sleepSource = if (sleep.isNotBlank()) "Manual" else null) }
+                sleepHours = sleepMin?.let { m -> m / 60.0 }?.takeIf { h -> h in 0.0..24.0 }, sleepSource = if (sleepMin != null) "Manual" else null) }
             onDismiss()
         }) { Text("Save") } },
         dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
             vm.updateDay(day) { it.copy(stepsSource = null, sleepSource = null) }; vm.syncAll(true); onDismiss()
         }) { Text("Use Health Connect") } })
+}
+
+/** The inside of the Steps and sleep pop-up: two dials, each with the last week as little bars (this day last). */
+@Composable
+fun StepsSleepBody(day: Long, steps: String, onSteps: (String) -> Unit, sleepMin: Int?, onSleep: (Int?) -> Unit,
+                   stepsBefore: List<Double?>, sleepBefore: List<Double?>) {
+    val letters = uk.matty77o.leanline.ui.dayLetters(day)
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        uk.matty77o.leanline.ui.NumberDial("Steps", steps, { onSteps(it) }, "steps", OneUi.Orange, step = 500.0, max = 100_000.0, start = 0.0,
+            hint = steps.toIntOrNull()?.let { "${it * 100 / 10_000}% of 10,000" })
+        uk.matty77o.leanline.ui.MiniBars(stepsBefore + steps.toDoubleOrNull(), letters, OneUi.Orange, goal = 10_000.0,
+            caption = "Last 7 days · dashed line is 10,000", modifier = Modifier.padding(horizontal = 6.dp))
+        Spacer(Modifier.height(4.dp))
+        uk.matty77o.leanline.ui.DurationDial("Sleep", sleepMin, onSleep, OneUi.Purple,
+            hint = sleepMin?.let { m -> when { m < 7 * 60 -> "under 7 h"; m <= 9 * 60 -> "in the healthy range"; else -> "a long one" } })
+        uk.matty77o.leanline.ui.MiniBars(sleepBefore + sleepMin?.let { it / 60.0 }, letters, OneUi.Purple, goal = 7.0,
+            caption = "Last 7 nights · dashed line is 7 hours", modifier = Modifier.padding(horizontal = 6.dp))
+        Note("Your own entry takes priority over Health Connect for this day.")
+    }
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

@@ -1295,6 +1295,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- body: measurements and progress photos ----------
     val measurements = dao.measurements().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Day rows for a range (steps, sleep), for the little charts in pop-ups. */
+    fun daysFlow(from: Long, to: Long) = dao.daysBetween(from, to)
     val photos = dao.photos().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     fun saveMeasurement(m: uk.matty77o.leanline.data.MeasurementEntity) = viewModelScope.launch { dao.saveMeasurement(m) }
     fun deleteMeasurement(m: uk.matty77o.leanline.data.MeasurementEntity) = viewModelScope.launch { dao.deleteMeasurement(m) }

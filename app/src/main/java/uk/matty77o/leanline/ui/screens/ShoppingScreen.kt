@@ -57,8 +57,8 @@ fun ShoppingScreen(vm: AppViewModel) {
             AppCard {
                 CardTitle("Add an item")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Item") }, singleLine = true, modifier = Modifier.weight(1.6f), shape = RoundedCornerShape(16.dp))
-                    OutlinedTextField(amount, { amount = it }, label = { Text("Amount") }, singleLine = true, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp))
+                    androidx.compose.material3.TextField(name, { name = it }, label = { Text("Item") }, singleLine = true, modifier = Modifier.weight(1.6f), shape = RoundedCornerShape(16.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
+                    androidx.compose.material3.TextField(amount, { amount = it }, label = { Text("Amount") }, singleLine = true, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
                 }
                 Button(onClick = { vm.addShopping(name, amount); name = ""; amount = "" }, enabled = name.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add to list") }

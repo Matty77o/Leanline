@@ -179,7 +179,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
             text = { Column {
                 Text("For example: \"Big Mac on Saturday, Chinese takeaway Friday, doughnut 3 times, pizza 1,600 kcal\". Your AI reads it into a list; calories come from what you write or official menus, otherwise you add them.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                OutlinedTextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                androidx.compose.material3.TextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 if (!hasWorker) Text("Turn on AI in Me → AI photos and ideas to use this.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
                 err?.let { Text(it, color = OneUi.Red, style = MaterialTheme.typography.bodySmall) }
             } },
@@ -210,11 +210,11 @@ private fun AddWantDialog(ctx: Context, dayNames: List<LocalDate>, onClose: () -
     val hits = if (name.length >= 3) menu.filter { it.second.name.contains(name, true) || "${it.first} ${it.second.name}".contains(name, true) }.take(5) else emptyList()
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose, title = { Text("Add a food") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-            OutlinedTextField(name, { name = it }, label = { Text("What is it?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            androidx.compose.material3.TextField(name, { name = it }, label = { Text("What is it?") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             hits.forEach { (chain, it) -> Text("$chain · ${it.name} · ${it.kcal} kcal", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue,
                 modifier = Modifier.fillMaxWidth().clickable { name = it.name; kcal = it.kcal.toString() }.padding(vertical = 6.dp)) }
-            OutlinedTextField(kcal, { v -> kcal = v.filter { it.isDigit() }.take(5) }, label = { Text("Calories") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            androidx.compose.material3.TextField(kcal, { v -> kcal = v.filter { it.isDigit() }.take(5) }, label = { Text("Calories") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             Text("When?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(day == null, { day = null }, label = { Text("Any day") })

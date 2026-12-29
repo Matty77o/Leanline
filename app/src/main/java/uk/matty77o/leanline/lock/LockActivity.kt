@@ -225,10 +225,10 @@ fun LockContent(
         }
         if (showCode) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                OutlinedTextField(code, onCodeChange, label = { Text(codeError ?: "Emergency code") }, isError = codeError != null,
+                androidx.compose.material3.TextField(code, onCodeChange, label = { Text(codeError ?: "Emergency code") }, isError = codeError != null,
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    modifier = Modifier.weight(1f))
+                    modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 TextButton(onClick = onCodeSubmit) { Text("Unlock", color = uk.matty77o.leanline.ui.Immersive.Accent) }
             }
         }

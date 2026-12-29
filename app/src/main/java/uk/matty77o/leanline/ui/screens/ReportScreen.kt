@@ -101,10 +101,10 @@ fun ReportScreen(vm: AppViewModel) {
                     }
                 }, enabled = !busy && canMake, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Making the PDF…" else "Create and share PDF") }
                 // Email to your GP: the address stays on this phone only
-                androidx.compose.material3.OutlinedTextField(gpEmail, { gpEmail = it; gpPrefs.edit().putString("gp_email", it.trim()).apply() },
+                androidx.compose.material3.TextField(gpEmail, { gpEmail = it; gpPrefs.edit().putString("gp_email", it.trim()).apply() },
                     label = { Text("Your GP practice's email (optional)") }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email),
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 Button(onClick = {
                     busy = true; status = null
                     scope.launch {

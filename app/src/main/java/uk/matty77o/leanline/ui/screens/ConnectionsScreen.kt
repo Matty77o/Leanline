@@ -269,8 +269,8 @@ private fun HouseholdSyncCard() {
                 TextFieldRow("Database name", db, { db = it }, Modifier.weight(0.6f))
             }
             TextFieldRow("User", user, { user = it })
-            androidx.compose.material3.OutlinedTextField(pass, { pass = it }, label = { Text("Password") }, singleLine = true,
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            androidx.compose.material3.TextField(pass, { pass = it }, label = { Text("Password") }, singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextFieldRow("Household code", code, { code = it.uppercase() }, Modifier.weight(1f))
                 TextButton(onClick = { code = S.newCode() }) { Text("New code") }

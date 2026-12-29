@@ -167,12 +167,12 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
     val fx = uk.matty77o.leanline.ui.focusNutrient()
     SubPage(if (r.recipeId != null) "Add ingredient" else "Add to ${r.meal.label.lowercase()}", { nav.pop() }, if (r.recipeId != null) "To your recipe" else Dates.friendly(r.day)) {
         item {
-            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            androidx.compose.material3.TextField(q, { q = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 placeholder = { Text("Search foods and UK products") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, singleLine = true,
                 shape = RoundedCornerShape(28.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.searchOnline(q) }),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface, focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = Color.Transparent))
+                    unfocusedBorderColor = Color.Transparent), )
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -591,13 +591,13 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
                 item { uk.matty77o.leanline.ui.PillRow(uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries.map { it.label.replace("spoon", " sp.").replace("Tea sp.", "Tsp").replace("Table sp.", "Tbsp").replace("Dessert sp.", "Dsp") },
                     uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries.indexOf(spoon)) { spoon = uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries[it] } }
                 item { uk.matty77o.leanline.ui.PillRow(listOf("Level", "Heaped"), if (heaped) 1 else 0) { heaped = it == 1 } }
-                item { NumField("How many", count, { count = it }) }
+                item { uk.matty77o.leanline.ui.NumberDial("How many", count, { count = it }, "spoons", OneUi.Blue, step = 0.5, decimals = 1, min = 0.5, max = 50.0, start = 1.0) }
                 item {
-                    Text(when {
-                        n == null -> "Type how many spoons."
-                        g == null -> "There's no reliable figure for a heaped ${spoon.label.lowercase()} of ${ing.name.lowercase()}. Heaped can be nearly double level, so weigh it if it matters."
-                        else -> "≈ ${uk.matty77o.leanline.ui.f0(g)} g" + (if (g < 10) " (${String.format(java.util.Locale.UK, "%.1f", g)} g)" else "")
-                    }, style = MaterialTheme.typography.titleLarge, color = OneUi.Blue, modifier = Modifier.padding(vertical = 6.dp))
+                    if (n != null && g != null) uk.matty77o.leanline.ui.ResultPanel(
+                        "≈ " + (if (g < 10) String.format(java.util.Locale.UK, "%.1f", g) else uk.matty77o.leanline.ui.f0(g)) + " g",
+                        "${ing.name} · ${if (heaped) "heaped" else "level"}", OneUi.Green)
+                    else Text(if (n == null) "Type how many spoons." else "There's no reliable figure for a heaped ${spoon.label.lowercase()} of ${ing.name.lowercase()}. Heaped can be nearly double level, so weigh it if it matters.",
+                        style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(vertical = 6.dp))
                 }
                 uk.matty77o.leanline.engine.SpoonGuide.ALL.forEach { i -> item {
                     Row(Modifier.fillMaxWidth().clickable { ing = i }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
