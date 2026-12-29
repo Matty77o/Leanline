@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +47,7 @@ import androidx.compose.ui.window.DialogProperties
 private val LocalPillMain = compositionLocalOf { true }
 
 /**
- * Lemy's pop-up: a floating card that rises from the bottom (One UI style, easy to reach),
+ * Lemy's pop-up: a floating card in the middle of the screen, clear of the bars,
  * big rounded corners, a fine edge, and full-width pill buttons stacked under the content.
  * Same shape of call as Material's AlertDialog so every pop-up in the app uses it.
  */
@@ -68,7 +65,7 @@ fun LemyDialog(
 ) {
     Dialog(onDismissRequest = onDismissRequest,
         properties = DialogProperties(dismissOnBackPress = properties.dismissOnBackPress,
-            dismissOnClickOutside = properties.dismissOnClickOutside, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            dismissOnClickOutside = properties.dismissOnClickOutside, usePlatformDefaultWidth = false)) {
         val reduced = LocalReducedMotion.current
         val rise = remember { Animatable(if (reduced) 1f else 0f) }
         LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 420f)) }
@@ -76,15 +73,14 @@ fun LemyDialog(
         BoxWithConstraints(
             Modifier.fillMaxSize()
                 .clickable(outside, null, enabled = properties.dismissOnClickOutside, onClick = onDismissRequest)
-                .statusBarsPadding().navigationBarsPadding().imePadding()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            contentAlignment = Alignment.BottomCenter
+                .padding(horizontal = 16.dp, vertical = 28.dp),
+            contentAlignment = Alignment.Center
         ) {
             LemyDialogCard(
                 modifier.heightIn(max = maxHeight)
                     .graphicsLayer {
                         alpha = rise.value.coerceIn(0f, 1f)
-                        translationY = (1f - rise.value) * 60.dp.toPx()
+                        translationY = (1f - rise.value) * 40.dp.toPx()
                         val s = 0.96f + 0.04f * rise.value; scaleX = s; scaleY = s
                     }
                     // Swallow taps on the card so they don't close it.

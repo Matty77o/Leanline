@@ -242,7 +242,10 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
         Row(verticalAlignment = Alignment.CenterVertically) {
             EmojiBadge(meal.emoji, meal.tint, 46.dp)
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
+            var mealOpen by remember { mutableStateOf(false) }
+            if (mealOpen) MealNutritionDialog(vm, meal, items, targets) { mealOpen = false }
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                .then(if (items.isNotEmpty()) Modifier.clickable { mealOpen = true } else Modifier)) {
                 Text(meal.label, style = MaterialTheme.typography.titleLarge)
                 val fx = uk.matty77o.leanline.ui.focusNutrient()
                 val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
@@ -382,13 +385,67 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
     )
 }
 
+/** Tap a meal's name: everything in it added up, in the same layout as one food, plus what made up the calories. */
+@Composable
+private fun MealNutritionDialog(vm: AppViewModel, meal: Meal, items: List<FoodLogEntity>, targets: Targets, onDismiss: () -> Unit) {
+    val prof by vm.profile.collectAsState()
+    val total = remember(items) { mealTotal(meal, items) }
+    val takeaway = items.any { it.name.endsWith("(takeaway)") }
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = null,
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                FoodNutritionContent(total, targets, prof?.healthProfile(),
+                    subtitle = "${items.size} ${if (items.size == 1) "item" else "items"} · " +
+                        (if (takeaway) "" else "${f0(total.grams)} g · ") + Dates.time(items.minOf { it.minuteOfDay }) +
+                        (items.maxOf { it.minuteOfDay }.takeIf { it != items.minOf { m -> m.minuteOfDay } }?.let { "–${Dates.time(it)}" } ?: ""),
+                    trafficLights = !takeaway)
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                Text("Where the calories came from", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                MealBreakdown(items, meal.tint)
+            }
+        },
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Close") } })
+}
+
+/** One food log adding up every item in a meal (for the shared nutrition layout). */
+internal fun mealTotal(meal: Meal, items: List<FoodLogEntity>) = FoodLogEntity(
+    epochDay = items.firstOrNull()?.epochDay ?: 0, minuteOfDay = items.minOfOrNull { it.minuteOfDay } ?: 0, meal = meal.name, foodId = null,
+    name = meal.label, grams = items.sumOf { it.grams }, kcal = items.sumOf { it.kcal }, protein = items.sumOf { it.protein },
+    fat = items.sumOf { it.fat }, satFat = items.sumOf { it.satFat }, carbs = items.sumOf { it.carbs }, sugars = items.sumOf { it.sugars },
+    fibre = items.sumOf { it.fibre }, salt = items.sumOf { it.salt }, polyols = items.sumOf { it.polyols })
+
+/** Each item's share of the meal's calories, biggest first. */
+@Composable
+internal fun MealBreakdown(items: List<FoodLogEntity>, tint: Color) {
+    val total = items.sumOf { it.kcal }.takeIf { it > 0 } ?: 1.0
+    items.sortedByDescending { it.kcal }.forEach { f ->
+        val share = (f.kcal / total).coerceIn(0.0, 1.0)
+        Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(f.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text("${f0(f.kcal)} kcal", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                Text(pct(f.kcal, total), style = MaterialTheme.typography.labelSmall, color = Muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(40.dp))
+            }
+            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(tint.copy(alpha = 0.16f))) {
+                Box(Modifier.fillMaxWidth(share.toFloat()).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(tint))
+            }
+        }
+    }
+}
+
 /** The body of the food pop-up (also used for screenshots). */
 @Composable
-internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk.matty77o.leanline.engine.HealthProfile? = null) {
-    val portion = l.name.endsWith("(takeaway)")
+internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk.matty77o.leanline.engine.HealthProfile? = null,
+                                  subtitle: String? = null, trafficLights: Boolean = true) {
+    val portion = l.name.endsWith("(takeaway)") || !trafficLights
             Column {
                 Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text((if (portion) "1 portion" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(subtitle ?: ((if (portion) "1 portion" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}"), style = MaterialTheme.typography.bodyMedium, color = Muted)
                 Spacer(Modifier.height(14.dp))
                 // Calories ring + where they come from
                 Row(verticalAlignment = Alignment.CenterVertically) {
