@@ -476,16 +476,21 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
         fun g1(v: Double) = String.format(java.util.Locale.UK, "%.1f", v)
         val win = remember(points) { GlucoseWindowStats.of(points.filter { it.ms >= now - 3_600_000L }) }
         val c = glucoseColour(g.latest.mmol)
+        // Big reading on the left; the arrow and status pill sit together on one line beside it, units underneath,
+        // so the pill never gets squeezed onto two lines (e.g. "Very high" with large text).
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(g1(g.latest.mmol), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onSurface)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(GlucoseWindowStats.arrow(win?.ratePer15).ifEmpty { Glucose.arrow(g.latest.direction) }, style = MaterialTheme.typography.headlineMedium, color = c)
-                Text("mmol/L" + (win?.ratePer15?.let { " · ${if (it >= 0) "+" else "−"}${g1(kotlin.math.abs(it))}/15m" } ?: ""), style = MaterialTheme.typography.labelMedium, color = Muted)
+            Text(g1(g.latest.mmol), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(GlucoseWindowStats.arrow(win?.ratePer15).ifEmpty { Glucose.arrow(g.latest.direction) }, style = MaterialTheme.typography.headlineMedium, color = c)
+                    Spacer(Modifier.width(8.dp))
+                    val status = when { g.latest.mmol < 3.9 -> "Low"; g.latest.mmol > 13.9 -> "Very high"; g.latest.mmol > 10.0 -> "High"; else -> "In range" }
+                    Text(status, style = MaterialTheme.typography.labelLarge, color = c, maxLines = 1, softWrap = false,
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(c.copy(alpha = 0.16f)).padding(horizontal = 12.dp, vertical = 5.dp))
+                }
+                Text("mmol/L" + (win?.ratePer15?.let { " · ${if (it >= 0) "+" else "−"}${g1(kotlin.math.abs(it))}/15m" } ?: ""), style = MaterialTheme.typography.labelMedium, color = Muted,
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.weight(1f))
-            val status = when { g.latest.mmol < 3.9 -> "Low"; g.latest.mmol > 13.9 -> "Very high"; g.latest.mmol > 10.0 -> "High"; else -> "In range" }
-            Text(status, style = MaterialTheme.typography.labelLarge, color = c,
-                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(c.copy(alpha = 0.16f)).padding(horizontal = 14.dp, vertical = 7.dp))
         }
         // Lemy only speaks up when there's something to say.
         advice?.takeIf { it.kind != uk.matty77o.leanline.engine.GlucoseCoach.Kind.STEADY }?.let { LemyGlucoseLine(it.text) }
