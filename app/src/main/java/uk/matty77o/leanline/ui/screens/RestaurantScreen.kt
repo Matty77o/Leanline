@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +61,9 @@ fun RestaurantScreen(vm: AppViewModel, m: DashboardModel) {
                     chains.forEach { ch ->
                         Row(Modifier.fillMaxWidth().clickable { chain = ch }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(ch.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            Text("${ch.items.count { it.kcal <= left }} fit", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            val fits = ch.items.count { it.kcal <= left }
+                            Text(if (left > 0) "$fits under ${f0(left)} kcal" else "${ch.items.size} items", color = Muted, style = MaterialTheme.typography.bodySmall)
+                            Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Muted, modifier = Modifier.padding(start = 4.dp))
                         }
                     }
                 }

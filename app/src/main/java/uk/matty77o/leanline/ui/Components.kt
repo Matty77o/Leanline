@@ -433,7 +433,7 @@ fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(modifier.clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick).padding(horizontal = 8.dp, vertical = 11.dp),
-        contentAlignment = Alignment.Center) { FitText(text, MaterialTheme.typography.labelLarge, fg) }
+        contentAlignment = Alignment.Center) { FitText(text, MaterialTheme.typography.labelLarge, fg, minSize = 11.sp) }
 }
 
 /**
@@ -465,7 +465,8 @@ fun ButtonText(text: String) = FitText(text, MaterialTheme.typography.labelLarge
 @Composable
 fun PillRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEachIndexed { i, s -> Pill(s, i == selected, Modifier.weight(1f)) { onSelect(i) } }
+        // Longer labels get a little more room, so "Tomorrow" doesn't shrink next to "Today".
+        options.forEachIndexed { i, s -> Pill(s, i == selected, Modifier.weight(s.length.coerceIn(3, 14) + 5f)) { onSelect(i) } }
     }
 }
 

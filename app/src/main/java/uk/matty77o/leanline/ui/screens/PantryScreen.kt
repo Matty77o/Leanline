@@ -139,7 +139,8 @@ fun PantryScreen(vm: AppViewModel) {
         val here = all.filter { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         val usedUp = all.filterNot { uk.matty77o.leanline.engine.PantryStock.inStock(stock(it)) }
         if (here.isEmpty()) item {
-            AppCard { Text(if (snacksOnly) "No snacks in stock${if (searching) " match \"${query.trim()}\"" else ""}. Tick \"It's a snack\" on an item to add it." else if (searching) "Nothing in stock matches \"${query.trim()}\"." else "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
+            if (!snacksOnly && !searching) uk.matty77o.leanline.ui.EmptyState(PLACES[place].second.substringBefore(' '), "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet", "Scan a barcode or type something in, and Lemy can suggest meals from what's in.")
+            else AppCard { Text(if (snacksOnly) "No snacks in stock${if (searching) " match \"${query.trim()}\"" else ""}. Tick \"It's a snack\" on an item to add it." else if (searching) "Nothing in stock matches \"${query.trim()}\"." else "Nothing in the ${PLACES[place].second.substringAfter(' ').lowercase()} yet. Scan a barcode or type something in.", color = Muted) }
         }
         here.forEach { i ->
             item(key = i.id) {

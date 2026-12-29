@@ -775,7 +775,7 @@ private fun FoodTools() {
     val nav = LocalNav.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var more by remember { mutableStateOf(false) }
-    val main = listOf(Triple("🗓️", "Week's meals", Route.WeekPlan), Triple("🛒", "Shopping", Route.Shopping), Triple("🍽️", "Eating out", Route.Restaurant))
+    val main = listOf(Triple("🗓️", "Planner", Route.WeekPlan), Triple("🛒", "Shopping", Route.Shopping), Triple("🍽️", "Eating out", Route.Restaurant))
     val all = listOf(
         Triple("🍕", "Meal & exercise", Route.TreatScheduler), Triple("🌍", "Recipe ideas", Route.WorldRecipes), Triple("📊", "Food insights", Route.FoodInsights),
         Triple("✅", "Habits", Route.Habits), Triple("📅", "Meal plan", Route.MealPlan), Triple("🥡", "Takeaway night", Route.Takeaway),

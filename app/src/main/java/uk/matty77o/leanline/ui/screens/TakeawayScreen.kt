@@ -46,7 +46,7 @@ fun TakeawayScreen(vm: AppViewModel) {
     val days = (0L..7L).map { today + it }
     val amounts = listOf(600, 900, 1200, 1500)
     fun dayName(d: Long) = when (d) {
-        today -> "Today"; today + 1 -> "Tomorrow"
+        today -> "Today"
         else -> LocalDate.ofEpochDay(d).let { it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.UK) + " " + it.dayOfMonth }
     }
     SubPage("Takeaway nights", { nav.pop() }, "Plan it, save up for it, enjoy it") {
@@ -55,7 +55,9 @@ fun TakeawayScreen(vm: AppViewModel) {
                 CardTitle("Plan a takeaway")
                 Text("Which night?", style = MaterialTheme.typography.labelLarge, color = Muted)
                 days.chunked(4).forEachIndexed { row, chunk ->
-                    PillRow(chunk.map(::dayName), if (dayIdx / 4 == row) dayIdx % 4 else -1) { dayIdx = row * 4 + it }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        chunk.forEachIndexed { i, d -> uk.matty77o.leanline.ui.Pill(dayName(d), dayIdx == row * 4 + i, Modifier.weight(1f)) { dayIdx = row * 4 + i } }
+                    }
                     Spacer(Modifier.height(6.dp))
                 }
                 Text("Roughly how many extra calories?", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 6.dp))

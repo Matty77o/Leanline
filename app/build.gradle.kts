@@ -84,7 +84,7 @@ android {
         minSdk = 26
         targetSdk = if (api37 != null) 37 else 36
         versionCode = runNumber + 100
-        versionName = "3.5.0"
+        versionName = "4.0.0"
         buildConfigField("String", "PRIVACY_URL", "\"https://github.com/Matty77o/Lemy/blob/main/PRIVACY.md\"")
         // AdMob: Google's public test IDs unless the real ones are given (CI secrets ADMOB_APP_ID / ADMOB_BANNER_ID).
         val appId = System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544~3347511713"

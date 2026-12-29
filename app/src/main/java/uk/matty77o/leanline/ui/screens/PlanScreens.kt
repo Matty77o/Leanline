@@ -83,7 +83,7 @@ fun AchievementsScreen(vm: AppViewModel) {
     var data by remember { mutableStateOf<Pair<List<Achievements.Badge>, Map<String, Achievements.Streak>>?>(null) }
     LaunchedEffect(Unit) { data = runCatching { vm.achievements() }.getOrNull() }
     SubPage("Achievements", { nav.pop() }, "Worked out from your diary") {
-        val d = data ?: return@SubPage
+        val d = data ?: run { item { AppCard { uk.matty77o.leanline.ui.SkeletonRows(4) } }; return@SubPage }
         item {
             AppCard {
                 CardTitle("Streaks")

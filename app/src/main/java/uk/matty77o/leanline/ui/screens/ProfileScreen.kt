@@ -150,9 +150,13 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Text("Meal split (%)", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Breakfast", "Lunch", "Dinner", "Snacks").forEachIndexed { i, label ->
-                        NumField(label, shares[i], { v -> shares = shares.toMutableList().also { it[i] = v.filter(Char::isDigit) } }, Modifier.weight(1f), decimal = false)
+                val mealColours = listOf(OneUi.Amber, OneUi.Green, OneUi.Purple, OneUi.Pink)
+                listOf("Breakfast", "Lunch", "Dinner", "Snacks").withIndex().chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                        pair.forEach { (i, label) ->
+                            uk.matty77o.leanline.ui.NumberTile(label, shares[i], { v -> shares = shares.toMutableList().also { it[i] = v.filter(Char::isDigit) } },
+                                "%", mealColours[i], Modifier.weight(1f), decimal = false)
+                        }
                     }
                 }
                 if (!sharesOk) Text("The four must add up to 100%", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)

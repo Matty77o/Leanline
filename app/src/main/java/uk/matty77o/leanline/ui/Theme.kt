@@ -127,7 +127,10 @@ fun LeanTheme(content: @Composable () -> Unit) {
     val season = remember(plus, seasonOn) { if (plus && seasonOn) uk.matty77o.leanline.engine.Seasons.now() else null }
     val scheme = season?.let { SeasonTheme.apply(scheme0, it, dark) } ?: scheme0
     CompositionLocalProvider(LocalReducedMotion provides reduced, LocalDark provides dark, LocalLookVersion provides version) {
-        MaterialTheme(colorScheme = scheme, typography = Type, shapes = ExpressiveShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = Type, shapes = ExpressiveShapes) {
+            // Text with no colour of its own follows the theme (it was black in dark mode).
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }
 

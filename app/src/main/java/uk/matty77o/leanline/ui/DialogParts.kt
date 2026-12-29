@@ -259,3 +259,16 @@ fun MiniTrend(points: List<Double>, accent: Color, caption: String? = null, modi
 fun dayLetters(lastDay: Long, n: Int = 7): List<String> = (n - 1 downTo 0).map { back ->
     java.time.LocalDate.ofEpochDay(lastDay - back).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, Locale.UK)
 }
+
+/** A friendly empty page: a big emoji, a short line and what to do next. */
+@Composable
+fun EmptyState(emoji: String, title: String, text: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(84.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Text(emoji, style = MaterialTheme.typography.displaySmall)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 14.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+}

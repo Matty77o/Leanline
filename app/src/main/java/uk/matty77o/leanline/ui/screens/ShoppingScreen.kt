@@ -64,6 +64,7 @@ fun ShoppingScreen(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add to list") }
             }
         }
+        if (items.isEmpty()) item { uk.matty77o.leanline.ui.EmptyState("🛒", "Your list is empty", "Add things above, send a recipe's ingredients here, or plan the week's meals and Lemy fills it in.") }
         if (recipes.isNotEmpty()) item {
             AppCard {
                 CardTitle("Add a recipe's ingredients")

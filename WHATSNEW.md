@@ -1,8 +1,9 @@
-# What's new in Lemy 3.5
+# What's new in Lemy 4.0
 
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
-## 🐆 Lemy 3.5: the big Lemy update
+## 🐆 Lemy 4.0: the big Lemy update
+- **A tidy-up of every screen for 4.0.** In dark mode, page titles and some labels were drawn in black on the dark background, so they were nearly invisible. They're now clear everywhere. Choices like "Today, Tue 30, Wed 31" no longer shrink to tiny text, game tiles don't cut their descriptions off, the meal split is four clear tiles, empty lists say what to do next, and the restaurant list says how many dishes fit what you've got left.
 - **Tap a meal's name to see the whole meal.** Breakfast, lunch, dinner or snacks: the total calories, the share of your day, carbs, protein, fat and the rest added up, plus which foods the calories came from.
 - **Pop-ups made for numbers.** Big numbers with − and + buttons (hold to go faster), sleep in hours and minutes, your last week of steps and sleep as little charts, and your recent weigh-ins as a trend line.
 - **Fixed: pop-ups running under the bottom of the screen.** They now sit in the middle, clear of the navigation bar.

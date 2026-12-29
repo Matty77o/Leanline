@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -409,14 +410,15 @@ fun SnackGamesHub(onPick: (SnackGame) -> Unit) {
         SnackGame.entries.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { g ->
-                    Column(Modifier.weight(1f).height(124.dp).clip(RoundedCornerShape(24.dp))
+                    Column(Modifier.weight(1f).heightIn(min = 124.dp).clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable {
                             if (plus || g.ordinal < 2) onPick(g) else nav.push(uk.matty77o.leanline.ui.Route.Plus(uk.matty77o.leanline.plus.PlusFeature.ALL_GAMES)) }.padding(14.dp)) {
                         if (g == SnackGame.WHACK) uk.matty77o.leanline.ui.LemyIcon(36.dp, mood = uk.matty77o.leanline.lemy.Mood.CHEEKY) else Text(g.emoji, fontSize = 30.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text(g.title + if (!plus && g.ordinal >= 2) " 🔒" else "", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(12.dp))
+                        Text(g.title + if (!plus && g.ordinal >= 2) " 🔒" else "", style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(if (g == SnackGame.BREATHE || g == SnackGame.MATCH) g.blurb else GameScores.best(ctx, g).let { if (it > 0) "Best $it" else g.blurb },
-                            style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, minLines = 2)
+                            style = MaterialTheme.typography.bodySmall, color = Muted, maxLines = 2, minLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
