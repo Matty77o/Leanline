@@ -30,9 +30,12 @@ data class Nutrients(
     }
 }
 
-data class ConsistencyCheck(val declaredKcal: Double, val computedKcal: Double, val diffKcal: Double, val ok: Boolean) {
+data class ConsistencyCheck(val declaredKcal: Double, val computedKcal: Double, val diffKcal: Double, val ok: Boolean,
+                            /** The most likely reason the figures disagree, when one fits. */
+                            val likelyCause: String? = null) {
     val message get() = if (ok) "Calories match the nutrients (within tolerance)"
-    else "Label says ${fmt(declaredKcal, 0)} kcal but the nutrients add up to ${fmt(computedKcal, 0)} kcal - please double-check"
+    else "Label says ${fmt(declaredKcal, 0)} kcal but the nutrients add up to ${fmt(computedKcal, 0)} kcal - please double-check" +
+        (likelyCause?.let { ". $it" } ?: "")
 }
 
 object Nutrition {
@@ -48,7 +51,22 @@ object Nutrition {
         val computed = atwaterKcal(per100)
         val diff = per100.kcal - computed
         val tol = max(15.0, per100.kcal * 0.12)
-        return ConsistencyCheck(per100.kcal, computed, diff, abs(diff) <= tol)
+        val ok = abs(diff) <= tol
+        return ConsistencyCheck(per100.kcal, computed, diff, ok, if (ok) null else likelyCause(per100, computed, tol))
+    }
+
+    /**
+     * Why a label's calories might not match its nutrients. Only the common, checkable mix-ups:
+     * energy typed in kJ, or US-style carbs that include fibre.
+     * It never changes anything; it just says what to look for on the pack.
+     */
+    private fun likelyCause(n: Nutrients, computed: Double, tol: Double): String? = when {
+        computed > 0 && abs(n.kcal - computed * Energy.KJ_PER_KCAL) <= tol * Energy.KJ_PER_KCAL ->
+            "The calories look like the kJ figure: about ${fmt(n.kcal / Energy.KJ_PER_KCAL, 0)} kcal"
+        n.fibre > 0 && abs(n.kcal - (computed - 4.0 * n.fibre)) <= tol ->
+            "The carbs look like a US-style total that includes fibre"
+        computed < 1 && n.kcal > 30 -> "The carbs, protein and fat look like they're missing"
+        else -> null
     }
 
     /** Internal sanity rules that make a label impossible rather than just inconsistent. */

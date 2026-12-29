@@ -75,9 +75,9 @@ fun InRangeScreen(vm: AppViewModel) {
     SubPage("Exercise till I'm in range", { nav.pop() }, "Gentle exercise while your sugar is high, watched live") {
         item {
             AppCard {
-                Text(latest?.let { f1(it.mmol) } ?: "–", fontSize = 56.sp, fontWeight = FontWeight.Bold,
+                Text(latest?.let { uk.matty77o.leanline.ui.d1(it.mmol) } ?: "–", fontSize = 56.sp, fontWeight = FontWeight.Bold,
                     color = when { latest == null -> Muted; latest.mmol <= InRangeSession.TARGET -> OneUi.Green; latest.mmol >= InRangeSession.KETONE_CHECK -> OneUi.Red; else -> OneUi.Orange })
-                Text("mmol/L now · stopping at ${f1(InRangeSession.TARGET)}", color = Muted)
+                Text("mmol/L now · stopping at ${uk.matty77o.leanline.ui.d1(InRangeSession.TARGET)}", color = Muted)
                 if (start > 0) Text("${(now - start) / 60_000} of up to ${InRangeSession.MAX_MINUTES} min", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             }
         }
@@ -110,12 +110,12 @@ fun InRangeScreen(vm: AppViewModel) {
                 AppCard { Text("This needs a glucose reading from the last 15 minutes (Nightscout or CamAPS FX), so I can watch it while you move.") }
             }
             latest.mmol <= InRangeSession.START_ABOVE -> item {
-                AppCard { Text("You're at ${f1(latest.mmol)}. This is for when you're above ${f1(InRangeSession.START_ABOVE)}.") }
+                AppCard { Text("You're at ${uk.matty77o.leanline.ui.d1(latest.mmol)}. This is for when you're above ${uk.matty77o.leanline.ui.d1(InRangeSession.START_ABOVE)}.") }
             }
             latest.mmol >= InRangeSession.KETONE_CHECK && ketonesOk != true -> item {
                 AppCard {
                     CardTitle("Check ketones first")
-                    Text("At ${f1(latest.mmol)} mmol/L, check your blood ketones before exercising. Exercise isn't advised with raised ketones." +
+                    Text("At ${uk.matty77o.leanline.ui.d1(latest.mmol)} mmol/L, check your blood ketones before exercising. Exercise isn't advised with raised ketones." +
                         if (type1) "" else " (This matters most with type 1 diabetes.)", style = MaterialTheme.typography.bodyMedium)
                     if (ketonesOk == false) Text("Then don't exercise now. Follow the plan your diabetes team gave you for high sugar and ketones, and get urgent help if you feel unwell or are being sick.",
                         color = OneUi.Red, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))

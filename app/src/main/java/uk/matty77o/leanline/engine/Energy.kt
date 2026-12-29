@@ -46,7 +46,9 @@ enum class ExerciseType(val label: String, val metLow: Double, val metMid: Doubl
     fun met(i: Intensity) = when (i) { Intensity.LOW -> metLow; Intensity.MODERATE -> metMid; Intensity.VIGOROUS -> metHigh }
 }
 
-data class Body(val sex: Sex, val ageYears: Int, val heightCm: Double, val weightKg: Double, val bodyFatPct: Double? = null, val strideM: Double? = null)
+data class Body(val sex: Sex, val ageYears: Int, val heightCm: Double, val weightKg: Double, val bodyFatPct: Double? = null, val strideM: Double? = null,
+                /** True only when the body-fat % came from a proper measurement (DEXA, Bod Pod, callipers by a professional). */
+                val bodyFatMeasured: Boolean = false)
 
 object Energy {
     const val KJ_PER_KCAL = 4.184
@@ -59,7 +61,12 @@ object Energy {
     fun bmrKatch(leanKg: Double): Double = 370.0 + 21.6 * leanKg
 
     /** Resting energy. Breathing, heart, brain, organs and temperature upkeep are all inside this figure. */
-    fun resting(b: Body): Double = bmrMifflin(b)
+    fun resting(b: Body): Double {
+        val bf = b.bodyFatPct?.takeIf { b.bodyFatMeasured && it in 5.0..60.0 } ?: return bmrMifflin(b)
+        // With a properly measured body fat, lean mass says more about resting energy than weight alone does.
+        // Half Mifflin-St Jeor, half Katch-McArdle: both are validated, and averaging limits the effect of either one's error.
+        return (bmrMifflin(b) + bmrKatch(b.weightKg * (1 - bf / 100.0))) / 2.0
+    }
 
     fun strideMetres(sex: Sex, heightCm: Double) = heightCm / 100.0 * if (sex == Sex.MALE) 0.415 else 0.413
 
@@ -106,7 +113,9 @@ data class ExerciseInput(
     /** Fitness apps usually report ACTIVE calories (above resting); some show TOTAL. */
     val claimedIsActive: Boolean = true,
     /** Steps the step counter recorded during this session (already in the day's step calories). */
-    val sessionSteps: Int? = null
+    val sessionSteps: Int? = null,
+    /** Metres climbed (GPS), for walks and runs: the step calories assume flat ground. */
+    val ascentM: Double? = null
 )
 
 data class ExerciseResult(
@@ -116,7 +125,9 @@ data class ExerciseResult(
     val counted: Boolean,
     val check: ClaimCheck?,
     /** Calories taken off because the session's steps are already counted in the day's steps. */
-    val stepOverlapKcal: Double = 0.0
+    val stepOverlapKcal: Double = 0.0,
+    /** Extra for climbing on a walk or run (its flat part is in the day's steps). */
+    val climbKcal: Double = 0.0
 )
 
 enum class ClaimVerdict(val label: String) {
@@ -171,6 +182,12 @@ object Exercise {
             else -> metGross to "MET estimate (${e.type.label}, ${e.intensity.label.lowercase()})"
         }
         val net0 = max(0.0, gross - restDuring)
+        // Walks and runs live in the day's steps, which assume flat ground. A measured climb is the one part steps miss.
+        if (e.countedInSteps) {
+            val climb = Gait.climbNetKcal(e.ascentM ?: 0.0, b.weightKg, e.type == ExerciseType.RUNNING)
+            if (climb >= 1) return ExerciseResult(gross, climb, "Flat walking is in your steps; the ${fmt(e.ascentM ?: 0.0, 0)} m of climbing adds this (ACSM uphill equation)",
+                true, check, climbKcal = climb)
+        }
         // A workout that isn't counted through steps can still put steps on the counter (football, HIIT, the elliptical).
         // Those steps' walking calories are already in the day's total, so take them off here: counted once, not twice.
         val overlap = if (!e.countedInSteps) (e.sessionSteps ?: 0).takeIf { it > 0 }?.let { minOf(net0, Energy.walkingNetKcal(it, b)) } ?: 0.0 else 0.0
@@ -185,6 +202,34 @@ object Gait {
         val vo2 = if (speedKmh >= 8.0) 0.2 * mPerMin + 3.5 else 0.1 * mPerMin + 3.5
         return vo2 / 3.5
     }
+    /**
+     * Net energy for climbing, from the ACSM vertical term: 1.8 ml O₂/kg per metre climbed walking, 0.9 running,
+     * at about 5 kcal per litre of oxygen. Going downhill isn't credited (ACSM gives it no saving or cost on the level).
+     */
+    fun climbNetKcal(ascentM: Double, weightKg: Double, running: Boolean): Double =
+        (if (running) 0.9 else 1.8) * ascentM.coerceAtLeast(0.0) * weightKg / 1000.0 * 5.0
+
+    /**
+     * Metres climbed from GPS heights. GPS height wobbles by several metres, so the heights are smoothed over five points
+     * and a rise only counts once it passes 4 m, which stops standing still on flat ground from adding up "climbs".
+     */
+    fun ascent(altitudes: List<Double>): Double {
+        if (altitudes.size < 5) return 0.0
+        val smooth = altitudes.indices.map { i -> altitudes.subList(maxOf(0, i - 2), minOf(altitudes.size, i + 3)).average() }
+        var gain = 0.0; var low = smooth[0]; var high = smooth[0]; var climbing = false
+        for (h in smooth) {
+            if (!climbing) {
+                if (h < low) low = h
+                if (h - low >= 4.0) { climbing = true; high = h }
+            } else {
+                if (h > high) high = h
+                if (high - h >= 4.0) { gain += high - low; climbing = false; low = h }
+            }
+        }
+        if (climbing) gain += high - low
+        return gain
+    }
+
     fun intensity(speedKmh: Double): Intensity = when { speedKmh < 4.0 -> Intensity.LOW; speedKmh < 6.0 -> Intensity.MODERATE; else -> Intensity.VIGOROUS }
 }
 

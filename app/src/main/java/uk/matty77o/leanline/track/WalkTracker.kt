@@ -52,19 +52,48 @@ data class TrackState(
     val speedKmh get() = if (elapsedMin > 0.5) distanceM / 1000 / (elapsedMin / 60) else 0.0
 }
 
-/** Personal stride learned from GPS walks paired with Health Connect steps. */
+/**
+ * Personal stride learned from every walk with a measured distance (Lemy's GPS walks, or a watch's GPS via Health Connect)
+ * and the steps taken during it. Uses the step-weighted median of the last year's walks, so long walks count for more
+ * and one odd walk (GPS drift, phone left in a bag) can't move it.
+ */
 object Stride {
     private const val PREFS = "stride"
     fun get(ctx: Context): Double? = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("m", 0f).takeIf { it > 0.3f }?.toDouble()
     fun samples(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("n", 0)
-    /** Weighted running average, so one odd walk can't swing it much. */
+
+    /** Kept for a single new walk; [recompute] then replaces it with the figure from all walks. */
     fun add(ctx: Context, metres: Double) {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val n = p.getInt("n", 0); val cur = p.getFloat("m", 0f).toDouble()
         val next = if (n == 0) metres else cur + (metres - cur) / (minOf(n, 9) + 1)
         p.edit().putFloat("m", next.toFloat()).putInt("n", n + 1).apply()
     }
-    fun reset(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+
+    /** Works your stride out again from every suitable walk. Leaves it alone if there aren't any. */
+    suspend fun recompute(ctx: Context) {
+        if (ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("reset", false)) return
+        val walks = LeanDb.get(ctx).dao().walksWithSteps(Dates.today() - 365)
+            .filter { runCatching { ExerciseType.valueOf(it.type) }.getOrNull() in setOf(ExerciseType.WALKING, ExerciseType.HIKING) }
+            .mapNotNull { w -> val st = w.sessionSteps ?: 0; val d = (w.distanceKm ?: 0.0) * 1000
+                if (st > 150 && d > 100) (d / st) to st else null }
+        val m = weightedMedian(walks) ?: return
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("m", m.toFloat()).putInt("n", walks.count { it.first in 0.4..1.6 }).apply()
+    }
+
+    /** Step-weighted median of plausible strides (0.4–1.6 m). */
+    fun weightedMedian(walks: List<Pair<Double, Int>>): Double? {
+        val ok = walks.filter { it.first in 0.4..1.6 }.sortedBy { it.first }
+        if (ok.isEmpty()) return null
+        val half = ok.sumOf { it.second } / 2.0
+        var acc = 0.0
+        for ((s, n) in ok) { acc += n; if (acc >= half) return s }
+        return ok.last().first
+    }
+
+    fun reset(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().putBoolean("reset", true).apply()
+    /** A new GPS walk after a reset starts learning again. */
+    fun resume(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("reset").apply()
 }
 
 /**
@@ -201,16 +230,23 @@ class WalkTrackerService : Service() {
         var strideNote = ""
         steps?.takeIf { it > 150 }?.let { st ->
             val stride = s.distanceM / st
-            if (stride in 0.4..1.6) { Stride.add(this, stride); strideNote = String.format(java.util.Locale.UK, " Stride %.2f m from %d steps.", stride, st) }
+            if (stride in 0.4..1.6) { Stride.resume(this); Stride.add(this, stride); strideNote = String.format(java.util.Locale.UK, " Stride %.2f m from %d steps.", stride, st) }
         }
+        // Climbing from GPS heights: only fixes with a usable height (vertical accuracy within 15 m where the phone says).
+        val heights = pts.filter { it.hasAltitude() && (android.os.Build.VERSION.SDK_INT < 26 || !it.hasVerticalAccuracy() || it.verticalAccuracyMeters <= 15f) }
+            .map { it.altitude }
+        // Can't climb more than a third of the distance walked: anything more is GPS height noise.
+        val ascent = Gait.ascent(heights).takeIf { heights.size >= 10 }?.coerceAtMost(s.distanceM / 3)?.takeIf { it >= 5 }
         val route = pts.filterIndexed { i, _ -> i % 3 == 0 }.joinToString(";") { String.format(java.util.Locale.US, "%.5f,%.5f", it.latitude, it.longitude) }
         val start = Instant.ofEpochMilli(s.startMs).atZone(Dates.zone)
         LeanDb.get(this).dao().insertExercise(ExerciseEntity(
             epochDay = start.toLocalDate().toEpochDay(), minuteOfDay = start.hour * 60 + start.minute,
             type = (if (speed >= 8.0) ExerciseType.RUNNING else ExerciseType.WALKING).name, intensity = Gait.intensity(speed).name,
             minutes = minutes, distanceKm = s.distanceM / 1000, countedInSteps = true, source = "Lemy GPS",
-            avgSpeedKmh = speed, sessionSteps = steps, route = route, notes = String.format(java.util.Locale.UK, "≈ %.1f MET from pace", Gait.met(speed))))
-        return String.format(java.util.Locale.UK, "Saved: %.2f km in %.0f min (%.1f km/h).", s.distanceM / 1000, minutes, speed) + strideNote
+            avgSpeedKmh = speed, sessionSteps = steps, route = route, ascentM = ascent, notes = String.format(java.util.Locale.UK, "≈ %.1f MET from pace", Gait.met(speed))))
+        runCatching { Stride.recompute(this) }
+        return String.format(java.util.Locale.UK, "Saved: %.2f km in %.0f min (%.1f km/h).", s.distanceM / 1000, minutes, speed) + strideNote +
+            (ascent?.let { String.format(java.util.Locale.UK, " Climbed about %.0f m.", it) } ?: "")
     }
 
     override fun onDestroy() { runCatching { client.removeLocationUpdates(callback) }; super.onDestroy() }

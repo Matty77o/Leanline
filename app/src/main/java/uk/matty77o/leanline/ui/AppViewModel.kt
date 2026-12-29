@@ -62,6 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val profile = dao.profile().stateIn(viewModelScope, SharingStarted.Eagerly, null)
     init {
+        uk.matty77o.leanline.ui.BodyFatPrefs.load(app)
         // No adverts for under-18s or anyone who's told Lemy about eating-disorder history
         viewModelScope.launch {
             profile.collect { p ->
@@ -479,7 +480,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust, feastVersion) { _, r, _ -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
+        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust, feastVersion, uk.matty77o.leanline.ui.BodyFatPrefs.version) { _, r, _, _ -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
     ) { p, w, t, h, dts ->
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
@@ -1724,6 +1725,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 if (HealthSync.isAvailable(ctx) && HealthSync.granted(ctx).isNotEmpty())
                     out += kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HealthSync.sync(ctx, dao) }
+                refreshStride()
                 if (Nightscout.config(ctx) != null) { out += Nightscout.sync(ctx, dao); uk.matty77o.leanline.glucose.GlucoseLemy.react(ctx) }
             } catch (e: Exception) { out += "Sync failed: ${e.message}" }
             hcStatus.value = HealthSync.status(ctx)

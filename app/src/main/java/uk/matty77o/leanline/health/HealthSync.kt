@@ -277,7 +277,8 @@ object HealthSync {
                 }.getOrNull() else null
                 val type = mapType(s.exerciseType)
                 // Steps the counter picked up during the session (football, HIIT, elliptical…), so they're not counted twice.
-                val sessionSteps = if (!type.stepBased && has(StepsRecord::class)) runCatching {
+                // For walks with a measured distance, the steps also teach Lemy your real stride.
+                val sessionSteps = if ((!type.stepBased || dist != null) && has(StepsRecord::class)) runCatching {
                     client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))[StepsRecord.COUNT_TOTAL]?.toInt()
                 }.getOrNull() else null
                 val origin = appName(s.metadata.dataOrigin.packageName); sources += origin
@@ -294,6 +295,7 @@ object HealthSync {
                         countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id,
                         claimedType = if (kcal != null) "ACTIVE" else null, sessionSteps = sessionSteps)) > 0) workouts++
             }
+            runCatching { uk.matty77o.leanline.track.Stride.recompute(ctx) }
         } catch (e: Exception) { errors += "Workouts: ${e.message}" }
 
         // Clean up duplicates imported before de-duplication existed (keeps the first one recorded)

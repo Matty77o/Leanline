@@ -168,9 +168,9 @@ object DoctorReport {
         val g = d.glucose
         if (g != null) {
             if (g.inRangePct < 70) out += "Time in range ${f0(g.inRangePct)}% (consensus target >70%)."
-            if (g.belowPct >= 4) out += "Time below 3.9 mmol/L ${f1(g.belowPct)}% (target <4%); ${g.lowEpisodes} low episodes."
+            if (g.belowPct >= 4) out += "Time below 3.9 mmol/L ${uk.matty77o.leanline.ui.d1(g.belowPct)}% (target <4%); ${g.lowEpisodes} low episodes."
             else if (g.lowEpisodes > 0) out += "${g.lowEpisodes} low glucose episode${if (g.lowEpisodes == 1) "" else "s"} (below 3.9 mmol/L for 15 minutes or more)."
-            if (g.veryLowPct >= 1) out += "Time below 3.0 mmol/L ${f1(g.veryLowPct)}% (target <1%)."
+            if (g.veryLowPct >= 1) out += "Time below 3.0 mmol/L ${uk.matty77o.leanline.ui.d1(g.veryLowPct)}% (target <1%)."
             if (g.abovePct >= 25) out += "Time above 10.0 mmol/L ${f0(g.abovePct)}% (target <25%)."
             if (g.cv > 36) out += "Glucose variability (CV) ${f0(g.cv)}% (target 36% or less)."
             d.meals.filter { it.after - it.before >= 3 }.takeIf { it.size >= 2 }?.let { out += "${it.size} meals followed by a rise of 3 mmol/L or more within about 2 hours." }
@@ -541,7 +541,7 @@ object DoctorReport {
             Triple("Energy intake", d.avgKcal?.let { f0(it) } ?: "-", d.avgKcal?.let { "kcal/day · plan ${f0(d.targetKcal)}" } ?: "no complete days"),
             if (showsGlucose(d)) Triple("Time in range", g?.let { "${f0(it.inRangePct)}%" } ?: "-", g?.let { "3.9–10.0 mmol/L · target >70%" } ?: "no CGM data")
             else Triple("Protein", d.avgProtein?.let { "${f0(it)} g" } ?: "-", d.targetProtein?.let { "per day · target ${f0(it)} g" } ?: "per day"),
-            if (showsGlucose(d)) Triple("GMI", g?.let { "${f1(it.gmiPct)}%" } ?: "-", g?.let { "${f0(it.gmiMmolMol)} mmol/mol · mean ${f1(it.avg)}" } ?: "no CGM data")
+            if (showsGlucose(d)) Triple("GMI", g?.let { "${uk.matty77o.leanline.ui.d1(it.gmiPct)}%" } ?: "-", g?.let { "${f0(it.gmiMmolMol)} mmol/mol · mean ${uk.matty77o.leanline.ui.d1(it.avg)}" } ?: "no CGM data")
             else if (d.strengthSessions > 0 || d.health?.goals?.any { it.name.startsWith("BUILD") } == true) Triple("Strength sessions", "${d.strengthSessions}", "logged in this period")
             else Triple("Steps", d.avgSteps?.let { f0(it) } ?: "-", "per day on ${d.stepDays} days"))
         tiles.forEachIndexed { i, (k, v, s) ->
@@ -681,8 +681,8 @@ object DoctorReport {
             val rows = listOfNotNull(
                 Triple("Readings", f0(g.readings.toDouble()), "") ,
                 g.activePct?.let { Triple("CGM active", "${f0(it)}%", ">70%") },
-                Triple("Mean glucose", "${f1(g.avg)} mmol/L", ""),
-                Triple("GMI", "${f1(g.gmiPct)}% · ${f0(g.gmiMmolMol)} mmol/mol", ""),
+                Triple("Mean glucose", "${uk.matty77o.leanline.ui.d1(g.avg)} mmol/L", ""),
+                Triple("GMI", "${uk.matty77o.leanline.ui.d1(g.gmiPct)}% · ${f0(g.gmiMmolMol)} mmol/mol", ""),
                 Triple("Glucose variability (CV)", "${f1(g.cv)}%", "≤36%"),
                 Triple("Time in range 3.9–10.0", "${f1(g.inRangePct)}%", ">70%"),
                 Triple("Time below 3.9", "${f1(g.belowPct)}%", "<4%"),

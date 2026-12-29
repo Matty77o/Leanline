@@ -61,7 +61,8 @@ import java.util.Locale
 fun AchievementsCard(vm: AppViewModel) {
     val nav = LocalNav.current
     var data by remember { mutableStateOf<Pair<List<Achievements.Badge>, Map<String, Achievements.Streak>>?>(null) }
-    LaunchedEffect(Unit) { data = runCatching { vm.achievements() }.getOrNull() }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { vm.achievements() }.onSuccess { data = it }.onFailure { failed = true } }
     val (badges, streaks) = data ?: return
     AppCard(onClick = { nav.push(Route.Achievements) }) {
         CardTitle("Achievements", "${badges.count { it.earned }} of ${badges.size}")
@@ -83,7 +84,14 @@ fun AchievementsScreen(vm: AppViewModel) {
     var data by remember { mutableStateOf<Pair<List<Achievements.Badge>, Map<String, Achievements.Streak>>?>(null) }
     LaunchedEffect(Unit) { data = runCatching { vm.achievements() }.getOrNull() }
     SubPage("Achievements", { nav.pop() }, "Worked out from your diary") {
-        val d = data ?: run { item { AppCard { uk.matty77o.leanline.ui.SkeletonRows(4) } }; return@SubPage }
+        // Badges and streaks are worked out from your whole diary when the page opens, which takes a moment.
+        val d = data ?: run {
+            item {
+                if (failed) uk.matty77o.leanline.ui.EmptyState("🏅", "Couldn't work these out", "Something went wrong reading your diary. Go back and open Achievements again.")
+                else AppCard { uk.matty77o.leanline.ui.SkeletonRows(4) }
+            }
+            return@SubPage
+        }
         item {
             AppCard {
                 CardTitle("Streaks")

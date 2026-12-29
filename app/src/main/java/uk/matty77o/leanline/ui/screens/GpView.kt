@@ -252,10 +252,10 @@ private fun gpPages(d: ReportData, name: String): List<GpPageSpec> = buildList {
         TirBar(g)
         Spacer(Modifier.height(14.dp))
         Tiles(Triple(f1(g.inRangePct) + "%", "Time in range 3.9–10 (aim >70%)", ok(g.inRangePct > 70)),
-            Triple(f1(g.avg), "Mean mmol/L", null),
+            Triple(uk.matty77o.leanline.ui.d1(g.avg), "Mean mmol/L", null),
             Triple(f1(g.belowPct) + "%", "Below 3.9 (aim <4%)", ok(g.belowPct < 4)),
             Triple(f1(g.abovePct) + "%", "Above 10.0 (aim <25%)", ok(g.abovePct < 25)),
-            Triple(f1(g.gmiPct) + "%", "GMI (${f0(g.gmiMmolMol)} mmol/mol)", null),
+            Triple(uk.matty77o.leanline.ui.d1(g.gmiPct) + "%", "GMI (${f0(g.gmiMmolMol)} mmol/mol)", null),
             Triple(f1(g.cv) + "%", "Variability CV (aim ≤36%)", ok(g.cv <= 36)))
         Heading("Episodes (15 minutes or more)")
         Tiles(Triple("${g.lowEpisodes}", "Lows under 3.9", if (g.lowEpisodes > 0) GpColors.red else null),

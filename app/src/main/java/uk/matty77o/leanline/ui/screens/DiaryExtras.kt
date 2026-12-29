@@ -295,7 +295,7 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
         // Glucose: one point per hour to keep it readable
         glucose.filter { it.epochMs in startMs until startMs + 86_400_000L }.groupBy { ((it.epochMs - startMs) / 3_600_000L).toInt() }
             .forEach { (h, l) -> val g = l.first(); add(TimelineItem(h * 60 + ((g.epochMs - startMs) / 60000% 60).toInt(), Icons.Rounded.Bloodtype, OneUi.Red,
-                "Glucose ${f1(g.mmol)} mmol/L ${uk.matty77o.leanline.ui.Glucose.arrow(g.direction)}", "Nightscout")) }
+                "Glucose ${uk.matty77o.leanline.ui.d1(g.mmol)} mmol/L ${uk.matty77o.leanline.ui.Glucose.arrow(g.direction)}", "Nightscout")) }
         de?.steps?.let { add(TimelineItem(24 * 60 - 1, Icons.AutoMirrored.Rounded.DirectionsWalk, OneUi.Orange, "${f0(it.toDouble())} steps for the day", de?.stepsSource ?: "")) }
     }.sortedBy { it.minute }
     AppCard(padding = 14.dp) {

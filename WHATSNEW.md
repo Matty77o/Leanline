@@ -3,6 +3,11 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 4.0: the big Lemy update
+- **Hills count.** Your step calories assume flat ground. GPS walks now measure how much you climbed (with GPS height wobble filtered out) and add the uphill effort on top, using the ACSM equation. The walk page shows the metres climbed.
+- **Your real stride, from every walk.** Lemy now learns your stride from all your walks with a measured distance (its own GPS walks and watch walks from Health Connect), using the middle value weighted by steps, so one odd walk can't throw it off. Every day's step distance and calories use it.
+- **Measured body fat, used properly.** If your body fat comes from a DEXA or Bod Pod scan or callipers, switch on "Measured properly" when you log it. Lemy then works out resting calories from your lean mass as well as your weight. Bathroom-scale readings are never used for this.
+- **Labels that don't add up.** When a food's calories don't match its carbs, protein and fat, its pop-up says so and what's most likely wrong (a kJ figure typed as kcal, or US-style carbs that include fibre). Nothing is changed for you.
+- **Glucose to one decimal place**, the way CGMs and meters show it (4.9 mmol/L rather than 4.94).
 - **More precise calories for sport and gym sessions.** Football, HIIT, the elliptical and similar workouts also put steps on your step counter. Lemy now takes those steps' walking calories off the workout, so they're counted once, not twice. The workout page shows how much.
 - **A steadier weight rate.** Weigh-ins after eating or when dressed already counted for less in your trend; now they count for less in your weekly rate and goal date too, so one heavy reading after dinner can't shift the prediction.
 - **A tidy-up of every screen for 4.0.** In dark mode, page titles and some labels were drawn in black on the dark background, so they were nearly invisible. They're now clear everywhere. Choices like "Today, Tue 30, Wed 31" no longer shrink to tiny text, game tiles don't cut their descriptions off, the meal split is four clear tiles, empty lists say what to do next, and the restaurant list says how many dishes fit what you've got left.

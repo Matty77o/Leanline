@@ -279,10 +279,10 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                             modifier = Modifier.padding(top = 10.dp))
                         Text(
                             when {
-                                before != null && after != null -> "CGM ${f1(before.mmol)} → ${f1(after.mmol)} mmol/L · around 15 min after"
-                                after != null -> "CGM ${f1(after.mmol)} mmol/L · around 15 min after"
-                                before != null && followUpPending -> "CGM ${f1(before.mmol)} mmol/L before · follow-up pending"
-                                before != null -> "CGM ${f1(before.mmol)} mmol/L before · no matching follow-up reading"
+                                before != null && after != null -> "CGM ${uk.matty77o.leanline.ui.d1(before.mmol)} → ${uk.matty77o.leanline.ui.d1(after.mmol)} mmol/L · around 15 min after"
+                                after != null -> "CGM ${uk.matty77o.leanline.ui.d1(after.mmol)} mmol/L · around 15 min after"
+                                before != null && followUpPending -> "CGM ${uk.matty77o.leanline.ui.d1(before.mmol)} mmol/L before · follow-up pending"
+                                before != null -> "CGM ${uk.matty77o.leanline.ui.d1(before.mmol)} mmol/L before · no matching follow-up reading"
                                 else -> "Waiting for a follow-up CGM reading"
                             },
                             style = MaterialTheme.typography.labelLarge, color = OneUi.Red)
@@ -295,8 +295,8 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                 val t0 = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + first * 60_000L
                 val before = Glucose.near(glucose, t0); val after = Glucose.near(glucose, t0 + 2 * 3_600_000L)
                 if (before != null || after != null) Text(
-                    if (after != null) "Glucose ${before?.let { f1(it.mmol) } ?: "?"} → ${f1(after.mmol)} mmol/L two hours later"
-                    else "Glucose ${f1(before!!.mmol)} mmol/L at the meal · 2-hour reading not available yet",
+                    if (after != null) "Glucose ${before?.let { uk.matty77o.leanline.ui.d1(it.mmol) } ?: "?"} → ${uk.matty77o.leanline.ui.d1(after.mmol)} mmol/L two hours later"
+                    else "Glucose ${uk.matty77o.leanline.ui.d1(before!!.mmol)} mmol/L at the meal · 2-hour reading not available yet",
                     style = MaterialTheme.typography.labelLarge, color = OneUi.Red, modifier = Modifier.padding(top = 10.dp))
             }
         }
@@ -483,6 +483,17 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
                     "fibre" -> NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
                     "salt" -> NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
                 } }
+                // A single food whose label doesn't add up: say so, and what's most likely wrong (nothing is changed).
+                if (trafficLights && !portion && l.grams > 0 && l.foodId != null) {
+                    val chk = uk.matty77o.leanline.engine.Nutrition.check(l.nutrients().scale(100.0 / l.grams))
+                    if (!chk.ok) Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(OneUi.Orange.copy(alpha = 0.12f))
+                        .padding(12.dp)) {
+                        Text("⚠️", modifier = Modifier.padding(end = 10.dp))
+                        Text("The label's calories don't add up from its carbs, protein and fat (${f0(chk.declaredKcal)} vs about ${f0(chk.computedKcal)} kcal per 100 g)." +
+                            (chk.likelyCause?.let { " $it." } ?: " Check the pack.") + " Lemy uses the label's figure.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
                 if (health?.glucoseRelevant == true && l.carbs > 0) Note("${grams(l.carbs)} carbs in this portion. Use your own diabetes plan for anything to do with insulin.")
                 if (per100 != null) {
                     Spacer(Modifier.height(6.dp))

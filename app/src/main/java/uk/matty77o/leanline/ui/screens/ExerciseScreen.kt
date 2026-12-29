@@ -356,6 +356,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 CardTitle("GPS analysis", icon = Icons.Rounded.MyLocation)
                 KeyValue("Average pace", "${f1(ex.avgSpeedKmh)} km/h", "≈ ${f1(Gait.met(ex.avgSpeedKmh))} MET by the ACSM equation: ${Gait.intensity(ex.avgSpeedKmh).label.lowercase()} effort")
                 ex.distanceKm?.let { KeyValue("Distance", "${f2(it)} km") }
+                ex.ascentM?.let { KeyValue("Climbed", "${f0(it)} m", "From GPS heights. Your steps assume flat ground, so the climb is added on top (going down isn't counted)") }
                 ex.sessionSteps?.let { st ->
                     KeyValue("Steps in Health Connect", f0(st.toDouble()), "Cadence ${f0(st / ex.minutes)} steps/min")
                     ex.distanceKm?.let { d -> KeyValue("Your measured stride", "${f2(d * 1000 / st)} m", "Used to make every day's step distance and calories more accurate") }

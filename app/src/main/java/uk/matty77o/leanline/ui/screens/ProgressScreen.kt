@@ -300,6 +300,18 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
                         uk.matty77o.leanline.ui.TimeChip(minute, "Weighed at") { minute = it }
                     }
                 }
+                if (bf.isNotBlank()) {
+                    val ctxBf = androidx.compose.ui.platform.LocalContext.current
+                    var measured by remember { mutableStateOf(uk.matty77o.leanline.ui.BodyFatPrefs.measured) }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Measured properly", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            Text("A DEXA or Bod Pod scan, or callipers by a trained person. Then Lemy uses your lean mass for resting calories. Bathroom scales are too rough for this, so leave it off for them.",
+                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        androidx.compose.material3.Switch(measured, { measured = it; uk.matty77o.leanline.ui.BodyFatPrefs.set(ctxBf, it) })
+                    }
+                }
                 Column { run {
                 Text("Had anything to eat or drink yet?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
                 uk.matty77o.leanline.ui.PillRow(listOf("No, empty", "Yes"), when (empty) { true -> 0; false -> 1; null -> -1 }) { empty = it == 0 }
@@ -368,7 +380,7 @@ private fun GlucoseAfterMeals(vm: AppViewModel) {
         rows.sortedByDescending { it.after - it.before }.take(8).forEach { r ->
             val rise = r.after - r.before
             KeyValue("${Dates.uk(r.day)} · ${r.meal.lowercase().replaceFirstChar { it.uppercase() }}",
-                "${f1(r.before)} → ${f1(r.after)} mmol/L",
+                "${uk.matty77o.leanline.ui.d1(r.before)} → ${uk.matty77o.leanline.ui.d1(r.after)} mmol/L",
                 "${r.foods.take(70)} · ${f0(r.kcal)} kcal · ${f0(r.carbs)} g carbs",
                 if (rise >= 3) OneUi.Red else if (rise >= 1.5) OneUi.Orange else OneUi.Green)
         }

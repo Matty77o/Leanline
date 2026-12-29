@@ -12,9 +12,10 @@ data class Metabolic(
     val typicalSteps: Int,
     val weeklyExerciseNetKcal: Double,
     val bodyFatPct: Double? = null,
-    val strideM: Double? = null
+    val strideM: Double? = null,
+    val bodyFatMeasured: Boolean = false
 ) {
-    fun body(weightKg: Double) = Body(sex, ageYears, heightCm, weightKg, bodyFatPct, strideM)
+    fun body(weightKg: Double) = Body(sex, ageYears, heightCm, weightKg, bodyFatPct, strideM, bodyFatMeasured)
 
     /** Expenditure excluding the thermic effect of food. */
     fun nonTefExpenditure(weightKg: Double): Double {

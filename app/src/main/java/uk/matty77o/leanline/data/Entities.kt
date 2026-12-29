@@ -176,7 +176,8 @@ data class ExerciseEntity(
     val verifiedBy: String? = null,      // e.g. "Screenshot 16/12/2026"
     val avgSpeedKmh: Double? = null,     // GPS-tracked sessions
     val sessionSteps: Int? = null,       // Health Connect steps during the session
-    val route: String? = null            // encoded GPS track "lat,lng;lat,lng;…"
+    val route: String? = null,           // encoded GPS track "lat,lng;lat,lng;…"
+    val ascentM: Double? = null          // metres climbed (GPS), for the uphill part steps don't cover
 )
 
 /** Nightscout CGM reading. Display only. */

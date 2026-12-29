@@ -94,6 +94,8 @@ import kotlin.math.abs
 fun f0(v: Double) = String.format(Locale.UK, "%,.0f", v)
 fun f1(v: Double) = String.format(Locale.UK, "%.2f", v)
 fun f2(v: Double) = String.format(Locale.UK, "%.2f", v)
+/** One decimal place, the way glucose meters, CGMs and scales show readings (4.9 mmol/L, not 4.94). */
+fun d1(v: Double) = String.format(Locale.UK, "%.1f", v)
 fun String.toDoubleUk(): Double? = trim().replace(',', '.').toDoubleOrNull()
 /** A change where positive means lost: "0.06 kg lost" in green, or "0.06 kg gained" in orange. Never a minus "lost". */
 fun lostWord(v: Double) = if (v < -0.005) "gained" else "lost"

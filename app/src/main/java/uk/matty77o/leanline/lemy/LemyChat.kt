@@ -32,7 +32,7 @@ object LemyChat {
     /** What Lemy says when he pops out. */
     fun opening(g: Glucose?, plan: GlucoseWatch.HypoPlan?): Line {
         if (g != null && g.minutesAgo <= 20) {
-            if (g.mmol < 4.0) return Line("Your sugar's ${f1(g.mmol)}. That comes first: " + (plan?.fast?.takeIf { it.isNotBlank() }?.let { "your plan says $it." } ?: "follow your hypo plan.") +
+            if (g.mmol < 4.0) return Line("Your sugar's ${uk.matty77o.leanline.ui.d1(g.mmol)}. That comes first: " + (plan?.fast?.takeIf { it.isNotBlank() }?.let { "your plan says $it." } ?: "follow your hypo plan.") +
                 " Then tell me what you fancy.", Mood.WORRIED)
             val t = g.trend
             if (t != null) GlucoseWatch.fallingMessage(t, 0.0, plan)?.let { return Line("$it What were you after?", Mood.WORRIED) }
@@ -47,7 +47,7 @@ object LemyChat {
     fun reply(text: String, found: SnackAdvisor.Snack?, inStock: List<SnackAdvisor.Snack>, g: Glucose?, plan: GlucoseWatch.HypoPlan?, ownRise: Double? = null): Line {
         if (BYE.containsMatchIn(text)) return Line(listOf("Good choice. Back to the cave with me.", "Nice one. I'll be in my cave if you need me.", "Ta-ra! Proud of you.").random(), Mood.PROUD)
         if (g != null && g.minutesAgo <= 20 && g.mmol < 4.0)
-            return Line("You're at ${f1(g.mmol)}, so this isn't about cutting back: " + (plan?.fast?.takeIf { it.isNotBlank() }?.let { "your plan says $it." } ?: "follow your hypo plan first."), Mood.WORRIED)
+            return Line("You're at ${uk.matty77o.leanline.ui.d1(g.mmol)}, so this isn't about cutting back: " + (plan?.fast?.takeIf { it.isNotBlank() }?.let { "your plan says $it." } ?: "follow your hypo plan first."), Mood.WORRIED)
         if (found == null) {
             if (CRAVING.containsMatchIn(text) || text.trim().length < 4) {
                 val ideas = inStock.sortedBy { it.sugars }.take(2)
@@ -62,8 +62,8 @@ object LemyChat {
         if (g != null && g.minutesAgo <= 20) {
             val t = g.trend
             when {
-                g.mmol >= 10 && (t == null || t.perMin >= 0) -> sb.append("You're already at ${f1(g.mmol)}${if (t != null && t.perMin > 0.03) " and rising" else ""}, so this would push you higher. ")
-                t != null && t.falling && g.mmol < 6 -> sb.append("You're ${f1(g.mmol)} and dropping, so some carbs might be needed anyway: check your plan. ")
+                g.mmol >= 10 && (t == null || t.perMin >= 0) -> sb.append("You're already at ${uk.matty77o.leanline.ui.d1(g.mmol)}${if (t != null && t.perMin > 0.03) " and rising" else ""}, so this would push you higher. ")
+                t != null && t.falling && g.mmol < 6 -> sb.append("You're ${uk.matty77o.leanline.ui.d1(g.mmol)} and dropping, so some carbs might be needed anyway: check your plan. ")
             }
         }
         val swaps = SnackAdvisor.swaps(found, inStock)

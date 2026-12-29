@@ -166,7 +166,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                         scope.launch {
                             testResult = try {
                                 val clean = url.trim().trimEnd('/').let { if (it.startsWith("http")) it else "https://$it" }
-                                vm.testNightscout(NsConfig(clean, cred.trim(), isSecret))?.let { "Works. Latest reading ${f1(it.mmol)} mmol/L ${Glucose.arrow(it.direction)} at ${Dates.clock(it.epochMs)}" }
+                                vm.testNightscout(NsConfig(clean, cred.trim(), isSecret))?.let { "Works. Latest reading ${uk.matty77o.leanline.ui.d1(it.mmol)} mmol/L ${Glucose.arrow(it.direction)} at ${Dates.clock(it.epochMs)}" }
                                     ?: "Connected, but no readings found"
                             } catch (e: Exception) { "Couldn't connect: ${e.message}" }
                             testing = false
