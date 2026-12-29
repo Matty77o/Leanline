@@ -231,17 +231,17 @@ class LowFoodActivity : ComponentActivity() {
             Text("If you use insulin or other diabetes medicine, follow the plan your diabetes team gave you for days you've eaten less.",
                 color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(24.dp))
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 if (test) LowFoodAlarm.stopSiren() else LowFoodAlarm.quietToday(this@LowFoodActivity)
                 startActivity(Intent(this@LowFoodActivity, MainActivity::class.java).putExtra("open", "quick_add")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
                 finish()
             }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = red),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Log some food", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-            OutlinedButton(onClick = { if (test) LowFoodAlarm.stopSiren() else LowFoodAlarm.quietToday(this@LowFoodActivity); finish() },
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { if (test) LowFoodAlarm.stopSiren() else LowFoodAlarm.quietToday(this@LowFoodActivity); finish() },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 10.dp)) { Text("I've eaten, I just haven't logged it", textAlign = TextAlign.Center) }
-            TextButton(onClick = {
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 LowFoodAlarm.stopSiren()
                 if (!test) { LowFoodAlarm.snooze(this@LowFoodActivity, 30)
                     getSystemService(NotificationManager::class.java).cancel(LowFoodAlarm.NOTIF) }

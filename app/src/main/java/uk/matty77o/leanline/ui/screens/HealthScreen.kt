@@ -83,9 +83,9 @@ fun HealthScreen(vm: AppViewModel) {
                 }
                 var recordSeizure by remember { mutableStateOf(false) }
                 if (recordSeizure) SeizureDialog(vm, null) { recordSeizure = false }
-                androidx.compose.material3.TextButton(onClick = { recordSeizure = true }) { Text("Record a seizure") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { recordSeizure = true }) { Text("Record a seizure") }
                 var pickApps by remember { mutableStateOf(false) }
-                androidx.compose.material3.TextButton(onClick = { pickApps = true }) {
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { pickApps = true }) {
                     Text(if (h.glucoseRelevant) "Workout apps to block after a seizure or when your sugar is low" else "Workout apps to block after a seizure") }
                 if (pickApps) SeizureAppPicker { pickApps = false }
                 if (seizureEnd > System.currentTimeMillis()) Text("Exercise remains paused until " + java.time.Instant.ofEpochMilli(seizureEnd).atZone(Dates.zone).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", java.util.Locale.UK)), style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
@@ -312,10 +312,9 @@ fun CSectionCard() {
             val due = u <= Dates.today()
             Text(if (due) "Your 6 months are up. Keep it on for another 6 months, or turn it off if you're ready." else "On until ${Dates.uk(u)}. ${uk.matty77o.leanline.lemy.LemyName.value} will ask you then whether to keep it for another 6 months.",
                 style = MaterialTheme.typography.bodySmall, color = if (due) uk.matty77o.leanline.ui.OneUi.Orange else Muted, modifier = Modifier.padding(top = 6.dp))
-            androidx.compose.material3.TextButton(onClick = { uk.matty77o.leanline.lock.CSection.extend(ctx); refresh() }) { uk.matty77o.leanline.ui.ButtonText("Keep for 6 more months") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { uk.matty77o.leanline.lock.CSection.extend(ctx); refresh() }) { uk.matty77o.leanline.ui.ButtonText("Keep for 6 more months") }
         }
-        Text("General guidance only. Your GP, midwife or physio know your recovery best, so check with them before getting back to harder exercise.",
-            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
+        uk.matty77o.leanline.ui.MoreText("General guidance only. Your GP, midwife or physio know your recovery best, so check with them before getting back to harder exercise.", modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -346,7 +345,7 @@ private fun MedicineWeightCard(h: HealthProfile, usesInsulin: Boolean, onChange:
         }
         val missing = infos.filter { it.source.isEmpty() }
         if (missing.isNotEmpty()) {
-            androidx.compose.material3.FilledTonalButton(enabled = !busy, onClick = {
+            uk.matty77o.leanline.ui.TonalPillButton(enabled = !busy, onClick = {
                 busy = true; error = null
                 scope.launch {
                     missing.forEach { m -> runCatching { uk.matty77o.leanline.net.OpenFda.lookUp(ctx, m.name) }.onFailure { error = "Couldn't reach openFDA: ${it.message}" } }
@@ -384,10 +383,10 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
                 TextFieldRow("Dose (e.g. 500 mg)", e.dose, { rows[i] = e.copy(dose = it); save() }, Modifier.weight(1f))
                 TextFieldRow("How often", e.often, { rows[i] = e.copy(often = it); save() }, Modifier.weight(1f))
             }
-            androidx.compose.material3.TextButton(onClick = { rows.removeAt(i); save() }) { Text("Remove", color = OneUi.Red) }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.removeAt(i); save() }) { Text("Remove", color = OneUi.Red) }
         }
     }
-    androidx.compose.material3.TextButton(onClick = { rows.add(uk.matty77o.leanline.engine.MedWeight.Entry("")) }) { Text("+ Add a medicine") }
+    uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.add(uk.matty77o.leanline.engine.MedWeight.Entry("")) }) { Text("+ Add a medicine") }
     Note("Or paste a list like \"Sertraline 50 mg once a day, Humalog\" into the first box and it's split up when you come back.")
 }
 
@@ -404,6 +403,6 @@ private fun DiabetesAppLock(h: HealthProfile) {
     ToggleRow("Block workout apps when my sugar is low", "While you're low and for 30 minutes after, chosen workout apps can't be opened.", on) {
         on = it; uk.matty77o.leanline.data.SeizureAppBlock.setHypoOn(ctx, it)
     }
-    if (on) androidx.compose.material3.TextButton(onClick = { pick = true }) { Text("Choose workout apps to block") }
+    if (on) uk.matty77o.leanline.ui.SoftPillButton(onClick = { pick = true }) { Text("Choose workout apps to block") }
     if (pick) SeizureAppPicker(title = "Block when sugar is low") { pick = false }
 }

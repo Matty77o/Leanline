@@ -192,7 +192,7 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${step + 1} of ${steps_.size}", color = Muted, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-            if (canSkip) TextButton(onClick = { finish() }) { ButtonText("Save and close") }
+            if (canSkip) uk.matty77o.leanline.ui.SoftPillButton(onClick = { finish() }) { ButtonText("Save and close") }
             else Spacer(Modifier.height(48.dp))
         }
         val progress by animateFloatAsState((step + 1f) / steps_.size, spring(dampingRatio = 0.7f, stiffness = 120f), label = "progress")
@@ -348,8 +348,8 @@ fun SetupScreen(vm: AppViewModel?, existing: ProfileEntity?, startStep: Int? = n
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (step > 0) OutlinedButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { ButtonText("Back") }
-            Button(enabled = canNext, onClick = {
+            if (step > 0) uk.matty77o.leanline.ui.OutlinePillButton(onClick = { step-- }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { ButtonText("Back") }
+            uk.matty77o.leanline.ui.PillButton(enabled = canNext, onClick = {
                 if (cur == SetupStep.DAY) saveProfile()
                 if (cur == SetupStep.DONE) finish() else step++
             }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
@@ -418,7 +418,7 @@ private fun PicksCard(focus: AppSetup.Focus?, name: String) {
             AppSetup.Focus.BOTH -> "Mood check-ins, water, snack heads-up and 2 tips a day."
             else -> "Water, a quick move every hour, snack heads-up, mood check-ins and 2 tips a day."
         }, color = Muted)
-        TextButton(enabled = !done, onClick = {
+        uk.matty77o.leanline.ui.SoftPillButton(enabled = !done, onClick = {
             uk.matty77o.leanline.mood.MoodCheck.setEnabled(ctx, true)
             uk.matty77o.leanline.remind.SnackAlerts.setEnabled(ctx, true)
             when (focus) {
@@ -525,7 +525,7 @@ private fun LemyCompanionStep() {
     if (on) AppCard { CardTitle("✅ ${uk.matty77o.leanline.lemy.LemyName.value} is on"); Text("${uk.matty77o.leanline.lemy.LemyP.Theyll} pop up in shopping and takeaway apps with lighter swaps.", color = Muted) }
     else {
         Guide(listOf("Tap Open accessibility settings", "Tap Installed apps (on Samsung), then Lemy", "Switch it on and tap Allow", "Come back here: this card turns green"))
-        FilledTonalButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+        uk.matty77o.leanline.ui.TonalPillButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
             shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { ButtonText("Open accessibility settings") }
     }
 }
@@ -553,13 +553,13 @@ private fun PermissionsStep() {
             val ok = remember(tick) { has(perm) }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(why, color = Muted, style = MaterialTheme.typography.bodySmall) }
-                if (ok) Text("✅", fontSize = 22.sp) else TextButton(onClick = { launcher.launch(perm) }) { ButtonText("Allow") }
+                if (ok) Text("✅", fontSize = 22.sp) else uk.matty77o.leanline.ui.SoftPillButton(onClick = { launcher.launch(perm) }) { ButtonText("Allow") }
             }
         }
         val exact = remember(tick) { android.os.Build.VERSION.SDK_INT < 31 || ctx.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text("Alarms and reminders", style = MaterialTheme.typography.titleMedium); Text("So reminders arrive on time", color = Muted, style = MaterialTheme.typography.bodySmall) }
-            if (exact) Text("✅", fontSize = 22.sp) else TextButton(onClick = {
+            if (exact) Text("✅", fontSize = 22.sp) else uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }) { ButtonText("Allow") }
         }
     }
@@ -594,7 +594,7 @@ fun CamApsAccessCard() {
             Text(last?.let { "Latest: ${"%.1f".format(it.mmol)} mmol/L ${it.arrow.orEmpty()}" } ?: "Waiting for CamAPS FX's next update (usually within 5 minutes).", color = Muted)
         } else {
             Text("Android asks you to allow notification access. Lemy only looks at CamAPS FX's ongoing glucose notification and keeps the readings on this phone.", color = Muted)
-            FilledTonalButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, shape = RoundedCornerShape(50)) { ButtonText("Open notification access") }
+            uk.matty77o.leanline.ui.TonalPillButton(onClick = { ctx.startActivity(CamApsListener.settingsIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, shape = RoundedCornerShape(50)) { ButtonText("Open notification access") }
         }
     }
 }
@@ -621,8 +621,7 @@ fun HypoPlanCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Hypo lock")
-                Text("While you're low and for 30 minutes after: no exercise lock, move alarm or walks, and chosen workout apps are blocked. Calories carry on as normal.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                uk.matty77o.leanline.ui.MoreText("While you're low and for 30 minutes after: no exercise lock, move alarm or walks, and chosen workout apps are blocked. Calories carry on as normal.")
             }
             Switch(hypoLock, { hypoLock = it; uk.matty77o.leanline.data.HypoLock.setEnabled(ctx, it) })
         }
@@ -638,7 +637,7 @@ fun HypoPlanCard() {
         }
         if (pop && !uk.matty77o.leanline.lemy.LemyService.running && !uk.matty77o.leanline.glucose.GlucoseLemy.canDrawOver(ctx)) {
             Text("To pop up over other apps, ${uk.matty77o.leanline.lemy.LemyName.value} needs \"Display over other apps\" (or ${uk.matty77o.leanline.lemy.LemyP.their} helper switched on in Me → ${uk.matty77o.leanline.lemy.LemyName.value}). Until then, lows and drops show as a full-screen alert.", color = Muted, style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow display over other apps") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { ButtonText("Allow display over other apps") }
         }
         if (uk.matty77o.leanline.net.Nightscout.config(ctx) != null && AppSetup.source(ctx) != AppSetup.GlucoseSource.CAMAPS) {
             var follow by remember { mutableStateOf(uk.matty77o.leanline.glucose.GlucoseLemy.followNs(ctx)) }
@@ -648,7 +647,7 @@ fun HypoPlanCard() {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { AppSetup.saveHypoPlan(ctx, fast, slow); saved = true }) { ButtonText("Save plan") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { AppSetup.saveHypoPlan(ctx, fast, slow); saved = true }) { ButtonText("Save plan") }
             if (saved) Text("Saved", color = OneUi.Green)
         }
     }
@@ -675,10 +674,10 @@ fun SleepCoachSetupCard() {
             Column(Modifier.weight(1f)) { Text("Goal wake-up", style = MaterialTheme.typography.labelLarge); TimeChip(goalWake, "Wake") { goalWake = it } }
         }
         Row {
-            TextButton(onClick = {
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 val p = SleepCoach.start(bed, wake, goalBed, goalWake, Dates.today()); SleepCoachPrefs.save(ctx, p); plan = p
             }) { ButtonText(if (plan == null) "Start sleep coach" else "Restart from these times") }
-            if (plan != null) TextButton(onClick = { SleepCoachPrefs.save(ctx, null); plan = null }) { ButtonText("Turn off") }
+            if (plan != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { SleepCoachPrefs.save(ctx, null); plan = null }) { ButtonText("Turn off") }
         }
         plan?.let { Text("Tonight: bed ${SleepCoach.hhmm(it.bed)}, up ${SleepCoach.hhmm(it.wake)}" + if (it.reachedGoal) " (goal reached)" else " · ${it.nightsToGo} nights to go", color = OneUi.Blue) }
     }
@@ -702,7 +701,7 @@ fun SleepCoachCard() {
             }
             Text(if (p.reachedGoal) "You're at your goal times. Keep them steady, weekends too." else "${p.nightsToGo} nights to your goal of ${SleepCoach.hhmm(p.goalBed)}–${SleepCoach.hhmm(p.goalWake)}", color = Muted)
             Spacer(Modifier.width(4.dp))
-            TextButton(onClick = { runCatching { ctx.startActivity(SleepCoachPrefs.alarmIntent(p.wake)) } }) { ButtonText("Set alarm for ${SleepCoach.hhmm(p.wake)}") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { runCatching { ctx.startActivity(SleepCoachPrefs.alarmIntent(p.wake)) } }) { ButtonText("Set alarm for ${SleepCoach.hhmm(p.wake)}") }
         }
     }
 }

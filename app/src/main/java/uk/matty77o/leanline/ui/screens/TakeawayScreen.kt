@@ -68,7 +68,7 @@ fun TakeawayScreen(vm: AppViewModel) {
                 Note(if (nDays == 0) "No days left to save up first, so the extra comes out of the rest of the week instead."
                     else "That's ${f0(per)} kcal less on each of the $nDays day(s) before" +
                         (if (TakeawayPlan.covered(preview, base) < preview.extraKcal - 1) ", which covers ${f0(TakeawayPlan.covered(preview, base))} of it (no day drops by more than 15%). The rest comes out of the weekly balance." else "."))
-                Button(onClick = { vm.planTakeaway(preview.day, preview.extraKcal); vm.message.value = "Takeaway night planned" },
+                uk.matty77o.leanline.ui.PillButton(onClick = { vm.planTakeaway(preview.day, preview.extraKcal); vm.message.value = "Takeaway night planned" },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Plan it") }
             }
         }
@@ -83,7 +83,7 @@ fun TakeawayScreen(vm: AppViewModel) {
                             val per = TakeawayPlan.perDaySaving(p, base)
                             Text(if (per > 0) "Saving ${f0(per)} kcal a day until then" else "No build-up days", style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        TextButton(onClick = { vm.cancelTakeaway(p.day) }) { Text("Cancel") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.cancelTakeaway(p.day) }) { Text("Cancel") }
                     }
                 }
             }

@@ -110,7 +110,7 @@ fun HabitsScreen(vm: AppViewModel) {
                     val s = Achievements.streak(days, today)
                     HabitRow(c.emoji, c.name, today in days, "Streak ${s.current} · best ${s.best}") { on -> Habits.tick(ctx, c.id, today, on); bump++ }
                 }
-                TextButton(onClick = { adding = true }) { Text("+ Add a habit") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { adding = true }) { Text("+ Add a habit") }
             }
         }
         item {
@@ -122,7 +122,7 @@ fun HabitsScreen(vm: AppViewModel) {
                         Switch(h in autoOn, { on -> autoOn = if (on) autoOn + h else autoOn - h; Habits.setAuto(ctx, autoOn) })
                     }
                 }
-                if (custom.isNotEmpty()) TextButton(onClick = { custom = emptyList(); Habits.saveCustom(ctx, custom) }) { Text("Remove all your own habits", color = Muted) }
+                if (custom.isNotEmpty()) uk.matty77o.leanline.ui.SoftPillButton(onClick = { custom = emptyList(); Habits.saveCustom(ctx, custom) }) { Text("Remove all your own habits", color = Muted) }
             }
         }
     }
@@ -133,7 +133,7 @@ fun HabitsScreen(vm: AppViewModel) {
             text = { Column {
                 androidx.compose.material3.TextField(name, { name = it.take(40) }, label = { Text("Habit") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 Row(Modifier.padding(top = 8.dp)) { listOf("⭐", "🌿", "🧘", "📵", "🍎", "🛏️", "🚰", "☀️").forEach { e ->
-                    TextButton(onClick = { emoji = e }) { Text(e, fontSize = if (e == emoji) 26.sp else 18.sp) } } }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { emoji = e }) { Text(e, fontSize = if (e == emoji) 26.sp else 18.sp) } } }
             } },
             confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = name.isNotBlank(), onClick = {
                 custom = custom + Habits.Custom(java.util.UUID.randomUUID().toString(), emoji, name.trim()); Habits.saveCustom(ctx, custom); adding = false }) { Text("Add") } },

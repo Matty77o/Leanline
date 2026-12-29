@@ -98,7 +98,7 @@ fun Celebration(kind: Cheer.Kind, who: String?, onDone: () -> Unit) {
             }, mood = mood, headOnly = false)
             Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(line, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onDone, modifier = Modifier.padding(top = 6.dp)) { Text(if (kind == Cheer.Kind.LOSE) "Bring it on" else "Let's go", fontSize = 16.sp) }
+            uk.matty77o.leanline.ui.PillButton(onClick = onDone, modifier = Modifier.padding(top = 6.dp)) { Text(if (kind == Cheer.Kind.LOSE) "Bring it on" else "Let's go", fontSize = 16.sp) }
         }
     }
 }

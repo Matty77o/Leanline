@@ -177,10 +177,10 @@ fun TourOverlay(step: Int, onNext: () -> Unit, onBack: () -> Unit, onSkip: () ->
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (i < Tour.STEPS.lastIndex) TextButton(onClick = onSkip) { Text("Skip", color = Color(0xFF9C98B2)) }
+                    if (i < Tour.STEPS.lastIndex) uk.matty77o.leanline.ui.SoftPillButton(onClick = onSkip) { Text("Skip", color = Color(0xFF9C98B2)) }
                     Spacer(Modifier.weight(1f))
-                    if (i > 0) TextButton(onClick = onBack) { Text("Back", color = Color(0xFFF6F4FF)) }
-                    Button(onClick = onNext, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF1C1236))) {
+                    if (i > 0) uk.matty77o.leanline.ui.SoftPillButton(onClick = onBack) { Text("Back", color = Color(0xFFF6F4FF)) }
+                    uk.matty77o.leanline.ui.PillButton(onClick = onNext, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF1C1236))) {
                         Text(if (i == Tour.STEPS.lastIndex) "Let's go" else if (i == 0) "Show me" else "Next") }
                 }
             }

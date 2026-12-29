@@ -164,7 +164,7 @@ fun RouteMap(encoded: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("● Start  ", color = Color(0xFF2EB872), fontSize = 12.sp)
         Text("● Finish", color = Color(0xFFE5484D), fontSize = 12.sp, modifier = Modifier.weight(1f))
-        TextButton(onClick = { on = !on; MapPrefs.set(ctx, on) }) { Text(if (on) "Hide maps" else "Show map") }
+        uk.matty77o.leanline.ui.SoftPillButton(onClick = { on = !on; MapPrefs.set(ctx, on) }) { Text(if (on) "Hide maps" else "Show map") }
     }
     Note(if (on) "Map pictures are loaded from OpenStreetMap for the area of your walk and kept on the phone for 30 days."
         else "Maps are off: the route is drawn on the phone and nothing is sent.")

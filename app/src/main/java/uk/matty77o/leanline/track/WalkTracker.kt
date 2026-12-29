@@ -181,8 +181,18 @@ class WalkTrackerService : Service() {
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, WalkTrackerService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val s = state.value
+        // Android 16 Live Updates: ask for the walk to be shown as a chip in the status bar (and Samsung's Now Bar),
+        // with the distance so far, and a timer that ticks by itself.
+        val live = android.os.Bundle().apply {
+            putBoolean("android.requestPromotedOngoing", true)
+            putString("android.shortCriticalText", String.format(java.util.Locale.UK, "%.1f km", s.distanceM / 1000))
+        }
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat_leanline).setContentTitle("Tracking your walk")
             .setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
+            .setCategory("workout")
+            .apply { if (s.startMs > 0) setWhen(s.startMs).setUsesChronometer(true).setShowWhen(true) }
+            .addExtras(live)
             .addAction(0, "Stop and save", stop).build()
     }
 

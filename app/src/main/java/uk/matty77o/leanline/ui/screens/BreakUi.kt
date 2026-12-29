@@ -64,7 +64,7 @@ fun BreakCard(endMs: Long, onEnd: () -> Unit) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("End break early") }
+        uk.matty77o.leanline.ui.OutlinePillButton(onClick = onEnd, modifier = Modifier.fillMaxWidth()) { Text("End break early") }
     }
 }
 
@@ -72,7 +72,7 @@ fun BreakCard(endMs: Long, onEnd: () -> Unit) {
 @Composable
 fun TakeBreakButton(modifier: Modifier = Modifier, breaksLeft: Int = 1, onConfirm: () -> Unit) {
     var ask by remember { mutableStateOf(false) }
-    FilledTonalButton(onClick = { ask = true },
+    uk.matty77o.leanline.ui.TonalPillButton(onClick = { ask = true },
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = BreakBlue.copy(alpha = 0.14f), contentColor = BreakBlue),
         modifier = modifier.fillMaxWidth().height(52.dp)) {
         Text("I want a break" + if (breaksLeft > 0) " ($breaksLeft left)" else "", style = MaterialTheme.typography.titleMedium) }
@@ -193,7 +193,7 @@ fun FeastDaysScreen(vm: uk.matty77o.leanline.ui.AppViewModel) {
         }
         item(key = "reset") {
             if (uk.matty77o.leanline.plus.Plus.active.collectAsState().value)
-                TextButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the preset for your religion and region") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.resetFeasts() }, modifier = Modifier.fillMaxWidth()) { Text("Back to the preset for your religion and region") }
         }
     }
 }
@@ -270,7 +270,7 @@ fun FeastLockout(f: uk.matty77o.leanline.engine.FeastDays.Feast, backMs: Long = 
             Spacer(Modifier.weight(1f))
             Text(if (back != null) "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back on $back to help with your mission." else "Enjoy it! ${uk.matty77o.leanline.lemy.LemyName.value}'s back once the holidays are over to help with your mission.", color = uk.matty77o.leanline.ui.Immersive.Faint,
                 style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            TextButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = onOpen, modifier = Modifier.padding(top = 12.dp)) {
                 Text("Open Lemy anyway", color = uk.matty77o.leanline.ui.Immersive.Sub) }
         }
     }

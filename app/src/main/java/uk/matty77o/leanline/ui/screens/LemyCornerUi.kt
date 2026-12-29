@@ -111,13 +111,13 @@ fun LemyPhotoBoothCard(vm: AppViewModel, stats: LemyStats?) {
                 .forEach { (m, l) -> uk.matty77o.leanline.ui.Pill(l, mood == m) { mood = m } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 val f = file(); val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
                 ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
                     .putExtra(android.content.Intent.EXTRA_STREAM, uri).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share ${LemyName.value}")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             }, enabled = bmp != null, modifier = Modifier.weight(1f)) { Text("Share") }
-            if (android.os.Build.VERSION.SDK_INT >= 29) OutlinedButton(onClick = {
+            if (android.os.Build.VERSION.SDK_INT >= 29) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                 val ok = runCatching {
                     val f = file()
                     val values = android.content.ContentValues().apply {

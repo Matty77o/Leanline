@@ -196,7 +196,7 @@ fun ToiletEditScreen(vm: AppViewModel, r: Route.ToiletEdit) {
         }
         item { AppCard { TextFieldRow("Notes", notes, { notes = it }) } }
         item {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 vm.saveToilet(ToiletEntity(id = existing?.id ?: 0, epochDay = r.day, minuteOfDay = minute, urine = urine, bowel = bowel, other = other,
                     urineMl = if (urine) ml.toIntOrNull() else null, urineColour = if (urine) colour else null, urgency = if (urine) urgency else null, overnight = overnight,
                     bristol = if (bowel) bristol else null, stoolSize = if (bowel) size else null, straining = if (bowel) straining else null, notes = notes.trim()))
@@ -204,7 +204,7 @@ fun ToiletEditScreen(vm: AppViewModel, r: Route.ToiletEdit) {
             }, enabled = urine || bowel || other, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text("Save", style = MaterialTheme.typography.titleMedium)
             }
-            if (existing != null) TextButton(onClick = { vm.deleteToilet(existing); nav.pop() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete visit", color = OneUi.Red) }
+            if (existing != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteToilet(existing); nav.pop() }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete visit", color = OneUi.Red) }
         }
     }
 }
@@ -243,7 +243,7 @@ fun DrinksCard(vm: AppViewModel, day: Long) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(Dates.time(w.minuteOfDay), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(54.dp))
                 Text("${w.ml} ml " + w.kind.lowercase().replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                if (confirm) TextButton(onClick = { vm.deleteDrink(w) }) { Text("Delete", color = OneUi.Red) }
+                if (confirm) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteDrink(w) }) { Text("Delete", color = OneUi.Red) }
                 else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
             }
         }

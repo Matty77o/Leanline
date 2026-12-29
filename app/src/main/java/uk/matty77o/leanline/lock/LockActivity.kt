@@ -147,7 +147,7 @@ private fun LockScreen(onDone: () -> Unit) {
                 next = counter.next
             } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("I need the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
-                Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                uk.matty77o.leanline.ui.PillButton(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
             }
         },
         showCode = showCode, code = code, codeError = codeError,
@@ -208,7 +208,7 @@ fun LockContent(
             }
         } else {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(50),
+                uk.matty77o.leanline.ui.PillButton(onClick = onUnlock, modifier = Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = uk.matty77o.leanline.ui.Immersive.Good, contentColor = Color(0xFF07160F))) {
                     Text("Unlock my phone", fontSize = 18.sp)
                 }
@@ -216,10 +216,10 @@ fun LockContent(
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5394A)), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+            uk.matty77o.leanline.ui.PillButton(onClick = onEmergency, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5394A)), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                 uk.matty77o.leanline.ui.ButtonText("Call 999")
             }
-            OutlinedButton(onClick = onToggleCode, modifier = Modifier.weight(1f).heightIn(min = 52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) {
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = onToggleCode, modifier = Modifier.weight(1f).heightIn(min = 52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))) {
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) { uk.matty77o.leanline.ui.ButtonText("Emergency code") }
             }
         }
@@ -229,7 +229,7 @@ fun LockContent(
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                TextButton(onClick = onCodeSubmit) { Text("Unlock", color = uk.matty77o.leanline.ui.Immersive.Accent) }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = onCodeSubmit) { Text("Unlock", color = uk.matty77o.leanline.ui.Immersive.Accent) }
             }
         }
         Text("Calls coming in will always get through.", color = uk.matty77o.leanline.ui.Immersive.Faint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))

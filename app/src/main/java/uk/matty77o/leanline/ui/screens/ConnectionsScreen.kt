@@ -89,7 +89,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                     !s.available -> {
                         Text(if (s.needsUpdate) "Health Connect needs updating before Lemy can use it." else "Health Connect isn't available on this phone.",
                             style = MaterialTheme.typography.bodyLarge)
-                        Button(onClick = {
+                        uk.matty77o.leanline.ui.PillButton(onClick = {
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp)) { Text("Get Health Connect") }
                     }
@@ -102,12 +102,12 @@ fun ConnectionsScreen(vm: AppViewModel) {
                         }
                         Text("Imports steps, sleep, workouts, weight and supported body-composition readings (including compatible VeSync scales via Samsung Health). Lemy can optionally write back only weigh-ins and water you record here.",
                             style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
-                        Button(onClick = { permissionLauncher.launch(HealthSync.PERMISSIONS.keys) }, shape = RoundedCornerShape(50),
+                        uk.matty77o.leanline.ui.PillButton(onClick = { permissionLauncher.launch(HealthSync.PERMISSIONS.keys) }, shape = RoundedCornerShape(50),
                             modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp)) {
                             Text(if (connected) "Review permissions" else "Connect Health Connect")
                         }
                         if (connected) {
-                            OutlinedButton(onClick = { vm.syncAll(true) }, enabled = !syncing, shape = RoundedCornerShape(50),
+                            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.syncAll(true) }, enabled = !syncing, shape = RoundedCornerShape(50),
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) { Text(if (syncing) "Syncing…" else "Sync now") }
                             s.summary?.let { Note(it) }
                             KeyValue("Weigh-ins imported", weights.toString())
@@ -124,7 +124,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                                 }
                             }
                         }
-                        TextButton(onClick = {
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                             runCatching { ctx.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }) { Text("Open Health Connect settings") }
                         Expandable("Getting your scale and Samsung Health in") {
@@ -161,7 +161,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 }
                 Note("A read-only token is safest: in Nightscout go to Admin tools → add a subject with the \"readable\" role and copy its token. It's stored encrypted on this phone.")
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                         testing = true; testResult = null
                         scope.launch {
                             testResult = try {
@@ -172,14 +172,14 @@ fun ConnectionsScreen(vm: AppViewModel) {
                             testing = false
                         }
                     }, enabled = url.isNotBlank() && !testing, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(if (testing) "Testing…" else "Test") }
-                    Button(onClick = { vm.saveNightscout(url, cred, isSecret) }, enabled = url.isNotBlank(), shape = RoundedCornerShape(50),
+                    uk.matty77o.leanline.ui.PillButton(onClick = { vm.saveNightscout(url, cred, isSecret) }, enabled = url.isNotBlank(), shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text(if (ns != null) "Save" else "Connect") }
                 }
                 testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = if (it.startsWith("Works")) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 10.dp)) }
                 if (ns != null) {
                     Note("Last sync ${Dates.ago(Nightscout.lastSync(ctx))}")
                     Nightscout.lastError(ctx)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Orange) }
-                    TextButton(onClick = { vm.disconnectNightscout() }) { Text("Disconnect and remove glucose data", color = OneUi.Red) }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.disconnectNightscout() }) { Text("Disconnect and remove glucose data", color = OneUi.Red) }
                 }
             }
         }
@@ -195,14 +195,14 @@ fun ConnectionsScreen(vm: AppViewModel) {
                 Text("Optional. Snap a meal or a menu from Ask ${uk.matty77o.leanline.lemy.LemyName.value}, type a list of foods for the scheduler, and get fresh recipe ideas in the meal planner. " +
                     "It runs on your own free Cloudflare Worker, and only when you use it. The AI names the foods; calories always come from UK food data and you check everything before it's logged.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                OutlinedButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://matty77o.github.io/lemy/ai/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://matty77o.github.io/lemy/ai/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
                     shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Open the step-by-step setup guide") }
                 TextFieldRow("Worker address (https://…workers.dev)", url, { url = it; result = null })
                 TextFieldRow(if (hasKey) "Password (saved; type to replace)" else "Password (APP_KEY)", key, { key = it; result = null }, visual = PasswordVisualTransformation())
                 Note("The password is stored encrypted on this phone and never leaves it except to your Worker.")
                 // Stacked full width, so the labels never wrap or get cut off on narrow phones or with large text
                 Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                         uk.matty77o.leanline.net.FoodPhoto.save(ctx, url, key.takeIf { it.isNotBlank() }); key = ""
                         busy = true; result = null
                         scope.launch {
@@ -211,7 +211,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
                         }
                     }, enabled = url.startsWith("https://") && (hasKey || key.isNotBlank()) && !busy, shape = RoundedCornerShape(50),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (busy) "Checking…" else "Save and test") }
-                    Button(onClick = {
+                    uk.matty77o.leanline.ui.PillButton(onClick = {
                         busy = true; result = null
                         scope.launch {
                             result = try { uk.matty77o.leanline.net.FoodPhoto.setup(ctx) } catch (e: Exception) { "Couldn't set up: ${e.message}" }
@@ -251,17 +251,16 @@ private fun HouseholdSyncCard() {
     fun cfg() = uk.matty77o.leanline.sync.HouseholdSync.Config(host, port.toInt(), db, user, pass, code)
     AppCard {
         CardTitle("Household sync")
-        Text("Share What have I got, the shopping list, recipes and food corrections between phones with the same household code, and race each other in household challenges (Me → Household challenges). Recipes show who made them, and a food fixed on one phone is fixed on the other. Diaries, weights and health stay on each phone.",
-            style = MaterialTheme.typography.bodySmall, color = Muted)
+        uk.matty77o.leanline.ui.MoreText("Share What have I got, the shopping list, recipes and food corrections between phones with the same household code, and race each other in household challenges (Me → Household challenges). Recipes show who made them, and a food fixed on one phone is fixed on the other. Diaries, weights and health stay on each phone.")
         if (!editing && saved != null) {
             KeyValue("Household code", saved.code, "Type this on the other phone")
             KeyValue("Database", "${saved.db} on ${saved.host}", null)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                Button(enabled = !busy, onClick = { busy = true; scope.launch { status = S.syncNow(ctx); busy = false } }, modifier = Modifier.weight(1f)) {
+                uk.matty77o.leanline.ui.PillButton(enabled = !busy, onClick = { busy = true; scope.launch { status = S.syncNow(ctx); busy = false } }, modifier = Modifier.weight(1f)) {
                     uk.matty77o.leanline.ui.ButtonText(if (busy) "Syncing…" else "Sync now") }
-                OutlinedButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Change") }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Change") }
             }
-            TextButton(onClick = { S.turnOff(ctx); editing = true; status = null }) { Text("Turn off on this phone", color = uk.matty77o.leanline.ui.OneUi.Red) }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { S.turnOff(ctx); editing = true; status = null }) { Text("Turn off on this phone", color = uk.matty77o.leanline.ui.OneUi.Red) }
         } else {
             TextFieldRow("Server (host)", host, { host = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -273,13 +272,13 @@ private fun HouseholdSyncCard() {
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextFieldRow("Household code", code, { code = it.uppercase() }, Modifier.weight(1f))
-                TextButton(onClick = { code = S.newCode() }) { Text("New code") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { code = S.newCode() }) { Text("New code") }
             }
             Note("Make a code on the first phone, then type the same code on the other. The login is kept encrypted on this phone and is never in the app's code. Your lists are encrypted with the household code before they're sent, so the database host can't read them.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                OutlinedButton(enabled = ok && !busy, onClick = { busy = true; scope.launch { status = S.test(cfg()); busy = false } }, modifier = Modifier.weight(1f)) {
+                uk.matty77o.leanline.ui.OutlinePillButton(enabled = ok && !busy, onClick = { busy = true; scope.launch { status = S.test(cfg()); busy = false } }, modifier = Modifier.weight(1f)) {
                     uk.matty77o.leanline.ui.ButtonText("Test") }
-                Button(enabled = ok && !busy, onClick = { busy = true; S.save(ctx, cfg()); editing = false; scope.launch { status = S.syncNow(ctx); busy = false } },
+                uk.matty77o.leanline.ui.PillButton(enabled = ok && !busy, onClick = { busy = true; S.save(ctx, cfg()); editing = false; scope.launch { status = S.syncNow(ctx); busy = false } },
                     modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Save and sync") }
             }
         }

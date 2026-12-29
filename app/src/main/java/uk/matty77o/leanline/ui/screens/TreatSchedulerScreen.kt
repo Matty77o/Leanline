@@ -104,12 +104,12 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                                 (if (w.times > 1) " · ${w.times} times" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         Text(if (w.kcal > 0) "${f0(w.kcal)} kcal" else "add kcal", color = if (w.kcal > 0) Muted else OneUi.Red, style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { wants.removeAt(i); persist() }) { Text("Remove") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { wants.removeAt(i); persist() }) { Text("Remove") }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text("Add a food") }
-                    OutlinedButton(onClick = { pasting = true }, modifier = Modifier.weight(1f)) { Text("Type a list") }
+                    uk.matty77o.leanline.ui.PillButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text("Add a food") }
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pasting = true }, modifier = Modifier.weight(1f)) { Text("Type a list") }
                 }
             }
         }
@@ -120,14 +120,13 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                     LIKE_OPTIONS.forEach { t -> FilterChip(t in likes, { likes = if (t in likes) likes - t else likes + t
                         prefs.edit().putStringSet("likes", likes.map { it.name }.toSet()).apply(); plan = null }, label = { Text(t.label) }) }
                 }
-                Text("Up to ${TreatScheduler.MAX_MIN_DAY} minutes a day and ${TreatScheduler.MAX_MIN_WEEK / 60} hours a week, so it stays safe. If that isn't enough, other days give up a little (never below proper meals).",
-                    style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                uk.matty77o.leanline.ui.MoreText("Up to ${TreatScheduler.MAX_MIN_DAY} minutes a day and ${TreatScheduler.MAX_MIN_WEEK / 60} hours a week, so it stays safe. If that isn't enough, other days give up a little (never below proper meals).", modifier = Modifier.padding(top = 6.dp))
                 if (gate) Text("Exercise is paused ${uk.matty77o.leanline.data.ExerciseGate.reason(ctx)}, so the plan won't add any for now.",
                     style = MaterialTheme.typography.bodySmall, color = OneUi.Red, modifier = Modifier.padding(top = 6.dp))
             }
         }
         item {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 plan = TreatScheduler.plan(wants.filter { it.kcal > 0 }, m.baseKcal, m.targets.maintenanceKcal, m.latestKg,
                     LIKE_OPTIONS.filter { it in likes }, exerciseAllowed = !gate, moveFirst = true)
             }, enabled = wants.any { it.kcal > 0 } && m.baseKcal > 0, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("Make my schedule") }
@@ -177,8 +176,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
         val hasWorker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
         uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { pasting = false }, title = { Text("Type your list") },
             text = { Column {
-                Text("For example: \"Big Mac on Saturday, Chinese takeaway Friday, doughnut 3 times, pizza 1,600 kcal\". Your AI reads it into a list; calories come from what you write or official menus, otherwise you add them.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                uk.matty77o.leanline.ui.MoreText("For example: \"Big Mac on Saturday, Chinese takeaway Friday, doughnut 3 times, pizza 1,600 kcal\". Your AI reads it into a list; calories come from what you write or official menus, otherwise you add them.")
                 androidx.compose.material3.TextField(text, { text = it }, minLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                 if (!hasWorker) Text("Turn on AI in Me → AI photos and ideas to use this.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
                 err?.let { Text(it, color = OneUi.Red, style = MaterialTheme.typography.bodySmall) }
@@ -222,8 +220,8 @@ private fun AddWantDialog(ctx: Context, dayNames: List<LocalDate>, onClose: () -
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Text("How many times", modifier = Modifier.weight(1f))
-                TextButton(onClick = { times = (times - 1).coerceAtLeast(1) }) { Text("−") }
-                Text("$times"); TextButton(onClick = { times = (times + 1).coerceAtMost(7) }) { Text("+") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { times = (times - 1).coerceAtLeast(1) }) { Text("−") }
+                Text("$times"); uk.matty77o.leanline.ui.SoftPillButton(onClick = { times = (times + 1).coerceAtMost(7) }) { Text("+") }
             }
             Spacer(Modifier.width(1.dp))
         } },

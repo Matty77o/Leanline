@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -117,7 +119,8 @@ fun TabPage(title: String, subtitle: String? = null, action: (@Composable () -> 
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
     // Extra space at the bottom so the floating nav bar never covers the last card.
-    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 120.dp)) {
+    // On wide screens the page keeps a comfortable reading width instead of stretching.
+    LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 120.dp)) {
         item {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 26.dp, end = 14.dp, top = if (compact) 12.dp else 64.dp, bottom = if (compact) 8.dp else 22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -175,7 +178,7 @@ fun PlusBadge(size: Dp, modifier: Modifier = Modifier) {
 fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content: LazyListScope.() -> Unit) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 40.dp)) {
+    LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
                 HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(start = 16.dp, top = 4.dp), onBack)
@@ -428,7 +431,29 @@ fun Tag(text: String, color: Color) {
 
 @Composable
 fun Note(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = modifier.padding(top = 8.dp))
+    MoreText(text, modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = Muted)
+
+/** Words that mean a note is about safety or health, so it's always shown in full. */
+private val ALWAYS_FULL = Regex("(?i)insulin|hypo|seizure|emergency|999|111|doctor|\\bGP\\b|medic|diabet|pregnan|eating disorder|safe minimum|safety|warning|allerg|epilep|glucose|blood")
+
+/**
+ * Explanations that collapse to a couple of lines with "More" to read the rest, so settings pages stay tidy.
+ * Anything about safety or health is always shown in full.
+ */
+@Composable
+fun MoreText(text: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodySmall,
+             color: Color = Muted, collapsedLines: Int = 2, textAlign: TextAlign? = null) {
+    val full = text.length < 120 || ALWAYS_FULL.containsMatchIn(text)
+    if (full) { Text(text, modifier, style = style, color = color, textAlign = textAlign); return }
+    var open by remember(text) { mutableStateOf(false) }
+    var cut by remember(text) { mutableStateOf(false) }
+    Column(modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))) {
+        Text(text, style = style, color = color, textAlign = textAlign, maxLines = if (open) Int.MAX_VALUE else collapsedLines,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, onTextLayout = { if (!open) cut = it.hasVisualOverflow })
+        if (cut || open) Text(if (open) "Less" else "More", style = style.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp, horizontal = 2.dp))
+    }
+}
 
 @Composable
 fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {

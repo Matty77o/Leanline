@@ -60,7 +60,7 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
             AppCard {
                 androidx.compose.material3.TextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search UK foods") },
                     leadingIcon = { androidx.compose.material3.Icon(Icons.Rounded.Search, null) }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                androidx.compose.material3.Button(onClick = { search() }, enabled = query.trim().length >= 2 && !loading,
+                uk.matty77o.leanline.ui.PillButton(onClick = { search() }, enabled = query.trim().length >= 2 && !loading,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (loading) CircularProgressIndicator()
                     else Text("Search CoFID")

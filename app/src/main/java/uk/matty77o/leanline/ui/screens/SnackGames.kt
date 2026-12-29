@@ -98,13 +98,13 @@ private fun EndPanel(score: Int, newBest: Boolean, onAgain: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (newBest) "🏆 New best: $score!" else "You scored $score", style = MaterialTheme.typography.titleLarge,
             color = if (newBest) OneUi.Orange else MaterialTheme.colorScheme.onSurface)
-        Button(onClick = onAgain, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Play again") }
+        uk.matty77o.leanline.ui.PillButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Play again") }
     }
 }
 
 @Composable
 private fun StartButton(text: String = "Start", onStart: () -> Unit) =
-    Button(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(text) }
+    uk.matty77o.leanline.ui.PillButton(onClick = onStart, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(text) }
 
 private val arenaShape = RoundedCornerShape(24.dp)
 
@@ -263,7 +263,7 @@ fun WhackGame() {
             }
         }
     }
-    Text("Tap cheeky ${uk.matty77o.leanline.lemy.LemyName.value} for a point. Leave sleepy ${uk.matty77o.leanline.lemy.LemyName.value} alone: ${uk.matty77o.leanline.lemy.LemyP.theyre} napping (−1).", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    uk.matty77o.leanline.ui.MoreText("Tap cheeky ${uk.matty77o.leanline.lemy.LemyName.value} for a point. Leave sleepy ${uk.matty77o.leanline.lemy.LemyName.value} alone: ${uk.matty77o.leanline.lemy.LemyP.theyre} napping (−1).", modifier = Modifier.padding(top = 6.dp))
     if (over) EndPanel(score, newBest) { score = 0; timeLeft = 30; over = false; running = true }
     else if (!running) StartButton { score = 0; timeLeft = 30; running = true }
 }
@@ -365,9 +365,9 @@ fun ScrambleGame() {
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { used.clear(); wrong = false }, modifier = Modifier.weight(1f)) { Text("Clear") }
-        OutlinedButton(onClick = { if (hints < word.length - 1) hints++ }, modifier = Modifier.weight(1f)) { Text("Hint") }
-        OutlinedButton(onClick = { round++; if (round >= words.size) newBest = GameScores.submit(ctx, SnackGame.SCRAMBLE, score) }, modifier = Modifier.weight(1f)) { Text("Skip") }
+        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { used.clear(); wrong = false }, modifier = Modifier.weight(1f)) { Text("Clear") }
+        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { if (hints < word.length - 1) hints++ }, modifier = Modifier.weight(1f)) { Text("Hint") }
+        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { round++; if (round >= words.size) newBest = GameScores.submit(ctx, SnackGame.SCRAMBLE, score) }, modifier = Modifier.weight(1f)) { Text("Skip") }
     }
     Text("3 points a word, 1 less for each hint.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
 }

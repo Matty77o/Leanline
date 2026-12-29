@@ -51,7 +51,7 @@ fun LemyTipCard() {
         CardTitle("${uk.matty77o.leanline.lemy.LemyName.value} tip", slot.label)
         Text(tip.text, style = MaterialTheme.typography.bodyLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { LemyTipsReminder.remember(ctx, tip.id); bump++ }) { ButtonText("Another tip") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { LemyTipsReminder.remember(ctx, tip.id); bump++ }) { ButtonText("Another tip") }
         }
     }
 }
@@ -140,15 +140,15 @@ fun MoodSettingsCard() {
         val exactOk = remember(tick) { uk.matty77o.leanline.move.MoveReminder.canExact(ctx) }
         if (on && !notifOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Text("⚠️ Notifications are off for Lemy, so check-ins can't reach you.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }) { ButtonText("Turn on") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)) }) { ButtonText("Turn on") }
         }
         if (on && !exactOk) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Text("⏰ Allow alarms so check-ins arrive exactly on time.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName))) } }) { ButtonText("Allow") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + ctx.packageName))) } }) { ButtonText("Allow") }
         }
         Row {
-            TextButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
-            TextButton(onClick = { uk.matty77o.leanline.mood.MoodCheck.ask(ctx) }) { ButtonText("Send a test notification") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.mood.MoodActivity::class.java)) }) { ButtonText("Check in now") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { uk.matty77o.leanline.mood.MoodCheck.ask(ctx) }) { ButtonText("Send a test notification") }
         }
         Text("Next: " + uk.matty77o.leanline.engine.MoodCoach.Slot.entries.map { it.minute }.let { ms ->
             val now = uk.matty77o.leanline.data.Dates.nowMinute(); val n = ms.firstOrNull { it > now } ?: ms.first()
@@ -182,11 +182,11 @@ fun HomeOnlyCard(onSetHome: () -> Unit) {
             }
             androidx.compose.material3.Switch(on, { v -> H.setEnabled(ctx, v); on = H.enabled(ctx) }, enabled = hasHome)
         }
-        if (!hasHome) TextButton(onClick = onSetHome) { ButtonText("Set home on the GPS walk page") }
+        if (!hasHome) uk.matty77o.leanline.ui.SoftPillButton(onClick = onSetHome) { ButtonText("Set home on the GPS walk page") }
         else if (on && !H.hasBackground(ctx)) {
             Text("To know you're out while Lemy is closed, location needs \"Allow all the time\". Without it, ${uk.matty77o.leanline.lemy.LemyName.value} assumes you're at home.",
                 style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.OneUi.Orange)
-            TextButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }) {
                 ButtonText("Open settings: Permissions → Location") }
         }
     }

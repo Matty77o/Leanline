@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -262,7 +264,11 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
         }
         if (items.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            items.forEach { LogRow(vm, it, targets) { vm.deleteLog(it) } }
+            items.forEach { androidx.compose.runtime.key(it.id) { LogRow(vm, it, targets) { vm.deleteLog(it) } } }
+            // Until the first swipe: a hint that foods can be swiped.
+            val hctx = androidx.compose.ui.platform.LocalContext.current
+            if (!SwipeHint.used(hctx) && SwipeHint.showHere(meal, day))
+                Note("Tip: swipe a food left to remove it, or right to change it.")
             if (glucose.isNotEmpty() && meal == Meal.SNACKS) {
                 val dayStart = LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
                 // Each distinct snack time is its own event; never use the first snack as the
@@ -329,12 +335,48 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
     }
 }
 
+/** Shows the swipe tip once per day's first meal with food, until a swipe has been used. */
+internal object SwipeHint {
+    private var shownFor: Pair<Long, Meal>? = null
+    fun used(ctx: android.content.Context) = ctx.getSharedPreferences("diary_hint", android.content.Context.MODE_PRIVATE).getBoolean("swiped", false)
+    fun markUsed(ctx: android.content.Context) = ctx.getSharedPreferences("diary_hint", android.content.Context.MODE_PRIVATE).edit().putBoolean("swiped", true).apply()
+    fun showHere(meal: Meal, day: Long): Boolean {
+        val s = shownFor
+        if (s == null || s.first != day) { shownFor = day to meal; return true }
+        return s.second == meal
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelete: () -> Unit) {
-    var confirm by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    val ctxS = androidx.compose.ui.platform.LocalContext.current
+    // Swipe left to remove (with Undo), swipe right to edit the amount, time or meal.
+    val swipe = androidx.compose.material3.rememberSwipeToDismissBoxState(confirmValueChange = { v ->
+        when (v) {
+            androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); SwipeHint.markUsed(ctxS); vm.deleteLogWithUndo(l); true }
+            androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); SwipeHint.markUsed(ctxS); editing = true; false }
+            else -> false
+        }
+    }, positionalThreshold = { it * 0.35f })
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.material3.SwipeToDismissBox(swipe, modifier = Modifier.clip(RoundedCornerShape(14.dp)), backgroundContent = {
+        val dir = swipe.dismissDirection
+        val deleting = dir == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart
+        val c = if (deleting) OneUi.Red else OneUi.Blue
+        Row(Modifier.fillMaxSize().background(c.copy(alpha = if (dir == androidx.compose.material3.SwipeToDismissBoxValue.Settled) 0f else 0.16f)).padding(horizontal = 18.dp),
+            horizontalArrangement = if (deleting) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+            if (dir != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+                Icon(if (deleting) Icons.Rounded.DeleteOutline else Icons.Rounded.Edit, null, tint = c)
+                Spacer(Modifier.width(8.dp))
+                Text(if (deleting) "Remove" else "Edit", color = c, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -342,16 +384,17 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
             val hypo by vm.hypoIds.collectAsState()
             if (l.id in hypo) Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.Tag("HYPO TREATMENT", OneUi.Red) }
         }
+        Spacer(Modifier.width(12.dp))
         val fx = uk.matty77o.leanline.ui.focusNutrient()
         val fv = fx?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(it, l.carbs, l.sugars, l.fat, l.satFat, l.salt, l.protein, l.fibre) }
         if (fx != null && fv != null) Column(horizontalAlignment = Alignment.End) {
             Text(uk.matty77o.leanline.engine.TodayRings.foodText(fx, fv), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
             Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
         } else Text("${f0(l.kcal)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-        if (confirm) TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
-        else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
+    }
     }
     if (details) FoodNutritionDialog(vm, l, targets, { details = false }, onDelete)
+    if (editing) EditLogDialog(vm, l) { editing = false }
 }
 
 @Composable
@@ -850,7 +893,7 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
                                 Text(p.name, style = MaterialTheme.typography.bodyLarge)
                                 Text("${f0(p.grams)} g · ${f0(p.kcal)} kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
-                            if (day <= today) TextButton(onClick = { vm.eatPlanned(p) }) { Text("Eaten ✓") }
+                            if (day <= today) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.eatPlanned(p) }) { Text("Eaten ✓") }
                             IconButton(onClick = { vm.deletePlanned(p) }) { Icon(Icons.Rounded.Close, "Remove from plan", tint = Muted) }
                         }
                     }
@@ -859,7 +902,7 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
         }
     }
     if (hasLogs) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.End) {
-        TextButton(onClick = { copying = true }) { Text("Copy this day or a meal…") }
+        uk.matty77o.leanline.ui.SoftPillButton(onClick = { copying = true }) { Text("Copy this day or a meal…") }
     }
     if (copying) {
         var meal by remember { mutableStateOf<Meal?>(null) }
@@ -873,7 +916,7 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
                         meal = if (it == 0) null else Meal.entries[it - 1] }
                     Text("To", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 12.dp))
                     targets.forEach { (d, label) ->
-                        TextButton(onClick = { vm.copyFood(day, d, meal); copying = false }) {
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.copyFood(day, d, meal); copying = false }) {
                             Text(label + if (d > today) " (as a plan)" else "")
                         }
                     }

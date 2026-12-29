@@ -110,7 +110,7 @@ private fun ReportsBody(vm: AppViewModel, m: DashboardModel, st: ReportsState) {
     if (st.pickRange) {
         val rs = rememberDateRangePickerState()
         DatePickerDialog(onDismissRequest = { st.pickRange = false; if (st.period == 4 && rs.selectedEndDateMillis == null) st.period = 1 },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 val s = rs.selectedStartDateMillis; val e = rs.selectedEndDateMillis ?: s
                 if (s != null && e != null) { st.from = s / 86_400_000L; st.to = minOf(e / 86_400_000L, today) }
                 st.pickRange = false

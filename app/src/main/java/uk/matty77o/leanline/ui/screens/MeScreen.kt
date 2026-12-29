@@ -634,7 +634,7 @@ fun RemindersScreen(vm: AppViewModel) {
                     })
                 }
                 Spacer(Modifier.height(8.dp))
-                androidx.compose.material3.OutlinedButton(
+                uk.matty77o.leanline.ui.OutlinePillButton(
                     onClick = {
                         val sent = uk.matty77o.leanline.remind.WaterNotifications.sendTest(context)
                         vm.message.value = if (sent) "Test notification sent. Check your notification shade." else "Lemy cannot post notifications. Check Android notification permission and the Water channel in Settings."
@@ -671,11 +671,11 @@ fun RemindersScreen(vm: AppViewModel) {
                 Text("Lemy estimates your overnight sleep from long periods when your phone screen is off, then the time you start using it in the morning. No smartwatch or nightly logging needed.", style = MaterialTheme.typography.bodyMedium)
                 Note("This is an estimate of your phone's inactive window, not proof that you were asleep. It can be wrong if your phone is idle while you're awake or used during the night. Health Connect sleep data takes priority.")
                 Text(if (usageAccess) "Phone usage access is enabled." else "Android Usage Access is needed once to read screen on/off times.", style = MaterialTheme.typography.bodyMedium)
-                androidx.compose.material3.Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     uk.matty77o.leanline.remind.SleepTracking.enable(context)
                     uk.matty77o.leanline.remind.SleepTracking.openAccessSettings(context)
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (usageAccess) "Review phone usage access" else "Set up automatic sleep tracking") }
-                androidx.compose.material3.OutlinedButton(onClick = {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     usageAccess = uk.matty77o.leanline.remind.SleepTracking.hasUsageAccess(context)
                     if (usageAccess) uk.matty77o.leanline.remind.SleepTracking.captureSoon(context)
                 }, modifier = Modifier.fillMaxWidth()) { Text("I've enabled it — check again") }
@@ -749,14 +749,14 @@ fun RemindersScreen(vm: AppViewModel) {
                 }
                 Note("The calorie nudge is skipped if you haven't logged any food or the remaining estimate is unusually high. You never need to eat just to use a calorie allowance.")
                 if (android.os.Build.VERSION.SDK_INT >= 33) {
-                    androidx.compose.material3.OutlinedButton(onClick = { notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Allow Lemy notifications")
                     }
                 }
             }
         }
         item {
-            androidx.compose.material3.Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 vm.saveWater(w.copy(targetMl = target.toIntOrNull()?.coerceIn(500, 6000) ?: w.targetMl, startHour = start, endHour = end, everyHours = every))
                 uk.matty77o.leanline.remind.MealReminderPrefs.save(context, mealSettings)
                 uk.matty77o.leanline.remind.SleepTracking.schedule(context)
@@ -809,7 +809,7 @@ internal fun HourlyStepsCard() {
         uk.matty77o.leanline.ui.Expandable("How it works") {
             Note("Runs from your first 100 steps of the morning (or 10am) until 10pm. Plays at full alarm volume, even on silent. It won't ring during a call, gives up after 15 minutes, and \"Not now\" on the notification silences that hour.")
         }
-        if (on) androidx.compose.material3.OutlinedButton(onClick = {
+        if (on) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
             runCatching { uk.matty77o.leanline.move.MoveAlarmService.start(ctx) }
             msg = "Test alarm playing: do the job it shows or tap \"Not now\" to stop it."
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the alarm") }
@@ -843,10 +843,10 @@ internal fun LowFoodAlarmCard() {
                 }
             }
             Note("The minimum is 1500 kcal for men and 1200 for women, the usual safe floor without medical supervision. The siren uses your alarm volume, stops after a minute, and won't go off during a call or on a break or feast day.")
-            if (!uk.matty77o.leanline.motivate.PepTalkPrefs.canFullScreen(ctx)) androidx.compose.material3.OutlinedButton(
+            if (!uk.matty77o.leanline.motivate.PepTalkPrefs.canFullScreen(ctx)) uk.matty77o.leanline.ui.OutlinePillButton(
                 onClick = { runCatching { ctx.startActivity(uk.matty77o.leanline.motivate.PepTalkPrefs.fullScreenSettings(ctx)) } },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Allow full screen notifications") }
-            androidx.compose.material3.OutlinedButton(onClick = {
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                 ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.motivate.LowFoodActivity::class.java).putExtra("test", true))
             }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Test the warning") }
         }
@@ -887,9 +887,9 @@ internal fun PepTalkCard() {
             Text("Allow online speech recognition", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(online, { online = it; P.setAllowOnline(ctx, it) })
         }
-        if (on && !P.canFullScreen(ctx)) androidx.compose.material3.OutlinedButton(onClick = { runCatching { ctx.startActivity(P.fullScreenSettings(ctx)) } },
+        if (on && !P.canFullScreen(ctx)) uk.matty77o.leanline.ui.OutlinePillButton(onClick = { runCatching { ctx.startActivity(P.fullScreenSettings(ctx)) } },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Allow full screen notifications") }
-        if (on) androidx.compose.material3.OutlinedButton(onClick = {
+        if (on) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
             ctx.startActivity(android.content.Intent(ctx, uk.matty77o.leanline.motivate.PepTalkActivity::class.java))
         }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Try today's pep talk now") }
         msg?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
@@ -960,6 +960,6 @@ private fun RingsPicker() {
         Slot("Big ring", l.hero, "hero" to 0)
         l.bars.forEachIndexed { i, m -> Slot("Bar ${i + 1}", m, "bars" to i) }
         l.rings.forEachIndexed { i, m -> Slot("Small ring ${i + 1}", m, "rings" to i) }
-        TextButton(onClick = { uk.matty77o.leanline.ui.RingPrefs.save(ctx, uk.matty77o.leanline.engine.TodayRings.DEFAULT) }) { Text("Back to calories, carbs, fat, protein, water, steps") }
+        uk.matty77o.leanline.ui.SoftPillButton(onClick = { uk.matty77o.leanline.ui.RingPrefs.save(ctx, uk.matty77o.leanline.engine.TodayRings.DEFAULT) }) { Text("Back to calories, carbs, fat, protein, water, steps") }
     }
 }

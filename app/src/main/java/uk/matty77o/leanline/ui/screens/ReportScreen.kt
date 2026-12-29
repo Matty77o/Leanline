@@ -80,14 +80,14 @@ fun ReportScreen(vm: AppViewModel) {
                 CardTitle("What's in it")
                 Text(reportContents(prof?.glucoseRelevant() ?: true, hp), style = MaterialTheme.typography.bodyMedium)
                 if (hp != null && (hp.goals.isEmpty() || hp.diabetes == uk.matty77o.leanline.engine.HealthProfile.Diabetes.NOT_SET))
-                    TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Health) }) { Text("Add your goals and health so the report fits you") }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Health) }) { Text("Add your goals and health so the report fits you") }
                 Text("Period", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                 PillRow(listOf("2 weeks", "4 weeks", "3 months"), range) { range = it }
                 // On the phone, to hold up in the appointment.
-                Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(spans[range])) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(spans[range])) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text("Show my GP on this phone")
                 }
-                androidx.compose.material3.OutlinedButton(onClick = {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     busy = true; status = null
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
@@ -105,7 +105,7 @@ fun ReportScreen(vm: AppViewModel) {
                     label = { Text("Your GP practice's email (optional)") }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     busy = true; status = null
                     scope.launch {
                         val to = Dates.today(); val from = to - spans[range] + 1
@@ -119,7 +119,7 @@ fun ReportScreen(vm: AppViewModel) {
                         else "You've used this month's free report. The next one's free from ${Dates.uk(uk.matty77o.leanline.plus.Plus.nextFreeReport().toEpochDay())}, " +
                             "or get unlimited reports with Plus. Show my GP on this phone and re-sending earlier reports are always free.",
                         style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                    if (!canMake) TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Plus(uk.matty77o.leanline.plus.PlusFeature.REPORTS)) }) { Text("See Plus") }
+                    if (!canMake) uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Plus(uk.matty77o.leanline.plus.PlusFeature.REPORTS)) }) { Text("See Plus") }
                 }
                 if (!emailOk && gpEmail.isNotBlank()) Text("That doesn't look like an email address yet.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 status?.let { Note(it) }
@@ -131,9 +131,9 @@ fun ReportScreen(vm: AppViewModel) {
                 saved.take(10).forEach { f ->
                     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(f.nameWithoutExtension.removePrefix("Lemy report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        if (emailOk) TextButton(onClick = { email(f) }) { Text("Email GP") }
-                        TextButton(onClick = { share(f) }) { Text("Share") }
-                        TextButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
+                        if (emailOk) uk.matty77o.leanline.ui.SoftPillButton(onClick = { email(f) }) { Text("Email GP") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { share(f) }) { Text("Share") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
                     }
                 }
             }

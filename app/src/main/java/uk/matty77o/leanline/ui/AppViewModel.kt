@@ -921,6 +921,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun saveFoodNow(food: FoodEntity): Long = dao.insertFood(food).also { if (food.source == "MANUAL") uk.matty77o.leanline.sync.HouseholdSync.soon(getApplication()) }
     fun deleteLog(l: FoodLogEntity) = viewModelScope.launch { dao.deleteLog(l); if (l.epochDay == Dates.today()) refreshWidget() }
+    /** A message with an Undo button (e.g. after swiping a food away). */
+    val undo = MutableStateFlow<Pair<String, () -> Unit>?>(null)
+    /** Swiped away in the Diary: deleted straight away, with Undo putting it back exactly as it was. */
+    fun deleteLogWithUndo(l: FoodLogEntity) {
+        deleteLog(l)
+        undo.value = "Removed ${l.name}" to { viewModelScope.launch { dao.insertLog(l); if (l.epochDay == Dates.today()) refreshWidget() }; Unit }
+    }
     /** Change amount (nutrients rescale), time or meal of a logged item. */
     fun editLog(l: FoodLogEntity, grams: Double, minute: Int, meal: Meal) = viewModelScope.launch {
         val f = if (l.grams > 0) grams / l.grams else 1.0

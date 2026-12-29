@@ -145,7 +145,7 @@ fun ChallengesScreen() {
                 Text("Set up household sync first", style = MaterialTheme.typography.titleMedium)
                 Text("Challenges run through household sync. Once it's on, you can race your household, and add a friend group to race other households too.",
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                Button(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Set up household sync") }
+                uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(Route.Connections) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Set up household sync") }
             }
         }
         if (joined && hasHouse && hasFriends) item {
@@ -179,12 +179,11 @@ fun ChallengesScreen() {
                         Column(Modifier.weight(1f)) {
                             Text(if (hasHouse && hasFriends) "Sharing with your household and friends" else if (hasFriends) "Sharing with your friend group" else "Sharing with your household",
                                 style = MaterialTheme.typography.titleSmall)
-                            Text("Daily steps, calories burnt from activity, workout minutes, distance and workouts, with your first name. Never food, weight or health.",
-                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                            uk.matty77o.leanline.ui.MoreText("Daily steps, calories burnt from activity, workout minutes, distance and workouts, with your first name. Never food, weight or health.")
                         }
                         Switch(true, { joined = false; ChallengeStore.setJoined(ctx, false) })
                     }
-                    OutlinedButton(onClick = { syncing = true; scope.launch {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { syncing = true; scope.launch {
                         status = listOfNotNull(if (hasHouse) HouseholdSync.syncNow(ctx) else null, if (hasFriends) uk.matty77o.leanline.sync.FriendSync.syncNow(ctx) else null).joinToString("\n")
                         syncing = false; refresh++ } }, enabled = !syncing,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (syncing) "Updating…" else "Update now") }
@@ -211,7 +210,7 @@ private fun JoinCard(hasSync: Boolean, onJoin: () -> Unit) {
             }
         }
         Note("Joining shares your daily steps, calories burnt from activity, workout minutes, distance and workouts, with your first name. Never food, weight or health.")
-        Button(onClick = onJoin, enabled = hasSync, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Join the challenges", fontSize = 16.sp) }
+        uk.matty77o.leanline.ui.PillButton(onClick = onJoin, enabled = hasSync, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 52.dp)) { Text("Join the challenges", fontSize = 16.sp) }
     }
 }
 

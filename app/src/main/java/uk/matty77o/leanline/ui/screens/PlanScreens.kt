@@ -145,10 +145,10 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
     SubPage("Meal plan", { nav.pop() }, "Week of $weekLabel") {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { vm.planWeekStart.value = start - 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("‹ Last") }
-                OutlinedButton(onClick = { vm.planWeekStart.value = LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay() },
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.planWeekStart.value = start - 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("‹ Last") }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.planWeekStart.value = LocalDate.ofEpochDay(Dates.today()).with(java.time.DayOfWeek.MONDAY).toEpochDay() },
                     modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("This week") }
-                OutlinedButton(onClick = { vm.planWeekStart.value = start + 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Next ›") }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.planWeekStart.value = start + 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Next ›") }
             }
         }
         item {
@@ -156,13 +156,13 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                 CardTitle("Import your plan")
                 Text("Upload your meal plan and/or shopping list as a PDF, web page (HTML) or CSV. Planned meals go on their days with a calorie estimate, and shopping items go on your shopping list. Recipe-style plans (a day heading, then Ingredients and Method) add just the meal name, estimated from its ingredients.",
                     style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { picker.launch(arrayOf("application/pdf", "text/html", "text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel")) },
+                uk.matty77o.leanline.ui.PillButton(onClick = { picker.launch(arrayOf("application/pdf", "text/html", "text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel")) },
                     enabled = busy == null, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text(busy ?: "Choose a file") }
                 Text("Making the plan somewhere else? Share what you've got first, so it only lists what you need to buy.",
                     style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
                 PantryShareButtons(vm)
                 Note("Read on the phone: PDFs are read with on-device text recognition. Estimates use your own past portions first, then your saved foods, then UK food data (CoFID). Nothing is made up: anything it can't estimate is left for you to fill in.")
-                if (plan.any { it.source == "Imported" }) TextButton(onClick = { vm.clearImported(start) }) { uk.matty77o.leanline.ui.ButtonText("Remove imported meals from this week") }
+                if (plan.any { it.source == "Imported" }) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.clearImported(start) }) { uk.matty77o.leanline.ui.ButtonText("Remove imported meals from this week") }
                 result?.let { r ->
                     Text("Found ${r.dishes} planned dishes (${r.estimated} estimated) and ${r.shopping} shopping items" +
                         (if (r.alreadyGot > 0) ". ${r.alreadyGot} left off the list because you've already got them." else "."), style = MaterialTheme.typography.bodyMedium,
@@ -213,12 +213,12 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                     if (items.isNotEmpty()) Text(
                         if (left >= 0) "About ${f0(left)} kcal left for snacks and drinks" else "About ${f0(-left)} kcal over your target: maybe swap something lighter",
                         style = MaterialTheme.typography.bodyMedium, color = if (left >= 0) OneUi.Green else OneUi.Orange, modifier = Modifier.padding(top = 6.dp))
-                    TextButton(onClick = { editing = MealPlanEntity(epochDay = day, meal = "DINNER", name = "") }) { Text("+ Add a meal") }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { editing = MealPlanEntity(epochDay = day, meal = "DINNER", name = "") }) { Text("+ Add a meal") }
                 }
             }
         }
         item {
-            OutlinedButton(onClick = { nav.push(Route.Shopping) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("Open shopping list") }
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Shopping) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("Open shopping list") }
         }
     }
 
@@ -234,7 +234,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                     PillRow(listOf("Brekkie", "Lunch", "Dinner", "Snacks"), slot) { slot = it }
                     androidx.compose.material3.TextField(name, { name = it }, label = { Text("What (e.g. chicken stir fry, 2 slices toast)") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     NumField("Calories", kcal, { kcal = it }, suffix = "kcal", decimal = false)
-                    TextButton(onClick = {
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                         scope.launch {
                             est = vm.estimateDish(name, PlanParse.MealSlot.entries[slot])
                             est?.let { kcal = f0(it.n.kcal).replace(",", ""); note = it.note } ?: run { vm.message.value = "Couldn't estimate that one: type the calories in" }

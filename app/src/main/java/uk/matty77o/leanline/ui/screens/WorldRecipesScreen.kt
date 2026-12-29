@@ -71,7 +71,7 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                     }
                 }
                 uk.matty77o.leanline.ui.PillRow(listOf("Breakfast", "Lunch", "Dinner", "Snacks"), WorldRecipes.MEALS.indexOf(meal)) { meal = WorldRecipes.MEALS[it] }
-                Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WeekPlan) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WeekPlan) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text("Plan the whole week")
                 }
             }
@@ -105,11 +105,10 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
                         if (r.extras.isNotEmpty()) Text("Plus: " + r.extras.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
                         CardTitle("Method")
                         r.steps.forEachIndexed { n, s -> Text("${n + 1}. ${uk.matty77o.leanline.engine.Kitchen.adapt(s, kit)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
-                        Text("Per portion: ${f0(p.kcal)} kcal · ${f0(p.protein)} g protein · ${f0(p.carbs)} g carbs · ${f0(p.sugars)} g sugars · ${f0(p.fat)} g fat",
-                            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+                        uk.matty77o.leanline.ui.MoreText("Per portion: ${f0(p.kcal)} kcal · ${f0(p.protein)} g protein · ${f0(p.carbs)} g carbs · ${f0(p.sugars)} g sugars · ${f0(p.fat)} g fat", modifier = Modifier.padding(top = 6.dp))
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.cookWorldRecipe(r) }, modifier = Modifier.weight(1f)) { Text("Save to my recipes") }
-                            OutlinedButton(onClick = { scope.launch { val id = vm.saveWorldRecipe(r); vm.addRecipeToShopping(id, r.name, 1) } },
+                            uk.matty77o.leanline.ui.PillButton(onClick = { vm.cookWorldRecipe(r) }, modifier = Modifier.weight(1f)) { Text("Save to my recipes") }
+                            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { scope.launch { val id = vm.saveWorldRecipe(r); vm.addRecipeToShopping(id, r.name, 1) } },
                                 modifier = Modifier.weight(1f)) { Text("Shopping list") }
                         }
                     }

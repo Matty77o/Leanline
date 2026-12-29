@@ -49,8 +49,7 @@ fun SeasonThemeCard() {
     val now = remember { Seasons.now() }
     AppCard {
         Text("🎄 Seasonal themes", style = MaterialTheme.typography.titleMedium)
-        Text("Lemy's colours change for the feast days you celebrate: red and green at Christmas, teal and gold for Eid, purple and orange for Diwali and more. Lemy dresses head to toe for each one too.",
-            style = MaterialTheme.typography.bodySmall, color = Muted)
+        uk.matty77o.leanline.ui.MoreText("Lemy's colours change for the feast days you celebrate: red and green at Christmas, teal and gold for Eid, purple and orange for Diwali and more. Lemy dresses head to toe for each one too.")
         SwitchRow("Seasonal colours", now?.let { "Now: ${it.emoji} ${it.name}" } ?: "Nothing on right now", on) { on = it; SeasonTheme.set(ctx, it); version.intValue++ }
         Note("Follows the feast days you've chosen in Me → Feast days. Holiday outfits can be switched off in Lemy's wardrobe.")
     }
@@ -108,8 +107,7 @@ private fun LemyVoiceChooser() {
                 FilterChip(selected = speaker == id, onClick = { speaker = id; V.setSpeaker(ctx, id); V.say(ctx, sample, force = true) }, label = { Text(label) })
             }
         }
-        Text("A real-sounding voice made by AI on your own Lemy Worker. Each line is made once and kept on your phone, so it's instant after that. Uses a little of your free Cloudflare allowance.",
-            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        uk.matty77o.leanline.ui.MoreText("A real-sounding voice made by AI on your own Lemy Worker. Each line is made once and kept on your phone, so it's instant after that. Uses a little of your free Cloudflare allowance.", modifier = Modifier.padding(top = 6.dp))
     } else {
         if (voices.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             items(voices.take(10)) { v ->

@@ -124,9 +124,9 @@ fun ForfeitCard(vm: AppViewModel, f: RewardsPrefs.Forfeit, check: Rewards.TaskCh
         val kcalPenalty = f.penalty == Rewards.Penalty.CARRY_OVER
         if (!applied || kcalPenalty) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
             (tokens[Rewards.Kind.PASS] ?: 0).takeIf { it > 0 }?.let { n ->
-                OutlinedButton(onClick = { vm.usePass(Rewards.Kind.PASS) }, modifier = Modifier.weight(1f)) { Text("🎟️ Pass ($n)") } }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.PASS) }, modifier = Modifier.weight(1f)) { Text("🎟️ Pass ($n)") } }
             (tokens[Rewards.Kind.SHIELD] ?: 0).takeIf { it > 0 }?.let { n ->
-                OutlinedButton(onClick = { vm.usePass(Rewards.Kind.SHIELD) }, modifier = Modifier.weight(1f)) { Text("🛡️ Shield ($n)") } }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.SHIELD) }, modifier = Modifier.weight(1f)) { Text("🛡️ Shield ($n)") } }
         }
     }
 }
@@ -179,7 +179,7 @@ fun RewardsScreen(vm: AppViewModel, m: DashboardModel) {
                     when (p.kind) {
                         Rewards.Kind.DAY_OFF -> TakeBreakButton(Modifier.padding(top = 10.dp), have) { vm.startBreak() }
                         Rewards.Kind.PASS -> Text("Use it from a forfeit card.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                        else -> if (have > 0) FilledTonalButton(onClick = { vm.useReward(p.kind) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        else -> if (have > 0) uk.matty77o.leanline.ui.TonalPillButton(onClick = { vm.useReward(p.kind) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                             Text("Use it now") }
                     }
                 }
@@ -199,8 +199,7 @@ fun RewardsScreen(vm: AppViewModel, m: DashboardModel) {
                 Rewards.Task.entries.forEach { Text("${it.emoji}  ${it.text}", style = MaterialTheme.typography.bodySmall, color = Muted) }
                 Text("Penalties", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
                 Rewards.Penalty.entries.forEach { Text("${it.emoji}  ${it.text}", style = MaterialTheme.typography.bodySmall, color = Muted) }
-                Text("Never during a break, a safety pause or low sugars, or on a day you're told to go gentle. Your budget never drops below your safe minimum.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 10.dp))
+                uk.matty77o.leanline.ui.MoreText("Never during a break, a safety pause or low sugars, or on a day you're told to go gentle. Your budget never drops below your safe minimum.", modifier = Modifier.padding(top = 10.dp))
             }
         }
         item(key = "note") {
@@ -325,18 +324,18 @@ fun RevealContent(r: AppViewModel.Reveal, t: Float, opened: Boolean, tokens: Map
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = bt; translationY = 40f * (1f - bt) }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val k = r.kind
                     if (forfeit) {
-                        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
+                        uk.matty77o.leanline.ui.PillButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Immersive.Danger, contentColor = Color.White)) { Text("Challenge accepted", fontSize = 17.sp) }
                         listOf(Rewards.Kind.PASS, Rewards.Kind.SHIELD).filter { (tokens[it] ?: 0) > 0 }.forEach { pk ->
-                            TextButton(onClick = { onPass(pk) }, modifier = Modifier.fillMaxWidth()) { Text("Use a ${pk.title.lowercase()} ${pk.emoji}", color = Immersive.Text) }
+                            uk.matty77o.leanline.ui.SoftPillButton(onClick = { onPass(pk) }, modifier = Modifier.fillMaxWidth()) { Text("Use a ${pk.title.lowercase()} ${pk.emoji}", color = Immersive.Text) }
                         }
                     } else {
-                        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
+                        uk.matty77o.leanline.ui.PillButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Immersive.Good, contentColor = Color(0xFF07160F))) { Text("Brilliant", fontSize = 17.sp) }
-                        if (r.drop != null) TextButton(onClick = { onWear(r.drop) }, modifier = Modifier.fillMaxWidth()) {
+                        if (r.drop != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { onWear(r.drop) }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (r.drop.outfit == uk.matty77o.leanline.lemy.LemyOutfit.NAME_TAG) "Choose a new name" else "Put it on ${uk.matty77o.leanline.lemy.LemyName.value} now", color = Immersive.Text) }
                         else if (k != null && k != Rewards.Kind.PASS && k != Rewards.Kind.SHIELD && k != Rewards.Kind.DAY_OFF)
-                            TextButton(onClick = { onUse(k) }, modifier = Modifier.fillMaxWidth()) { Text("Use it now", color = Immersive.Text) }
+                            uk.matty77o.leanline.ui.SoftPillButton(onClick = { onUse(k) }, modifier = Modifier.fillMaxWidth()) { Text("Use it now", color = Immersive.Text) }
                     }
                 }
             }
@@ -488,9 +487,9 @@ fun ToyBoxContent(r: AppViewModel.Reveal, t: Float, onClose: () -> Unit = {}, on
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(r.drops.map { it.second }.distinct().joinToString(" · "), color = Immersive.Faint, style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                Button(onClick = onClose, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth().height(56.dp),
+                uk.matty77o.leanline.ui.PillButton(onClick = onClose, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Immersive.Good, contentColor = Color(0xFF07160F))) { Text("Brilliant", fontSize = 17.sp) }
-                if (best != null) TextButton(onClick = { onWear(best) }, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth()) {
+                if (best != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { onWear(best) }, enabled = out > 0.5f, modifier = Modifier.fillMaxWidth()) {
                     Text("Put on the ${best.rarity.label.lowercase()} one: ${best.name}", color = Immersive.Text) }
             }
         }

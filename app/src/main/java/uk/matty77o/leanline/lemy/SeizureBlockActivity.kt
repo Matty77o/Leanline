@@ -74,10 +74,10 @@ class SeizureBlockActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodySmall, color = Immersive.Danger, modifier = Modifier.padding(top = 10.dp))
                         }
                         Spacer(Modifier.height(24.dp))
-                        Button(onClick = { goHome() }, modifier = Modifier.fillMaxWidth().height(56.dp),
+                        uk.matty77o.leanline.ui.PillButton(onClick = { goHome() }, modifier = Modifier.fillMaxWidth().height(56.dp),
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Immersive.Text, contentColor = androidx.compose.ui.graphics.Color(0xFF0A1024))) {
                             Text("Go to home screen", style = MaterialTheme.typography.titleMedium) }
-                        OutlinedButton(onClick = {
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                             startActivity(Intent(this@SeizureBlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish()
                         }, modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Immersive.Sub.copy(alpha = 0.5f))) { Text("Open Lemy", color = Immersive.Text, style = MaterialTheme.typography.titleMedium) }

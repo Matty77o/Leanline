@@ -60,7 +60,7 @@ fun ShoppingScreen(vm: AppViewModel) {
                     androidx.compose.material3.TextField(name, { name = it }, label = { Text("Item") }, singleLine = true, modifier = Modifier.weight(1.6f), shape = RoundedCornerShape(16.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
                     androidx.compose.material3.TextField(amount, { amount = it }, label = { Text("Amount") }, singleLine = true, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
                 }
-                Button(onClick = { vm.addShopping(name, amount); name = ""; amount = "" }, enabled = name.isNotBlank(),
+                uk.matty77o.leanline.ui.PillButton(onClick = { vm.addShopping(name, amount); name = ""; amount = "" }, enabled = name.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add to list") }
             }
         }
@@ -83,7 +83,7 @@ fun ShoppingScreen(vm: AppViewModel) {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Already got, so not added", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.clearSkipped() }) { Text("Clear") }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.clearSkipped() }) { Text("Clear") }
                 }
                 skipped.forEach { k ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -91,7 +91,7 @@ fun ShoppingScreen(vm: AppViewModel) {
                             Text(k.name, style = MaterialTheme.typography.bodyLarge)
                             Text(k.why, style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        TextButton(onClick = { vm.addSkippedAnyway(k) }) { Text("Add anyway") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.addSkippedAnyway(k) }) { Text("Add anyway") }
                     }
                 }
             }
@@ -100,7 +100,7 @@ fun ShoppingScreen(vm: AppViewModel) {
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Your list", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    if (items.any { it.done }) TextButton(onClick = { vm.clearDoneShopping() }) { Text("Clear ticked") }
+                    if (items.any { it.done }) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.clearDoneShopping() }) { Text("Clear ticked") }
                 }
                 items.forEach { i ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { vm.toggleShopping(i) }) {

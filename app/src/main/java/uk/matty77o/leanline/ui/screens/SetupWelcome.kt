@@ -115,7 +115,7 @@ fun SetupWelcome(onStart: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(26.dp))
-            Button(onClick = onStart, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Night),
+            uk.matty77o.leanline.ui.PillButton(onClick = onStart, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Night),
                 modifier = Modifier.arrive(5).fillMaxWidth().heightIn(min = 60.dp).padding(top = 18.dp)) {
                 Text("Let's get started", fontSize = 19.sp, fontWeight = FontWeight.Bold)
             }

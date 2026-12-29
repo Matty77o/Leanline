@@ -226,7 +226,7 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
             }
         }
         item {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 val e = entity!!
                 scope.launch {
                     val id = vm.addExerciseNow(e)
@@ -279,7 +279,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
             AppCard {
                 Text("That figure looks ${if (res.check?.verdict == ClaimVerdict.HIGH) "higher" else "lower"} than expected", style = MaterialTheme.typography.titleMedium, color = OneUi.Orange)
                 Note("Add a screenshot of the workout summary from Samsung Health or your fitness app. Lemy reads it on your phone and shows you what it found before changing anything.")
-                Button(onClick = { pick() }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)) {
+                uk.matty77o.leanline.ui.PillButton(onClick = { pick() }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)) {
                     Icon(Icons.Rounded.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("Add screenshot")
                 }
             }
@@ -386,7 +386,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Already in my step count", Modifier.weight(1f)); Switch(inSteps, { inSteps = it }) }
                 Spacer(Modifier.height(8.dp))
                 PillRow(Intensity.entries.map { it.label }, intensity.ordinal) { intensity = Intensity.entries[it] }
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     vm.updateExercise(ex.copy(minuteOfDay = minute, minutes = minutes.toDoubleUk()?.takeIf { it > 0 } ?: ex.minutes,
                         claimedKcal = kcal.toDoubleUk(), claimedType = if (kcal.isNotBlank()) (if (total) "TOTAL" else "ACTIVE") else null,
                         intensity = intensity.name, useClaimed = useApp && kcal.isNotBlank(), countedInSteps = inSteps))
@@ -398,7 +398,7 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
             AppCard {
                 CardTitle("Check with a screenshot", icon = Icons.Rounded.PhotoCamera, tint = OneUi.Purple)
                 Note("Pick a screenshot of this workout's summary. Text is read on your phone (nothing is uploaded) and compared with what's recorded here.")
-                OutlinedButton(onClick = { pick() }, enabled = !reading, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)) {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pick() }, enabled = !reading, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(52.dp)) {
                     Text(if (reading) "Reading…" else "Choose screenshot")
                 }
                 scanError?.let { Text(it, color = OneUi.Orange, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
@@ -416,14 +416,14 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
                     val after = Exercise.evaluate(body, newE.toInput())
                     after.check?.let { Row(Modifier.padding(top = 8.dp)) { Tag("With these values: ${it.verdict.label.lowercase()}", if (it.verdict == ClaimVerdict.PLAUSIBLE) OneUi.Green else OneUi.Orange) } }
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { scan = null }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Ignore") }
-                        Button(onClick = { vm.updateExercise(newE); scan = null; vm.message.value = "Updated from screenshot" }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Apply") }
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { scan = null }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Ignore") }
+                        uk.matty77o.leanline.ui.PillButton(onClick = { vm.updateExercise(newE); scan = null; vm.message.value = "Updated from screenshot" }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Apply") }
                     }
                 }
             }
         }
         item {
-            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete workout", color = OneUi.Red) }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete workout", color = OneUi.Red) }
         }
     }
     if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this workout?") },
@@ -511,11 +511,11 @@ fun TrackScreen(vm: AppViewModel) {
                 CardTitle("Automatic outdoor walks", icon = Icons.Rounded.MyLocation)
                 Note("Save your home location once while you're at home. Lemy stores it only on this phone, then starts GPS tracking when it detects walking outside a 150 m home zone.")
                 Text(homeStatus, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                OutlinedButton(onClick = { nextHomeStep?.invoke() },
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nextHomeStep?.invoke() },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                     Text(if (AutoWalkDetection.hasHome(ctx)) "Update home location and enable" else "Set home location and enable")
                 }
-                if (AutoWalkDetection.enabled(ctx)) TextButton(onClick = {
+                if (AutoWalkDetection.enabled(ctx)) uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                     AutoWalkDetection.disable(ctx)
                     homeStatus = "Automatic walk detection is off"
                 }) { Text("Turn automatic detection off") }
@@ -531,7 +531,7 @@ fun TrackScreen(vm: AppViewModel) {
                     Column(Modifier.weight(1f)) { Text(f1(st.speedKmh), style = MaterialTheme.typography.displaySmall); Text("km/h", color = Muted) }
                 }
                 if (st.running) Note("GPS accuracy ${st.lastAccuracyM?.let { "±${f0(it.toDouble())} m" } ?: "searching…"} · ${st.points} points. You can lock the phone; tracking carries on in the notification.")
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     if (st.running) WalkTrackerService.stop(ctx) else launcher.launch(perms.toTypedArray())
                 }, shape = RoundedCornerShape(50), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = if (st.running) OneUi.Red else MaterialTheme.colorScheme.primary),
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(60.dp)) {
@@ -550,7 +550,7 @@ fun TrackScreen(vm: AppViewModel) {
                     "The walk is saved as a workout but not added on top of your steps, so nothing is counted twice."
                 ).forEach { Note("• $it") }
                 KeyValue("Stride in use", stride?.let { "${f2(it)} m (from ${Stride.samples(ctx)} walk${if (Stride.samples(ctx) == 1) "" else "s"})" } ?: "height-based estimate")
-                if (stride != null) TextButton(onClick = { Stride.reset(ctx); vm.refreshStride() }) { Text("Reset to height-based estimate") }
+                if (stride != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { Stride.reset(ctx); vm.refreshStride() }) { Text("Reset to height-based estimate") }
             }
         }
     }

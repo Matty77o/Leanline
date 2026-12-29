@@ -110,10 +110,10 @@ fun PantryScreen(vm: AppViewModel) {
                     Text("$n in", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(end = 12.dp))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    uk.matty77o.leanline.ui.PillButton(onClick = { scan() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Scan")
                     }
-                    FilledTonalButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    uk.matty77o.leanline.ui.TonalPillButton(onClick = { typing = true }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); ButtonText("Type it in")
                     }
                     if (hasStock) androidx.compose.foundation.layout.Box {
@@ -128,7 +128,7 @@ fun PantryScreen(vm: AppViewModel) {
         status?.let { s -> item { Text(s, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) } }
         val stock = { i: PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(i.name, i.brand, i.barcode, i.portionG, i.packG, i.count, i.gramsLeft) }
         item {
-            androidx.compose.material3.OutlinedButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WorldRecipes) },
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.WorldRecipes) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text("🌍  Recipe ideas from what you've got") }
         }
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
@@ -165,10 +165,10 @@ fun PantryScreen(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(50)), color = OneUi.Blue)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         // Logging takes the amount off automatically.
-                        TextButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()) }) { ButtonText("Eat one") }
-                        TextButton(onClick = { ateSome = i }) { ButtonText("Ate some") }
-                        TextButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
-                        TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()) }) { ButtonText("Eat one") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { ateSome = i }) { ButtonText("Ate some") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
                 }
             }
@@ -180,8 +180,8 @@ fun PantryScreen(vm: AppViewModel) {
                 usedUp.forEach { i ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                         Text(i.name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        TextButton(onClick = { vm.savePantry(i.copy(count = 1, gramsLeft = uk.matty77o.leanline.engine.PantryStock.unit(stock(i)))) }) { ButtonText("Restock") }
-                        TextButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.savePantry(i.copy(count = 1, gramsLeft = uk.matty77o.leanline.engine.PantryStock.unit(stock(i)))) }) { ButtonText("Restock") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
                 }
             }
@@ -269,7 +269,7 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
                     hint = item.portionG?.let { "portion ${f0(it)} g" })
                 if (recipes.isNotEmpty()) Text("Add it to", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 4.dp))
                 recipes.forEach { r ->
-                    TextButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { grams.toDoubleUk()?.let { vm.addPantryToRecipe(item, r.id, it) }; onDone() }, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // The name wraps if it needs to; the person's tag always keeps its full width
                             Text(r.name, modifier = Modifier.weight(1f, fill = false))

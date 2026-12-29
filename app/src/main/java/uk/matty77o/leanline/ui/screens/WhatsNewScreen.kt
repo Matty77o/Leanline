@@ -109,7 +109,7 @@ fun WhatsNewScreen() {
             }
         }
         item {
-            Button(onClick = { nav.pop() }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            uk.matty77o.leanline.ui.PillButton(onClick = { nav.pop() }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text("Let's go", fontSize = 17.sp)
             }
         }

@@ -267,9 +267,9 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
         }
         Text(status, color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         when {
-            passed -> Button(onClick = onDone, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2EB872)),
+            passed -> uk.matty77o.leanline.ui.PillButton(onClick = onDone, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2EB872)),
                 modifier = Modifier.fillMaxWidth().height(60.dp)) { Text("Done", fontSize = 18.sp) }
-            canListen -> Button(onClick = { if (!micOk) askMic.launch(Manifest.permission.RECORD_AUDIO) else if (listening) recognizer?.stopListening() else listen() },
+            canListen -> uk.matty77o.leanline.ui.PillButton(onClick = { if (!micOk) askMic.launch(Manifest.permission.RECORD_AUDIO) else if (listening) recognizer?.stopListening() else listen() },
                 enabled = true, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(60.dp)) {
                 Text(if (listening) "Listening\u2026 tap when finished" else if (heard.isBlank()) "\uD83C\uDFA4  Read it out loud" else "\uD83C\uDFA4  Carry on", fontSize = 18.sp)
             }
@@ -277,7 +277,7 @@ private fun PepTalkScreen(onDone: () -> Unit, onLater: () -> Unit) {
                 androidx.compose.material3.TextField(typed, { typed = it; check(it) }, label = { Text("Type it out") }, modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
             }
         }
-        if (!passed) TextButton(onClick = onLater) { Text("I can't talk right now (ask again in 30 min)", color = uk.matty77o.leanline.ui.Immersive.Faint) }
+        if (!passed) uk.matty77o.leanline.ui.SoftPillButton(onClick = onLater) { Text("I can't talk right now (ask again in 30 min)", color = uk.matty77o.leanline.ui.Immersive.Faint) }
     }
 }
 }

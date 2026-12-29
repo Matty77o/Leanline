@@ -62,7 +62,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 Text("Short tours of your data: one in the morning, one in the evening, and a detailed one every Sunday that you can save as a PDF.", color = Muted, style = MaterialTheme.typography.bodyMedium)
                 androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                     listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week") .plus(listOfNotNull(uk.matty77o.leanline.insights.LemyInsights.wrappedYear()?.let { uk.matty77o.leanline.engine.LemyStory.Kind.YEAR to "🎁 $it Wrapped" })).forEach { (k, l) ->
-                        androidx.compose.material3.FilledTonalButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
+                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
                     }
                 }
                 ToggleCardRow("Play automatically once each morning and evening", auto) { auto = it; uk.matty77o.leanline.insights.LemyInsights.setAutoShow(ctx, it) }
@@ -110,7 +110,7 @@ fun InsightsPreview(vm: AppViewModel) {
     val top = recs.filter { it.id != "maint_no_deficit" || recs.size == 1 }.firstOrNull() ?: return
     Column {
         InsightCard(top, compact = true)
-        if (recs.size > 1) TextButton(onClick = { nav.push(Route.Insights) }, modifier = Modifier.padding(start = 16.dp)) { ButtonText("All ${recs.size} insights") }
+        if (recs.size > 1) uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(Route.Insights) }, modifier = Modifier.padding(start = 16.dp)) { ButtonText("All ${recs.size} insights") }
     }
 }
 
@@ -137,7 +137,7 @@ fun StrengthScreen(vm: AppViewModel) {
                     d.items.forEach { it ->
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(it.name, style = MaterialTheme.typography.bodyLarge); Text(it.prescription, style = MaterialTheme.typography.bodySmall, color = Muted) }
-                            if (it.group != null) TextButton(onClick = { adding = it }) { ButtonText("Log") }
+                            if (it.group != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { adding = it }) { ButtonText("Log") }
                         }
                     }
                 }
@@ -180,7 +180,7 @@ fun StrengthScreen(vm: AppViewModel) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${Dates.uk(s.epochDay).substring(0, 5)}  ${s.exercise}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Text("${s.sets}×${s.reps}" + if (s.weightKg > 0) " @ ${uk.matty77o.leanline.ui.f1(s.weightKg)} kg" else "", style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { vm.deleteStrength(s) }) { Text("✕", color = Muted) }
+                            uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteStrength(s) }) { Text("✕", color = Muted) }
                         }
                     }
                 }

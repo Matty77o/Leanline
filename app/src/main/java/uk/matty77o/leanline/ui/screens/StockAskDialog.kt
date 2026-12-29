@@ -63,7 +63,7 @@ fun StockAskDialog(vm: AppViewModel, a: AppViewModel.StockAsk) {
                     NumField("Left now (after you had ${f0(a.gramsEaten)} $unit)", left, { left = it; leftEdited = true }, Modifier.fillMaxWidth(), suffix = unit)
                     Text("Leave a box empty if you don't know. 0 left puts it under Used up, ready to restock.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
-                TextButton(onClick = { vm.neverAskStock(a.food.id) }, modifier = Modifier.padding(top = 2.dp)) {
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.neverAskStock(a.food.id) }, modifier = Modifier.padding(top = 2.dp)) {
                     Text("Eaten out or takeaway, don't ask for this")
                 }
             }

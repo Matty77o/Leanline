@@ -134,7 +134,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                         "NHS advice: keep your waist to less than half your height (under 0.5). Yours would be under ${cm(m.profile.heightCm / 2)}.",
                         if (ratio < 0.5) OneUi.Green else OneUi.Orange)
                 } else Note("Measure round your middle, halfway between your bottom rib and the top of your hips, after breathing out. Same time each week, ideally first thing.")
-                Button(onClick = { adding = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add measurements") }
+                uk.matty77o.leanline.ui.PillButton(onClick = { adding = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add measurements") }
             }
         }
         if (list.isNotEmpty()) item {
@@ -148,7 +148,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                             Text(Dates.uk(e.epochDay), style = MaterialTheme.typography.bodyLarge)
                             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        TextButton(onClick = { vm.deleteMeasurement(e) }) { Text("Delete") }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteMeasurement(e) }) { Text("Delete") }
                     }
                 }
             }
@@ -162,8 +162,8 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                 Note(if (view == 0) "Front on, arms a little out from your sides, phone propped at waist height 2–3 m away. Same spot, light and clothes each time."
                     else "Side on, standing tall and relaxed (no sucking in!), arms by your sides is fine.")
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText(if (busy) "${uk.matty77o.leanline.lemy.LemyName.value}'s looking…" else "Take photo") }
-                    OutlinedButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy,
+                    uk.matty77o.leanline.ui.PillButton(onClick = { takePhoto() }, enabled = !busy, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText(if (busy) "${uk.matty77o.leanline.lemy.LemyName.value}'s looking…" else "Take photo") }
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy,
                         modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("From gallery") }
                 }
                 val ofView = photos.filter { it.view == (if (view == 1) "SIDE" else "FRONT") }

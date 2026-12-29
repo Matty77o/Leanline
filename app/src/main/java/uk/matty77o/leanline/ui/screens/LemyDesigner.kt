@@ -107,8 +107,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                 }
                 // The preview shows Lemy as he really looks today, holiday outfit and all, and says so.
                 uk.matty77o.leanline.lemy.LemySeason.today(look).second?.let { s ->
-                    Text("${s.emoji} Dressed up for ${s.name} today. Your own outfit comes back after the holiday, or switch off \"Dress up for holidays\" below.",
-                        style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp))
+                    uk.matty77o.leanline.ui.MoreText("${s.emoji} Dressed up for ${s.name} today. Your own outfit comes back after the holiday, or switch off \"Dress up for holidays\" below.", modifier = Modifier.padding(top = 8.dp, start = 6.dp, end = 6.dp))
                 }
                 val unlocked = allIds.count { open(it) }
                 Text(if (stats == null) "" else "$unlocked of ${allIds.size} unlocked · ${st.daysLogged} days logged · best day %,d steps".format(st.bestSteps),
@@ -141,7 +140,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                     androidx.compose.material3.TextField(typed, { typed = it.take(uk.matty77o.leanline.lemy.LemyName.MAX) }, singleLine = true,
                         label = { Text("Name") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        Button(onClick = {
+                        uk.matty77o.leanline.ui.PillButton(onClick = {
                             when (val r = uk.matty77o.leanline.lemy.LemyNameFilter.tryName(ctx, typed)) {
                                 is uk.matty77o.leanline.lemy.LemyNameFilter.Result.Accepted -> {
                                     look = look.copy(name = r.name); typed = r.name
@@ -153,7 +152,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                                 uk.matty77o.leanline.lemy.LemyNameFilter.Result.LockedOut -> { look = look.copy(name = "Lemy"); lockedOut.value = true; vm.lemyLookChanged() }
                             }
                         }, modifier = Modifier.weight(1f)) { Text("Use this name") }
-                        androidx.compose.material3.OutlinedButton(onClick = { typed = "Lemy"; look = look.copy(name = "Lemy") }) { Text("Back to Lemy") }
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { typed = "Lemy"; look = look.copy(name = "Lemy") }) { Text("Back to Lemy") }
                     }
                     reply?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
                 }
@@ -219,7 +218,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
                         preview?.react(if (r.ordinal >= uk.matty77o.leanline.lemy.Rarity.EPIC.ordinal) LemyView.Reaction.CONFETTI else LemyView.Reaction.STARS)
                     }
                 }
-                if (!showAll && shown.size > 30) androidx.compose.material3.TextButton(onClick = { showAll = true }, modifier = Modifier.fillMaxWidth()) { Text("Show all ${shown.size}") }
+                if (!showAll && shown.size > 30) uk.matty77o.leanline.ui.SoftPillButton(onClick = { showAll = true }, modifier = Modifier.fillMaxWidth()) { Text("Show all ${shown.size}") }
                 val missing = (LemyUnlocks.WEAR.map { it.first } + LemyUnlocks.HOLIDAY).filter { it != LemyOutfit.NONE && it.slot == slot && uk.matty77o.leanline.lemy.LemyItem(it).id !in owned }
                 if (missing.isNotEmpty()) {
                     Text("Still to unlock", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
@@ -238,7 +237,7 @@ fun LemyDesignerScreen(vm: AppViewModel) {
             }
         }
         item(key = "save") {
-            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp)) { Text("That's my ${uk.matty77o.leanline.lemy.LemyName.value}", fontSize = 17.sp) }
+            uk.matty77o.leanline.ui.PillButton(onClick = { save() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(56.dp)) { Text("That's my ${uk.matty77o.leanline.lemy.LemyName.value}", fontSize = 17.sp) }
         }
     }
 }
@@ -267,9 +266,9 @@ fun ShowOffButtons(vm: AppViewModel, look: LemyLook? = null) {
     val ctx = LocalContext.current
     val busy by vm.gifBusy.collectAsState()
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        Button(onClick = { vm.makeLemyGif(look) { shareGif(ctx, it) } }, enabled = !busy, modifier = Modifier.weight(1f)) {
+        uk.matty77o.leanline.ui.PillButton(onClick = { vm.makeLemyGif(look) { shareGif(ctx, it) } }, enabled = !busy, modifier = Modifier.weight(1f)) {
             Text(if (busy) "Making the GIF…" else "Show off my ${look?.name ?: uk.matty77o.leanline.lemy.LemyName.value}") }
-        if (android.os.Build.VERSION.SDK_INT >= 29) androidx.compose.material3.OutlinedButton(onClick = {
+        if (android.os.Build.VERSION.SDK_INT >= 29) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
             vm.makeLemyGif(look) { f -> vm.message.value = if (saveGif(ctx, f)) "Saved to Photos (Pictures/Lemy)." else "Couldn't save it." }
         }, enabled = !busy) { Text("Save") }
     }

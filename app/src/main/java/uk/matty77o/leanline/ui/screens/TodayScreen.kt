@@ -141,13 +141,12 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                 if (exercisePaused) SeizurePauseCard(vm, seizureEnd, seizureEvents.lastOrNull()) { seizureDialog = true }
                 else {
                     // No seizure going on: just the button.
-                    androidx.compose.material3.FilledTonalButton(onClick = { seizureDialog = true },
+                    uk.matty77o.leanline.ui.TonalPillButton(onClick = { seizureDialog = true },
                         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = OneUi.Red.copy(alpha = 0.14f), contentColor = OneUi.Red),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).height(52.dp)) {
                         Text("I had a seizure", style = MaterialTheme.typography.titleMedium) }
                     if (seizureEvents.isNotEmpty() && seizureEnd > 0L && safetyNow >= seizureEnd && safetyNow - seizureEnd < 24 * 3_600_000L)
-                        Text("Your 48-hour exercise pause has ended. That isn't medical clearance, so check with your doctor or epilepsy nurse if you're unsure.",
-                            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 26.dp, vertical = 2.dp))
+                        uk.matty77o.leanline.ui.MoreText("Your 48-hour exercise pause has ended. That isn't medical clearance, so check with your doctor or epilepsy nurse if you're unsure.", modifier = Modifier.padding(horizontal = 26.dp, vertical = 2.dp))
                 }
             }
             // After a seizure the app drops to a rest mode: no calories, targets, tips, stories or nudges. Just what
@@ -208,7 +207,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             }
             // Caffeine, alcohol and 5 A Day from what's logged (NHS figures).
             if (simple) item(key = "more") {
-                androidx.compose.material3.TextButton(onClick = { showMore = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { showMore = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
                     Text("Show more: insights, extras and rewards") }
                 Text("Simple Today is on. Change it in Today screen layout.", style = MaterialTheme.typography.bodySmall, color = Muted,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -240,9 +239,9 @@ private fun RestMode(m: DashboardModel, vm: AppViewModel, nav: uk.matty77o.leanl
         val ml = m.day?.totalWaterMl ?: 0
         Text("💧 Drinks today: ${uk.matty77o.leanline.engine.Fluid.label(ml)}", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml" },
+            uk.matty77o.leanline.ui.PillButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.addWater(250); vm.message.value = "Added 250 ml" },
                 modifier = Modifier.weight(1f)) { Text("+250 ml") }
-            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(Route.AddFood(uk.matty77o.leanline.engine.Meal.SNACKS, Dates.today())) }, modifier = Modifier.weight(1f)) { Text("Log food") }
+            uk.matty77o.leanline.ui.TonalPillButton(onClick = { nav.push(Route.AddFood(uk.matty77o.leanline.engine.Meal.SNACKS, Dates.today())) }, modifier = Modifier.weight(1f)) { Text("Log food") }
         }
         if (m.profile.glucoseRelevant()) {
             Spacer(Modifier.height(14.dp))
@@ -487,7 +486,7 @@ private fun GlucoseCard(m: DashboardModel, vm: AppViewModel) {
         // High, with type 1 or type 2 diabetes: gentle exercise watched live, stopping at 7.5.
         if (inRangeOffered(m.profile.healthProfile().diabetes, g.latest.mmol, g.latest.epochMs) && !uk.matty77o.leanline.data.ExerciseGate.blocked(ctx)) {
             val nav = uk.matty77o.leanline.ui.LocalNav.current
-            androidx.compose.material3.FilledTonalButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.InRange) },
+            uk.matty77o.leanline.ui.TonalPillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.InRange) },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("🚶 Exercise till I'm in range") }
         }
         Spacer(Modifier.height(10.dp))
@@ -624,8 +623,8 @@ private fun SeizurePauseCard(vm: AppViewModel, endMs: Long, last: uk.matty77o.le
                 style = MaterialTheme.typography.bodyMedium, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            androidx.compose.material3.OutlinedButton(onClick = { vm.extendSeizureRestriction() }, modifier = Modifier.weight(1f)) { Text("Extend 48 h") }
-            androidx.compose.material3.FilledTonalButton(onClick = onLog, modifier = Modifier.weight(1f)) { Text("Log another") }
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.extendSeizureRestriction() }, modifier = Modifier.weight(1f)) { Text("Extend 48 h") }
+            uk.matty77o.leanline.ui.TonalPillButton(onClick = onLog, modifier = Modifier.weight(1f)) { Text("Log another") }
         }
     }
 }

@@ -108,10 +108,10 @@ fun ProductCompareScreen() {
             AppCard {
                 Text("Product 1", style = MaterialTheme.typography.titleMedium)
                 androidx.compose.material3.TextField(queryA, { queryA = it }, Modifier.fillMaxWidth(), label = { Text("Search first product") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                Button(onClick = { search(1) }, enabled = queryA.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 1") }
-                selectedA?.let { TextButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                uk.matty77o.leanline.ui.PillButton(onClick = { search(1) }, enabled = queryA.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 1") }
+                selectedA?.let { uk.matty77o.leanline.ui.SoftPillButton(onClick = { selectedA = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsA.forEach { p ->
-                    TextButton(onClick = { choose(p, 1) }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { choose(p, 1) }, modifier = Modifier.fillMaxWidth()) {
                         Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -121,10 +121,10 @@ fun ProductCompareScreen() {
             AppCard {
                 Text("Product 2", style = MaterialTheme.typography.titleMedium)
                 androidx.compose.material3.TextField(queryB, { queryB = it }, Modifier.fillMaxWidth(), label = { Text("Search second product") }, singleLine = true, colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                Button(onClick = { search(2) }, enabled = queryB.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 2") }
-                selectedB?.let { TextButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                uk.matty77o.leanline.ui.PillButton(onClick = { search(2) }, enabled = queryB.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Find product 2") }
+                selectedB?.let { uk.matty77o.leanline.ui.SoftPillButton(onClick = { selectedB = null }) { Text("Change: ${it.brand} ${it.name}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                 resultsB.forEach { p ->
-                    TextButton(onClick = { choose(p, 2) }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { choose(p, 2) }, modifier = Modifier.fillMaxWidth()) {
                         Text("${p.brand} ${p.name} · ${p.quantity ?: "pack size unknown"}", modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -202,7 +202,7 @@ fun ProductCompareScreen() {
                         val busy = if (slot == 1) loadingPricesA else loadingPricesB
                         val problem = if (slot == 1) priceErrorA else priceErrorB
                         Text("${product.brand} ${product.name}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
-                        Button(
+                        uk.matty77o.leanline.ui.PillButton(
                             onClick = { findReportedPrices(product, slot) },
                             enabled = product.barcode != null && !busy,
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)

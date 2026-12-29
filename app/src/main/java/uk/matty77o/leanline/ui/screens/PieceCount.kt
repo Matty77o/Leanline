@@ -62,7 +62,7 @@ fun PieceCounter(food: FoodEntity, onGrams: (Double) -> Unit, onRemember: (Doubl
         }
         Text("1 $noun is about ${g1(pp)} $unit. ${how.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
     }
-    TextButton(onClick = { open = true }) { Text(if (pp == null) "🔢 Comes in pieces? Work out one piece" else "🔢 Work it out differently") }
+    uk.matty77o.leanline.ui.SoftPillButton(onClick = { open = true }) { Text(if (pp == null) "🔢 Comes in pieces? Work out one piece" else "🔢 Work it out differently") }
 
     if (open) WorkItOutDialog(food, noun, onDismiss = { open = false }) { g, n, why, remember ->
         perPiece = g; noun = n; how = why; count = 1; onGrams(g); open = false

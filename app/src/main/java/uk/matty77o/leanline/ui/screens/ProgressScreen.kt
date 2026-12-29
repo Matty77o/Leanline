@@ -88,9 +88,9 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 AppCard {
                     CardTitle("Show my GP")
                     Text("Your weight, food, activity, glucose and more, ready to hold up in an appointment, or as a PDF to send.", style = MaterialTheme.typography.bodyMedium)
-                    androidx.compose.material3.Button(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
+                    uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.GpView(28)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Show my GP (last 4 weeks)") }
-                    androidx.compose.material3.OutlinedButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) },
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Report) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("PDF or email to my GP") }
                 }
             }
@@ -169,7 +169,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     vsPlan >= 0.1 -> "You're ${f1(vsPlan)} kg behind your plan (${f1(planToday)} kg by today at ${f1(pr.goalKgPerWeek)} kg a week)."
                     else -> "Right on your plan of ${f1(pr.goalKgPerWeek)} kg a week."
                 })
-                Button(onClick = { logOpen = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp)) {
+                uk.matty77o.leanline.ui.PillButton(onClick = { logOpen = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp)) {
                     Text("Log weigh-in", style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -247,12 +247,12 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                             else if (w.source == "Manual" && w.epochDay >= Dates.today() - 14)
                                 Text("Tap to say if you'd eaten, been to the toilet and what you wore", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue)
                         }
-                        if (confirm) TextButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
+                        if (confirm) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
                         else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
                     }
                     if (i < list.size - 1) RowDivider(20.dp)
                 }
-                if (weights.size > 5) TextButton(onClick = { allW = !allW }, modifier = Modifier.padding(start = 8.dp)) { Text(if (allW) "Show fewer" else "Show all ${minOf(weights.size, 60)}") }
+                if (weights.size > 5) uk.matty77o.leanline.ui.SoftPillButton(onClick = { allW = !allW }, modifier = Modifier.padding(start = 8.dp)) { Text(if (allW) "Show fewer" else "Show all ${minOf(weights.size, 60)}") }
             }
         }
     }
@@ -306,8 +306,7 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Measured properly", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            Text("A DEXA or Bod Pod scan, or callipers by a trained person. Then Lemy uses your lean mass for resting calories. Bathroom scales are too rough for this, so leave it off for them.",
-                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                            uk.matty77o.leanline.ui.MoreText("A DEXA or Bod Pod scan, or callipers by a trained person. Then Lemy uses your lean mass for resting calories. Bathroom scales are too rough for this, so leave it off for them.")
                         }
                         androidx.compose.material3.Switch(measured, { measured = it; uk.matty77o.leanline.ui.BodyFatPrefs.set(ctxBf, it) })
                     }
@@ -364,7 +363,7 @@ private fun WeightAverages(readings: List<Pair<Long, Double>>, today: Long) {
                 }
             }
         }
-        TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show more") }
+        uk.matty77o.leanline.ui.SoftPillButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show more") }
     }
 }
 

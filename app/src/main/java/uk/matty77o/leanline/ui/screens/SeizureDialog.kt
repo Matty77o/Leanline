@@ -138,11 +138,11 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
                     Text(if (urgent) "It's been 5 minutes. Call 999 now." else "Call 999 if it's their first seizure, it reaches 5 minutes, lasts longer than usual for them, starts again without recovery, they're badly hurt or they're struggling to breathe.",
                         style = MaterialTheme.typography.bodyMedium, color = if (urgent) OneUi.Red else Muted)
                     Text("Cushion their head, move hard things away, and don't hold them down or put anything in their mouth. When the shaking stops, roll them onto their side.", style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:999")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                    uk.matty77o.leanline.ui.PillButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:999")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
                         colors = ButtonDefaults.buttonColors(containerColor = OneUi.Red), modifier = Modifier.fillMaxWidth()) { ButtonText("Call 999") }
                 } else {
                     if (old == null) {
-                        OutlinedButton(onClick = { timer = System.currentTimeMillis(); now = timer; SeizureSafetyPrefs.setTimerStart(ctx, timer) },
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { timer = System.currentTimeMillis(); now = timer; SeizureSafetyPrefs.setTimerStart(ctx, timer) },
                             modifier = Modifier.fillMaxWidth()) { ButtonText("Happening now? Time it") }
                         PillRow(listOf("Today", "Yesterday"), (Dates.today() - day).toInt()) { day = Dates.today() - it }
                     }
@@ -162,8 +162,7 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
                         KeyValue("Calories used", SeizureEnergy.text(e.kcal, "kcal"))
                         KeyValue("Carbs used", SeizureEnergy.text(e.carbsG, "g"))
                         KeyValue("Fat used", SeizureEnergy.text(e.fatG, "g"))
-                        Text("A rough guess from your weight and the length, using figures for very hard exercise. No one has measured this properly. It isn't added to your diary or calories, and don't use it for insulin.",
-                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                        uk.matty77o.leanline.ui.MoreText("A rough guess from your weight and the length, using figures for very hard exercise. No one has measured this properly. It isn't added to your diary or calories, and don't use it for insulin.")
                     } else Text(when {
                         convulsive == false -> "Without shaking the muscles use little extra energy, so there's no calorie or carb figure."
                         seconds != null && seconds > SeizureEnergy.MAX_SEC -> "That's too long for a sensible calorie or carb estimate."
@@ -177,20 +176,20 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
                     }
                     if (profile?.glucoseRelevant() == true) Text("Check your glucose now. If it's under 4, treat the hypo once you're fully awake and can swallow safely.", style = MaterialTheme.typography.bodyMedium)
                     if (seconds != null && seconds >= SeizureEnergy.EMERGENCY_SEC) Text("5 minutes or more is an emergency. If you haven't been seen, call 999 or 111 now.", style = MaterialTheme.typography.bodyMedium, color = OneUi.Red)
-                    if (old != null) TextButton(onClick = { confirmDelete = true }) { Text("Logged by mistake? Delete", color = OneUi.Red) }
+                    if (old != null) uk.matty77o.leanline.ui.SoftPillButton(onClick = { confirmDelete = true }) { Text("Logged by mistake? Delete", color = OneUi.Red) }
                 }
             }
         },
         confirmButton = {
-            if (timer > 0L) TextButton(onClick = {
+            if (timer > 0L) uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 val s = ((System.currentTimeMillis() - timer) / 1000).toInt().coerceAtLeast(1)
                 min = "${s / 60}"; sec = "${s % 60}"
                 dayAndMinute(timer).let { day = it.first; minute = it.second }
                 timer = 0L; SeizureSafetyPrefs.setTimerStart(ctx, 0L)
             }) { Text("It's stopped") }
-            else TextButton(enabled = !future, onClick = { vm.recordSeizure(SeizureEvent(at, notes, seconds, convulsive), old); onClose() }) { Text("Save") }
+            else uk.matty77o.leanline.ui.SoftPillButton(enabled = !future, onClick = { vm.recordSeizure(SeizureEvent(at, notes, seconds, convulsive), old); onClose() }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(if (timer > 0L) "Hide" else "Cancel") } })
+        dismissButton = { uk.matty77o.leanline.ui.SoftPillButton(onClick = onClose) { Text(if (timer > 0L) "Hide" else "Cancel") } })
 }
 
 /**

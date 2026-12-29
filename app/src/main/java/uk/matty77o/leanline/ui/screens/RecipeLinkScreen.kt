@@ -42,7 +42,7 @@ fun RecipeLinkScreen(vm: AppViewModel) {
                 CardTitle("Paste the recipe's link")
                 androidx.compose.material3.TextField(url, { url = it.trim(); error = null }, label = { Text("https://…") }, singleLine = true,
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors())
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     busy = true; error = null; result = null
                     scope.launch {
                         runCatching { vm.importRecipe(url) }.onSuccess { result = it }.onFailure { error = it.message ?: "Couldn't read that recipe." }
@@ -65,7 +65,7 @@ fun RecipeLinkScreen(vm: AppViewModel) {
                         Text("Couldn't match (add these yourself if they matter):", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 10.dp))
                         r.unmatched.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = Muted) }
                     }
-                    Button(onClick = { nav.replace(Route.RecipeEditor(r.recipeId)) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    uk.matty77o.leanline.ui.PillButton(onClick = { nav.replace(Route.RecipeEditor(r.recipeId)) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         Text("Check and edit the recipe")
                     }
                 }

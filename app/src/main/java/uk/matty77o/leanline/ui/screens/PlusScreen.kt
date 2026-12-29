@@ -83,13 +83,13 @@ fun PlusScreen(highlight: PlusFeature? = null) {
                 CardTitle("Get Plus")
                 if (offers.isEmpty()) Text(status ?: "Loading prices…", style = MaterialTheme.typography.bodyMedium, color = Muted)
                 offers.forEach { o ->
-                    Button(onClick = { ctx.findActivity()?.let { Store.buy(it, o) } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    uk.matty77o.leanline.ui.PillButton(onClick = { ctx.findActivity()?.let { Store.buy(it, o) } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text("${o.title}: ${o.price}")
                     }
                     Text(o.note, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
                 }
                 if (offers.isNotEmpty()) status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Orange, modifier = Modifier.padding(top = 6.dp)) }
-                TextButton(onClick = { Store.restore() }, modifier = Modifier.padding(top = 4.dp)) { Text("Restore purchases") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { Store.restore() }, modifier = Modifier.padding(top = 4.dp)) { Text("Restore purchases") }
             }
         }
         if (play && !active) item(key = "code") {
@@ -98,7 +98,7 @@ fun PlusScreen(highlight: PlusFeature? = null) {
             AppCard(padding = 18.dp) {
                 CardTitle("Have an access code?")
                 androidx.compose.material3.TextField(code, { code = it; msg = null }, label = { Text("Access code") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                OutlinedButton(onClick = { msg = if (Plus.redeem(ctx, code)) null else "That code isn't right. Check it and try again." },
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { msg = if (Plus.redeem(ctx, code)) null else "That code isn't right. Check it and try again." },
                     enabled = code.isNotBlank(), modifier = Modifier.padding(top = 8.dp)) { Text("Unlock") }
                 msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = OneUi.Red) }
             }
@@ -107,7 +107,7 @@ fun PlusScreen(highlight: PlusFeature? = null) {
             AppCard(padding = 18.dp) {
                 Text(if (Plus.unlockedByCode()) "Unlocked with an access code on this phone." else "Bought through Google Play.",
                     style = MaterialTheme.typography.bodyMedium)
-                if (!Plus.unlockedByCode()) OutlinedButton(onClick = {
+                if (!Plus.unlockedByCode()) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
                         "https://play.google.com/store/account/subscriptions?package=${ctx.packageName}&sku=${Plus.SUBSCRIPTION}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }, modifier = Modifier.padding(top = 8.dp)) { Text("Manage subscription") }
@@ -123,10 +123,9 @@ fun PlusScreen(highlight: PlusFeature? = null) {
         }
         if (play) item(key = "privacy") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Adverts are never personalised and never use anything you log. There are none for under-18s or anyone who's told Lemy about eating-disorder history.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                uk.matty77o.leanline.ui.MoreText("Adverts are never personalised and never use anything you log. There are none for under-18s or anyone who's told Lemy about eating-disorder history.")
                 ctx.findActivity()?.takeIf { Store.privacyOptionsNeeded(it) }?.let { a ->
-                    TextButton(onClick = { Store.openPrivacyOptions(a) }) { Text("Advert privacy choices") }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { Store.openPrivacyOptions(a) }) { Text("Advert privacy choices") }
                 }
             }
         }

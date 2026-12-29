@@ -176,9 +176,9 @@ fun StoryPlayer(s: LemyStory.Story, onClose: () -> Unit, pageMs: Int = 6500, sta
                     }
                     if (i == s.pages.lastIndex) Row(Modifier.fillMaxWidth().padding(top = 32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val btn = ButtonDefaults.filledTonalButtonColors(containerColor = Color.White.copy(alpha = 0.18f), contentColor = Color.White)
-                        FilledTonalButton(onClick = { StoryPdf.share(ctx, s, saveOnly = true) }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("PDF", maxLines = 1) }
-                        FilledTonalButton(onClick = { StoryPdf.share(ctx, s) }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Share", maxLines = 1) }
-                        FilledTonalButton(onClick = { scope.launch { progress.snapTo(0f); index = 0; paused = false } }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Replay", maxLines = 1) }
+                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { StoryPdf.share(ctx, s, saveOnly = true) }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("PDF", maxLines = 1) }
+                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { StoryPdf.share(ctx, s) }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Share", maxLines = 1) }
+                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { scope.launch { progress.snapTo(0f); index = 0; paused = false } }, colors = btn, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Replay", maxLines = 1) }
                     }
                 }
             }

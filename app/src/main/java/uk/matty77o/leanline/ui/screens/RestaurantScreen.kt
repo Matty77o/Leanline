@@ -100,7 +100,7 @@ private fun ItemRow(vm: AppViewModel, chain: String, name: String, kcal: Int, le
             Text((if (showChain) "$chain · " else "") + "$kcal kcal" + if (fits) " · ${f0(left - kcal)} left after" else " · ${f0(kcal - left)} over",
                 style = MaterialTheme.typography.bodySmall, color = if (fits) Muted else OneUi.Orange)
         }
-        TextButton(onClick = {
+        uk.matty77o.leanline.ui.SoftPillButton(onClick = {
             vm.logChainItem("$name · $chain", kcal)
         }) { Text("Log") }
     }

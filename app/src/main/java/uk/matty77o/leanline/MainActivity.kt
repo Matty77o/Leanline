@@ -78,6 +78,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -212,6 +222,15 @@ class MainActivity : ComponentActivity() {
 /** What's on screen: the top page (if any), the tab underneath, and how deep we are (for slide direction). */
 private data class PageKey(val route: Route?, val tab: Tab, val depth: Int)
 
+/** Where the last tap landed (as a fraction of the screen), so a new page can grow out of it. */
+internal object TapOrigin {
+    private var x = 0.5f; private var y = 0.5f; private var at = 0L
+    fun set(fx: Float, fy: Float) { x = fx.coerceIn(0f, 1f); y = fy.coerceIn(0f, 1f); at = android.os.SystemClock.uptimeMillis() }
+    /** The tap, if it was in the last 0.8 s (otherwise the page opened some other way). */
+    fun fresh(): androidx.compose.ui.geometry.Offset? =
+        if (android.os.SystemClock.uptimeMillis() - at < 800) androidx.compose.ui.geometry.Offset(x, y) else null
+}
+
 @Composable
 private fun Root(vm: AppViewModel) {
     val loaded by vm.profileLoaded.collectAsState()
@@ -233,6 +252,14 @@ private fun Root(vm: AppViewModel) {
     var wizard by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(!uk.matty77o.leanline.setup.AppSetup.done(ctxWizard)) }
 
     LaunchedEffect(msg) { msg?.let { snack.showSnackbar(it); vm.message.value = null } }
+    val undo by vm.undo.collectAsState()
+    LaunchedEffect(undo) {
+        undo?.let { (text, action) ->
+            vm.undo.value = null
+            if (snack.showSnackbar(text, actionLabel = "Undo", withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long) ==
+                androidx.compose.material3.SnackbarResult.ActionPerformed) action()
+        }
+    }
     // Something essential switched off (notifications, alarms, step counting…): offer the permissions popup, at most weekly.
     val permCtx = androidx.compose.ui.platform.LocalContext.current
     var permPopup by remember { mutableStateOf(uk.matty77o.leanline.ui.screens.AppPermissions.shouldPopUp(permCtx)) }
@@ -252,7 +279,17 @@ private fun Root(vm: AppViewModel) {
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
 
     CompositionLocalProvider(LocalNav provides nav) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(Modifier.fillMaxSize().pointerInput(Unit) {
+            // Notes every tap (without taking it) so pages can open from where you touched.
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    e.changes.firstOrNull { it.pressed && !it.previousPressed }?.let { c ->
+                        if (size.width > 0 && size.height > 0) TapOrigin.set(c.position.x / size.width, c.position.y / size.height)
+                    }
+                }
+            }
+        }, color = MaterialTheme.colorScheme.background) {
             CrashNoteDialog()
             val p = profile
             val m = dash
@@ -267,7 +304,6 @@ private fun Root(vm: AppViewModel) {
                 // Feast days: the whole app is locked out with a festive cover (glucose alerts still run).
                 uk.matty77o.leanline.ui.screens.FeastLockout(feastCover) { feastOpened = true }
             } else {
-                BackHandler(nav.stack.isNotEmpty() || nav.tab != Tab.TODAY) { if (!nav.pop()) nav.home(Tab.TODAY) }
                 // First open after updating to a new major version: show what's new once.
                 val appCtx = androidx.compose.ui.platform.LocalContext.current
                 LaunchedEffect(Unit) {
@@ -294,29 +330,9 @@ private fun Root(vm: AppViewModel) {
                         appCtx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(appCtx, it))
                     }
                 }
-                Scaffold(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    snackbarHost = { SnackbarHost(snack) },
-                    // One UI 9 floating pill: pages scroll underneath it.
-                    bottomBar = { if (nav.stack.isEmpty()) BottomBar(nav) { quickAdd = true } }
-                ) { pad ->
-                    AnimatedContent(
-                        targetState = PageKey(nav.stack.lastOrNull(), nav.tab, nav.stack.size), label = "page",
-                        transitionSpec = {
-                            when {
-                                reduced -> fadeIn() togetherWith fadeOut()
-                                // Tabs: a quick cross-fade with a gentle zoom. Deeper pages slide in on a spring, the page behind eases back.
-                                targetState.depth == initialState.depth -> (fadeIn(androidx.compose.animation.core.tween(220)) +
-                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f), initialScale = 0.97f)) togetherWith
-                                    fadeOut(androidx.compose.animation.core.tween(120))
-                                targetState.depth > initialState.depth -> (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeIn()) togetherWith
-                                    (fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.96f))
-                                else -> (fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.96f)) togetherWith
-                                    (slideOutHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeOut())
-                            }
-                        },
-                        modifier = Modifier.padding(bottom = if (nav.stack.isEmpty()) 0.dp else pad.calculateBottomPadding())
-                    ) { key ->
+                // Every page, by key: used by the animated page area, the page peeking behind a back swipe,
+                // and the left pane on wide screens (foldables and tablets).
+                val page: @Composable (PageKey) -> Unit = { key ->
                         when (val route = key.route) {
                             null -> when (key.tab) {
                                 Tab.TODAY -> TodayScreen(m, vm)
@@ -377,6 +393,85 @@ private fun Root(vm: AppViewModel) {
                             is Route.RecipeEditor -> uk.matty77o.leanline.ui.screens.RecipeEditorScreen(vm, route)
                             Route.Recipes -> uk.matty77o.leanline.ui.screens.YourRecipesScreen(vm)
                         }
+                }
+                val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
+                val pageLayer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+                var pagePos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                // Predictive back: the page shrinks and slides with your thumb, showing the page you're going back to.
+                var backTarget by remember { mutableStateOf(0f) }
+                var backEdge by remember { mutableStateOf(0) }
+                val backP by androidx.compose.animation.core.animateFloatAsState(backTarget,
+                    if (backTarget == 0f) androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 400f) else androidx.compose.animation.core.snap(), label = "back")
+                val canBack = nav.stack.isNotEmpty() || nav.tab != Tab.TODAY
+                androidx.activity.compose.PredictiveBackHandler(canBack) { progress ->
+                    try {
+                        progress.collect { e -> backTarget = if (reduced) 0f else e.progress; backEdge = e.swipeEdge }
+                        backTarget = 0f
+                        if (!nav.pop()) nav.home(Tab.TODAY)
+                    } catch (e: kotlinx.coroutines.CancellationException) { backTarget = 0f; throw e }
+                }
+                val behind: PageKey? = when {
+                    nav.stack.size >= 2 -> PageKey(nav.stack[nav.stack.size - 2], nav.tab, nav.stack.size - 1)
+                    nav.stack.size == 1 -> PageKey(null, nav.tab, 0)
+                    nav.tab != Tab.TODAY -> PageKey(null, Tab.TODAY, 0)
+                    else -> null
+                }
+                val twoPane = wide && nav.stack.isNotEmpty()
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    snackbarHost = { SnackbarHost(snack) },
+                    // One UI 9 floating pill: pages scroll underneath it, blurred like frosted glass.
+                    bottomBar = { if (nav.stack.isEmpty() || wide) BottomBar(nav, pageLayer, pagePos) { quickAdd = true } }
+                ) { pad ->
+                    Row(Modifier.fillMaxSize()) {
+                    if (twoPane) {
+                        // Wide screens: the tab's page stays on the left, what you opened shows on the right.
+                        Box(Modifier.weight(0.44f).fillMaxHeight()) { page(PageKey(null, nav.tab, 0)) }
+                        Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)))
+                    }
+                    Box(Modifier.weight(0.56f).fillMaxHeight()) {
+                    // The page you'd go back to, waiting underneath during a back swipe.
+                    if (backP > 0.001f && behind != null && !twoPane) Box(Modifier.fillMaxSize().graphicsLayer {
+                        val s = 0.92f + 0.08f * backP; scaleX = s; scaleY = s; alpha = 0.5f + 0.5f * backP
+                    }) { page(behind) }
+                    AnimatedContent(
+                        targetState = PageKey(nav.stack.lastOrNull(), nav.tab, nav.stack.size), label = "page",
+                        transitionSpec = {
+                            when {
+                                reduced -> fadeIn() togetherWith fadeOut()
+                                // Tabs: a quick cross-fade with a gentle zoom. Deeper pages slide in on a spring, the page behind eases back.
+                                targetState.depth == initialState.depth -> (fadeIn(androidx.compose.animation.core.tween(220)) +
+                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f), initialScale = 0.97f)) togetherWith
+                                    fadeOut(androidx.compose.animation.core.tween(120))
+                                // Opening something: the new page grows out of what you tapped (a card, a row, a button).
+                                targetState.depth > initialState.depth && TapOrigin.fresh() != null -> {
+                                    val o = TapOrigin.fresh()!!
+                                    (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 380f), initialScale = 0.82f,
+                                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(o.x, o.y)) + fadeIn(androidx.compose.animation.core.tween(160))) togetherWith
+                                        (fadeOut(androidx.compose.animation.core.tween(160)) + androidx.compose.animation.scaleOut(targetScale = 0.95f))
+                                }
+                                targetState.depth > initialState.depth -> (slideInHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeIn()) togetherWith
+                                    (fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.scaleOut(targetScale = 0.96f))
+                                else -> (fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.96f)) togetherWith
+                                    (slideOutHorizontally(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 420f)) { it / 3 } + fadeOut())
+                            }
+                        },
+                        modifier = Modifier.padding(bottom = if (nav.stack.isEmpty() || wide) 0.dp else pad.calculateBottomPadding())
+                            .onGloballyPositioned { pagePos = it.positionInRoot() }
+                            .graphicsLayer {
+                                // Predictive back: shrink towards the far edge, round the corners.
+                                val s = 1f - 0.1f * backP; scaleX = s; scaleY = s
+                                translationX = (if (backEdge == 0) 1f else -1f) * backP * 24.dp.toPx()
+                                if (backP > 0f) { shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp * backP); clip = true }
+                            }
+                            .drawWithContent {
+                                // Recorded once, drawn here and again (blurred) behind the bottom bar.
+                                pageLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(pageLayer)
+                            }
+                            .background(MaterialTheme.colorScheme.background)
+                    ) { key -> page(key) }
+                    }
                     }
                 }
                 LaunchedEffect(nav.stack.size, tourPending) {
@@ -406,7 +501,7 @@ private fun Root(vm: AppViewModel) {
 }
 
 @Composable
-internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
+internal fun BottomBar(nav: Nav, backdrop: GraphicsLayer? = null, pagePos: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero, onAdd: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val pill = RoundedCornerShape(50)
     // 3.0 (Android 17 / Material 3 Expressive): a floating toolbar; the chosen tab grows into a pill with its name,
@@ -416,7 +511,8 @@ internal fun BottomBar(nav: Nav, onAdd: () -> Unit) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
         val labels = maxWidth >= 300.dp
         Row(Modifier.fillMaxWidth().height(64.dp).shadow(24.dp, pill, clip = false, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
-            .clip(pill).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 6.dp),
+            .clip(pill).frosted(backdrop, pagePos, MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(1.dp, uk.matty77o.leanline.ui.glassEdge(), pill).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             fun go(t: Tab) { if (nav.tab != t) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); nav.home(t) }
             NavItem(Icons.Rounded.Home, "Today", nav.tab == Tab.TODAY, labels, Modifier.tourTarget("tab_TODAY")) { go(Tab.TODAY) }
@@ -539,7 +635,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
             }) { Text(if (status != null && !busy) "Try again" else "Update now") }
         },
         dismissButton = if (required) null else ({
-            TextButton(enabled = !busy, onClick = { Updater.skip(ctx, info.build); onClose() }) { Text("Skip (${Updater.MAX_SKIPS - skips} left)") }
+            uk.matty77o.leanline.ui.SoftPillButton(enabled = !busy, onClick = { Updater.skip(ctx, info.build); onClose() }) { Text("Skip (${Updater.MAX_SKIPS - skips} left)") }
         })
     )
 }
@@ -576,4 +672,29 @@ private fun CrashNoteDialog() {
             ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Lemy crash", t))
             CrashNote.clear(ctx); text = null }) { Text("Copy details") } },
         dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { CrashNote.clear(ctx); text = null }) { Text("Close") } })
+}
+
+
+/**
+ * Frosted glass (Android 12+): draws the page behind this element, blurred, then a see-through tint on top,
+ * so content softly shows through as it scrolls underneath. Older phones get a solid tint instead.
+ */
+@Composable
+internal fun Modifier.frosted(backdrop: GraphicsLayer?, pagePos: androidx.compose.ui.geometry.Offset, tint: Color): Modifier {
+    if (backdrop == null || android.os.Build.VERSION.SDK_INT < 31 || uk.matty77o.leanline.ui.LocalReducedMotion.current)
+        return this.background(tint)
+    var myPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val blur = with(androidx.compose.ui.platform.LocalDensity.current) { 28.dp.toPx() }
+    val glass = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    return this
+        .onGloballyPositioned { myPos = it.positionInRoot() }
+        .drawBehind {
+            // Only the copy of the page is blurred; the bar's own icons and labels stay sharp.
+            val d = myPos - pagePos
+            glass.renderEffect = androidx.compose.ui.graphics.BlurEffect(blur, blur, androidx.compose.ui.graphics.TileMode.Clamp)
+            glass.clip = true
+            glass.record { translate(-d.x, -d.y) { drawLayer(backdrop) } }
+            drawLayer(glass)
+        }
+        .background(tint.copy(alpha = 0.72f))
 }

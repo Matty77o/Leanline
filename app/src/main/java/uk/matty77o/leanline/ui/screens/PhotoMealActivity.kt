@@ -161,7 +161,7 @@ private fun PhotoFlow(vm: AppViewModel, menu: Boolean, close: () -> Unit) {
             "error" -> Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
                 Text("Couldn't do that", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(error.orEmpty(), color = Muted, modifier = Modifier.padding(vertical = 8.dp))
-                Button(onClick = { photo.delete(); close() }, shape = RoundedCornerShape(50)) { ButtonText("Close") }
+                uk.matty77o.leanline.ui.PillButton(onClick = { photo.delete(); close() }, shape = RoundedCornerShape(50)) { ButtonText("Close") }
             }
             "check" -> CheckMeal(vm, photo, rows, close)
             "menu" -> MenuPicks(vm, photo, menuResult ?: FoodPhoto.Menu(null, emptyList()), close)
@@ -205,7 +205,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                         Text((r.label ?: r.aiName).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (r.label == null) Text(when (r.confidence) { "high" -> "Sure"; "medium" -> "Fairly sure"; else -> "Not sure" }, style = MaterialTheme.typography.labelMedium,
                             color = when (r.confidence) { "high" -> OneUi.Green; "medium" -> OneUi.Orange; else -> OneUi.Red })
-                        TextButton(onClick = { rows.removeAt(i) }) { Text("✕", color = Muted) }
+                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.removeAt(i) }) { Text("✕", color = Muted) }
                     }
                     r.note?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                     if (r.loading) Text("Finding it in UK food data…", color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -220,7 +220,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                         // Or type it yourself
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextFieldRow("Or type what it is", r.typed, { r.typed = it }, Modifier.weight(1f))
-                            TextButton(enabled = r.typed.isNotBlank(), onClick = { scope.launch {
+                            uk.matty77o.leanline.ui.SoftPillButton(enabled = r.typed.isNotBlank(), onClick = { scope.launch {
                                 r.loading = true; r.options = vm.photoCandidates(r.typed); r.chosen = r.options.firstOrNull(); r.loading = false } }) { ButtonText("Find") }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +250,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                     Text("Carbohydrate: ${"%.0f".format(carbs)} g", style = MaterialTheme.typography.titleMedium, color = OneUi.Blue)
                     Note("For information only. Use your own diabetes plan for anything to do with insulin; Lemy never suggests doses.")
                 }
-                Button(enabled = ready && !saving && name.isNotBlank(), onClick = {
+                uk.matty77o.leanline.ui.PillButton(enabled = ready && !saving && name.isNotBlank(), onClick = {
                     saving = true
                     scope.launch {
                         vm.savePhotoMeal(name.trim(), rows.map { it.chosen!! to it.grams.toDoubleUk()!! }, Meal.entries[mealIx], photo.takeIf { it.exists() && it.length() > 0 })
@@ -258,7 +258,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                     }
                 }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { ButtonText(if (saving) "Saving…" else "Save and log") }
                 if (!ready && rows.isNotEmpty()) Note("Pick a match and an amount for every item (or remove ones that are wrong).")
-                TextButton(onClick = { photo.delete(); close() }) { ButtonText("Cancel") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { photo.delete(); close() }) { ButtonText("Cancel") }
             }
         }
     }
@@ -313,7 +313,7 @@ private fun MenuPicks(vm: AppViewModel, photo: java.io.File, menu: FoodPhoto.Men
                 Text(unknown.joinToString(", ") { it.name }, color = Muted)
             }
         }
-        item { TextButton(onClick = close, modifier = Modifier.padding(16.dp)) { ButtonText("Close") } }
+        item { uk.matty77o.leanline.ui.SoftPillButton(onClick = close, modifier = Modifier.padding(16.dp)) { ButtonText("Close") } }
     }
 }
 

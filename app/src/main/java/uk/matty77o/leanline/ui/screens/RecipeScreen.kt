@@ -96,7 +96,7 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
             AppCard(padding = 8.dp) {
                 Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Ingredients", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.saveRecipeMeta(r.id, name.ifBlank { "My recipe" }, p, cooked.toDoubleUk()); nav.push(Route.AddFood(Meal.SNACKS, Dates.today(), recipeId = r.id)) }) {
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.saveRecipeMeta(r.id, name.ifBlank { "My recipe" }, p, cooked.toDoubleUk()); nav.push(Route.AddFood(Meal.SNACKS, Dates.today(), recipeId = r.id)) }) {
                         Icon(Icons.Rounded.Add, null); Text("Add")
                     }
                 }
@@ -127,13 +127,13 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
             }
         }
         item {
-            Button(onClick = { vm.saveRecipeMeta(r.id, name.ifBlank { "My recipe" }, p, cooked.toDoubleUk()); vm.message.value = "Recipe saved. Find it in your foods"; nav.pop() },
+            uk.matty77o.leanline.ui.PillButton(onClick = { vm.saveRecipeMeta(r.id, name.ifBlank { "My recipe" }, p, cooked.toDoubleUk()); vm.message.value = "Recipe saved. Find it in your foods"; nav.pop() },
                 shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text("Save recipe", style = MaterialTheme.typography.titleMedium)
             }
         }
         item {
-            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete recipe", color = uk.matty77o.leanline.ui.OneUi.Red) }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete recipe", color = uk.matty77o.leanline.ui.OneUi.Red) }
         }
     }
     if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete ${name.ifBlank { "this recipe" }}?") },

@@ -53,11 +53,10 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
         Text("👫 Friend group", style = MaterialTheme.typography.titleMedium)
         val c = cfg
         if (c == null) {
-            Text("Race other households too. Only your challenge numbers are shared (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), and nobody's database login is ever shared.",
-                style = MaterialTheme.typography.bodySmall, color = Muted)
+            uk.matty77o.leanline.ui.MoreText("Race other households too. Only your challenge numbers are shared (steps, calories burnt from activity, workout minutes, distance and workouts, with your first name), and nobody's database login is ever shared.")
             // Stacked full width, so neither label wraps or gets squashed.
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Button(enabled = worker && !busy, onClick = {
+                uk.matty77o.leanline.ui.PillButton(enabled = worker && !busy, onClick = {
                     busy = true
                     scope.launch {
                         runCatching { FriendSync.start(ctx) }.onSuccess { n ->
@@ -66,21 +65,21 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
                         busy = false
                     }
                 }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (busy) "Starting…" else "Start a group") }
-                OutlinedButton(onClick = { joining = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Join with an invite") }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { joining = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Join with an invite") }
             }
             if (!worker) {
                 Note("To start a group, set up your free Lemy Worker first (the same one as AI photos), then add the friends storage to it. Joining someone else's group needs nothing.")
-                TextButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Connections) }) { Text("Set up the Worker") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(uk.matty77o.leanline.ui.Route.Connections) }) { Text("Set up the Worker") }
             } else Note("Your group runs on your Lemy Worker. If starting fails, add the friends storage to it: see \"Friend groups\" in the Lemy help guides.")
             status?.let { Note(it) }
         } else {
             Text("You're in a friend group. Send the invite to anyone you'd like to race.", style = MaterialTheme.typography.bodySmall, color = Muted)
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, FriendSync.invite(c)), "Invite a friend"))
             }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Invite a friend") }
             Note("The invite only has the group's address and code. No passwords or database logins.")
-            OutlinedButton(onClick = { scope.launch { status = FriendSync.syncNow(ctx); onChanged() } }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp)) { Text("Update now") }
-            TextButton(onClick = { scope.launch { FriendSync.leave(ctx); cfg = null; status = null; onChanged() } }, modifier = Modifier.fillMaxWidth()) { Text("Leave group") }
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { scope.launch { status = FriendSync.syncNow(ctx); onChanged() } }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp)) { Text("Update now") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { scope.launch { FriendSync.leave(ctx); cfg = null; status = null; onChanged() } }, modifier = Modifier.fillMaxWidth()) { Text("Leave group") }
             status?.let { Note(it) }
         }
     }

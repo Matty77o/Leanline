@@ -88,7 +88,7 @@ fun InRangeScreen(vm: AppViewModel) {
                     Text(InRangeSession.message(stop, latest?.mmol), style = MaterialTheme.typography.bodyLarge,
                         color = if (stop == InRangeSession.Stop.IN_RANGE) MaterialTheme.colorScheme.onSurface else OneUi.Red)
                     Note("Saved as a walk in your diary.")
-                    Button(onClick = { nav.pop() }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Done") }
+                    uk.matty77o.leanline.ui.PillButton(onClick = { nav.pop() }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Done") }
                 }
             }
             blocked -> item { AppCard { Text("Exercise is paused " + uk.matty77o.leanline.data.ExerciseGate.reason(ctx) + ", so this isn't available right now.") } }
@@ -96,9 +96,8 @@ fun InRangeScreen(vm: AppViewModel) {
                 AppCard {
                     CardTitle("Keep it gentle")
                     Text("A brisk walk, easy marching on the spot or some dancing. Nothing hard: hard exercise can push sugar up.", style = MaterialTheme.typography.bodyMedium)
-                    Text("I'll tell you to stop at ${f1(InRangeSession.TARGET)}, if it drops quickly, if it isn't coming down, or after ${InRangeSession.MAX_MINUTES} minutes. Stop straight away if you feel shaky, dizzy or unwell.",
-                        style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
-                    OutlinedButton(onClick = { stop = InRangeSession.Stop.IN_RANGE.takeIf { (latest?.mmol ?: 99.0) <= InRangeSession.TARGET } ?: InRangeSession.Stop.TIME_UP
+                    uk.matty77o.leanline.ui.MoreText("I'll tell you to stop at ${f1(InRangeSession.TARGET)}, if it drops quickly, if it isn't coming down, or after ${InRangeSession.MAX_MINUTES} minutes. Stop straight away if you feel shaky, dizzy or unwell.", modifier = Modifier.padding(top = 6.dp))
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { stop = InRangeSession.Stop.IN_RANGE.takeIf { (latest?.mmol ?: 99.0) <= InRangeSession.TARGET } ?: InRangeSession.Stop.TIME_UP
                         val minutes = ((System.currentTimeMillis() - start) / 60_000.0).coerceAtLeast(1.0)
                         val z = java.time.Instant.ofEpochMilli(start).atZone(Dates.zone)
                         vm.addExercise(ExerciseEntity(epochDay = z.toLocalDate().toEpochDay(), minuteOfDay = z.hour * 60 + z.minute, type = "WALKING", intensity = "MODERATE",
@@ -120,8 +119,8 @@ fun InRangeScreen(vm: AppViewModel) {
                     if (ketonesOk == false) Text("Then don't exercise now. Follow the plan your diabetes team gave you for high sugar and ketones, and get urgent help if you feel unwell or are being sick.",
                         color = OneUi.Red, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
                     else Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { ketonesOk = true }, modifier = Modifier.weight(1f)) { Text("Under 0.6") }
-                        OutlinedButton(onClick = { ketonesOk = false }, modifier = Modifier.weight(1f)) { Text("Higher / not checked") }
+                        uk.matty77o.leanline.ui.PillButton(onClick = { ketonesOk = true }, modifier = Modifier.weight(1f)) { Text("Under 0.6") }
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { ketonesOk = false }, modifier = Modifier.weight(1f)) { Text("Higher / not checked") }
                     }
                 }
             }
@@ -130,7 +129,7 @@ fun InRangeScreen(vm: AppViewModel) {
                     CardTitle("Ready when you are")
                     Text("Gentle exercise, watched on your CGM. I'll stop you at ${f1(InRangeSession.TARGET)} and no lower, or sooner if it isn't safe to carry on.",
                         style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { start = System.currentTimeMillis(); now = start }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Start") }
+                    uk.matty77o.leanline.ui.PillButton(onClick = { start = System.currentTimeMillis(); now = start }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Start") }
                 }
             }
         }

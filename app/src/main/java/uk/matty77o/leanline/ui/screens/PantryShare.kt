@@ -58,7 +58,7 @@ fun PantryShareMenu(vm: AppViewModel, open: Boolean, onClose: () -> Unit) {
 fun PantryShareButtons(vm: AppViewModel, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { open = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
+        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { open = true }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Share, null); ButtonText("  Share what I've got")
         }
         PantryShareMenu(vm, open) { open = false }

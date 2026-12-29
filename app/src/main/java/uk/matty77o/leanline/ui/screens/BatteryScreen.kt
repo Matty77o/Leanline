@@ -107,7 +107,7 @@ fun BatteryScreen(vm: AppViewModel) {
                 Text(if (unrestricted) "Battery optimisation is off for Lemy, so reminders arrive on time." else
                     "Android may delay reminders to save battery. If alarms arrive late, set Lemy's battery use to Unrestricted.",
                     style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
-                if (!unrestricted) OutlinedButton(onClick = {
+                if (!unrestricted) uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }, modifier = Modifier.padding(top = 8.dp)) { Text("Open Lemy's battery settings") }
             }
@@ -127,7 +127,7 @@ fun BatteryScreen(vm: AppViewModel) {
                                 color = when (f.cost) { Cost.HIGH -> OneUi.Orange; Cost.MEDIUM -> OneUi.Amber; Cost.LOW -> OneUi.Green }, modifier = Modifier.padding(top = 2.dp))
                         }
                         when {
-                            f.settings != null -> OutlinedButton(onClick = { f.settings.invoke(ctx) }) { Text(if (on) "On" else "Off") }
+                            f.settings != null -> uk.matty77o.leanline.ui.OutlinePillButton(onClick = { f.settings.invoke(ctx) }) { Text(if (on) "On" else "Off") }
                             f.set != null -> Switch(on, enabled = on || f.canTurnOn, onCheckedChange = {
                                 f.set.invoke(ctx, it); tick++
                                 if (it) vm.message.value = "${f.name} is on."
@@ -139,8 +139,7 @@ fun BatteryScreen(vm: AppViewModel) {
             }
         }
         item(key = "note") {
-            Text("Automatic walk tracking uses the home you saved in Move → Walk; if that's missing, switching it on takes you there. ${uk.matty77o.leanline.lemy.LemyName.value} in other apps and CamAPS glucose are switched in Android's own settings.",
-                style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 26.dp, vertical = 8.dp))
+            uk.matty77o.leanline.ui.MoreText("Automatic walk tracking uses the home you saved in Move → Walk; if that's missing, switching it on takes you there. ${uk.matty77o.leanline.lemy.LemyName.value} in other apps and CamAPS glucose are switched in Android's own settings.", modifier = Modifier.padding(horizontal = 26.dp, vertical = 8.dp))
         }
     }
 }

@@ -104,7 +104,7 @@ fun AssistantScreen(vm: AppViewModel) {
                     minLines = 2,
                     maxLines = 4,
                     shape = RoundedCornerShape(18.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
-                Button(
+                uk.matty77o.leanline.ui.PillButton(
                     onClick = { ask(question) },
                     enabled = question.isNotBlank() && !loading,
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
@@ -141,7 +141,7 @@ fun AssistantScreen(vm: AppViewModel) {
                 AppCard(padding = 18.dp) {
                     Text("Your answer", style = MaterialTheme.typography.titleMedium)
                     Text(result, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 10.dp))
-                    TextButton(onClick = { answer = null }, modifier = Modifier.padding(top = 4.dp)) { Text("Clear answer") }
+                    uk.matty77o.leanline.ui.SoftPillButton(onClick = { answer = null }, modifier = Modifier.padding(top = 4.dp)) { Text("Clear answer") }
                 }
             }
         }

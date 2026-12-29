@@ -108,7 +108,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     val word = uk.matty77o.leanline.engine.FuelBurn.word(fxB)!!
                     NumField("${word.replaceFirstChar { it.uppercase() }} to burn off", gramsText, { gramsText = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) }, suffix = "g",
                         modifier = Modifier.padding(top = 8.dp))
-                    if (fLeft != null && fLeft < 0 && gramsText.isBlank()) TextButton(onClick = { gramsText = f0(-fLeft) }) { Text("Use ${f0(-fLeft)} g (what I'm over by)") }
+                    if (fLeft != null && fLeft < 0 && gramsText.isBlank()) uk.matty77o.leanline.ui.SoftPillButton(onClick = { gramsText = f0(-fLeft) }) { Text("Use ${f0(-fLeft)} g (what I'm over by)") }
                     if (grams != null) Note("About ${kcal ?: "-"} kcal of exercise uses roughly ${f0(grams)} g of $word as fuel " +
                         (if (word == "fat") "(more fat burns at a steady, moderate pace)." else "(the body burns glucose and stored glycogen, the same fuel as the sugar and carbs you eat).") +
                         " It's an estimate, and it doesn't undo the food itself, but it does use that energy.")
@@ -118,7 +118,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     style = MaterialTheme.typography.bodyMedium)
                 NumField("Calories needed", text, { text = it.filter(Char::isDigit).take(4); gramsText = "" }, suffix = "kcal", decimal = false,
                     modifier = Modifier.padding(top = 8.dp))
-                if (left < 0 && text.isBlank()) TextButton(onClick = { text = f0(-left) }) { Text("Use ${f0(-left)} (what I'm over by)") }
+                if (left < 0 && text.isBlank()) uk.matty77o.leanline.ui.SoftPillButton(onClick = { text = f0(-left) }) { Text("Use ${f0(-left)} (what I'm over by)") }
    
             }
         }
@@ -144,7 +144,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                             modifier = Modifier.padding(start = 10.dp))
                     }
                 }
-                if (picked.isNotEmpty()) TextButton(onClick = { picked.clear(); text = ""; gramsText = "" }) { Text("Clear") }
+                if (picked.isNotEmpty()) uk.matty77o.leanline.ui.SoftPillButton(onClick = { picked.clear(); text = ""; gramsText = "" }) { Text("Clear") }
             }
         }
         if (m.borrowedToday > 0 || m.repayingToday > 0) item {
@@ -152,7 +152,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                 CardTitle("Already moved")
                 if (m.borrowedToday > 0) KeyValue("Borrowed from tomorrow", "${f0(m.borrowedToday)} kcal", "Added to today, taken off tomorrow")
                 if (m.repayingToday > 0) KeyValue("Paying back today", "−${f0(m.repayingToday)} kcal", "Borrowed yesterday")
-                if (m.borrowedToday > 0) TextButton(onClick = { vm.undoBorrowToday(); vm.message.value = "Undone. Tomorrow is back to normal." }) { Text("Undo today's borrowing") }
+                if (m.borrowedToday > 0) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.undoBorrowToday(); vm.message.value = "Undone. Tomorrow is back to normal." }) { Text("Undo today's borrowing") }
             }
         }
         if (kcal != null) {
@@ -168,7 +168,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     KeyValue("Roughly", "${f0(ceil(mins))} min of moving", "${sample.size} sets, mixed up each time")
                     if (mins > 30)
                         Note("That's a proper session. You can stop any time and keep what you've earned, then move the rest from tomorrow.")
-                    Button(onClick = { nav.push(Route.EarnCalories(kcal, burnGrams = if (fxB != null) grams else null)) }, shape = RoundedCornerShape(50),
+                    uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(Route.EarnCalories(kcal, burnGrams = if (fxB != null) grams else null)) }, shape = RoundedCornerShape(50),
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start the full workout (${f0(ceil(mins))} min)") }
                 }
             }
@@ -189,7 +189,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                     KeyValue("Burns about", "${f0(burn)} kcal")
                     if (rest >= 1) KeyValue("Left to move from tomorrow", "${f0(rest)} kcal",
                         if (rest > m.maxBorrowKcal) "You can only borrow ${f0(m.maxBorrowKcal)} today" else null)
-                    Button(onClick = { nav.push(Route.EarnCalories(maxOf(1, burn.toInt()), quick = true, wanted = kcal)) }, shape = RoundedCornerShape(50),
+                    uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(Route.EarnCalories(maxOf(1, burn.toInt()), quick = true, wanted = kcal)) }, shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(containerColor = OneUi.Orange),
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(54.dp)) { Text("Start a $mins min quick burn") }
                 }
@@ -205,7 +205,7 @@ fun NeedMoreScreen(vm: AppViewModel, m: DashboardModel) {
                         Text("Today's target goes up by ${f0(amount)} kcal and tomorrow's goes down by the same, so your week still adds up.",
                             style = MaterialTheme.typography.bodyMedium)
                         if (amount < kcal) Note("You can borrow up to ${f0(max)} kcal today, so the other ${f0(kcal - amount)} would need earning.")
-                        Button(onClick = {
+                        uk.matty77o.leanline.ui.PillButton(onClick = {
                             vm.borrowFromTomorrow(amount)
                             vm.message.value = "Moved ${f0(amount)} kcal from tomorrow to today"
                             nav.pop()
@@ -322,7 +322,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                     hint = c.hint
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${uk.matty77o.leanline.lemy.LemyName.value} needs the camera to count your reps. Nothing is recorded or saved.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
-                    Button(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                    uk.matty77o.leanline.ui.PillButton(onClick = { askCam.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
                 }
                 // How the move is done: small looping demo in the corner, tap for the full how-to.
                 var howTo by remember(move) { mutableStateOf(false) }
@@ -330,7 +330,7 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 if (howTo) uk.matty77o.leanline.lock.MoveHowTo(move, { howTo = false })
             }
             hint?.let { Text(it, color = Color(0xFFFF9F2E), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)) }
-            TextButton(onClick = {
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                 // Can't do this one (knees, no room)? Swap it for a different move worth the same.
                 val cur = steps[stepIx]
                 val left = cur.kcal(kg) * (1 - stepReps.toDouble() / cur.reps)
@@ -338,11 +338,11 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
                 var n = maxOf(4, ceil(left / mv.kcalPerRep(kg)).toInt()); if (mv.paired && n % 2 == 1) n++
                 steps[stepIx] = uk.matty77o.leanline.lock.Circuit.Step(mv, n); stepReps = 0; counter = RepCounter(mv)
             }) { Text("Swap this move", color = uk.matty77o.leanline.ui.Immersive.Accent) }
-            OutlinedButton(onClick = { save() }, enabled = earned > 0, shape = RoundedCornerShape(50),
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { save() }, enabled = earned > 0, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp)) {
                 Text(if (earned > 0) "Stop and keep ${f0(earned)} kcal" else "Do a few reps first", color = Color.White)
             }
-            TextButton(onClick = { save(); nav.pop() }) { Text("Give up", color = uk.matty77o.leanline.ui.Immersive.Faint) }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { save(); nav.pop() }) { Text("Give up", color = uk.matty77o.leanline.ui.Immersive.Faint) }
         } else {
             Text(reps.filterValues { it > 0 }.entries.joinToString(", ") { "${it.value} ${it.key.label}" }.ifBlank { "No reps counted" },
                 color = uk.matty77o.leanline.ui.Immersive.Sub, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 12.dp))
@@ -352,11 +352,11 @@ fun EarnCaloriesScreen(vm: AppViewModel, r: Route.EarnCalories) {
             val max = m?.maxBorrowKcal ?: 0.0
             if (short >= 1 && max >= 1) {
                 val amount = minOf(short, max)
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     vm.borrowFromTomorrow(amount); vm.message.value = "Moved ${f0(amount)} kcal from tomorrow to today"; nav.pop()
                 }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Move the other ${f0(amount)} kcal from tomorrow") }
             }
-            Button(onClick = { nav.pop() }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2EB872)),
+            uk.matty77o.leanline.ui.PillButton(onClick = { nav.pop() }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2EB872)),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp)) { Text("Done") }
         }
     }

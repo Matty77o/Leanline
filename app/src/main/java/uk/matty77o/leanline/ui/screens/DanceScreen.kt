@@ -195,11 +195,11 @@ fun DanceScreen(vm: AppViewModel) {
             Text("Or dance your own way", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 20.dp))
             Text("Put some music on and dance. ${uk.matty77o.leanline.lemy.LemyName.value} times only the time you're actually moving, and works out calories from how hard you go.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 16.dp))
-            Button(onClick = { if (camOk) mode = "camera" else askCam.launch(Manifest.permission.CAMERA) }, shape = RoundedCornerShape(50),
+            uk.matty77o.leanline.ui.PillButton(onClick = { if (camOk) mode = "camera" else askCam.launch(Manifest.permission.CAMERA) }, shape = RoundedCornerShape(50),
                 modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("📷 Prop the phone up (camera)") }
             Text("Most accurate. Stand back so ${uk.matty77o.leanline.lemy.LemyName.value} can see all of you. Nothing is recorded or saved.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-            OutlinedButton(onClick = { mode = "pocket" }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { mode = "pocket" }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text("📱 Phone in my pocket", color = MaterialTheme.colorScheme.onSurface) }
             Text("Uses the phone's motion sensor.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             if (WorkoutMusic.installed(ctx)) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
@@ -239,7 +239,7 @@ fun DanceScreen(vm: AppViewModel) {
                 if (mode == "camera") PoseCamera { body -> tracker.feed(body, android.os.SystemClock.elapsedRealtime()) }
                 else Text("Pop the phone in your pocket and dance. Come back and tap Stop when you're done.", color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(20.dp))
             }
-            Button(onClick = { save() }, enabled = !saved, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            uk.matty77o.leanline.ui.PillButton(onClick = { save() }, enabled = !saved, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Text(if (saved) "Saved" else "Stop and save") }
         }
     }
@@ -288,9 +288,9 @@ private fun RoutinePlayer(rt: uk.matty77o.leanline.lock.DanceRoutines.Routine, k
             Switch(useCam, { useCam = it })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            OutlinedButton(onClick = { paused = !paused }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { paused = !paused }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                 Text(if (paused) "Resume" else "Pause", color = Color.White) }
-            Button(onClick = { finish() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Finish and save") }
+            uk.matty77o.leanline.ui.PillButton(onClick = { finish() }, shape = RoundedCornerShape(50), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Finish and save") }
         }
     }
 }

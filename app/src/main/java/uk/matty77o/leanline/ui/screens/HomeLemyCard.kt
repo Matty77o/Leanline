@@ -45,7 +45,7 @@ fun HomeLemyCard(vm: AppViewModel) {
                     style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
-        if (!pinned) Button(onClick = {
+        if (!pinned) uk.matty77o.leanline.ui.PillButton(onClick = {
             val asked = HomeLemy.pin(ctx)
             vm.message.value = if (asked) "Your phone will ask where to put ${look.name}." else "Your home screen app doesn't let apps add icons. Try a different launcher, or long-press the app icon instead."
             pinned = HomeLemy.isPinned(ctx)

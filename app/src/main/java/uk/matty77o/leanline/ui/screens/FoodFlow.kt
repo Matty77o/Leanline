@@ -182,10 +182,10 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
             }
             // A full-width button (the old text link was easy to miss)
             if (r.recipeId == null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.OutlinedButton(onClick = { newRecipe = true }, modifier = Modifier.weight(1.4f)) {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { newRecipe = true }, modifier = Modifier.weight(1.4f)) {
                     Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("New recipe", maxLines = 1)
                 }
-                androidx.compose.material3.OutlinedButton(onClick = { nav.push(Route.Recipes) }, modifier = Modifier.weight(1f)) { Text("Your recipes", maxLines = 1) }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Recipes) }, modifier = Modifier.weight(1f)) { Text("Your recipes", maxLines = 1) }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }
@@ -311,7 +311,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 CardTitle("Amount")
                 NumField("Amount", grams, { grams = it }, suffix = unit, error = g == null || g <= 0)
                 var spoons by remember { mutableStateOf(false) }
-                TextButton(onClick = { spoons = true }) { Text("🥄 Measured it in spoons?") }
+                uk.matty77o.leanline.ui.SoftPillButton(onClick = { spoons = true }) { Text("🥄 Measured it in spoons?") }
                 if (spoons) SpoonGuideDialog(onDismiss = { spoons = false }) { grams = f0(it).replace(",", ""); spoons = false }
                 // Packs that count pieces ("2 pigs in blankets", "3 slices of ham"): how many did you have?
                 PieceCounter(food, onGrams = { grams = String.format(java.util.Locale.UK, "%.1f", it).removeSuffix(".0") }) { g, noun ->
@@ -375,7 +375,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
             }
         }
         item {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 if (r.recipeId != null) {
                     vm.addIngredient(r.recipeId, food, g!!)
@@ -387,7 +387,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
             }, enabled = g != null && g > 0, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text(if (r.recipeId != null) "Add ${g?.let { f0(it) } ?: "-"} $unit to recipe" else n?.let { "Add " + (fvP?.let { v -> uk.matty77o.leanline.engine.TodayRings.foodText(fxP!!, v) } ?: "${f0(it.kcal)} kcal") + " to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
             }
-            if (food.source == "RECIPE") TextButton(onClick = { nav.push(Route.RecipeEditor(food.id)) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Edit recipe") }
+            if (food.source == "RECIPE") uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(Route.RecipeEditor(food.id)) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Edit recipe") }
         }
     }
 }
@@ -494,9 +494,9 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 }
                 NumField("Serving size (optional)", serving, { serving = it }, suffix = unit)
                 prefill?.barcode?.let { Note("Barcode $it") }
-                Button(onClick = {
+                uk.matty77o.leanline.ui.PillButton(onClick = {
                     if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) !=
-                        android.content.pm.PackageManager.PERMISSION_GRANTED) { labelCamPerm.launch(android.Manifest.permission.CAMERA); return@Button }
+                        android.content.pm.PackageManager.PERMISSION_GRANTED) { labelCamPerm.launch(android.Manifest.permission.CAMERA); return@PillButton }
                     val directory = File(context.cacheDir, "nutrition-labels").apply { mkdirs() }
                     val photo = File(directory, "label-" + System.currentTimeMillis() + ".jpg")
                     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
@@ -537,8 +537,8 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
             }
         }
         item {
-            Button(onClick = {
-                if (odd && !confirmOdd) { confirmOdd = true; return@Button }
+            uk.matty77o.leanline.ui.PillButton(onClick = {
+                if (odd && !confirmOdd) { confirmOdd = true; return@PillButton }
                 val f = FoodEntity(id = prefill?.id ?: 0, name = name.trim(), brand = brand.trim(), barcode = prefill?.barcode,
                     servingG = serving.toDoubleUk()?.takeIf { it > 0 }, servingLabel = null, packageSize = prefill?.packageSize, isLiquid = liquid,
                     kcal = per100.kcal, protein = per100.protein, fat = per100.fat, satFat = per100.satFat, carbs = per100.carbs,
@@ -606,8 +606,7 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
                         Text("${String.format(java.util.Locale.UK, "%.1f", i.levelTsp)} g/tsp", color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                 } }
-                item { Text("UK spoons: teaspoon 5 ml, dessertspoon 10 ml, tablespoon 15 ml, level unless heaped. Spoonfuls vary, so scales are best when it matters.",
-                    style = MaterialTheme.typography.bodySmall, color = Muted) }
+                item { uk.matty77o.leanline.ui.MoreText("UK spoons: teaspoon 5 ml, dessertspoon 10 ml, tablespoon 15 ml, level unless heaped. Spoonfuls vary, so scales are best when it matters.") }
             }
         },
         confirmButton = { if (onUse != null) uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = g != null, onClick = { g?.let(onUse) }) { Text("Use ${g?.let { uk.matty77o.leanline.ui.f0(it) } ?: ""} g") }
@@ -640,7 +639,7 @@ private fun SwapsCard(food: uk.matty77o.leanline.data.FoodEntity, r: Route.Porti
         fx.label.lowercase() else "calories"
     val mine = value(food.kcal, food.sugars, food.fat, food.satFat, food.salt, food.carbs) ?: food.kcal
     AppCard(padding = 16.dp) {
-        if (state == null) TextButton(onClick = {
+        if (state == null) uk.matty77o.leanline.ui.SoftPillButton(onClick = {
             busy = true
             scope.launch {
                 val core = uk.matty77o.leanline.engine.PantryStock.core(food.name)

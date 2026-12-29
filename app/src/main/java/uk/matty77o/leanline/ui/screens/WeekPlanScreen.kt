@@ -84,15 +84,15 @@ fun WeekPlanScreen(vm: AppViewModel) {
         } }
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Button(onClick = { making = true }, enabled = busy == null, modifier = Modifier.fillMaxWidth()) { Text(if (p == null) "Plan next week" else "Make a new plan") }
+                uk.matty77o.leanline.ui.PillButton(onClick = { making = true }, enabled = busy == null, modifier = Modifier.fillMaxWidth()) { Text(if (p == null) "Plan next week" else "Make a new plan") }
                 if (p != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { scope.launch {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { scope.launch {
                         val f = withContext(Dispatchers.IO) { vm.weekPlanPdf(p) }
                         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
                             .putExtra(Intent.EXTRA_SUBJECT, f.nameWithoutExtension).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share the meal plan"))
                     } }, modifier = Modifier.weight(1f)) { Text("Share PDF") }
-                    OutlinedButton(onClick = { nav.push(Route.Shopping) }, modifier = Modifier.weight(1f)) { Text("Shopping list") }
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Shopping) }, modifier = Modifier.weight(1f)) { Text("Shopping list") }
                 }
             }
         }
@@ -166,7 +166,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             people.forEachIndexed { i, (name, dis, kcal) ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
                     androidx.compose.material3.TextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    if (people.size > 1) TextButton(onClick = { people.removeAt(i) }) { Text("Remove") }
+                    if (people.size > 1) uk.matty77o.leanline.ui.SoftPillButton(onClick = { people.removeAt(i) }) { Text("Remove") }
                 }
                 androidx.compose.material3.TextField(dis, { people[i] = Triple(name, it, kcal) }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
                     placeholder = { Text("e.g. fish, mushrooms, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
@@ -177,7 +177,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             }
             Text("Groups work too: fish, seafood, meat, red meat, pork, dairy, cheese, nuts, gluten, spicy, vegetarian, vegan.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
-            TextButton(onClick = { people.add(Triple("", "", "")) }) { Text("+ Add someone") }
+            uk.matty77o.leanline.ui.SoftPillButton(onClick = { people.add(Triple("", "", "")) }) { Text("+ Add someone") }
             if (people.size > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Separate lunches", style = MaterialTheme.typography.bodyLarge)
@@ -193,7 +193,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.TextField(newCuisine, { newCuisine = it.take(30) }, label = { Text("Type another cuisine") },
                     placeholder = { Text("e.g. Greek, Kurdish, Thai") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                TextButton(enabled = newCuisine.isNotBlank(), onClick = {
+                uk.matty77o.leanline.ui.SoftPillButton(enabled = newCuisine.isNotBlank(), onClick = {
                     val c = newCuisine.trim().replaceFirstChar { it.uppercase() }
                     if (c !in custom && c !in WorldRecipes.CUISINES) custom = custom + c
                     chosen = chosen + c; newCuisine = ""

@@ -118,10 +118,10 @@ fun LemyScreen(vm: AppViewModel) {
                     moods.forEach { (label, line) -> uk.matty77o.leanline.ui.Pill(label, false, Modifier.padding(horizontal = 4.dp)) { stage?.say(line) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                         stage?.let { s -> s.quiet(); s.lemy.onHidden = { s.postDelayed({ s.lemy.emerge() }, 500) }; s.lemy.retreat() }
                     }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Back in cave") }
-                    OutlinedButton(onClick = { stage?.say(LemyBrain.greeting("Uber Eats", LemyPrefs.snapshot(ctx))) },
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { stage?.say(LemyBrain.greeting("Uber Eats", LemyPrefs.snapshot(ctx))) },
                         modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("Today's chat") }
                 }
             }
@@ -140,12 +140,12 @@ fun LemyScreen(vm: AppViewModel) {
                 if (!serviceOn) {
                     Text("1. Because Lemy isn't from the Play Store, Android blocks this at first. Tap below, then the ⋮ menu (top right) → Allow restricted settings.",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
-                    OutlinedButton(onClick = {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open Lemy's app info") }
                     Text("2. Then open Accessibility → Installed apps → Lemy on-screen helper and switch it on.",
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
-                    Button(onClick = {
+                    uk.matty77o.leanline.ui.PillButton(onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("Open accessibility settings") }
                 } else {
@@ -168,7 +168,7 @@ fun LemyScreen(vm: AppViewModel) {
                     "• On a supermarket product, tap ${uk.matty77o.leanline.lemy.LemyP.them} and ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("look", "looks")} for lighter swaps on Open Food Facts.\n" +
                     "• Tap ${uk.matty77o.leanline.lemy.LemyP.them} to talk, drag ${uk.matty77o.leanline.lemy.LemyP.them} up or down, long-press to send ${uk.matty77o.leanline.lemy.LemyP.them} back in ${uk.matty77o.leanline.lemy.LemyP.their} cave until next time.",
                     style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     val seen = uk.matty77o.leanline.lemy.LemyService.lastSeen
                     val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("What ${uk.matty77o.leanline.lemy.LemyName.value} read", seen.ifBlank { "(${uk.matty77o.leanline.lemy.LemyName.value} hasn't read anything since ${uk.matty77o.leanline.lemy.LemyP.they} ${uk.matty77o.leanline.lemy.LemyP.v("were", "was")} last started)" }))
@@ -208,7 +208,7 @@ internal fun LockCard(serviceOn: Boolean) {
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword),
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 msg = when {
                     c1.length < 6 -> "Use at least 6 digits."
                     c1 != c2 -> "Those don't match."
@@ -239,11 +239,11 @@ internal fun LockCard(serviceOn: Boolean) {
             Text("How many times a day?", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             PillRow(listOf("1", "2", "3", "4"), perDay - 1) { i -> perDay = i + 1; L.setPerDay(ctx, perDay); next = L.nextAt(ctx) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                OutlinedButton(onClick = {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     L.lockNow(ctx)
                     ctx.startActivity(Intent(ctx, uk.matty77o.leanline.lock.LockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }, modifier = Modifier.weight(1f)) { Text("Try it now") }
-                OutlinedButton(onClick = {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = {
                     L.setEnabled(ctx, false); enabled = false
                     ctx.getSharedPreferences("lemy_lock", 0).edit().remove("code_hash").remove("code_salt").apply(); hasCode = false
                 }, modifier = Modifier.weight(1f)) { Text("Change code") }

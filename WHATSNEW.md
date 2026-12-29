@@ -3,6 +3,14 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 🐆 Lemy 4.0: the big Lemy update
+- **Swipe foods in your diary.** Swipe a food left to remove it (with Undo, in case it was a slip), or right to change the amount, time or meal. No more bin icon on every row.
+- **Pages open from what you tap.** Tap a card, row or button and its page grows out of it, instead of every page sliding in the same way.
+- **Back swipe preview.** On Android 14 and later, swiping back shrinks the page under your thumb and shows the page you're going back to, so you can change your mind before letting go.
+- **Frosted-glass bottom bar.** On Android 12 and later, your page softly blurs through the bottom bar as you scroll.
+- **Buttons that squish.** Every button is a pill that softens into a rounded square while you press it and springs back. Old plain blue text links are now small pill buttons, so it's always clear what you can tap.
+- **Live walk in the status bar.** On Android 16, a walk you're tracking shows as a live chip with the distance so far, in the status bar and Samsung's Now Bar.
+- **Tidier settings pages.** Long explanations now show two lines with "More" to read the rest. Anything about safety or health is always shown in full.
+- **Made for foldables and tablets.** On a wide screen, pages keep a comfortable width, and what you open shows beside the page you opened it from.
 - **Hills count.** Your step calories assume flat ground. GPS walks now measure how much you climbed (with GPS height wobble filtered out) and add the uphill effort on top, using the ACSM equation. The walk page shows the metres climbed.
 - **Your real stride, from every walk.** Lemy now learns your stride from all your walks with a measured distance (its own GPS walks and watch walks from Health Connect), using the middle value weighted by steps, so one odd walk can't throw it off. Every day's step distance and calories use it.
 - **Measured body fat, used properly.** If your body fat comes from a DEXA or Bod Pod scan or callipers, switch on "Measured properly" when you log it. Lemy then works out resting calories from your lean mass as well as your weight. Bathroom-scale readings are never used for this.

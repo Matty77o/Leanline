@@ -120,11 +120,11 @@ fun CravingsScreen() {
                 if (matched.size == cards.size) {
                     Text("Round complete · ${(matched.size / 2) * 100} points", style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp))
-                    Button(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.PillButton(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (round < 3) "Play a harder round" else "Play again")
                     }
                 } else {
-                    OutlinedButton(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { round = if (round >= 3) 1 else round + 1 }, modifier = Modifier.fillMaxWidth()) {
                         Text("Skip to next round")
                     }
                 }
@@ -136,7 +136,7 @@ fun CravingsScreen() {
                 CardTitle("Still hungry?")
                 Text("If this is physical hunger, have something satisfying. You don't need to finish the game or earn food first.",
                     style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { nav.push(Route.AddFood(mealForNow(), Dates.today())) }, modifier = Modifier.fillMaxWidth()) {
+                uk.matty77o.leanline.ui.PillButton(onClick = { nav.push(Route.AddFood(mealForNow(), Dates.today())) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Log food or a snack")
                 }
             }

@@ -114,7 +114,7 @@ fun PermissionsSheet(onClose: () -> Unit) {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                 Text("$onCount of ${items.size} on. ★ = needed for the app to work properly; the rest are for the features that use them.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                if (missingRuntime.isNotEmpty()) Button(onClick = { launcher.launch(missingRuntime.toTypedArray()) }, shape = RoundedCornerShape(50),
+                if (missingRuntime.isNotEmpty()) uk.matty77o.leanline.ui.PillButton(onClick = { launcher.launch(missingRuntime.toTypedArray()) }, shape = RoundedCornerShape(50),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) { Text("Allow the quick ones (${missingRuntime.size})") }
                 items.forEach { (i, on) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +123,7 @@ fun PermissionsSheet(onClose: () -> Unit) {
                             Text(i.why, style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         if (on) Text("✅", fontSize = 20.sp)
-                        else TextButton(onClick = {
+                        else uk.matty77o.leanline.ui.SoftPillButton(onClick = {
                             if (i.kind == AppPermissions.Kind.RUNTIME) launcher.launch(i.runtime.toTypedArray()) else i.open(ctx)
                         }) { Text(if (i.kind == AppPermissions.Kind.RUNTIME) "Allow" else "Open", color = OneUi.Blue) }
                     }

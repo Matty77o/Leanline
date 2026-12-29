@@ -96,8 +96,7 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
         item {
             OCard {
                 CardTitle("Weekly active and rest days")
-                Text("Choose your usual active days. Lemy shifts part of the weekly calorie allowance onto those days and reduces rest-day budgets by an equivalent amount, keeping the planned weekly total steady.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                uk.matty77o.leanline.ui.MoreText("Choose your usual active days. Lemy shifts part of the weekly calorie allowance onto those days and reduces rest-day budgets by an equivalent amount, keeping the planned weekly total steady.")
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { index, label ->
@@ -163,7 +162,7 @@ fun ProfileScreen(existing: ProfileEntity?, onBack: (() -> Unit)? = null, onSave
             }
         }
         item {
-            Button(onClick = {
+            uk.matty77o.leanline.ui.PillButton(onClick = {
                 val p = ProfileEntity(
                     sex = sex, birthYear = by!!, heightCm = h!!, startWeightKg = w!!,
                     startEpochDay = existing?.startEpochDay ?: Dates.today(), targetWeightKg = t!!, activity = activity, typicalSteps = st!!,
