@@ -2,7 +2,7 @@ package uk.matty77o.leanline.ui.screens
 
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
-    Triple("🐆", "Lemy 4.0: the big Lemy update", listOf(
+    Triple("💫", "Lemy 4.0: the glow-up", listOf(
         "**Stories like Snapchat.** Once you've watched a story it leaves the row on Today, and comes back when there's a new one. With nothing new to watch, the row disappears. You can rewatch any of them in Me → Lemy's insights.",
         "**Long-press shortcuts.** Hold Lemy's icon for Scan a barcode, +250 ml water, Start a walk or Weigh in, without going through the app first.",
         "**Quick Settings tiles.** Add \"+250 ml water\" and \"Start a walk\" to the panel you pull down from the top of the screen. Water is added straight away, with today's total shown on the tile.",
@@ -28,6 +28,8 @@ internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
         "**More precise calories for sport and gym sessions.** Football, HIIT, the elliptical and similar workouts also put steps on your step counter. Lemy now takes those steps' walking calories off the workout, so they're counted once, not twice. The workout page shows how much.",
         "**A steadier weight rate.** Weigh-ins after eating or when dressed already counted for less in your trend; now they count for less in your weekly rate and goal date too, so one heavy reading after dinner can't shift the prediction.",
         "**A tidy-up of every screen for 4.0.** In dark mode, page titles and some labels were drawn in black on the dark background, so they were nearly invisible. They're now clear everywhere. Choices like \"Today, Tue 30, Wed 31\" no longer shrink to tiny text, game tiles don't cut their descriptions off, the meal split is four clear tiles, empty lists say what to do next, and the restaurant list says how many dishes fit what you've got left.",
+    )),
+    Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
         "**Tap a meal's name to see the whole meal.** Breakfast, lunch, dinner or snacks: the total calories, the share of your day, carbs, protein, fat and the rest added up, plus which foods the calories came from.",
         "**Pop-ups made for numbers.** Big numbers with − and + buttons (hold to go faster), sleep in hours and minutes, your last week of steps and sleep as little charts, and your recent weigh-ins as a trend line.",
         "**Fixed: pop-ups running under the bottom of the screen.** They now sit in the middle, clear of the navigation bar.",
