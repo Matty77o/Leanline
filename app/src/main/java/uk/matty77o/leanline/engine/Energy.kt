@@ -104,7 +104,9 @@ data class ExerciseInput(
     /** True when the step counter already recorded this activity (walks, runs, hikes). */
     val countedInSteps: Boolean = type.stepBased,
     /** Fitness apps usually report ACTIVE calories (above resting); some show TOTAL. */
-    val claimedIsActive: Boolean = true
+    val claimedIsActive: Boolean = true,
+    /** Steps the step counter recorded during this session (already in the day's step calories). */
+    val sessionSteps: Int? = null
 )
 
 data class ExerciseResult(
@@ -112,7 +114,9 @@ data class ExerciseResult(
     val netKcal: Double,
     val method: String,
     val counted: Boolean,
-    val check: ClaimCheck?
+    val check: ClaimCheck?,
+    /** Calories taken off because the session's steps are already counted in the day's steps. */
+    val stepOverlapKcal: Double = 0.0
 )
 
 enum class ClaimVerdict(val label: String) {
@@ -166,8 +170,11 @@ object Exercise {
             hrGross != null -> hrGross to "Heart-rate estimate (Keytel equation)"
             else -> metGross to "MET estimate (${e.type.label}, ${e.intensity.label.lowercase()})"
         }
-        val net = max(0.0, gross - restDuring)
-        return ExerciseResult(gross, net, method, !e.countedInSteps, check)
+        val net0 = max(0.0, gross - restDuring)
+        // A workout that isn't counted through steps can still put steps on the counter (football, HIIT, the elliptical).
+        // Those steps' walking calories are already in the day's total, so take them off here: counted once, not twice.
+        val overlap = if (!e.countedInSteps) (e.sessionSteps ?: 0).takeIf { it > 0 }?.let { minOf(net0, Energy.walkingNetKcal(it, b)) } ?: 0.0 else 0.0
+        return ExerciseResult(gross, net0 - overlap, method, !e.countedInSteps, check, overlap)
     }
 }
 

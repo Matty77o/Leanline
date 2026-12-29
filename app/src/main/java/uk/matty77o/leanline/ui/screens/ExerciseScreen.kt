@@ -214,6 +214,8 @@ fun AddExerciseScreen(vm: AppViewModel, m: DashboardModel, r: Route.AddExercise)
             AppCard {
                 CardTitle("Lemy's check")
                 KeyValue("Above resting (added to your day)", if (result.counted) "${f0(result.netKcal)} kcal" else "in your steps", result.method)
+                if (result.stepOverlapKcal >= 1) KeyValue("Already in your steps", "−${f0(result.stepOverlapKcal)} kcal",
+                    "Your step counter picked up steps during this session, so their walking calories are counted there, not twice")
                 result.check?.let { c ->
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Tag(c.verdict.label, if (c.verdict == ClaimVerdict.PLAUSIBLE) OneUi.Green else OneUi.Orange)

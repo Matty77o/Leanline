@@ -42,7 +42,10 @@ object Trend {
         return out
     }
 
-    /** Ordinary least-squares slope of daily weights over the last [windowDays]. */
+    /**
+     * Least-squares slope of daily weights over the last [windowDays]. Less reliable readings (after eating, dressed)
+     * count for less, the same way they do in the trend, so one weigh-in after a big dinner can't tilt the rate.
+     */
     fun rate(weighIns: List<WeighIn>, windowDays: Int = 28): Rate? {
         val d = daily(weighIns)
         if (d.size < 3) return null
@@ -51,13 +54,17 @@ object Trend {
         if (pts.size < 3) return null
         val xs = pts.map { (it.epochDay - pts[0].epochDay).toDouble() }
         val ys = pts.map { it.kg }
-        val mx = xs.average(); val my = ys.average()
-        val sxx = xs.sumOf { (it - mx) * (it - mx) }
+        val ws = pts.map { it.weight.coerceIn(0.1, 1.0) }
+        val sw = ws.sum()
+        val mx = xs.indices.sumOf { ws[it] * xs[it] } / sw
+        val my = xs.indices.sumOf { ws[it] * ys[it] } / sw
+        val sxx = xs.indices.sumOf { ws[it] * (xs[it] - mx) * (xs[it] - mx) }
         if (sxx == 0.0) return null
-        val slope = xs.indices.sumOf { (xs[it] - mx) * (ys[it] - my) } / sxx
+        val slope = xs.indices.sumOf { ws[it] * (xs[it] - mx) * (ys[it] - my) } / sxx
         val intercept = my - slope * mx
-        val resid = xs.indices.sumOf { val r = ys[it] - (intercept + slope * xs[it]); r * r }
-        val se = if (pts.size > 2) sqrt(resid / (pts.size - 2) / sxx) else 0.0
+        val resid = xs.indices.sumOf { val r = ys[it] - (intercept + slope * xs[it]); ws[it] * r * r }
+        // Weighted standard error, scaled so equal weights give the ordinary formula.
+        val se = sqrt(resid / sw * pts.size / (pts.size - 2) / (sxx / sw * pts.size))
         return Rate(slope, se, pts.size, pts.last().epochDay - pts.first().epochDay)
     }
 }

@@ -45,7 +45,7 @@ fun ProfileEntity.shares(): Map<Meal, Double> {
 fun ExerciseEntity.toInput() = ExerciseInput(
     runCatching { ExerciseType.valueOf(type) }.getOrDefault(ExerciseType.OTHER),
     runCatching { Intensity.valueOf(intensity) }.getOrDefault(Intensity.MODERATE),
-    minutes, avgHr, claimedKcal, useClaimed, countedInSteps, claimedType != "TOTAL"
+    minutes, avgHr, claimedKcal, useClaimed, countedInSteps, claimedType != "TOTAL", sessionSteps
 )
 
 data class DashboardModel(

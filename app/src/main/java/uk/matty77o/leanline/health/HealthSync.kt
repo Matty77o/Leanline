@@ -276,6 +276,10 @@ object HealthSync {
                     client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), range))[DistanceRecord.DISTANCE_TOTAL]?.inKilometers
                 }.getOrNull() else null
                 val type = mapType(s.exerciseType)
+                // Steps the counter picked up during the session (football, HIIT, elliptical…), so they're not counted twice.
+                val sessionSteps = if (!type.stepBased && has(StepsRecord::class)) runCatching {
+                    client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range))[StepsRecord.COUNT_TOTAL]?.toInt()
+                }.getOrNull() else null
                 val origin = appName(s.metadata.dataOrigin.packageName); sources += origin
                 val minutes = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
                 if (minutes < 1) continue
@@ -288,7 +292,7 @@ object HealthSync {
                 if (dao.insertExerciseIgnore(ExerciseEntity(epochDay = day, minuteOfDay = start, type = type.name,
                         intensity = Intensity.MODERATE.name, minutes = minutes, distanceKm = dist, avgHr = hr, claimedKcal = kcal, useClaimed = false,
                         countedInSteps = type.stepBased, notes = s.title ?: "", source = origin, externalId = "hc:" + s.metadata.id,
-                        claimedType = if (kcal != null) "ACTIVE" else null)) > 0) workouts++
+                        claimedType = if (kcal != null) "ACTIVE" else null, sessionSteps = sessionSteps)) > 0) workouts++
             }
         } catch (e: Exception) { errors += "Workouts: ${e.message}" }
 
