@@ -136,16 +136,16 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete recipe", color = uk.matty77o.leanline.ui.OneUi.Red) }
         }
     }
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete ${name.ifBlank { "this recipe" }}?") },
+    if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete ${name.ifBlank { "this recipe" }}?") },
         text = { Text("The recipe and its ingredients are removed. Anything you've already logged from it stays in your diary.") },
         // Leaves without saving, so the recipe isn't put back
-        confirmButton = { TextButton(onClick = { vm.deleteRecipe(r.id); confirmDelete = false; nav.pop() }) { Text("Delete", color = uk.matty77o.leanline.ui.OneUi.Red) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deleteRecipe(r.id); confirmDelete = false; nav.pop() }) { Text("Delete") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { confirmDelete = false }) { Text("Cancel") } })
     editing?.let { item ->
         var g by remember(item.id) { mutableStateOf(f0(item.grams).replace(",", "")) }
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(item.name) },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { editing = null }, title = { Text(item.name) },
             text = { NumField("Amount", g, { g = it }, suffix = "g") },
-            confirmButton = { TextButton(onClick = { g.toDoubleUk()?.takeIf { it > 0 }?.let { vm.updateIngredient(item.copy(grams = it)) }; editing = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { g.toDoubleUk()?.takeIf { it > 0 }?.let { vm.updateIngredient(item.copy(grams = it)) }; editing = null }) { Text("Save") } },
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { editing = null }) { Text("Cancel") } })
     }
 }

@@ -108,7 +108,7 @@ fun PermissionsSheet(onClose: () -> Unit) {
     val missingRuntime = items.filter { (i, on) -> !on && i.kind == AppPermissions.Kind.RUNTIME }.flatMap { it.first.runtime }
     val onCount = items.count { it.second }
 
-    AlertDialog(onDismissRequest = onClose,
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose,
         title = { Text("Permissions") },
         text = {
             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
@@ -131,5 +131,5 @@ fun PermissionsSheet(onClose: () -> Unit) {
                 Text("Settings pages open in Android: turn Lemy on there, then press back.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Done") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onClose) { Text("Done") } })
 }

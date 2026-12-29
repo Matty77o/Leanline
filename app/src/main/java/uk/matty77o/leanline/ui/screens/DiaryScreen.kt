@@ -352,7 +352,7 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
 @Composable
 private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDismiss: () -> Unit, onDelete: () -> Unit) {
     var edit by remember { mutableStateOf(false) }
-    AlertDialog(
+    uk.matty77o.leanline.ui.LemyDialog(
         onDismissRequest = onDismiss,
         title = null,
         text = {
@@ -369,12 +369,12 @@ private fun FoodNutritionDialog(vm: AppViewModel, l: FoodLogEntity, targets: Tar
             if (edit) EditLogDialog(vm, l) { edit = false; onDismiss() }
         },
         confirmButton = {
-            androidx.compose.material3.FilledTonalButton(onClick = { edit = true }, shape = RoundedCornerShape(50)) { Text("Edit") }
+            uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { edit = true }) { Text("Edit") }
         },
         dismissButton = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDelete) { Text("Delete", color = OneUi.Red) }
-                TextButton(onClick = onDismiss) { Text("Close") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = onDelete, modifier = Modifier.weight(1f)) { Text("Delete") }
+                uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Close") }
             }
         }
     )
@@ -525,7 +525,7 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
     var minute by remember { mutableStateOf(l.minuteOfDay) }
     var meal by remember { mutableStateOf(runCatching { Meal.valueOf(l.meal) }.getOrDefault(Meal.SNACKS)) }
     val g = grams.toDoubleUk()
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
                 NumField("Amount", grams, { grams = it }, suffix = "g", error = g == null || g <= 0)
@@ -541,8 +541,8 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { vm.editLog(l, g!!, minute, meal); onDismiss() }, enabled = g != null && g > 0) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { vm.editLog(l, g!!, minute, meal); onDismiss() }, enabled = g != null && g > 0) { Text("Save") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -629,7 +629,7 @@ private fun StepsSleepCard(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEn
 fun StepsSleepDialog(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEntity?, day: Long, onDismiss: () -> Unit) {
     var steps by remember { mutableStateOf(de?.steps?.toString() ?: "") }
     var sleep by remember { mutableStateOf(de?.sleepHours?.let { f1(it) } ?: "") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Steps and sleep") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text("Steps and sleep") },
         text = {
             Column {
                 NumField("Steps", steps, { steps = it.filter(Char::isDigit) }, decimal = false)
@@ -637,12 +637,12 @@ fun StepsSleepDialog(vm: AppViewModel, de: uk.matty77o.leanline.data.DayEntity?,
                 Note("Your own entry takes priority over Health Connect for this day.")
             }
         },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
             vm.updateDay(day) { it.copy(steps = steps.toIntOrNull(), stepsSource = if (steps.isNotBlank()) "Manual" else null,
                 sleepHours = sleep.toDoubleUk()?.takeIf { h -> h in 0.0..24.0 }, sleepSource = if (sleep.isNotBlank()) "Manual" else null) }
             onDismiss()
         }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = {
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
             vm.updateDay(day) { it.copy(stepsSource = null, sleepSource = null) }; vm.syncAll(true); onDismiss()
         }) { Text("Use Health Connect") } })
 }
@@ -769,7 +769,7 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
         var meal by remember { mutableStateOf<Meal?>(null) }
         val targets = listOf(today + 1 to "Tomorrow", today to "Today", today + 2 to Dates.friendly(today + 2), today + 3 to Dates.friendly(today + 3))
             .filter { it.first != day }
-        AlertDialog(onDismissRequest = { copying = false }, title = { Text("Copy from ${Dates.friendly(day).lowercase()}") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { copying = false }, title = { Text("Copy from ${Dates.friendly(day).lowercase()}") },
             text = {
                 Column {
                     Text("What", style = MaterialTheme.typography.labelLarge, color = Muted)
@@ -783,6 +783,6 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { copying = false }) { Text("Cancel") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { copying = false }) { Text("Cancel") } })
     }
 }

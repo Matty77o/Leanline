@@ -598,10 +598,10 @@ else Brush.linearGradient(listOf(Color(0xFF2B6BF3), Color(0xFF6A55E0), Color(0xF
 @Composable
 fun TimeDialog(initialMinute: Int, title: String = "Time", onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val st = androidx.compose.material3.rememberTimePickerState(initialMinute / 60, initialMinute % 60, is24Hour = true)
-    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text(title) },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(title) },
         text = { androidx.compose.material3.TimePicker(st) },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(st.hour * 60 + st.minute) }) { Text("OK") } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { onPick(st.hour * 60 + st.minute) }) { Text("OK") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
 
 /** Tappable "Time 08:15" chip that opens the picker. */

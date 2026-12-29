@@ -41,7 +41,7 @@ fun StockAskDialog(vm: AppViewModel, a: AppViewModel.StockAsk) {
     var leftEdited by remember(a) { mutableStateOf(false) }
     val unit = if (a.food.isLiquid) "ml" else "g"
 
-    AlertDialog(onDismissRequest = { vm.askStock.value = null },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { vm.askStock.value = null },
         title = { Text("Where's the ${a.food.name} from?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -69,9 +69,9 @@ fun StockAskDialog(vm: AppViewModel, a: AppViewModel.StockAsk) {
             }
         },
         confirmButton = {
-            TextButton(enabled = place >= 0, onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = place >= 0, onClick = {
                 vm.addAskedToPantry(a, places[place].first, pack.toDoubleUk(), packs.toIntOrNull() ?: 1, left.toDoubleUk())
             }) { Text("Add") }
         },
-        dismissButton = { TextButton(onClick = { vm.askStock.value = null }) { Text("Not now") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { vm.askStock.value = null }) { Text("Not now") } })
 }

@@ -230,12 +230,12 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
     if (newRecipe) {
         var name by remember { mutableStateOf("") }
         var portions by remember { mutableStateOf("2") }
-        androidx.compose.material3.AlertDialog(onDismissRequest = { newRecipe = false }, title = { Text("New recipe or meal") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { newRecipe = false }, title = { Text("New recipe or meal") },
             text = { Column { TextFieldRow("Name", name, { name = it }); NumField("Portions it makes", portions, { portions = it.filter(Char::isDigit) }, decimal = false) } },
-            confirmButton = { androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = name.isNotBlank(), onClick = {
                 scope.launch { val id = vm.newRecipe(name.trim(), portions.toIntOrNull()?.coerceAtLeast(1) ?: 1); newRecipe = false; nav.push(Route.RecipeEditor(id)) }
             }) { Text("Create") } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { newRecipe = false }) { Text("Cancel") } })
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { newRecipe = false }) { Text("Cancel") } })
     }
 }
 
@@ -585,7 +585,7 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
     var count by remember { mutableStateOf("1") }
     val n = count.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= 50 }
     val g = n?.let { uk.matty77o.leanline.engine.SpoonGuide.grams(ing, spoon, it, heaped) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text("Spoons to grams") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text("Spoons to grams") },
         text = {
             androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item { uk.matty77o.leanline.ui.PillRow(uk.matty77o.leanline.engine.SpoonGuide.Spoon.entries.map { it.label.replace("spoon", " sp.").replace("Tea sp.", "Tsp").replace("Table sp.", "Tbsp").replace("Dessert sp.", "Dsp") },
@@ -610,9 +610,9 @@ fun SpoonGuideDialog(onDismiss: () -> Unit, onUse: ((Double) -> Unit)? = null) {
                     style = MaterialTheme.typography.bodySmall, color = Muted) }
             }
         },
-        confirmButton = { if (onUse != null) TextButton(enabled = g != null, onClick = { g?.let(onUse) }) { Text("Use ${g?.let { uk.matty77o.leanline.ui.f0(it) } ?: ""} g") }
-            else TextButton(onClick = onDismiss) { Text("Done") } },
-        dismissButton = { if (onUse != null) TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { if (onUse != null) uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = g != null, onClick = { g?.let(onUse) }) { Text("Use ${g?.let { uk.matty77o.leanline.ui.f0(it) } ?: ""} g") }
+            else uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Done") } },
+        dismissButton = { if (onUse != null) uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
 
 

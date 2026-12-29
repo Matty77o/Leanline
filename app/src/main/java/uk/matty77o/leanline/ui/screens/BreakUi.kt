@@ -76,16 +76,16 @@ fun TakeBreakButton(modifier: Modifier = Modifier, breaksLeft: Int = 1, onConfir
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = BreakBlue.copy(alpha = 0.14f), contentColor = BreakBlue),
         modifier = modifier.fillMaxWidth().height(52.dp)) {
         Text("I want a break" + if (breaksLeft > 0) " ($breaksLeft left)" else "", style = MaterialTheme.typography.titleMedium) }
-    if (ask && breaksLeft < 1) AlertDialog(onDismissRequest = { ask = false },
+    if (ask && breaksLeft < 1) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { ask = false },
         title = { Text("No breaks left") },
         text = { Text("Breaks are earned now. Get the Day off reward: " + uk.matty77o.leanline.engine.Rewards.Kind.DAY_OFF.how + ".") },
-        confirmButton = { TextButton(onClick = { ask = false }) { Text("OK") } })
-    else if (ask) AlertDialog(onDismissRequest = { ask = false },
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { ask = false }) { Text("OK") } })
+    else if (ask) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { ask = false },
         title = { Text("Take a 24-hour break?") },
         text = { Text("For the next 24 hours: no exercise, no exercise lock, no hourly move alarm and no calorie logging. " +
             "Today won't break your streak or count towards your weekly balance. You can end it early, but the break is used up either way. Breaks left: $breaksLeft.") },
-        confirmButton = { TextButton(onClick = { ask = false; onConfirm() }) { Text("Start break") } },
-        dismissButton = { TextButton(onClick = { ask = false }) { Text("Not now") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { ask = false; onConfirm() }) { Text("Start break") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { ask = false }) { Text("Not now") } })
 }
 
 /** "Tailored to today": what's been logged and what it changed. */

@@ -204,7 +204,7 @@ private fun LogSetsDialog(item: ExercisePlanner.Item, onDismiss: () -> Unit, onS
     var reps by remember { mutableStateOf("10") }
     var kg by remember { mutableStateOf("") }
     var name by remember { mutableStateOf(item.name) }
-    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss, title = { Text("Log ${item.group?.label?.lowercase() ?: "sets"}") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text("Log ${item.group?.label?.lowercase() ?: "sets"}") },
         text = {
             Column {
                 TextFieldRow("Exercise", name, { name = it })
@@ -213,9 +213,9 @@ private fun LogSetsDialog(item: ExercisePlanner.Item, onDismiss: () -> Unit, onS
             }
         },
         confirmButton = {
-            TextButton(enabled = sets.toIntOrNull()?.let { it in 1..20 } == true && reps.toIntOrNull()?.let { it in 1..100 } == true && name.isNotBlank(), onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = sets.toIntOrNull()?.let { it in 1..20 } == true && reps.toIntOrNull()?.let { it in 1..100 } == true && name.isNotBlank(), onClick = {
                 onSave(StrengthEntity(epochDay = Dates.today(), exercise = name.trim(), muscleGroup = item.group?.name ?: "CORE", sets = sets.toInt(), reps = reps.toInt(),
                     weightKg = kg.toDoubleUk() ?: 0.0, minuteOfDay = Dates.nowMinute()))
             }) { Text("Save") }
-        }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        }, dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }

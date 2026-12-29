@@ -97,7 +97,7 @@ fun FriendGroupCard(onJoined: () -> Unit, onChanged: () -> Unit) {
 private fun JoinGroupDialog(onDismiss: () -> Unit, onJoin: (FriendSync.Config) -> Unit) {
     var text by remember { mutableStateOf("") }
     val cfg = FriendSync.parseInvite(text)
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Join a friend group") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text("Join a friend group") },
         text = {
             Column {
                 Text("Paste the whole invite message your friend sent you.", style = MaterialTheme.typography.bodyMedium, color = Muted)
@@ -105,6 +105,6 @@ private fun JoinGroupDialog(onDismiss: () -> Unit, onJoin: (FriendSync.Config) -
                 if (text.isNotBlank() && cfg == null) Text("That doesn't look like a Lemy invite. Paste the whole message.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(enabled = cfg != null, onClick = { cfg?.let(onJoin) }) { Text("Join") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = cfg != null, onClick = { cfg?.let(onJoin) }) { Text("Join") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }

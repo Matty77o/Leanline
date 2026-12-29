@@ -162,10 +162,10 @@ fun LemyScrapbookCard(stats: LemyStats?) {
     }
     open?.let { p ->
         val got = p.test(s)
-        AlertDialog(onDismissRequest = { open = null },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { open = null },
             icon = { if (got) uk.matty77o.leanline.ui.LemyIcon(64.dp, mood = Mood.PROUD) else Text("❔", fontSize = 40.sp) },
             title = { Text(if (got) "${p.emoji} ${p.title}" else "A page still to fill") },
             text = { Text(if (got) p.caption() else "${p.how} to fill in this page.") },
-            confirmButton = { TextButton(onClick = { open = null }) { Text("Close") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { open = null }) { Text("Close") } })
     }
 }

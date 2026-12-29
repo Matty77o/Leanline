@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("🐆", "Lemy 3.5: the big Lemy update", listOf(
+        "**Nicer pop-ups everywhere.** Every pop-up (steps and sleep, weigh-ins, food, recipes, deleting and more) now rises from the bottom like a card, closer to your thumb, with big rounded buttons. Delete buttons are red so you can't tap them by mistake.",
         "**Plus: Lemy's voice sounds natural now.** With your Lemy Worker, Lemy speaks in a real-sounding AI voice (pick from six). Without it, he uses the best voice your phone has, at a natural pitch, and you can try the others. Update your Worker's code to get the natural voice.",
         "**Fixed: morning summary saying you were over when you weren't.** It compared yesterday's food with this morning's target, before today's steps. Each day now keeps its own target, including the calories you burnt that day (even steps counted after you last opened the app).",
         "**A proper welcome.** New to Lemy? Setup now opens with a big welcome: a starry sky, Lemy climbing out of his cave, and what he's all about. It finishes with confetti.",

@@ -112,10 +112,10 @@ fun SeizureDialog(vm: AppViewModel, old: SeizureEvent?, onClose: () -> Unit) {
     LaunchedEffect(at) { glucose = vm.glucoseAroundSeizure(at) }
 
     if (confirmDelete && old != null) {
-        AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this entry?") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this entry?") },
             text = { Text("Only do this if it was logged by mistake. It also ends the 48-hour exercise pause this entry started.") },
-            confirmButton = { TextButton(onClick = { vm.removeSeizure(old); onClose() }) { Text("Delete", color = OneUi.Red) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep it") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.removeSeizure(old); onClose() }) { Text("Delete") } },
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { confirmDelete = false }) { Text("Keep it") } })
         return
     }
 

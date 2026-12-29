@@ -64,9 +64,9 @@ fun YourRecipesScreen(vm: AppViewModel) {
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
     deleting?.let { r ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Delete ${r.name}?") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { deleting = null }, title = { Text("Delete ${r.name}?") },
             text = { Text("The recipe and its ingredients are removed. Anything you've already logged from it stays in your diary.") },
-            confirmButton = { TextButton(onClick = { vm.deleteRecipe(r.id); deleting = null }) { Text("Delete", color = OneUi.Red) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deleteRecipe(r.id); deleting = null }) { Text("Delete") } },
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { deleting = null }) { Text("Cancel") } })
     }
 }

@@ -506,7 +506,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    uk.matty77o.leanline.ui.LemyDialog(
         onDismissRequest = { if (!required && !busy) onClose() },
         title = { Text(if (required) "Update required" else "Update available") },
         text = {
@@ -522,7 +522,7 @@ private fun UpdatePrompt(info: UpdateInfo, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = !busy, onClick = {
                 busy = true; progress = 0; status = null
                 scope.launch {
                     try {
@@ -568,12 +568,12 @@ private fun CrashNoteDialog() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var text by remember { mutableStateOf(CrashNote.read(ctx)) }
     val t = text ?: return
-    AlertDialog(onDismissRequest = { CrashNote.clear(ctx); text = null },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { CrashNote.clear(ctx); text = null },
         title = { Text("Lemy closed unexpectedly") },
         text = { Text("Sorry about that. Copy the details below and send them on so it can be fixed. Nothing personal is in them.\n\n" + t.lineSequence().take(8).joinToString("\n"),
             style = MaterialTheme.typography.bodySmall) },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
             ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Lemy crash", t))
             CrashNote.clear(ctx); text = null }) { Text("Copy details") } },
-        dismissButton = { TextButton(onClick = { CrashNote.clear(ctx); text = null }) { Text("Close") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { CrashNote.clear(ctx); text = null }) { Text("Close") } })
 }

@@ -142,10 +142,10 @@ fun MeScreen(vm: AppViewModel, m: DashboardModel) {
     if (showPermissions) PermissionsSheet { showPermissions = false }
     if (editName) {
         var t by remember { mutableStateOf(name) }
-        AlertDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { editName = false }, title = { Text("Your name") },
             text = { OutlinedTextField(t, { t = it.take(30) }, singleLine = true, label = { Text("Shown on your profile, kept on this phone") }) },
-            confirmButton = { TextButton(onClick = { name = t.trim(); prefs.edit().putString("name", name).apply(); editName = false }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editName = false }) { Text("Cancel") } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { name = t.trim(); prefs.edit().putString("name", name).apply(); editName = false }) { Text("Save") } },
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { editName = false }) { Text("Cancel") } })
     }
 }
 
@@ -450,7 +450,7 @@ fun DataScreen(vm: AppViewModel) {
         item { Note("On-phone automatic backups use this installation’s Android Keystore and may not survive uninstalling or moving to another phone. Off-device copies use the same key unless you set a portable passphrase; portable copies can be restored on another installation with that passphrase. Manual JSON/CSV exports are unencrypted files.",
             Modifier.padding(horizontal = 28.dp, vertical = 12.dp)) }
     }
-    if (showPortableSetup) AlertDialog(
+    if (showPortableSetup) uk.matty77o.leanline.ui.LemyDialog(
         onDismissRequest = { showPortableSetup = false; newPortablePassphrase = ""; confirmPortablePassphrase = "" },
         title = { Text("Portable backup passphrase") },
         text = {
@@ -463,7 +463,7 @@ fun DataScreen(vm: AppViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
                 if (newPortablePassphrase.length < 12 || newPortablePassphrase != confirmPortablePassphrase) {
                     vm.message.value = "Use at least 12 characters and make sure both passphrases match."
                 } else {
@@ -478,9 +478,9 @@ fun DataScreen(vm: AppViewModel) {
                 }
             }) { Text("Save passphrase") }
         },
-        dismissButton = { TextButton(onClick = { showPortableSetup = false; newPortablePassphrase = ""; confirmPortablePassphrase = "" }) { Text("Cancel") } }
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { showPortableSetup = false; newPortablePassphrase = ""; confirmPortablePassphrase = "" }) { Text("Cancel") } }
     )
-    if (showRestorePassphrase && encryptedBackupBytes != null) AlertDialog(
+    if (showRestorePassphrase && encryptedBackupBytes != null) uk.matty77o.leanline.ui.LemyDialog(
         onDismissRequest = { showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = "" },
         title = { Text("Unlock portable backup") },
         text = {
@@ -491,7 +491,7 @@ fun DataScreen(vm: AppViewModel) {
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
                 val bytes = encryptedBackupBytes
                 if (bytes != null) scope.launch {
                     try {
@@ -501,20 +501,20 @@ fun DataScreen(vm: AppViewModel) {
                 }
             }) { Text("Unlock backup") }
         },
-        dismissButton = { TextButton(onClick = { showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = "" }) { Text("Cancel") } }
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { showRestorePassphrase = false; encryptedBackupBytes = null; restorePassphrase = "" }) { Text("Cancel") } }
     )
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
+    if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete all data?") },
         text = { Text("Every food entry, weigh-in, workout and your profile will be removed from this phone. Back up first if you might want it back.") },
-        confirmButton = { TextButton(onClick = { vm.deleteEverything(); confirmDelete = false; nav.home(uk.matty77o.leanline.ui.Tab.TODAY) }) { Text("Delete everything", color = OneUi.Red) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deleteEverything(); confirmDelete = false; nav.home(uk.matty77o.leanline.ui.Tab.TODAY) }) { Text("Delete everything") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { confirmDelete = false }) { Text("Cancel") } })
     pendingRestore?.let { json ->
-        AlertDialog(onDismissRequest = { pendingRestore = null }, title = { Text("Restore this backup?") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { pendingRestore = null }, title = { Text("Restore this backup?") },
             text = { Text("This replaces everything currently in Lemy with the backup's contents.") },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
                 pendingRestore = null
                 scope.launch { vm.message.value = try { vm.restore(json) } catch (e: Exception) { "Restore failed: ${e.message}" } }
             }) { Text("Restore") } },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } })
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { pendingRestore = null }) { Text("Cancel") } })
     }
 }
 

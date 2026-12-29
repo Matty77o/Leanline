@@ -191,7 +191,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
     }
 
     shown?.let { p ->
-        AlertDialog(onDismissRequest = { shown = null },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { shown = null },
             title = { Text("${uk.matty77o.leanline.lemy.LemyName.value}'s take · ${Dates.uk(p.epochDay)}") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -204,14 +204,14 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                         color = Muted, modifier = Modifier.padding(top = 10.dp))
                 }
             },
-            confirmButton = { TextButton(onClick = { shown = null }) { Text("Cheers, ${uk.matty77o.leanline.lemy.LemyName.value}") } },
-            dismissButton = { TextButton(onClick = { vm.deletePhoto(p); shown = null }) { Text("Delete photo", color = OneUi.Red) } })
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { shown = null }) { Text("Cheers, ${uk.matty77o.leanline.lemy.LemyName.value}") } },
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deletePhoto(p); shown = null }) { Text("Delete photo") } })
     }
 
     if (adding) {
         var waist by remember { mutableStateOf("") }; var hips by remember { mutableStateOf("") }; var chest by remember { mutableStateOf("") }
         var arm by remember { mutableStateOf("") }; var thigh by remember { mutableStateOf("") }; var neck by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text("Measurements (cm)") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { adding = false }, title = { Text("Measurements (cm)") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     NumField("Waist", waist, { waist = it }, suffix = "cm"); NumField("Hips", hips, { hips = it }, suffix = "cm")
@@ -221,7 +221,7 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
                     fun v(s: String) = s.toDoubleUk()?.takeIf { it in 20.0..250.0 }
                     val e = MeasurementEntity(epochDay = Dates.today(), waistCm = v(waist), hipsCm = v(hips), chestCm = v(chest), armCm = arm.toDoubleUk()?.takeIf { it in 15.0..80.0 },
                         thighCm = v(thigh), neckCm = neck.toDoubleUk()?.takeIf { it in 20.0..70.0 })
@@ -229,6 +229,6 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
                     else vm.message.value = "Nothing to save"
                 }) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } })
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { adding = false }) { Text("Cancel") } })
     }
 }

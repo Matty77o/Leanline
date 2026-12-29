@@ -280,7 +280,7 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
     val v = kg.toDoubleUk(); val bfv = bf.toDoubleUk()
     // The empty-stomach answer decides whether food and drink are estimated, so it's needed.
     val valid = v != null && v in 30.0..300.0 && (bf.isBlank() || (bfv != null && bfv in 3.0..70.0)) && empty != null
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "Log weigh-in" else "Edit weigh-in") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(if (existing == null) "Log weigh-in" else "Edit weigh-in") },
         text = {
             Column {
                 NumField("Weight", kg, { kg = it }, suffix = "kg")
@@ -309,8 +309,8 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
                 } }
             }
         },
-        confirmButton = { TextButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute, uk.matty77o.leanline.engine.WeighContext(empty, toilet, clothes)) }, enabled = valid) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute, uk.matty77o.leanline.engine.WeighContext(empty, toilet, clothes)) }, enabled = valid) { Text("Save") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
 
 /** Weekly and monthly averages of your scale readings, with the change from the period before. */

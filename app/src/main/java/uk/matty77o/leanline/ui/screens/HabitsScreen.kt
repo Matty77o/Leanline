@@ -129,15 +129,15 @@ fun HabitsScreen(vm: AppViewModel) {
     if (adding) {
         var name by remember { mutableStateOf("") }
         var emoji by remember { mutableStateOf("⭐") }
-        AlertDialog(onDismissRequest = { adding = false }, title = { Text("New habit") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { adding = false }, title = { Text("New habit") },
             text = { Column {
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text("Habit") }, singleLine = true)
                 Row(Modifier.padding(top = 8.dp)) { listOf("⭐", "🌿", "🧘", "📵", "🍎", "🛏️", "🚰", "☀️").forEach { e ->
                     TextButton(onClick = { emoji = e }) { Text(e, fontSize = if (e == emoji) 26.sp else 18.sp) } } }
             } },
-            confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = {
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = name.isNotBlank(), onClick = {
                 custom = custom + Habits.Custom(java.util.UUID.randomUUID().toString(), emoji, name.trim()); Habits.saveCustom(ctx, custom); adding = false }) { Text("Add") } },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text("Cancel") } })
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { adding = false }) { Text("Cancel") } })
     }
 }
 

@@ -423,9 +423,9 @@ fun ExerciseDetailScreen(vm: AppViewModel, m: DashboardModel, r: Route.ExerciseD
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete workout", color = OneUi.Red) }
         }
     }
-    if (confirmDelete) androidx.compose.material3.AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this workout?") },
-        confirmButton = { TextButton(onClick = { vm.deleteExercise(ex); confirmDelete = false; nav.pop() }) { Text("Delete", color = OneUi.Red) } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
+    if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete this workout?") },
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deleteExercise(ex); confirmDelete = false; nav.pop() }) { Text("Delete") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { confirmDelete = false }) { Text("Cancel") } })
 }
 
 /** Where the app's figure sits against the expected range. */

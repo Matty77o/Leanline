@@ -160,7 +160,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                 Triple(it.name, it.dislikes.joinToString(", "), (it.kcal ?: if (it.name == me && myKcal > 0) myKcal else null)?.toString().orEmpty()) })
         }
     }
-    AlertDialog(onDismissRequest = onClose, title = { Text("Plan next week") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose, title = { Text("Plan next week") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Text("Who's eating, and what don't they like?", style = MaterialTheme.typography.labelLarge)
             people.forEachIndexed { i, (name, dis, kcal) ->
@@ -211,7 +211,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             }
             Text("Nothing repeats in the week.", style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 8.dp))
         } },
-        confirmButton = { TextButton(enabled = chosen.isNotEmpty(), onClick = {
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = chosen.isNotEmpty(), onClick = {
             val list = people.filter { it.first.isNotBlank() }.map { uk.matty77o.leanline.data.PlanPeople.Person(it.first.trim(),
                 uk.matty77o.leanline.data.PlanPeople.parse(it.second), it.third.toIntOrNull()?.takeIf { k -> k in 800..6000 }) }
             uk.matty77o.leanline.data.PlanPeople.save(ctx, list)
@@ -219,14 +219,14 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             prefs.edit().putStringSet("cuisines", chosen).putBoolean("ai", ai).putBoolean("split_lunch", split).putString("custom_cuisines", custom.joinToString("|")).apply()
             vm.planWeek(chosen, ai && hasWorker, list, split); onClose()
         }) { Text("Plan it") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onClose) { Text("Cancel") } })
 }
 
 @Composable
 fun RecipeDialog(vm: AppViewModel, r: WorldRecipes.Recipe, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val p = r.perPortion
-    AlertDialog(onDismissRequest = onClose, title = { Text(r.name) },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose, title = { Text(r.name) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Text("${r.cuisine} · ${r.minutes} min · serves ${r.portions}" + if (r.ai) " · AI idea" else "", style = MaterialTheme.typography.bodySmall, color = Muted)
             Text("Per portion: ${f0(p.kcal)} kcal · ${f0(p.protein)} g protein · ${f0(p.carbs)} g carbs · ${f0(p.sugars)} g sugars · ${f0(p.fat)} g fat",
@@ -238,8 +238,8 @@ fun RecipeDialog(vm: AppViewModel, r: WorldRecipes.Recipe, onClose: () -> Unit) 
             val kit = remember { uk.matty77o.leanline.data.KitchenStore.load(ctx) }
             r.steps.forEachIndexed { i, s -> Text("${i + 1}. ${uk.matty77o.leanline.engine.Kitchen.adapt(s, kit)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 2.dp)) }
         } },
-        confirmButton = { TextButton(onClick = { vm.cookWorldRecipe(r); onClose() }) { Text("Save to my recipes") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Close") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { vm.cookWorldRecipe(r); onClose() }) { Text("Save to my recipes") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onClose) { Text("Close") } })
 }
 
 /** What cooking equipment the household has, so recipes are written for it. */

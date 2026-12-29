@@ -175,7 +175,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
         var busy by remember { mutableStateOf(false) }
         var err by remember { mutableStateOf<String?>(null) }
         val hasWorker = remember { uk.matty77o.leanline.net.FoodPhoto.configured(ctx) }
-        AlertDialog(onDismissRequest = { pasting = false }, title = { Text("Type your list") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { pasting = false }, title = { Text("Type your list") },
             text = { Column {
                 Text("For example: \"Big Mac on Saturday, Chinese takeaway Friday, doughnut 3 times, pizza 1,600 kcal\". Your AI reads it into a list; calories come from what you write or official menus, otherwise you add them.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -183,7 +183,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                 if (!hasWorker) Text("Turn on AI in Me → AI photos and ideas to use this.", color = OneUi.Red, style = MaterialTheme.typography.bodySmall)
                 err?.let { Text(it, color = OneUi.Red, style = MaterialTheme.typography.bodySmall) }
             } },
-            confirmButton = { TextButton(enabled = hasWorker && text.isNotBlank() && !busy, onClick = { busy = true; scope.launch {
+            confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = hasWorker && text.isNotBlank() && !busy, onClick = { busy = true; scope.launch {
                 runCatching { uk.matty77o.leanline.net.FoodPhoto.parseFoods(ctx, text) }.onSuccess { list ->
                     val menu = uk.matty77o.leanline.lemy.LemyChains.all(ctx).flatMap { it.items }
                     list.forEach { f ->
@@ -195,7 +195,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                 }.onFailure { err = it.message ?: "Couldn't read that" }
                 busy = false
             } }) { Text(if (busy) "Reading…" else "Add them") } },
-            dismissButton = { TextButton(onClick = { pasting = false }) { Text("Cancel") } })
+            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { pasting = false }) { Text("Cancel") } })
     }
 }
 
@@ -208,7 +208,7 @@ private fun AddWantDialog(ctx: Context, dayNames: List<LocalDate>, onClose: () -
     var times by remember { mutableStateOf(1) }
     val menu = remember { uk.matty77o.leanline.lemy.LemyChains.all(ctx).flatMap { c -> c.items.map { c.name to it } } }
     val hits = if (name.length >= 3) menu.filter { it.second.name.contains(name, true) || "${it.first} ${it.second.name}".contains(name, true) }.take(5) else emptyList()
-    AlertDialog(onDismissRequest = onClose, title = { Text("Add a food") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose, title = { Text("Add a food") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(name, { name = it }, label = { Text("What is it?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             hits.forEach { (chain, it) -> Text("$chain · ${it.name} · ${it.kcal} kcal", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue,
@@ -227,8 +227,8 @@ private fun AddWantDialog(ctx: Context, dayNames: List<LocalDate>, onClose: () -
             }
             Spacer(Modifier.width(1.dp))
         } },
-        confirmButton = { TextButton(enabled = name.isNotBlank() && (kcal.toIntOrNull() ?: 0) > 0, onClick = {
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = name.isNotBlank() && (kcal.toIntOrNull() ?: 0) > 0, onClick = {
             onAdd(TreatScheduler.Want(name.trim(), kcal.toDouble(), if (times > 1) null else day, times)); onClose() }) { Text("Add") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onClose) { Text("Cancel") } })
 }
 

@@ -219,7 +219,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
         var kcal by remember(p.id, p.epochDay) { mutableStateOf(p.kcal?.let { f0(it).replace(",", "") } ?: "") }
         var note by remember(p.id, p.epochDay) { mutableStateOf(p.note) }
         var est by remember(p.id, p.epochDay) { mutableStateOf<AppViewModel.Estimate?>(null) }
-        AlertDialog(onDismissRequest = { editing = null }, title = { Text(if (p.id == 0L) "Add a planned meal" else "Planned meal") },
+        uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { editing = null }, title = { Text(if (p.id == 0L) "Add a planned meal" else "Planned meal") },
             text = {
                 Column {
                     PillRow(listOf("Brekkie", "Lunch", "Dinner", "Snacks"), slot) { slot = it }
@@ -235,7 +235,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = {
                     if (name.isBlank()) return@TextButton
                     val k = kcal.toDoubleUk()
                     val manual = est == null && k != p.kcal
@@ -247,9 +247,9 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
                 }) { Text("Save") }
             },
             dismissButton = {
-                Row {
-                    if (p.id != 0L && p.kcal != null && p.epochDay <= Dates.today()) TextButton(onClick = { vm.logPlanned(p); editing = null }) { Text("Log as eaten") }
-                    if (p.id != 0L) TextButton(onClick = { vm.deletePlan(p); editing = null }) { Text("Delete", color = OneUi.Red) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    if (p.id != 0L && p.kcal != null && p.epochDay <= Dates.today()) uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { vm.logPlanned(p); editing = null }, modifier = Modifier.weight(1f)) { Text("Log as eaten") }
+                    if (p.id != 0L) uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deletePlan(p); editing = null }, modifier = Modifier.weight(1f)) { Text("Delete") }
                 }
             })
     }

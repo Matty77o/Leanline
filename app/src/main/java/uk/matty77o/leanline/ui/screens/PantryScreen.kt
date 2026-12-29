@@ -221,7 +221,7 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
     var place by remember { mutableIntStateOf(PLACES.indexOfFirst { it.first == start.place }.coerceAtLeast(0)) }
     // Nutrition comes from the label or a scanned product: nothing is filled in by guesswork.
     val ok = name.isNotBlank() && kcal.toDoubleUk() != null && carbs.toDoubleUk() != null && sugars.toDoubleUk() != null
-    AlertDialog(onDismissRequest = onDismiss,
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss,
         title = { Text(if (isNew) "Add to What have I got" else "Edit item") },
         text = {
             androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -242,7 +242,7 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
             }
         },
         confirmButton = {
-            TextButton(enabled = ok, onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = ok, onClick = {
                 onSave(start.copy(place = PLACES[place].first, name = name.trim(), brand = brand.trim(), portionG = portion.toDoubleUk()?.takeIf { it > 0 },
                     count = count.toIntOrNull()?.coerceAtLeast(0) ?: 1, packG = pack.toDoubleUk()?.takeIf { it > 0 }, gramsLeft = left.toDoubleUk()?.coerceAtLeast(0.0)
                         ?: if (isNew) (pack.toDoubleUk() ?: portion.toDoubleUk())?.let { u -> u * (count.toIntOrNull() ?: 1) } else null,
@@ -250,7 +250,7 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
                     sugars = sugars.toDoubleUk() ?: 0.0, protein = protein.toDoubleUk() ?: 0.0, fat = fat.toDoubleUk() ?: 0.0, isSnack = snack))
             }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
@@ -260,7 +260,7 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
     var grams by remember { mutableStateOf(item.portionG?.let { f0(it) } ?: "100") }
     var newName by remember { mutableStateOf("") }
     androidx.compose.runtime.LaunchedEffect(Unit) { recipes = vm.recipeNames() }
-    AlertDialog(onDismissRequest = onDone, title = { Text("Add ${item.name} to a recipe") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDone, title = { Text("Add ${item.name} to a recipe") },
         text = {
             // Scrolls, so a long list of recipes never squashes the boxes at the bottom
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -279,11 +279,11 @@ private fun AddToRecipeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: 
             }
         },
         confirmButton = {
-            TextButton(enabled = newName.isNotBlank() && grams.toDoubleUk() != null, onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = newName.isNotBlank() && grams.toDoubleUk() != null, onClick = {
                 scope.launch { val id = vm.newRecipe(newName.trim(), 1); vm.addPantryToRecipe(item, id, grams.toDoubleUk()!!); onDone() }
             }) { Text("New recipe") }
         },
-        dismissButton = { TextButton(onClick = onDone) { Text("Close") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDone) { Text("Close") } })
 }
 
 /** Log any amount of something from What have I got (it comes off what's left, like Eat one). */
@@ -293,7 +293,7 @@ private fun AteSomeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: () -
     val meals = Meal.entries
     var meal by remember { mutableStateOf(meals.indexOf(uk.matty77o.leanline.ui.mealForNow()).coerceAtLeast(0)) }
     val g = grams.toDoubleUk()?.takeIf { it > 0 }
-    AlertDialog(onDismissRequest = onDone, title = { Text("How much ${item.name} did you have?") },
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDone, title = { Text("How much ${item.name} did you have?") },
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 NumField("Amount", grams, { grams = it }, suffix = "g")
@@ -306,6 +306,6 @@ private fun AteSomeDialog(vm: AppViewModel, item: PantryItemEntity, onDone: () -
                 PillRow(meals.map { it.label }, meal) { meal = it }
             }
         },
-        confirmButton = { TextButton(enabled = g != null, onClick = { g?.let { vm.logFood(vm.pantryFood(item), it, meals[meal], Dates.today()) }; onDone() }) { Text("Log it") } },
-        dismissButton = { TextButton(onClick = onDone) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = g != null, onClick = { g?.let { vm.logFood(vm.pantryFood(item), it, meals[meal], Dates.today()) }; onDone() }) { Text("Log it") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDone) { Text("Cancel") } })
 }

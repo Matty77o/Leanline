@@ -37,7 +37,7 @@ fun SeizureAppPicker(title: String = "Block after a seizure", onClose: () -> Uni
     var chosen by remember { mutableStateOf(SeizureAppBlock.blocked(ctx)) }
     val lemyOn = remember { uk.matty77o.leanline.lemy.LemyService.running }
     val notifOn = remember { notificationAccess(ctx) }
-    AlertDialog(onDismissRequest = onClose,
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onClose,
         title = { Text(title) },
         text = {
             Column {
@@ -58,8 +58,8 @@ fun SeizureAppPicker(title: String = "Block after a seizure", onClose: () -> Uni
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { SeizureAppBlock.set(ctx, chosen); onClose() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } })
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { SeizureAppBlock.set(ctx, chosen); onClose() }) { Text("Save") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onClose) { Text("Cancel") } })
 }
 
 private fun notificationAccess(ctx: Context): Boolean =

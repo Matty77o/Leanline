@@ -83,7 +83,7 @@ private fun WorkItOutDialog(food: FoodEntity, noun0: String, onDismiss: () -> Un
         1 -> a?.let { kc -> n?.let { PieceMath.fromKcal(kc, it, food.kcal) } }
         else -> a?.let { w -> n?.let { PieceMath.fromServing(w, it) } }
     }
-    AlertDialog(onDismissRequest = onDismiss,
+    uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss,
         title = { Text("Work out one piece") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -118,7 +118,7 @@ private fun WorkItOutDialog(food: FoodEntity, noun0: String, onDismiss: () -> Un
             }
         },
         confirmButton = {
-            TextButton(enabled = result != null, onClick = {
+            uk.matty77o.leanline.ui.DialogPill(danger = false, enabled = result != null, onClick = {
                 val r = result ?: return@TextButton
                 val nm = noun.trim().ifBlank { "piece" }
                 val why = when (way) {
@@ -129,5 +129,5 @@ private fun WorkItOutDialog(food: FoodEntity, noun0: String, onDismiss: () -> Un
                 onDone(r, nm, why, keep)
             }) { Text("Use it") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
 }
