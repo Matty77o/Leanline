@@ -443,14 +443,14 @@ private val ALWAYS_FULL = Regex("(?i)insulin|hypo|seizure|emergency|999|111|doct
 @Composable
 fun MoreText(text: String, modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodySmall,
              color: Color = Muted, collapsedLines: Int = 2, textAlign: TextAlign? = null) {
-    val full = text.length < 120 || ALWAYS_FULL.containsMatchIn(text)
+    val full = text.length < 140 || ALWAYS_FULL.containsMatchIn(text)
     if (full) { Text(text, modifier, style = style, color = color, textAlign = textAlign); return }
     var open by remember(text) { mutableStateOf(false) }
-    var cut by remember(text) { mutableStateOf(false) }
     Column(modifier.animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))) {
         Text(text, style = style, color = color, textAlign = textAlign, maxLines = if (open) Int.MAX_VALUE else collapsedLines,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, onTextLayout = { if (!open) cut = it.hasVisualOverflow })
-        if (cut || open) Text(if (open) "Less" else "More", style = style.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // Long enough to always run past two lines on a phone, so "More" is always offered.
+        Text(if (open) "Less" else "More", style = style.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp, horizontal = 2.dp))
     }
 }
