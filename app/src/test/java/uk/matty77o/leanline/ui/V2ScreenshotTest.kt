@@ -182,10 +182,10 @@ class V2ScreenshotTest {
         WithBar(Tab.MOVE) { MoveContent(move.copy(focus = uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS), {}, {}, {}, {}, {}, {}, {}) } }
 
     @Composable
-    private fun Pop(title: String, body: @Composable () -> Unit, confirm: String = "Save", dismiss: String? = "Cancel") =
+    private fun Pop(title: String?, body: @Composable () -> Unit, confirm: String = "Save", dismiss: String? = "Cancel") =
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)).padding(12.dp),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
-            LemyDialogCard(title = { androidx.compose.material3.Text(title) }, text = body,
+            LemyDialogCard(title = title?.let { t -> { androidx.compose.material3.Text(t) } }, text = body,
                 confirmButton = { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(confirm) } },
                 dismissButton = dismiss?.let { d -> { DialogPill(danger = false, onClick = {}) { androidx.compose.material3.Text(d) } } })
         }
@@ -219,7 +219,7 @@ class V2ScreenshotTest {
             uk.matty77o.leanline.data.FoodLogEntity(epochDay = day, minuteOfDay = 729, meal = "LUNCH", foodId = null, name = "Example ham slices", grams = 18.0, kcal = 19.0, protein = 3.5, fat = 0.4, satFat = 0.1, carbs = 0.5, sugars = 0.4, fibre = 0.0, salt = 0.4),
             uk.matty77o.leanline.data.FoodLogEntity(epochDay = day, minuteOfDay = 731, meal = "LUNCH", foodId = null, name = "Example corn chips", grams = 30.0, kcal = 144.0, protein = 2.0, fat = 7.0, satFat = 0.7, carbs = 18.0, sugars = 0.5, fibre = 1.2, salt = 0.3))
         val t = uk.matty77o.leanline.engine.Targets(2050.0, 120.0, 68.0, 20.0, 230.0, 90.0, 30.0, 6.0, 2550.0, 500.0, 0.5, emptyList())
-        Pop("", {
+        Pop(null, {
             Column {
                 uk.matty77o.leanline.ui.screens.FoodNutritionContent(uk.matty77o.leanline.ui.screens.mealTotal(uk.matty77o.leanline.engine.Meal.LUNCH, items), t, subtitle = "3 items · 148 g · 12:09–12:11")
                 uk.matty77o.leanline.ui.screens.MealBreakdown(items, OneUi.Green)

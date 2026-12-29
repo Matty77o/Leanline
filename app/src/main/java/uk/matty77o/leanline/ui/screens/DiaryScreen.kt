@@ -444,7 +444,7 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
                                   subtitle: String? = null, trafficLights: Boolean = true) {
     val portion = l.name.endsWith("(takeaway)") || !trafficLights
             Column {
-                Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
                 Text(subtitle ?: ((if (portion) "1 portion" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}"), style = MaterialTheme.typography.bodyMedium, color = Muted)
                 Spacer(Modifier.height(14.dp))
                 // Calories ring + where they come from
