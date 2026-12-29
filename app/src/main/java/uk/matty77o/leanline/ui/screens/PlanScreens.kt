@@ -82,7 +82,8 @@ fun AchievementsCard(vm: AppViewModel) {
 fun AchievementsScreen(vm: AppViewModel) {
     val nav = LocalNav.current
     var data by remember { mutableStateOf<Pair<List<Achievements.Badge>, Map<String, Achievements.Streak>>?>(null) }
-    LaunchedEffect(Unit) { data = runCatching { vm.achievements() }.getOrNull() }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { runCatching { vm.achievements() }.onSuccess { data = it }.onFailure { failed = true } }
     SubPage("Achievements", { nav.pop() }, "Worked out from your diary") {
         // Badges and streaks are worked out from your whole diary when the page opens, which takes a moment.
         val d = data ?: run {
