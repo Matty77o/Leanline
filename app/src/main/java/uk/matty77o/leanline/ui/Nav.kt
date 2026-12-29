@@ -53,6 +53,7 @@ sealed interface Route {
     data object Body : Route
     data object Achievements : Route
     data object Challenges : Route
+    data object SoundVoice : Route
     data object MealPlan : Route
     data object WhatsNew : Route
     data object Setup : Route

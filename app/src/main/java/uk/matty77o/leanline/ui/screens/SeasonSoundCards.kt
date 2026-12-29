@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,5 +120,15 @@ private fun LemyVoiceChooser() {
         }
         Text(if (worker) "Sounding robotic? Try another voice, or pick Natural (AI) above." else "Sounding robotic? Try another voice. For a natural-sounding voice, set up your free Lemy Worker in Me → AI photos and ideas.",
             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Me → Sound and voice: Lemy's notification sound and talking (Plus). */
+@Composable
+fun SoundVoiceScreen() {
+    val nav = uk.matty77o.leanline.ui.LocalNav.current
+    val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
+    uk.matty77o.leanline.ui.SubPage("Sound and voice", { nav.pop() }, "How ${uk.matty77o.leanline.lemy.LemyName.value} sounds") {
+        item { if (plus) LemySoundCard() else PlusLocked(uk.matty77o.leanline.plus.PlusFeature.SOUNDS, Modifier.padding(horizontal = 14.dp)) }
     }
 }
