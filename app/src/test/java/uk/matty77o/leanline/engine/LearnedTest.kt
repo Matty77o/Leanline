@@ -97,4 +97,19 @@ class LearnedTest {
         val m = Learn.glucoseModel(meals)!!
         assertEquals(-0.9, m.walk15!!, 0.3)
     }
+
+    @Test fun weatherSteps() {
+        val rnd = Random(5)
+        val wx = (0L until 90L).associate { (monday + it) to Learned.WeatherDay(rnd.nextDouble(2.0, 18.0), if (rnd.nextBoolean()) rnd.nextDouble(0.0, 6.0) else 0.0) }
+        val steps = wx.mapValues { (_, w) -> (9000 - 800 * w.rainHours + rnd.nextDouble(-300.0, 300.0)).toInt() }
+        val m = Learned.weatherSteps(steps, wx, monday + 90)!!
+        assertEquals(-800.0, m.perRainHour, 200.0)
+        // A wet day ahead gives a lower forecast than the usual.
+        val ahead = wx + ((monday + 90) to Learned.WeatherDay(8.0, 5.0))
+        val (f, adj) = Learned.stepForecastWithWeather(steps, ahead, monday + 90)!!
+        assertTrue(adj < -2500)
+        assertTrue(f.steps < 7000)
+        // No weather: just the usual.
+        assertEquals(0, Learned.stepForecastWithWeather(steps, emptyMap(), monday + 90)!!.second)
+    }
 }

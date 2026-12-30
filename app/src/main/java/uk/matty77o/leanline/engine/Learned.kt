@@ -98,6 +98,35 @@ object Learned {
         return StepForecast((Math.round(med / 100.0) * 100).toInt(), same.size)
     }
 
+    data class WeatherDay(val maxC: Double, val rainHours: Double)
+    data class WeatherSteps(val perRainHour: Double, val perDegreeBelow10: Double, val n: Int)
+
+    /**
+     * How the weather moves your steps away from your usual for that weekday: ridge regression of the difference on
+     * hours of rain and how cold it was (degrees below 10 °C). Needs 21 days with steps and weather.
+     */
+    fun weatherSteps(history: Map<Long, Int>, weather: Map<Long, WeatherDay>, today: Long): WeatherSteps? {
+        val rows = history.filter { (d, s) -> d < today && s > 0 && d in weather }.mapNotNull { (d, s) ->
+            val base = stepForecast(history.filterKeys { it != d }, d)?.steps ?: return@mapNotNull null
+            val w = weather.getValue(d)
+            doubleArrayOf(w.rainHours, (10 - w.maxC).coerceAtLeast(0.0)) to (s - base).toDouble()
+        }
+        if (rows.size < 21) return null
+        val r = ridge(rows.map { it.first }, rows.map { it.second }, 5.0) ?: return null
+        return WeatherSteps(r[1], r[2], rows.size)
+    }
+
+    /** Your usual steps for the weekday, adjusted for the forecast when the weather pattern has been learned. */
+    fun stepForecastWithWeather(history: Map<Long, Int>, weather: Map<Long, WeatherDay>, day: Long): Pair<StepForecast, Int>? {
+        val base = stepForecast(history, day) ?: return null
+        val model = weatherSteps(history, weather, day) ?: return base to 0
+        val w = weather[day] ?: return base to 0
+        val adj = (model.perRainHour * w.rainHours + model.perDegreeBelow10 * (10 - w.maxC).coerceAtLeast(0.0))
+            .coerceIn(-base.steps * 0.6, base.steps * 0.4)
+        val rounded = (Math.round(adj / 100.0) * 100).toInt()
+        return base.copy(steps = (base.steps + rounded).coerceAtLeast(0)) to rounded
+    }
+
     // ------------------------------------------------------------ 5. snack-risk times
     data class Eaten(val epochDay: Long, val minute: Int, val kcal: Double)
     data class Risk(val weekend: Boolean, val dayOfWeek: Int?, val fromHour: Int, val toHour: Int, val extraKcal: Double, val times: Int)

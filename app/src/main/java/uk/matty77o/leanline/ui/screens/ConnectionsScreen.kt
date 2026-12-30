@@ -79,6 +79,7 @@ fun ConnectionsScreen(vm: AppViewModel) {
 
     SubPage("Connections", { nav.pop() }, "Choose what Lemy reads or writes through Health Connect. Your data stays under your control.") {
         item { HouseholdSyncCard() }
+        item { WeatherCard() }
         // ---------------- Health Connect ----------------
         item {
             AppCard {
@@ -284,5 +285,41 @@ private fun HouseholdSyncCard() {
             }
         }
         status?.let { Note(it) }
+    }
+}
+
+/** Opt-in weather for learning how it changes your steps. Sends only a typed town's rough position to Open-Meteo. */
+@Composable
+private fun WeatherCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var place by remember { mutableStateOf(uk.matty77o.leanline.net.Weather.place(ctx)) }
+    var town by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    AppCard {
+        Text("🌦️ Weather", style = MaterialTheme.typography.titleMedium)
+        Text("Lets Lemy learn how rain and cold change your steps, for a better step forecast. Off until you add a town. " +
+            "Only the town's rough position (about 10 km) goes to Open-Meteo.com, never your GPS, and nothing about you.",
+            style = MaterialTheme.typography.bodySmall, color = Muted)
+        val p = place
+        if (p != null) {
+            Text("On for ${p.name}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { uk.matty77o.leanline.net.Weather.turnOff(ctx); place = null; msg = "Weather is off and its stored days were deleted." },
+                modifier = Modifier.padding(top = 8.dp)) { Text("Turn off") }
+        } else {
+            androidx.compose.material3.TextField(town, { town = it }, label = { Text("Your town") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
+            uk.matty77o.leanline.ui.PillButton(onClick = {
+                busy = true; msg = null
+                scope.launch {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { uk.matty77o.leanline.net.Weather.setTown(ctx, town) } }
+                    busy = false
+                    r.onSuccess { place = it; msg = "Got the last 3 months of weather for ${it.name}." }
+                        .onFailure { msg = it.message ?: "Couldn't reach the weather service. Check your connection." }
+                }
+            }, enabled = town.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (busy) "Finding it…" else "Turn on weather") }
+        }
+        msg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(top = 6.dp)) }
     }
 }

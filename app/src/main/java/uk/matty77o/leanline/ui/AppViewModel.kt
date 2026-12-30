@@ -1506,10 +1506,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "either way it's left out when Lemy learns your real calorie burn.")
         }
         val days = dao.daysRange(t - 70, t)
-        uk.matty77o.leanline.engine.Learned.stepForecast(days.mapNotNull { d -> d.steps?.let { d.epochDay to it } }.toMap(), t)?.let { f ->
+        val app = getApplication<Application>()
+        runCatching { uk.matty77o.leanline.net.Weather.refresh(app) }
+        val wx = uk.matty77o.leanline.net.Weather.days(app).mapValues { (_, w) -> uk.matty77o.leanline.engine.Learned.WeatherDay(w.maxC, w.rainHours) }
+        val stepHist = dao.daysRange(t - 120, t).mapNotNull { d -> d.steps?.let { d.epochDay to it } }.toMap()
+        uk.matty77o.leanline.engine.Learned.stepForecastWithWeather(stepHist, wx, t)?.let { (f, adj) ->
             val dow = java.time.LocalDate.ofEpochDay(t).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
+            val today = wx[t]
+            val why = when {
+                adj != 0 && today != null -> " ${if (adj < 0) "Less" else "More"} than your usual $dow by about ${"%,d".format(java.util.Locale.UK, kotlin.math.abs(adj))}: " +
+                    "${d1(today.rainHours)} hours of rain and ${f0(today.maxC)}°C forecast, and that's how weather like this has moved your steps before."
+                else -> " That's your usual $dow (from the last ${f.basedOn})."
+            }
             out += LearnedNote("steps", "👟", "Today's steps: about ${"%,d".format(java.util.Locale.UK, f.steps)}",
-                "That's your usual $dow (from the last ${f.basedOn}). Your budget only goes up as the real steps come in, so nothing is counted early.")
+                why.trim() + " Your budget only goes up as the real steps come in, so nothing is counted early.")
+        }
+        uk.matty77o.leanline.engine.Learned.weatherSteps(stepHist, wx, t)?.let { w ->
+            val rain = -w.perRainHour * 3
+            if (rain >= 300) out += LearnedNote("wxsteps", "🌧️", "Rain and your steps",
+                "A day with 3 hours of rain usually means about ${"%,d".format(java.util.Locale.UK, (Math.round(rain / 100) * 100).toInt())} fewer steps for you (${w.n} days). " +
+                "Weather by Open-Meteo.com.")
         }
         uk.matty77o.leanline.engine.Learned.snackRisks(logs.map { uk.matty77o.leanline.engine.Learned.Eaten(it.epochDay, it.minuteOfDay, it.kcal) }, t).firstOrNull()?.let { r ->
             val day = java.time.DayOfWeek.of(r.dayOfWeek ?: 1).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)

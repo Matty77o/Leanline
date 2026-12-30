@@ -7,7 +7,7 @@ Install Lemy.apk over the previous version: your diary, weigh-ins and history ar
   - 📝 Spots a day that looks unfinished (a usual meal missing) and leaves it out when working out your real calorie burn.
   - 💧 Learns how your scales swing after salty, carby or late-eating days, and adds it to "Why the scales moved".
   - 📅 Gives a likely window for your goal date from your real weekly losses, not just one date.
-  - 👟 Forecasts today's steps from your usual for that weekday (your budget still only goes up as real steps come in).
+  - 👟 Forecasts today's steps from your usual for that weekday, and, if you turn on weather in Connections, how rain and cold change them (your budget still only goes up as real steps come in). Weather by Open-Meteo.com: only your town's rough position is sent.
   - 🍫 Finds the times of the week you usually eat more, so you can plan for them.
   - 😴 Checks whether short nights lead to bigger days for you, and only says so if the pattern is clear.
   - 🔎 Search learns which food you pick for which words, so yours come first.
