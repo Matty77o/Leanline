@@ -1,6 +1,6 @@
 # Lemy privacy policy
 
-_Last updated: 27 December 2026 (version 3)_
+_Last updated: 30 December 2026 (version 4)_
 
 Lemy is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Lemy/issues.
 
@@ -30,6 +30,13 @@ Android's own backup may include this data if you have turned backup on for your
 | Household sync | Your household's shared data | **Your own** database, at the address you enter |
 | Food photo estimate | The photo you choose | **Your own** Cloudflare Worker, at the address you enter |
 | CamAPS FX glucose | Glucose is read from the CamAPS notification **on your phone** | Nothing is uploaded |
+| Weather (off unless you turn it on in Connections) | Only the town you type, and then its rough position rounded to about 10 km. Never your GPS, and nothing about you or your diary | Open-Meteo (geocoding-api.open-meteo.com, api.open-meteo.com) |
+
+Weather data is by Open-Meteo.com (CC BY 4.0). The daily weather it returns is kept on your phone. Turning weather off deletes it.
+
+## Lemy's learning
+
+Lemy learns from your own data: what you usually eat and how much, your real calorie burn, how your weigh-ins and steps move, and, with a CGM, your glucose patterns. This uses plain statistics that run **on your phone**. There is no AI model, and nothing is sent anywhere to do it. What it learns is deleted along with your data.
 
 ## Crash reports
 
