@@ -183,6 +183,14 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                 ActionButton(Icons.Rounded.TravelExplore, "Search\nUK shops", OneUi.Green, Modifier.weight(1f), enabled = q.isNotBlank()) { vm.searchOnline(q) }
                 ActionButton(Icons.Rounded.EditNote, "Enter\nfrom label", OneUi.Purple, Modifier.weight(1f)) { nav.push(Route.ManualFood(r.meal, r.day, null, null, recipeId = r.recipeId)) }
             }
+            // Snap your food: AI names what's on the plate (via your own Worker); calories still come from UK food data.
+            if (r.recipeId == null) uk.matty77o.leanline.ui.TonalPillButton(onClick = {
+                if (uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) PhotoMealActivity.start(ctx, false, r.meal, r.day)
+                else nav.push(Route.Connections)
+            }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+                Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                Text(if (uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) "Snap your food" else "Snap your food (set up AI photos first)", maxLines = 1)
+            }
             // A full-width button (the old text link was easy to miss)
             if (r.recipeId == null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 uk.matty77o.leanline.ui.OutlinePillButton(onClick = { newRecipe = true }, modifier = Modifier.weight(1.4f)) {

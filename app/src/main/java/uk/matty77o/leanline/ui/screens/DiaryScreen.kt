@@ -835,12 +835,17 @@ private fun FoodTools() {
     if (more) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { more = false }, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text("Food tools", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
-            (listOf(Triple("🧾", "Takeaway order", null as Route?)) + all).chunked(3).forEach { row ->
+            (listOf(Triple("📷", "Snap a meal", Route.Connections as Route?), Triple("🧾", "Takeaway order", null as Route?)) + all).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (e, l, r) ->
                         // Every tile the same size, whether its name takes one line or two.
                         Column(Modifier.weight(1f).height(104.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                            .bouncyClick { more = false; if (r == null) PhotoMealActivity.takeaway(ctx) else nav.push(r) }.padding(horizontal = 8.dp, vertical = 10.dp),
+                            .bouncyClick { more = false
+                                when {
+                                    l == "Snap a meal" -> if (uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) PhotoMealActivity.start(ctx, false) else nav.push(Route.Connections)
+                                    r == null -> PhotoMealActivity.takeaway(ctx)
+                                    else -> nav.push(r)
+                                } }.padding(horizontal = 8.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(e, fontSize = 26.sp)
                             Box(Modifier.height(36.dp).padding(top = 4.dp), contentAlignment = Alignment.Center) {

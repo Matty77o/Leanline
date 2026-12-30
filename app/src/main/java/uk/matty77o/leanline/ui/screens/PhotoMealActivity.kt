@@ -96,7 +96,13 @@ class PhotoMealActivity : ComponentActivity() {
         fun takeaway(ctx: Context, dish: String? = null, description: String? = null) = ctx.startActivity(Intent(ctx, PhotoMealActivity::class.java)
             .putExtra(EXTRA_MODE, if (dish != null) MODE_DISH else MODE_RECEIPT).putExtra(EXTRA_DISH, dish).putExtra(EXTRA_DESC, description)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        fun start(ctx: Context, menu: Boolean) = ctx.startActivity(Intent(ctx, PhotoMealActivity::class.java).putExtra(EXTRA_MENU, menu).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        /** The meal and day to log a snapped meal into, when started from a meal's Add food (else: the meal for now, today). */
+        @Volatile var presetMeal: Meal? = null
+        @Volatile var presetDay: Long? = null
+        fun start(ctx: Context, menu: Boolean, meal: Meal? = null, day: Long? = null) {
+            presetMeal = meal; presetDay = day
+            ctx.startActivity(Intent(ctx, PhotoMealActivity::class.java).putExtra(EXTRA_MENU, menu).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 }
 
@@ -183,7 +189,7 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
     val scope = rememberCoroutineScope()
     val profile by vm.profile.collectAsState()
     val diabetic = profile?.healthProfile()?.diabetes.let { it == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE1 || it == uk.matty77o.leanline.engine.HealthProfile.Diabetes.TYPE2 }
-    var mealIx by remember { mutableStateOf(Meal.entries.indexOf(mealForNow())) }
+    var mealIx by remember { mutableStateOf(Meal.entries.indexOf(PhotoMealActivity.presetMeal ?: mealForNow())) }
     var name by remember { mutableStateOf(takeaway ?: ("Photo meal " + Dates.uk(Dates.today()).substring(0, 5) + " " + Dates.time(Dates.nowMinute()))) }
     var saving by remember { mutableStateOf(false) }
     val ready = rows.isNotEmpty() && rows.all { it.chosen != null && (it.grams.toDoubleUk() ?: 0.0) > 0 }
@@ -253,7 +259,8 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
                 uk.matty77o.leanline.ui.PillButton(enabled = ready && !saving && name.isNotBlank(), onClick = {
                     saving = true
                     scope.launch {
-                        vm.savePhotoMeal(name.trim(), rows.map { it.chosen!! to it.grams.toDoubleUk()!! }, Meal.entries[mealIx], photo.takeIf { it.exists() && it.length() > 0 })
+                        vm.savePhotoMeal(name.trim(), rows.map { it.chosen!! to it.grams.toDoubleUk()!! }, Meal.entries[mealIx], photo.takeIf { it.exists() && it.length() > 0 },
+                            PhotoMealActivity.presetDay ?: Dates.today())
                         close()
                     }
                 }, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { ButtonText(if (saving) "Saving…" else "Save and log") }

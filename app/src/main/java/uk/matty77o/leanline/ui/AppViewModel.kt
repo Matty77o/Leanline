@@ -1852,7 +1852,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Saves the confirmed photo meal as a recipe (so it can be reused and edited), logs it, and keeps the photo with it. */
-    suspend fun savePhotoMeal(name: String, items: List<Pair<FoodEntity, Double>>, meal: uk.matty77o.leanline.engine.Meal, photo: java.io.File?): Long {
+    suspend fun savePhotoMeal(name: String, items: List<Pair<FoodEntity, Double>>, meal: uk.matty77o.leanline.engine.Meal, photo: java.io.File?, day: Long = Dates.today()): Long {
         val id = newRecipe(name, 1)
         items.forEach { (f, g) ->
             val n = f.per100()
@@ -1861,7 +1861,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         recalcRecipe(id)
         photo?.let { uk.matty77o.leanline.net.FoodPhoto.attach(getApplication(), id, it) }
-        dao.foodById(id)?.let { logFood(it, items.sumOf { it.second }, meal, Dates.today()) }
+        dao.foodById(id)?.let { logFood(it, items.sumOf { it.second }, meal, day, if (day == Dates.today()) Dates.nowMinute() else when (meal) {
+            uk.matty77o.leanline.engine.Meal.BREAKFAST -> 8 * 60; uk.matty77o.leanline.engine.Meal.LUNCH -> 12 * 60 + 30
+            uk.matty77o.leanline.engine.Meal.DINNER -> 18 * 60 + 30; uk.matty77o.leanline.engine.Meal.SNACKS -> 15 * 60 }) }
         message.value = "Logged $name"
         return id
     }
