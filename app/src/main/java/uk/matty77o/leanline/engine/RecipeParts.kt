@@ -49,7 +49,7 @@ object RecipeParts {
         "fish fingers|eggs?|salad|broccoli|peas|green beans|carrots|sweetcorn|corn on the cob)\\b")
     // Words that mean it's part of the sauce or flavouring, even if a "separate" word appears ("rice vinegar", "potato starch").
     private val notSeparate = Regex(
-        "(?i)\\b(vinegar|flour|starch|wine|stock|paste|powder|oil|milk|syrup|crumbs|breadcrumbs|noodle soup|egg wash|yolks?|whites?|" +
+        "(?i)\\b(vinegar|flour|starch|wine|stock|paste|powder|oil|milk|syrup|crumbs|breadcrumbs|noodle soup|egg wash|egg yolks?|egg whites?|" +
         "cream|sauce|seasoning|cube)\\b")
 
     fun isSeparate(name: String) = separate.containsMatchIn(name) && !notSeparate.containsMatchIn(name)

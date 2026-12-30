@@ -18,7 +18,7 @@ object Learn {
 
     /**
      * Ranks foods by how likely you are to have them now: a naive-Bayes style score over your history with recent days
-     * counting more (3-week half-life). Each past log adds to its food's score, more when it was the same meal, a
+     * counting more (2-week half-life, and a boost for what you've had in the last few days). Each past log adds to its food's score, more when it was the same meal, a
      * similar time of day, the same kind of day (weekday or weekend), or right after what you've just had.
      */
     fun nextFoods(history: List<Eat>, nowDay: Long, nowMinute: Int, meal: String, justHad: Set<String> = emptySet(), limit: Int = 8): List<Pair<String, Double>> {
@@ -36,12 +36,17 @@ object Learn {
         history.forEach { e ->
             val age = (nowDay - e.epochDay).toDouble()
             if (age < 0) return@forEach
-            var w = decay(age, 21.0)
+            var w = decay(age, 14.0)
             if (e.meal == meal) w *= 3.0
             val dm = abs(e.minute - nowMinute).let { minOf(it, 1440 - it) }
             w *= 1.0 + 1.5 * exp(-(dm / 60.0) * (dm / 60.0) / 2.0) // within about an hour counts most
             if (weekend(e.epochDay) == nowWeekend) w *= 1.4
             score.merge(e.key, w, Double::plus)
+        }
+        // A new habit takes over quickly: foods you've had in the last few days get a boost (1-week half-life).
+        history.groupBy { it.key }.forEach { (k, e) ->
+            val since = (nowDay - e.maxOf { it.epochDay }).toDouble()
+            score.computeIfPresent(k) { _, v -> v * (1.0 + 2.0 * decay(since, 7.0)) }
         }
         justHad.forEach { had -> follows.forEach { (pair, n) -> if (pair.first == had) score.computeIfPresent(pair.second) { _, v -> v * (1.0 + 0.5 * n) } } }
         justHad.forEach { score.remove(it) } // you've just had it
