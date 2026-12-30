@@ -66,7 +66,6 @@ class RepCounter(val move: Move) {
     private var standShoulderY: Float? = null
     // Where your feet are when you stand: a jump has to actually lift them off the floor.
     private var standAnkleY: Float? = null
-    private var standHipY: Float? = null
     private var tuckFrames = 0
     private var tuckDone = false
     private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES
