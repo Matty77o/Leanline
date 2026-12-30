@@ -275,7 +275,7 @@ fun TimelineView(vm: AppViewModel, m: DashboardModel, day: Long) {
     val startMs = java.time.LocalDate.ofEpochDay(day).atStartOfDay(Dates.zone).toInstant().toEpochMilli()
     val items = buildList {
         de?.sleepHours?.let { add(TimelineItem(0, Icons.Rounded.Bedtime, OneUi.Purple, "Sleep ${uk.matty77o.leanline.engine.Hm.of(it)}", de?.sleepSource ?: "")) }
-        logs.forEach { l -> add(TimelineItem(l.minuteOfDay, Icons.Rounded.Restaurant, OneUi.Amber, l.name, "${f0(l.grams)} g · ${f0(l.kcal)} kcal · ${l.meal.lowercase()}")) }
+        logs.forEach { l -> add(TimelineItem(l.minuteOfDay, Icons.Rounded.Restaurant, OneUi.Amber, l.name, "${f0(l.grams)} ${unitOf(l.isLiquid)} · ${f0(l.kcal)} kcal · ${l.meal.lowercase()}")) }
         drinks.forEach { w -> add(TimelineItem(w.minuteOfDay, Icons.Rounded.WaterDrop, OneUi.Teal, "${w.ml} ml water", "")) }
         val hiddenWalks = uk.matty77o.leanline.engine.WalkGroups.hidden(walkGroups(ex))
         ex.filter { it.id !in hiddenWalks }.forEach { e ->

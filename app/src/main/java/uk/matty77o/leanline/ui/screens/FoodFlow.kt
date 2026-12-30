@@ -41,6 +41,8 @@ import androidx.compose.material3.Text
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import uk.matty77o.leanline.engine.Cooking
+import uk.matty77o.leanline.engine.RecipeParts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -266,22 +268,67 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val food = r.food
     var grams by remember { mutableStateOf(f0(food.servingG ?: 100.0).replace(",", "")) }
     var meal by remember { mutableStateOf(r.meal) }
+    // Your usual amount (learned from your own logs) fills in first, until you change it.
+    var usual by remember { mutableStateOf<uk.matty77o.leanline.engine.Learn.Portion?>(null) }
+    LaunchedEffect(food.id, food.name) {
+        if (r.recipeId == null) runCatching { vm.usualPortion(food, r.meal) }.getOrNull()?.let { u ->
+            usual = u
+            if (grams == f0(food.servingG ?: 100.0).replace(",", "")) grams = f0(u.grams).replace(",", "")
+        }
+    }
     var minute by remember {
         mutableStateOf(if (r.day == Dates.today() && r.meal == uk.matty77o.leanline.ui.mealForNow()) Dates.nowMinute()
             else when (r.meal) { Meal.BREAKFAST -> 8 * 60; Meal.LUNCH -> 12 * 60 + 30; Meal.DINNER -> 18 * 60 + 30; Meal.SNACKS -> if (r.day == Dates.today()) Dates.nowMinute() else 15 * 60 })
     }
     val g = grams.toDoubleUk()
     val per100 = food.per100()
-    val n = g?.let { Nutrition.forQuantity(per100, it) }
+    // Drinks (by the pack, or obviously by name: coffee and milk, Irn Bru, juice…) are measured in ml.
+    val liquid = uk.matty77o.leanline.engine.Liquids.isLiquid(food.name, food.isLiquid)
+
+    // How it was cooked: cooking changes the weight (meat shrinks, rice swells) and frying adds oil.
+    val cookKind = remember(food.name) { if (food.source == "RECIPE" || liquid) null else Cooking.kind(food.name) }
+    val labelBasis = cookKind?.let { Cooking.labelBasis(food.name, it) }
+    var method by remember { mutableStateOf(cookKind?.let { Cooking.usual(it) }) }
+    var weighedAs by remember { mutableStateOf(labelBasis) }
+    var oilMl by remember { mutableStateOf(0.0) }
+    val labelG = g?.let { w -> if (cookKind != null && method != null && weighedAs != null && labelBasis != null)
+        Cooking.labelGrams(w, weighedAs!!, labelBasis, cookKind, method!!) else w }
+    val converted = labelG != null && g != null && kotlin.math.abs(labelG - g) > 0.01
+    val oilN = if (oilMl > 0 && method != null && Cooking.mayUseOil(method!!)) Cooking.oil(oilMl) else null
+
+    // A recipe with parts on the plate (rice, meatballs…): how much of each did you have?
+    var split by remember { mutableStateOf<Pair<RecipeParts.Split, Int>?>(null) }
+    LaunchedEffect(food.id) { if (food.source == "RECIPE" && r.recipeId == null && food.id != 0L) split = vm.recipeSplit(food.id) }
+    var useParts by remember { mutableStateOf(false) }
+    val partGrams = remember { androidx.compose.runtime.mutableStateMapOf<Int, String>() }
+    val partMethods = remember { androidx.compose.runtime.mutableStateMapOf<Int, Cooking.Method>() }
+    var restPortions by remember { mutableStateOf(1.0) }
+    val sp = split?.let { (s, portions) -> s.copy(parts = s.parts.mapIndexed { i, p -> partMethods[i]?.let { m -> p.cooked(m) } ?: p }) to portions }
+    val partsOn = useParts && sp != null
+    val partList = sp?.let { (s, portions) -> s.parts.mapIndexed { i, p -> partGrams[i]?.toDoubleUk() ?: RecipeParts.defaultGrams(p, portions) } }
+
+    val n = when {
+        partsOn -> RecipeParts.eaten(sp!!.first, partList!!, restPortions, sp.second)
+        else -> labelG?.let { Nutrition.forQuantity(per100, if (liquid) uk.matty77o.leanline.engine.Liquids.gramsFor(it, food.name, food.isLiquid) else it) }
+            ?.let { base -> oilN?.let { base + it } ?: base }
+    }
+    val override = if (partsOn || converted || oilN != null) n else null
+    val cookNote = when {
+        partsOn -> null
+        method != null && (converted || oilN != null || weighedAs == Cooking.Basis.COOKED) -> method!!.label.lowercase()
+        else -> null
+    }
     val check = Nutrition.check(per100)
     val impossible = Nutrition.impossibilities(per100, food.isLiquid)
-    val unit = if (food.isLiquid) "ml" else "g"
+    val unit = if (liquid) "ml" else "g"
+    val per100Unit = if (food.isLiquid) "ml" else "g"
     val mfr = food.reliability.startsWith("Manufacturer")
 
     val fxP = uk.matty77o.leanline.ui.focusNutrient()
     val fvP = fxP?.let { m -> n?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) } }
     SubPage(AppViewModel.displayName(food), { nav.pop() }, food.packageSize) {
         item { FoodGlucoseCard(vm, food.id.takeIf { it != 0L }, AppViewModel.displayName(food)) }
+        if (r.recipeId == null) item { LearnedGlucoseCard(vm, n) }
         item { SwapsCard(food, r) }
         item {
             AppCard {
@@ -307,10 +354,20 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 }
             }
         }
-        item {
+        if (sp != null && RecipeParts.worthAsking(sp.first)) item {
+            RecipePartsCard(sp.first, sp.second, useParts, { useParts = it }, partGrams, partList!!, partMethods, restPortions) { restPortions = it }
+        }
+        if (cookKind != null && labelBasis != null && r.recipeId == null) item {
+            CookingCard(cookKind, labelBasis, method, { method = it }, weighedAs ?: labelBasis, { weighedAs = it }, oilMl, { oilMl = it },
+                g, labelG, food.name)
+        }
+        if (!partsOn) item {
             AppCard {
                 CardTitle("Amount")
                 NumField("Amount", grams, { grams = it }, suffix = unit, error = g == null || g <= 0)
+                usual?.let { u -> Text("✨ Your usual: ${f0(u.grams)} $unit (from ${u.times} times you've had it)", style = MaterialTheme.typography.bodySmall,
+                    color = Muted, modifier = Modifier.padding(top = 6.dp)) }
+                if (liquid) uk.matty77o.leanline.ui.DrinkSizes(Modifier.padding(top = 10.dp)) { grams = it.toString() }
                 var spoons by remember { mutableStateOf(false) }
                 uk.matty77o.leanline.ui.SoftPillButton(onClick = { spoons = true }) { Text("🥄 Measured it in spoons?") }
                 if (spoons) SpoonGuideDialog(onDismiss = { spoons = false }) { grams = f0(it).replace(",", ""); spoons = false }
@@ -340,7 +397,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
         }
         item {
             AppCard {
-                CardTitle("Nutrition", "per 100 $unit · this amount")
+                CardTitle("Nutrition", "per 100 $per100Unit · this amount")
                 listOf(
                     Triple("Energy", per100.kcal, n?.kcal) to "kcal", Triple("Energy", per100.kj, n?.kj) to "kJ",
                     Triple("Fat", per100.fat, n?.fat) to "g", Triple("  of which saturates", per100.satFat, n?.satFat) to "g",
@@ -382,10 +439,11 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                     vm.addIngredient(r.recipeId, food, g!!)
                     while (nav.stack.lastOrNull() !is Route.RecipeEditor && nav.stack.isNotEmpty()) nav.pop()
                 } else {
-                    vm.logFood(food, g!!, meal, r.day, minute)
+                    if (partsOn) vm.logFood(food, RecipeParts.eatenGrams(sp!!.first, partList!!, restPortions, sp.second), meal, r.day, minute, override = n)
+                    else vm.logFood(food, g!!, meal, r.day, minute, override = override, note = cookNote)
                     nav.home(Tab.DIARY); vm.selectedDay.value = r.day
                 }
-            }, enabled = g != null && g > 0, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
+            }, enabled = partsOn || (g != null && g > 0), shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(58.dp)) {
                 Text(if (r.recipeId != null) "Add ${g?.let { f0(it) } ?: "-"} $unit to recipe" else n?.let { "Add " + (fvP?.let { v -> uk.matty77o.leanline.engine.TodayRings.foodText(fxP!!, v) } ?: "${f0(it.kcal)} kcal") + " to ${meal.label.lowercase()}" } ?: "Enter an amount", style = MaterialTheme.typography.titleMedium)
             }
             if (food.source == "RECIPE") uk.matty77o.leanline.ui.SoftPillButton(onClick = { nav.push(Route.RecipeEditor(food.id)) }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Edit recipe") }
@@ -402,7 +460,10 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
     var name by remember { mutableStateOf(prefill?.name ?: "") }
     var brand by remember { mutableStateOf(prefill?.brand ?: "") }
     var serving by remember { mutableStateOf(prefill?.servingG?.toString() ?: "") }
-    var liquid by remember { mutableStateOf(prefill?.isLiquid ?: false) }
+    var liquidSet by remember { mutableStateOf(prefill != null) }
+    var liquidPick by remember { mutableStateOf(prefill?.isLiquid ?: false) }
+    // Until you flip the switch yourself, an obvious drink by name (coffee and milk, Irn Bru, orange juice…) is set to ml.
+    val liquid = if (liquidSet) liquidPick else uk.matty77o.leanline.engine.Liquids.looksLiquid(name)
     var kcal by remember { mutableStateOf(s(prefill?.kcal, "energy")) }
     var protein by remember { mutableStateOf(s(prefill?.protein, "protein")) }
     var fat by remember { mutableStateOf(s(prefill?.fat, "fat")) }
@@ -491,7 +552,7 @@ fun ManualFoodScreen(vm: AppViewModel, r: Route.ManualFood) {
                 TextFieldRow("Name *", name, { name = it })
                 TextFieldRow("Brand or shop", brand, { brand = it })
                 Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("It's a drink (per 100 ml)", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(liquid, { liquid = it })
+                    Text("It's a drink (per 100 ml)", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Switch(liquid, { liquidPick = it; liquidSet = true })
                 }
                 NumField("Serving size (optional)", serving, { serving = it }, suffix = unit)
                 prefill?.barcode?.let { Note("Barcode $it") }
@@ -670,5 +731,96 @@ private fun SwapsCard(food: uk.matty77o.leanline.data.FoodEntity, r: Route.Porti
             }
             Note("From Open Food Facts, per 100 g or ml. Check the pack.")
         }
+    }
+}
+
+/** How it was cooked, and whether you weighed it raw or cooked: the weight is turned into what the label's numbers are for. */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun CookingCard(kind: Cooking.Kind, label: Cooking.Basis, method: Cooking.Method?, onMethod: (Cooking.Method) -> Unit,
+                        weighedAs: Cooking.Basis, onWeighed: (Cooking.Basis) -> Unit, oilMl: Double, onOil: (Double) -> Unit,
+                        weighed: Double?, labelG: Double?, name: String) {
+    AppCard {
+        CardTitle("How was it cooked?", if (label == Cooking.Basis.RAW) "label is for raw" else "label is for cooked")
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Cooking.methodsFor(kind).forEach { m -> Pill("${m.emoji} ${m.label}", m == method) { onMethod(m) } }
+        }
+        Text("I weighed it", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+        uk.matty77o.leanline.ui.PillRow(listOf("Raw / dry", "Cooked"), if (weighedAs == Cooking.Basis.RAW) 0 else 1) {
+            onWeighed(if (it == 0) Cooking.Basis.RAW else Cooking.Basis.COOKED)
+        }
+        if (method != null && Cooking.mayUseOil(method)) {
+            Text("Oil used for your share", style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            uk.matty77o.leanline.ui.PillRow(listOf("None", "Spray", "1 tsp", "1 tbsp"), when (oilMl) { 0.0 -> 0; 1.0 -> 1; 5.0 -> 2; else -> 3 }) {
+                onOil(when (it) { 0 -> 0.0; 1 -> 1.0; 2 -> 5.0; else -> 15.0 })
+            }
+        }
+        if (weighed != null && labelG != null && weighedAs != label && method != null) {
+            val y = Cooking.yieldOf(kind, method)
+            val shown = if (y >= 1) "about ${f1(y)}× its dry weight" else "about ${f0(y * 100)}% of its raw weight"
+            Note("${f0(weighed)} g ${if (weighedAs == Cooking.Basis.COOKED) "cooked" else "raw"} is about ${f0(labelG)} g " +
+                "${if (label == Cooking.Basis.RAW) "raw" else "cooked"}: ${method.label.lowercase()} ${kind.label} weighs $shown. " +
+                "That's a typical cooking yield, so it's an estimate.")
+        } else Note("Weigh it the way the label is (${if (label == Cooking.Basis.RAW) "raw" else "cooked"}) for the most exact numbers, " +
+            "or pick Cooked and the weight is converted.")
+        if (oilMl > 0 && method != null && Cooking.mayUseOil(method)) Note("Oil adds about ${f0(Cooking.oil(oilMl).kcal)} kcal of fat. Saturates depend on the oil, so they aren't added.")
+    }
+}
+
+/** A recipe served as separate parts: grams of each part you had, and how much of the rest (sauce, oil, onions). */
+@Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun RecipePartsCard(s: RecipeParts.Split, portions: Int, on: Boolean, onOn: (Boolean) -> Unit,
+                            grams: MutableMap<Int, String>, values: List<Double>, methods: MutableMap<Int, Cooking.Method>,
+                            rest: Double, onRest: (Double) -> Unit) {
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Had more of one part?", style = MaterialTheme.typography.titleMedium)
+                Text("Say how much ${s.parts.joinToString(" and ") { it.noun }} you had", style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+            Switch(on, onOn)
+        }
+        if (on) {
+            s.parts.forEachIndexed { i, p ->
+                Spacer(Modifier.height(14.dp))
+                uk.matty77o.leanline.ui.NumberDial("How much ${p.noun} did you have?", grams[i] ?: f0(values[i]).replace(",", ""), { grams[i] = it },
+                    "grams", OneUi.Green, step = 10.0, max = 3000.0,
+                    hint = "1 portion is about ${f0(RecipeParts.defaultGrams(p, portions))} g" + if (p.estimated) " cooked" else "")
+                if (p.kind != null && p.method != null) {
+                    androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Cooking.methodsFor(p.kind).forEach { m -> Pill("${m.emoji} ${m.label}", m == p.method) { methods[i] = m } }
+                    }
+                    Note("Weighed in the recipe raw, on your plate cooked: ${f0(p.recipeG)} g went in, about ${f0(p.servedTotalG)} g " +
+                        "${p.method.label.lowercase()} (a typical yield, so an estimate).")
+                }
+            }
+            if (s.rest.isNotEmpty()) {
+                Text("Everything else (${s.rest.take(3).joinToString(", ") { it.name.lowercase() }}${if (s.rest.size > 3) "…" else ""})",
+                    style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                val opts = listOf(0.5, 1.0, 1.5, 2.0)
+                uk.matty77o.leanline.ui.PillRow(opts.map { "${if (it == 0.5) "½" else if (it == 1.5) "1½" else f0(it)} portion${if (it > 1) "s" else ""}" },
+                    opts.indexOf(rest).coerceAtLeast(0)) { onRest(opts[it]) }
+            }
+        }
+    }
+}
+
+/** What your own meals with CGM data suggest this amount might do (ridge regression on the phone). Information only. */
+@Composable
+private fun LearnedGlucoseCard(vm: AppViewModel, n: uk.matty77o.leanline.engine.Nutrients?) {
+    var model by remember { mutableStateOf<uk.matty77o.leanline.engine.Learn.GlucoseModel?>(null) }
+    LaunchedEffect(Unit) { model = runCatching { vm.glucoseModel() }.getOrNull() }
+    val m = model ?: return
+    val x = n ?: return
+    if (x.carbs < 1) return
+    val rise = m.predict(x.carbs, x.sugars, x.fibre, x.fat, x.protein, Dates.nowMinute())
+    AppCard {
+        CardTitle("Your pattern, learned", "${m.meals} meals")
+        uk.matty77o.leanline.ui.KeyValue("Meals like this", "about +${uk.matty77o.leanline.ui.d1(rise)} mmol/L",
+            "Typical rise in the 2 hours after, give or take ${uk.matty77o.leanline.ui.d1(m.rmse)}",
+            if (rise >= 3) OneUi.Red else if (rise >= 1.5) OneUi.Orange else OneUi.Green)
+        Note("Learned on your phone from your own meals and CGM readings: carbs, sugars, fibre, fat, protein and time of day. " +
+            "For your information only. Insulin, activity and illness aren't in it. Not treatment or insulin advice; talk to your diabetes team about patterns.")
     }
 }

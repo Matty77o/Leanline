@@ -36,7 +36,7 @@ object Backup {
         root.put("foodLog", JSONArray(d.allLogs().map { l ->
             JSONObject().put("id", l.id).put("epochDay", l.epochDay).put("minuteOfDay", l.minuteOfDay).put("meal", l.meal).putN("foodId", l.foodId)
                 .put("name", l.name).put("grams", l.grams).put("kcal", l.kcal).put("protein", l.protein).put("fat", l.fat).put("satFat", l.satFat)
-                .put("carbs", l.carbs).put("sugars", l.sugars).put("fibre", l.fibre).put("salt", l.salt).put("polyols", l.polyols)
+                .put("carbs", l.carbs).put("sugars", l.sugars).put("fibre", l.fibre).put("salt", l.salt).put("polyols", l.polyols).put("isLiquid", l.isLiquid)
         }))
         root.put("weights", JSONArray(d.allWeights().map { w ->
             JSONObject().put("id", w.id).put("epochDay", w.epochDay).put("minuteOfDay", w.minuteOfDay).put("kg", w.kg)
@@ -120,7 +120,7 @@ object Backup {
             FoodLogEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getString("meal"),
                 if (o.has("foodId") && !o.isNull("foodId")) o.getLong("foodId") else null, o.getString("name"), o.getDouble("grams"),
                 o.getDouble("kcal"), o.getDouble("protein"), o.getDouble("fat"), o.getDouble("satFat"), o.getDouble("carbs"),
-                o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0))
+                o.getDouble("sugars"), o.getDouble("fibre"), o.getDouble("salt"), o.optDouble("polyols", 0.0), o.optBoolean("isLiquid", false))
         }
         val weights = r.optJSONArray("weights").mapObj { o ->
             WeightEntity(o.getLong("id"), o.getLong("epochDay"), o.getInt("minuteOfDay"), o.getDouble("kg"), o.optD("bodyFatPct"), o.optString("source", "Manual"), o.optS("externalId"),

@@ -440,6 +440,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Only the last 4 weeks are needed (the rolling balance is per week); loading every log ever would slow the app over time.
     private val allLogsHistory = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
+    // 9 weeks of calories by day, for learning your real calorie burn.
+    private val intake63 = today.flatMapLatest { dao.logsBetween(it - 63, it) }.map { l -> l.groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } } }
     val todayExercises = todayEx.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val recentExercises = ex28.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -480,11 +482,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         profile, weights,
         combine(todayLogs, todayDay, todayEx) { a, b, c -> TodayBundle(a, b, c) },
         combine(logs28, allLogsHistory, ex28, glucose48, stride) { a, all, b, g, st -> HistBundle(a, all, b, g, st) },
-        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust, feastVersion, uk.matty77o.leanline.ui.BodyFatPrefs.version) { _, r, _, _ -> r }) { d, tp, b, se, _ -> Triple(d, tp, b) to se }
-    ) { p, w, t, h, dts ->
+        combine(today, takeawayPlans, borrows, seizureEvents, combine(breakEndMs, rewardAdjust, feastVersion, uk.matty77o.leanline.ui.BodyFatPrefs.version, intake63) { _, r, _, _, i -> i }) { d, tp, b, se, i -> (Triple(d, tp, b) to se) to i }
+    ) { p, w, t, h, dtsI ->
+        val dts = dtsI.first
         val dt = dts.first
         p?.let { Calc.dashboard(it, w, t.logs, t.day, t.ex, h.logs, h.allLogs, h.ex, dt.first, h.glucose, h.stride, dt.second, dt.third,
-            seizurePause = isExerciseSuspended() && !(SeizureSafetyPrefs.feastNow() && SeizureSafetyPrefs.restrictionEndMs(getApplication()) <= System.currentTimeMillis() && !uk.matty77o.leanline.data.BreakPrefs.active(getApplication())), pauseDays = seizurePauseDays(), rewardKcal = rewardAdjust.value) }
+            seizurePause = isExerciseSuspended() && !(SeizureSafetyPrefs.feastNow() && SeizureSafetyPrefs.restrictionEndMs(getApplication()) <= System.currentTimeMillis() && !uk.matty77o.leanline.data.BreakPrefs.active(getApplication())), pauseDays = seizurePauseDays(), rewardKcal = rewardAdjust.value, intake63 = dtsI.second) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val search = MutableStateFlow<SearchState>(SearchState.Idle)
@@ -604,9 +607,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- usual foods ----------
     /** Foods you've logged at least 3 times in a meal over the last 4 weeks, most frequent first. */
     val usuals: StateFlow<Map<String, List<FoodLogEntity>>> = logs28.map { logs ->
-        logs.groupBy { it.meal }.mapValues { (_, l) ->
-            l.groupBy { it.foodId?.toString() ?: it.name.lowercase() }.values.filter { it.size >= 3 }
-                .sortedByDescending { it.size }.take(4)
+        // Ordered by what you're most likely to have next (on-device learning, see Learn.nextFoods), not just how often.
+        fun key(l: FoodLogEntity) = l.foodId?.toString() ?: l.name.lowercase()
+        val hist = logs.map { uk.matty77o.leanline.engine.Learn.Eat(key(it), it.epochDay, it.minuteOfDay, it.meal) }
+        val t = Dates.today()
+        logs.groupBy { it.meal }.mapValues { (mealName, l) ->
+            val at = if (uk.matty77o.leanline.ui.mealForNow().name == mealName) Dates.nowMinute() else l.map { it.minuteOfDay }.sorted()[l.size / 2]
+            val had = l.filter { it.epochDay == t }.map(::key).toSet()
+            val rank = uk.matty77o.leanline.engine.Learn.nextFoods(hist, t, at, mealName, had, limit = 40).toMap()
+            l.groupBy(::key).filter { it.value.size >= 3 }
+                .entries.sortedByDescending { rank[it.key] ?: 0.0 }.map { it.value }.take(4)
                 .map { group ->
                     val latest = group.maxWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
                     val grams = group.map { it.grams }.sorted()[group.size / 2]
@@ -843,7 +853,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val food = p.foodId?.let { dao.foodById(it) }
         if (food != null) logFood(food, p.grams, Meal.valueOf(p.meal), today, Dates.nowMinute())
         else dao.insertLog(FoodLogEntity(epochDay = today, minuteOfDay = Dates.nowMinute(), meal = p.meal, foodId = null, name = p.name, grams = p.grams,
-            kcal = p.kcal, protein = p.protein, fat = p.fat, satFat = p.satFat, carbs = p.carbs, sugars = p.sugars, fibre = p.fibre, salt = p.salt, polyols = p.polyols))
+            kcal = p.kcal, protein = p.protein, fat = p.fat, satFat = p.satFat, carbs = p.carbs, sugars = p.sugars, fibre = p.fibre, salt = p.salt, polyols = p.polyols, isLiquid = p.isLiquid))
     }
     fun deletePlanned(p: PlannedFoodEntity) = viewModelScope.launch { dao.deletePlanned(p.id) }
 
@@ -857,7 +867,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         items.forEach { l ->
             if (toDay > Dates.today()) dao.insertPlanned(PlannedFoodEntity(epochDay = toDay, minuteOfDay = l.minuteOfDay, meal = l.meal, foodId = l.foodId,
                 name = l.name, grams = l.grams, kcal = l.kcal, protein = l.protein, fat = l.fat, satFat = l.satFat, carbs = l.carbs, sugars = l.sugars,
-                fibre = l.fibre, salt = l.salt, polyols = l.polyols))
+                fibre = l.fibre, salt = l.salt, polyols = l.polyols, isLiquid = l.isLiquid))
             else {
                 dao.insertLog(l.copy(id = 0, epochDay = toDay))
                 if (toDay == Dates.today()) useFromPantry(l.name, l.foodId?.let { dao.foodById(it) }?.barcode, l.grams)
@@ -886,7 +896,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message.value = if (count == 0) "${a.food.name} noted as used up" else "Added ${a.food.name} to What have I got" + (left?.let { ", ${gramsText(it)} left" } ?: "")
     }
 
-    fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value, minute: Int = Dates.nowMinute()) = viewModelScope.launch {
+    /** A recipe's parts you can see on the plate, and how many portions it makes (null when it has none). */
+    suspend fun recipeSplit(foodId: Long): Pair<uk.matty77o.leanline.engine.RecipeParts.Split, Int>? {
+        val meta = dao.recipe(foodId) ?: return null
+        val items = dao.recipeItemsNow(foodId).map { uk.matty77o.leanline.engine.RecipeParts.Ingredient(it.name, it.grams, it.per100()) }
+        val s = uk.matty77o.leanline.engine.RecipeParts.split(items)
+        return if (uk.matty77o.leanline.engine.RecipeParts.worthAsking(s)) s to meta.portions else null
+    }
+
+    /**
+     * [override]: nutrition worked out on the portion screen (cooked weight converted, oil added, or a recipe's parts),
+     * used instead of label × grams. [note] goes after the name, like "grilled".
+     */
+    fun logFood(food: FoodEntity, grams: Double, meal: Meal, day: Long = selectedDay.value, minute: Int = Dates.nowMinute(),
+                override: Nutrients? = null, note: String? = null) = viewModelScope.launch {
         val existing = food.barcode?.let { dao.foodByBarcode(it) }
         val id = when {
             food.id != 0L -> food.id
@@ -894,18 +917,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> dao.insertFood(food)
         }
         dao.touchFood(id, System.currentTimeMillis())
-        val n: Nutrients = Nutrition.forQuantity(food.per100(), grams)
+        // Drinks are measured in ml. Pack labels for drinks are per 100 ml; UK food data is per 100 g, so those ml are
+        // turned into grams with the drink's density first (milk is a little heavier than water).
+        val liquid = uk.matty77o.leanline.engine.Liquids.isLiquid(food.name, food.isLiquid)
+        val n: Nutrients = override ?: Nutrition.forQuantity(food.per100(), if (liquid) uk.matty77o.leanline.engine.Liquids.gramsFor(grams, food.name, food.isLiquid) else grams)
+        val shownName = displayName(food) + (note?.let { " ($it)" } ?: "")
         // A future day: it's a plan, not eaten yet. Nothing counts and nothing comes off What have I got until it's ticked.
         if (day > Dates.today()) {
-            dao.insertPlanned(PlannedFoodEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
+            dao.insertPlanned(PlannedFoodEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = shownName,
                 grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
-                fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+                fibre = n.fibre, salt = n.salt, polyols = n.polyols, isLiquid = liquid))
             message.value = "Planned ${displayName(food)} for ${Dates.friendly(day)}"
             return@launch
         }
-        dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = displayName(food),
+        dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = shownName,
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
-            fibre = n.fibre, salt = n.salt, polyols = n.polyols))
+            fibre = n.fibre, salt = n.salt, polyols = n.polyols, isLiquid = liquid))
         // Take it off What have I got: the food itself, or for a recipe each ingredient in proportion to what you had.
         val notes = if (day < Dates.today() - 1) emptyList() else if (food.source == "RECIPE") {
             // A recipe's ingredients are what was used to cook it: the whole lot comes off What have I got the first
@@ -1108,7 +1135,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun addIngredient(recipeId: Long, f: FoodEntity, grams: Double) = viewModelScope.launch {
         val n = f.per100()
-        dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = displayName(f), grams = grams, kcal = n.kcal, protein = n.protein,
+        // A drink measured in ml: recipes weigh everything, so turn it into grams (by the drink's density when its nutrition is per 100 g).
+        val g = if (uk.matty77o.leanline.engine.Liquids.isLiquid(f.name, f.isLiquid)) uk.matty77o.leanline.engine.Liquids.gramsFor(grams, f.name, f.isLiquid) else grams
+        dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = displayName(f), grams = g, kcal = n.kcal, protein = n.protein,
             fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt, polyols = n.polyols))
         recalcRecipe(recipeId)
     }
@@ -1362,6 +1391,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             waistToShoulder = metrics.waistRatio, shoulderFrac = metrics.shoulderFrac, brightness = metrics.brightness, tiltDeg = metrics.tiltDeg,
             fullBody = metrics.fullBody, feedback = text)
         e.copy(id = dao.insertPhoto(e))
+    }
+
+    // ---------- on-device learning ----------
+    /** Your usual amount of this food (weighted median of your past logs, last 6 months). */
+    suspend fun usualPortion(food: FoodEntity, meal: Meal): uk.matty77o.leanline.engine.Learn.Portion? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val key = displayName(food).trim().lowercase()
+        val mine = dao.logsRange(t - 180, t).filter { (food.id != 0L && it.foodId == food.id) || it.name.trim().lowercase() == key }
+        uk.matty77o.leanline.engine.Learn.usualPortion(mine.map { Triple(it.grams, it.epochDay, it.meal) }, t, meal.name)
+    }
+
+    @Volatile private var glucoseModelCache: Pair<Long, uk.matty77o.leanline.engine.Learn.GlucoseModel?>? = null
+    /**
+     * Your own glucose pattern, learned from meals in the last 120 days that have CGM readings around them (ridge
+     * regression, on the phone). Cached for 6 hours. Information only.
+     */
+    suspend fun glucoseModel(): uk.matty77o.leanline.engine.Learn.GlucoseModel? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        glucoseModelCache?.let { (at, m) -> if (System.currentTimeMillis() - at < 6 * 3_600_000L) return@withContext m }
+        val cgm = dao.allGlucose()
+        val model = if (cgm.size < 200) null else {
+            val t = Dates.today()
+            fun ms(d: Long, minute: Int) = java.time.LocalDate.ofEpochDay(d).atStartOfDay(Dates.zone).toInstant().toEpochMilli() + minute * 60_000L
+            val readings = cgm.map { uk.matty77o.leanline.engine.FoodGlucose.Reading(it.epochMs, it.mmol) }.sortedBy { it.ms }
+            // A meal: everything logged within 30 minutes of its first item, with nothing else eaten in the 2 hours after.
+            val logs = dao.logsRange(t - 120, t).filter { it.kcal > 0 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+            val meals = mutableListOf<List<FoodLogEntity>>()
+            logs.forEach { l -> val last = meals.lastOrNull()
+                if (last != null && last[0].epochDay == l.epochDay && l.minuteOfDay - last[0].minuteOfDay <= 30) meals[meals.size - 1] = last + l else meals += listOf(l) }
+            val clean = meals.filterIndexed { i, m -> meals.getOrNull(i + 1)?.let { n -> n[0].epochDay != m[0].epochDay || n[0].minuteOfDay - m[0].minuteOfDay > 120 } ?: true }
+            val data = clean.mapNotNull { m ->
+                val s = uk.matty77o.leanline.engine.FoodGlucose.summarise(listOf(uk.matty77o.leanline.engine.FoodGlucose.Time(ms(m[0].epochDay, m[0].minuteOfDay), false)), readings, 1)
+                    ?: return@mapNotNull null
+                uk.matty77o.leanline.engine.Learn.Meal(m.sumOf { it.carbs }, m.sumOf { it.sugars }, m.sumOf { it.fibre }, m.sumOf { it.fat }, m.sumOf { it.protein },
+                    m[0].minuteOfDay, s.avgRise)
+            }
+            uk.matty77o.leanline.engine.Learn.glucoseModel(data)
+        }
+        glucoseModelCache = System.currentTimeMillis() to model
+        model
     }
 
     // ---------- your glucose after a particular food ----------

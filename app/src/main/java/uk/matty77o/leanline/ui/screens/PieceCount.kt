@@ -49,7 +49,7 @@ fun PieceCounter(food: FoodEntity, onGrams: (Double) -> Unit, onRemember: (Doubl
     var how by remember(auto) { mutableStateOf(auto?.let { "From the pack: ${g1(auto.second.n).removeSuffix(".0")} ${auto.second.noun} = ${g1(food.servingG ?: 0.0)} g" }) }
     var count by remember { mutableStateOf(1) }
     var open by remember { mutableStateOf(false) }
-    val unit = if (food.isLiquid) "ml" else "g"
+    val unit = if (uk.matty77o.leanline.engine.Liquids.isLiquid(food.name, food.isLiquid)) "ml" else "g"
 
     val pp = perPiece
     if (pp != null) {

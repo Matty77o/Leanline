@@ -430,7 +430,7 @@ private fun Meals(m: DashboardModel, vm: AppViewModel) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text("${f0(l.grams)} g · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                Text("${f0(l.grams)} ${unitOf(l.isLiquid)} · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
                             val fx = uk.matty77o.leanline.ui.focusNutrient()
                             val fv = fx?.let { uk.matty77o.leanline.engine.TodayRings.foodValue(it, l.carbs, l.sugars, l.fat, l.satFat, l.salt, l.protein, l.fibre) }
@@ -568,6 +568,10 @@ private fun Nutrients(m: DashboardModel) = AppCard {
     }
     Expandable("How today's budget is set") {
         KeyValue("Maintenance (estimated)", "${f0(t.maintenanceKcal)} kcal")
+        m.realBurn?.let { b ->
+            KeyValue("Your real burn (learned)", "${f0(b.kcal)} ± ${f0(b.sd)} kcal",
+                "Learned on your phone from ${b.days} fully logged days and your weight trend. The formula says ${f0(m.formulaMaintenance)} kcal.")
+        }
         KeyValue("Planned deficit", "−${f0(t.deficitKcal)} kcal", "≈ ${f2(t.plannedKgPerWeek)} kg a week")
         KeyValue("Typical-day budget", "${f0(m.baseKcal)} kcal")
         if (m.activityBonusKcal > 0.5) KeyValue("Extra activity today", "+${f0(m.activityBonusKcal)} kcal", "More steps or workouts than your plan assumes")

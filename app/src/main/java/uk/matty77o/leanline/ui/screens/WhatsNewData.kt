@@ -3,6 +3,10 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
+        "🥛 Drinks are in ml, everywhere: coffee and milk, Irn Bru, juice and the rest switch to ml by themselves, stay in ml when you change them later, and the right weight is worked out for UK food data that's per 100 g. Tap a cup, glass, mug, can or pint to fill it in. Drinks get the stricter drink traffic lights.",
+        "🍳 How was it cooked? Pick boiled, steamed, roasted, grilled, fried, air fried, microwaved or stewed, and whether you weighed it raw or cooked: the weight is converted for the label (grilled chicken shrinks, rice swells). Add the oil if it was fried.",
+        "🍝 Recipes with parts on the plate (rice and meatballs, chicken and potatoes) ask how much of each you had, plus how much of the sauce.",
+        "✨ Lemy learns, on your phone: what you're likely to have next, your usual portions, your real calorie burn (with how sure it is), and, with a CGM, your own glucose pattern for meals. No AI, and nothing leaves your phone.",
         "**Fixed: cheating the exercise lock.** Tuck jump burpees no longer count if you just squat and stand up: you have to get down to the floor and your feet have to leave the ground on the jump. Sky punches only count when your arm goes straight up above your head, not when you wave or wiggle your arms in front of you.",
         "**Stories like Snapchat.** Once you've watched a story it leaves the row on Today, and comes back when there's a new one. With nothing new to watch, the row disappears. You can rewatch any of them in Me → Lemy's insights.",
         "**Long-press shortcuts.** Hold Lemy's icon for Scan a barcode, +250 ml water, Start a walk or Weigh in, without going through the app first.",

@@ -39,7 +39,7 @@ fun StockAskDialog(vm: AppViewModel, a: AppViewModel.StockAsk) {
     var packs by remember(a) { mutableStateOf("1") }
     var left by remember(a) { mutableStateOf(packGuess?.let { f0((it - a.gramsEaten).coerceAtLeast(0.0)).replace(",", "") } ?: "") }
     var leftEdited by remember(a) { mutableStateOf(false) }
-    val unit = if (a.food.isLiquid) "ml" else "g"
+    val unit = if (uk.matty77o.leanline.engine.Liquids.isLiquid(a.food.name, a.food.isLiquid)) "ml" else "g"
 
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { vm.askStock.value = null },
         title = { Text("Where's the ${a.food.name} from?") },

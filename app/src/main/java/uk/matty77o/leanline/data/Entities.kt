@@ -90,7 +90,9 @@ data class PlannedFoodEntity(
     val grams: Double,
     val kcal: Double, val protein: Double, val fat: Double, val satFat: Double,
     val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
-    val polyols: Double = 0.0
+    val polyols: Double = 0.0,
+    /** Measured in ml (a drink): then [grams] holds the ml. */
+    val isLiquid: Boolean = false
 ) {
     fun nutrients() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }
@@ -107,7 +109,9 @@ data class FoodLogEntity(
     val grams: Double,
     val kcal: Double, val protein: Double, val fat: Double, val satFat: Double,
     val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
-    val polyols: Double = 0.0
+    val polyols: Double = 0.0,
+    /** Measured in ml (a drink): then [grams] holds the ml. */
+    val isLiquid: Boolean = false
 ) {
     fun nutrients() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }

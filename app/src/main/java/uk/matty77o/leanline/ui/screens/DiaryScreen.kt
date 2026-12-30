@@ -320,7 +320,7 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text("+ ${u.name}", style = MaterialTheme.typography.labelLarge, maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Text("${f0(u.grams)} g · ${f0(u.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
+                                Text("${f0(u.grams)} ${unitOf(u.isLiquid)} · ${f0(u.kcal)} kcal", style = MaterialTheme.typography.labelSmall, color = Muted)
                             }
                         }
                     }
@@ -361,7 +361,7 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} ${unitOf(l.isLiquid)}") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
             // A high-sugar snack logged while glucose was under 3.9.
             val hypo by vm.hypoIds.collectAsState()
             if (l.id in hypo) Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.Tag("HYPO TREATMENT", OneUi.Red) }
@@ -421,7 +421,7 @@ private fun MealNutritionDialog(vm: AppViewModel, meal: Meal, items: List<FoodLo
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FoodNutritionContent(total, targets, prof?.healthProfile(),
                     subtitle = "${items.size} ${if (items.size == 1) "item" else "items"} · " +
-                        (if (takeaway) "" else "${f0(total.grams)} g · ") + Dates.time(items.minOf { it.minuteOfDay }) +
+                        (if (takeaway || items.any { it.isLiquid } != items.all { it.isLiquid }) "" else "${f0(total.grams)} ${unitOf(total.isLiquid)} · ") + Dates.time(items.minOf { it.minuteOfDay }) +
                         (items.maxOf { it.minuteOfDay }.takeIf { it != items.minOf { m -> m.minuteOfDay } }?.let { "–${Dates.time(it)}" } ?: ""),
                     trafficLights = !takeaway)
                 Spacer(Modifier.height(14.dp))
@@ -439,7 +439,8 @@ internal fun mealTotal(meal: Meal, items: List<FoodLogEntity>) = FoodLogEntity(
     epochDay = items.firstOrNull()?.epochDay ?: 0, minuteOfDay = items.minOfOrNull { it.minuteOfDay } ?: 0, meal = meal.name, foodId = null,
     name = meal.label, grams = items.sumOf { it.grams }, kcal = items.sumOf { it.kcal }, protein = items.sumOf { it.protein },
     fat = items.sumOf { it.fat }, satFat = items.sumOf { it.satFat }, carbs = items.sumOf { it.carbs }, sugars = items.sumOf { it.sugars },
-    fibre = items.sumOf { it.fibre }, salt = items.sumOf { it.salt }, polyols = items.sumOf { it.polyols })
+    fibre = items.sumOf { it.fibre }, salt = items.sumOf { it.salt }, polyols = items.sumOf { it.polyols },
+    isLiquid = items.isNotEmpty() && items.all { it.isLiquid })
 
 /** Each item's share of the meal's calories, biggest first. */
 @Composable
@@ -470,7 +471,7 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
     val portion = l.name.endsWith("(takeaway)") || !trafficLights
             Column {
                 Text(l.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
-                Text(subtitle ?: ((if (portion) "1 portion" else "${f0(l.grams)} g") + " · ${Dates.time(l.minuteOfDay)}"), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                Text(subtitle ?: ((if (portion) "1 portion" else "${f0(l.grams)} ${unitOf(l.isLiquid)}") + " · ${Dates.time(l.minuteOfDay)}"), style = MaterialTheme.typography.bodyMedium, color = Muted)
                 Spacer(Modifier.height(14.dp))
                 // Calories ring + where they come from
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -495,18 +496,20 @@ internal fun FoodNutritionContent(l: FoodLogEntity, targets: Targets, health: uk
                 Spacer(Modifier.height(14.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                 Spacer(Modifier.height(6.dp))
-                // UK front-of-pack traffic lights (per 100 g) for fat, saturates, sugars and salt.
+                // UK front-of-pack traffic lights for fat, saturates, sugars and salt: per 100 g for food, and the
+                // stricter drink limits per 100 ml (half the food ones, as the FSA guidance sets them) for drinks.
                 val per100 = if (!portion && l.grams > 0) 100.0 / l.grams else null
+                val drink = l.isLiquid
                 // Most relevant first for this person; everything is always shown.
                 val order = nutrientOrder(health, uk.matty77o.leanline.ui.RingPrefs.focus(androidx.compose.ui.platform.LocalContext.current))
                 order.forEach { key -> when (key) {
                     "carbs" -> { NutrientLine("Carbs", l.carbs, targets.carbs, OneUi.Blue)
-                        NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, 5.0, 22.5) }) }
+                        NutrientLine("Sugars", l.sugars, targets.sugars, OneUi.Red, indent = true, light = per100?.let { light(l.sugars * it, if (drink) 2.5 else 5.0, if (drink) 11.25 else 22.5) }) }
                     "protein" -> NutrientLine("Protein", l.protein, targets.protein, OneUi.Green)
-                    "fat" -> { NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, 3.0, 17.5) })
-                        NutrientLine("Saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, 1.5, 5.0) }) }
+                    "fat" -> { NutrientLine("Fat", l.fat, targets.fat, OneUi.Purple, light = per100?.let { light(l.fat * it, if (drink) 1.5 else 3.0, if (drink) 8.75 else 17.5) })
+                        NutrientLine("Saturates", l.satFat, targets.satFat, OneUi.Purple, indent = true, light = per100?.let { light(l.satFat * it, if (drink) 0.75 else 1.5, if (drink) 2.5 else 5.0) }) }
                     "fibre" -> NutrientLine("Fibre", l.fibre, targets.fibre, OneUi.Teal)
-                    "salt" -> NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, 1.5) })
+                    "salt" -> NutrientLine("Salt", l.salt, 6.0, Muted, light = per100?.let { light(l.salt * it, 0.3, if (drink) 0.75 else 1.5) })
                 } }
                 // A single food whose label doesn't add up: say so, and what's most likely wrong (nothing is changed).
                 if (trafficLights && !portion && l.grams > 0 && l.foodId != null) {
@@ -623,8 +626,9 @@ fun EditLogDialog(vm: AppViewModel, l: FoodLogEntity, onDismiss: () -> Unit) {
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = onDismiss, title = { Text(l.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
-                uk.matty77o.leanline.ui.NumberDial("Amount", grams, { grams = it }, "grams", OneUi.Green, step = 5.0, max = 5000.0,
-                    hint = if (l.grams > 0) "was ${f0(l.grams)} g" else null, error = g == null || g <= 0)
+                uk.matty77o.leanline.ui.NumberDial("Amount", grams, { grams = it }, if (l.isLiquid) "ml" else "grams", OneUi.Green, step = 5.0, max = 5000.0,
+                    hint = if (l.grams > 0) "was ${f0(l.grams)} ${unitOf(l.isLiquid)}" else null, error = g == null || g <= 0)
+                if (l.isLiquid) uk.matty77o.leanline.ui.DrinkSizes(Modifier.padding(top = 10.dp)) { grams = it.toString() }
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -873,7 +877,7 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(p.name, style = MaterialTheme.typography.bodyLarge)
-                                Text("${f0(p.grams)} g · ${f0(p.kcal)} kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
+                                Text("${f0(p.grams)} ${unitOf(p.isLiquid)} · ${f0(p.kcal)} kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
                             if (day <= today) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.eatPlanned(p) }) { Text("Eaten ✓") }
                             IconButton(onClick = { vm.deletePlanned(p) }) { Icon(Icons.Rounded.Close, "Remove from plan", tint = Muted) }
@@ -907,3 +911,6 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
             confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { copying = false }) { Text("Cancel") } })
     }
 }
+
+/** "ml" for drinks, "g" for everything else. */
+internal fun unitOf(liquid: Boolean) = if (liquid) "ml" else "g"

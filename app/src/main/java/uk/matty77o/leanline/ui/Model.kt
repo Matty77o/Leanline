@@ -80,7 +80,11 @@ data class DashboardModel(
     /** Real loss on the scales: starting weight minus your latest normal weigh-in (not one flagged as after eating). */
     val actualLostKg: Double = 0.0,
     /** After a holiday season: lower food and more moving until it's burned off. */
-    val feastRecovery: uk.matty77o.leanline.engine.FeastDays.Recovery? = null
+    val feastRecovery: uk.matty77o.leanline.engine.FeastDays.Recovery? = null,
+    /** Your real calorie burn, learned on the phone from your diary and weight trend (null until there's enough). */
+    val realBurn: uk.matty77o.leanline.engine.Learn.Burn? = null,
+    /** The formula's maintenance, for comparing with [realBurn]. */
+    val formulaMaintenance: Double = 0.0
 ) {
     /** Your weight as the scales say it (latest clean, else latest normal weigh-in). This is what's shown as "your weight". */
     val nowKg get() = profile.startWeightKg - actualLostKg
@@ -140,7 +144,9 @@ object Calc {
         /** Days touched by a seizure pause: they never feed the weekly balance. */
         pauseDays: Set<Long> = emptySet(),
         /** Treats (+) and forfeits (−) from rewards, by day. The safe minimum still applies. */
-        rewardKcal: Map<Long, Double> = emptyMap()
+        rewardKcal: Map<Long, Double> = emptyMap(),
+        /** Calories by day for the last 9 weeks, for learning your real calorie burn. */
+        intake63: Map<Long, Double> = emptyMap()
     ): DashboardModel {
         // Later-in-the-day readings count at their empty-stomach equivalent, so a big lunch doesn't look like a gain.
         val weighIns = weights.map { WeighIn(it.epochDay, it.morningKg ?: it.kg, uk.matty77o.leanline.engine.WeighContext.decode(it.context).trendWeight(it.morningKg != null)) }.ifEmpty { listOf(WeighIn(p.startEpochDay, p.startWeightKg)) }
@@ -168,6 +174,28 @@ object Calc {
             observed = TargetCalculator.observedTdee(fullDays.values.average(), trend28.first().trend - trend28.last().trend, span,
                 BodyComposition.fatMassKg(m.body(latest.trend)))
         }
+        // Better still: a Kalman filter over up to 9 weeks of complete days (see Learn.realBurn). When it has enough data it
+        // replaces the simple 4-week figure: weekly windows that don't overlap, and gappy weeks count less.
+        val formulaMaint = m.maintenance(latest.trend)
+        val realBurn = runCatching {
+            val full63 = intake63.filterKeys { it < today && it !in pauseDays && !uk.matty77o.leanline.engine.FeastDays.isFeast(it) }.filterValues { it >= 800 }
+            val first = full63.keys.minOrNull()
+            if (first == null || trend.size < 2) null else {
+                // Trend weight on any day: straight line between the weigh-in days either side.
+                fun trendOn(d: Long): Double? {
+                    val after = trend.firstOrNull { it.epochDay >= d } ?: return null
+                    val before = trend.lastOrNull { it.epochDay <= d } ?: return null
+                    if (after.epochDay == before.epochDay) return before.trend
+                    if (after.epochDay - before.epochDay > 14) return null // too long without weighing
+                    return before.trend + (after.trend - before.trend) * (d - before.epochDay) / (after.epochDay - before.epochDay)
+                }
+                val days = (maxOf(first, today - 63)..today).toList()
+                uk.matty77o.leanline.engine.Learn.realBurn(formulaMaint, full63, days.mapNotNull { d -> trendOn(d)?.let { d to it } }.toMap(),
+                    BodyComposition.energyDensity(BodyComposition.fatMassKg(m.body(latest.trend))), days.first(), today)
+            }
+        }.getOrNull()
+        val observedDays = if (realBurn != null) realBurn.days else fullDays.size
+        if (realBurn != null) observed = realBurn.kcal
         val overrides = Overrides(p.overrideKcal, p.overrideProtein, p.overrideFat, p.overrideCarbs)
         val health = p.healthProfile()
         // Under-18s: no deficit at all. Eating-disorder history: no faster than the gentle pace, no borrowing,
@@ -181,7 +209,7 @@ object Calc {
         val medGain = uk.matty77o.leanline.engine.MedGain.assess(uk.matty77o.leanline.engine.MedWeight.entries(health.medications) +
             uk.matty77o.leanline.engine.MedWeight.entries(health.type1.insulinTypes) + uk.matty77o.leanline.engine.MedWeight.entries(health.type2.otherMeds),
             trend, pace, today, health, p.usesInsulin)
-        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, pace, observed, fullDays.size, overrides, health = health,
+        val baseTargets = TargetCalculator.compute(m, latest.trend, p.targetWeightKg, pace, observed, observedDays, overrides, health = health,
             medicineKcal = medGain?.extraKcal ?: 0.0)
         // Going over is only balanced across the week if the person chose that, and only while losing weight.
         // Muscle gain and maintenance are never cut back; leftover allowance is only passed on while losing weight.
@@ -326,6 +354,7 @@ object Calc {
             borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
             scaleChange = scaleChange,
             feastRecovery = recovery,
+            realBurn = realBurn, formulaMaintenance = formulaMaint,
             // Your latest clean weigh-in if you've done one in the last 4 days, else your latest normal one.
             actualLostKg = p.startWeightKg - (weights.filter { uk.matty77o.leanline.engine.WeighContext.decode(it.context).clean && it.epochDay >= today - 3 }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
                 ?: weights.filter { it.morningKg == null && uk.matty77o.leanline.engine.WeighContext.decode(it.context).emptyStomach != false }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
