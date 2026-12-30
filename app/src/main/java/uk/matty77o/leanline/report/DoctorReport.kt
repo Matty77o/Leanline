@@ -1311,20 +1311,28 @@ object DoctorReport {
         return pageNo
     }
 
-    /** The Lemy app icon (gradient tile, progress ring and falling line), drawn as vectors so it's crisp in the PDF. */
+    /** Set by the app at start-up, so the report can draw Lemy's real app icon. */
+    @Volatile var appContext: android.content.Context? = null
+
+    /**
+     * Lemy's current app icon (his face in the ring), drawn from the icon's own vector layers so it's crisp in the PDF
+     * and always matches the icon on your phone. Falls back to a plain tile if the icon can't be loaded.
+     */
     fun drawLogo(c: Canvas, x: Float, y: Float, size: Float) {
-        val k = size / 108f
-        val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.LinearGradient(x, y + size, x + size, y, Color.rgb(30, 102, 224), Color.rgb(10, 62, 158), android.graphics.Shader.TileMode.CLAMP)
-        }
-        c.drawRoundRect(RectF(x, y, x + size, y + size), size * 0.24f, size * 0.24f, tile)
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 7f * k; strokeCap = Paint.Cap.ROUND }
-        val oval = RectF(x + 28f * k, y + 28f * k, x + 80f * k, y + 80f * k)
-        c.drawArc(oval, -90f, 360f, false, ring.apply { color = Color.rgb(58, 123, 234) })
-        c.drawArc(oval, -150f, 60f, false, ring.apply { color = Color.WHITE })
-        val line = Path().apply { moveTo(x + 40f * k, y + 46f * k); lineTo(x + 50f * k, y + 56f * k); lineTo(x + 56f * k, y + 52f * k); lineTo(x + 68f * k, y + 64f * k) }
-        c.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 6f * k; color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND })
-        c.drawPath(Path().apply { moveTo(x + 62f * k, y + 66f * k); lineTo(x + 70f * k, y + 66f * k); lineTo(x + 70f * k, y + 58f * k); close() }, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+        val ctx = appContext
+        val clip = Path().apply { addRoundRect(RectF(x, y, x + size, y + size), size * 0.24f, size * 0.24f, Path.Direction.CW) }
+        c.save()
+        c.clipPath(clip)
+        val drawn = ctx != null && runCatching {
+            // Adaptive icon layers are 108 units with the visible part in the middle 72, so draw them half again larger.
+            val pad = size * 0.25f
+            val l = (x - pad).toInt(); val t = (y - pad).toInt(); val r = (x + size + pad).toInt(); val b = (y + size + pad).toInt()
+            listOf(uk.matty77o.leanline.R.drawable.ic_launcher_background, uk.matty77o.leanline.R.drawable.ic_launcher_foreground).forEach { id ->
+                androidx.core.content.ContextCompat.getDrawable(ctx, id)!!.apply { setBounds(l, t, r, b); draw(c) }
+            }
+        }.isSuccess
+        if (!drawn) c.drawRect(RectF(x, y, x + size, y + size), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(29, 158, 117) })
+        c.restore()
     }
 
     /** Small paint helper so the drawing code stays readable. */

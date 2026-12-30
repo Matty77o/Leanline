@@ -137,6 +137,7 @@ import java.io.File
 class LeanApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        uk.matty77o.leanline.report.DoctorReport.appContext = this
         CrashNote.install(this)
         uk.matty77o.leanline.plus.Plus.load(this)
         CrashReports.apply(this)
