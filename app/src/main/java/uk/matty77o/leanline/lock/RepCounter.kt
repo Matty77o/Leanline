@@ -66,6 +66,8 @@ class RepCounter(val move: Move) {
     private var standShoulderY: Float? = null
     // Where your feet are when you stand: a jump has to actually lift them off the floor.
     private var standAnkleY: Float? = null
+    private var standHipY: Float? = null
+    private var tuckFrames = 0
     private var tuckDone = false
     private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES
     private var skateBase: Float? = null
@@ -328,6 +330,7 @@ class RepCounter(val move: Move) {
                     val sy = standShoulderY
                     // Only learn "standing" from standing up tall, so half squats can't slowly drag it down.
                     standShoulderY = if (sy == null) shoulderY else if (shoulderY < sy + standTorso * 0.08f) sy * 0.9f + shoulderY * 0.1f else sy
+                    if (!phaseOpen && shoulderY < (sy ?: shoulderY) + standTorso * 0.08f) standHipY = standHipY?.let { h -> h * 0.9f + hipY * 0.1f } ?: hipY
                     if (ankleY != null && !phaseOpen) standAnkleY = standAnkleY?.let { a -> if (ankleY > a - standTorso * 0.05f) a * 0.9f + ankleY * 0.1f else a } ?: ankleY
                 }
                 val sy = standShoulderY ?: shoulderY
@@ -337,15 +340,23 @@ class RepCounter(val move: Move) {
                 val down = torso < dx * 0.8f || (shoulderY > sy + st * 1.1f && torso < st * 0.45f)
                 val up = upright && shoulderY < sy + st * 0.25f
                 val isDown = held("bp-down", down); val isUp = held("bp-up", up)
-                // Tuck jump: up off the ground (shoulders above standing height) with both knees pulled up towards the hips.
-                // You have to leave the floor: feet clearly above where they stand (or, if your feet are out of view,
-                // shoulders well above standing height). Standing up quickly from a squat isn't a jump.
+                // Tuck jump: knees pulled up to about hip height while the hips are still up at standing height. With your
+                // feet on the floor that can't happen (in a squat the hips drop down to the knees, and rising from one the
+                // knees stay well below the hips), so it means you've left the ground, without needing to see your feet
+                // or catch the exact top of the jump. Or, when the feet are in view: feet clearly off the floor with knees up.
+                val sh = standHipY
+                val knees = listOfNotNull(b.lKnee?.takeIf { ok(it) }, b.rKnee?.takeIf { ok(it) })
+                val kneeTop = knees.maxOfOrNull { it.y }
+                val hipsUp = sh != null && hipY < sh + st * 0.15f
                 val sa = standAnkleY
-                val airborne = if (ankleY != null && sa != null) ankleY < sa - st * 0.15f && shoulderY < sy - st * 0.08f else shoulderY < sy - st * 0.25f
-                val tucked = move == Move.TUCK_JUMP_BURPEES && ok(b.lKnee) && ok(b.rKnee) && airborne &&
-                    b.lKnee!!.y < hipY + torso * 0.35f && b.rKnee!!.y < hipY + torso * 0.35f
-                if (held("tj-tuck", tucked, 2) && phaseOpen) tuckDone = true
-                if (!phaseOpen && isDown) { phaseOpen = true; tuckDone = false }
+                val feetUp = ankleY != null && sa != null && ankleY < sa - st * 0.15f
+                val tucked = move == Move.TUCK_JUMP_BURPEES && kneeTop != null && (
+                    (hipsUp && kneeTop < hipY + torso * 0.2f) || (feetUp && kneeTop < hipY + torso * 0.35f))
+                val clearTuck = tucked && hipsUp && kneeTop!! < hipY + torso * 0.1f
+                if (phaseOpen && tucked) tuckFrames++
+                // A jump is brief: one clear frame, or two looser ones, is enough.
+                if (phaseOpen && (clearTuck || tuckFrames >= 2)) tuckDone = true
+                if (!phaseOpen && isDown) { phaseOpen = true; tuckDone = false; tuckFrames = 0 }
                 else if (phaseOpen && isUp && kneesLow) {
                     if (move == Move.BURPEES || tuckDone) { phaseOpen = false; tuckDone = false; rep(MIN_FRAMES_SLOW) }
                     else next = "Jump and tuck those knees up!"

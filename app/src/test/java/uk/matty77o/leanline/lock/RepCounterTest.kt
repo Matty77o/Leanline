@@ -274,6 +274,16 @@ class RepCounterTest {
         assertEquals(3, c.reps)
     }
 
+    @Test fun countsALowTuckWithFeetOutOfView() {
+        // A real tuck jump that barely lifts the shoulders (leaning forward), feet out of the camera, caught in one frame.
+        val lowTuck = Body(Pt(260f, 205f), Pt(340f, 205f), Pt(270f, 395f), Pt(330f, 395f), Pt(270f, 400f), Pt(330f, 400f),
+            null, null, Pt(230f, 330f), Pt(370f, 330f))
+        val c = RepCounter(Move.TUCK_JUMP_BURPEES)
+        c.hold(stand, 10)
+        repeat(3) { c.hold(pose(false, false, lying = true), 8); c.hold(stand, 4); c.hold(lowTuck, 1); c.hold(stand, 8) }
+        assertEquals(3, c.reps)
+    }
+
     @Test fun tuckJumpBurpeeNeedsTheTuck() {
         val c = RepCounter(Move.TUCK_JUMP_BURPEES)
         c.hold(stand, 10)
