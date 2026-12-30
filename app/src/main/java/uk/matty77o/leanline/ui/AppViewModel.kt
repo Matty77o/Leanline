@@ -1556,7 +1556,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "After an hour less sleep, meals usually take you about ${uk.matty77o.leanline.ui.d1(it)} mmol/L higher. Information only.") }
         }
         runningOut().take(3).forEach { r -> out += LearnedNote("run_" + r.name, "🛒", "${r.name} is running low",
-            "At your usual ${f0(r.perDay)} g a day, it lasts about ${if (r.daysLeft < 1) "less than a day" else "${f0(r.daysLeft)} day${if (r.daysLeft >= 1.5) "s" else ""}"}. Add it from your shopping list.") }
+            "You use about ${f0(r.perDay)} g a day, so ${if (r.daysLeft < 1) "it'll run out within a day" else "it'll last about ${f0(r.daysLeft)} day${if (r.daysLeft >= 1.5) "s" else ""}"}. Tap Add on your shopping list to get more.") }
         out
     }
 

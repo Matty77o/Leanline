@@ -102,7 +102,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                     val c = androidx.compose.ui.platform.LocalContext.current
                     InsightTile("📅", "${uk.matty77o.leanline.lemy.LemyName.value}'s week", "Your last 7 days", Modifier.weight(1f)) {
                         c.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(c, uk.matty77o.leanline.engine.LemyStory.Kind.WEEK)) }
-                    InsightTile("🔍", "Patterns", "Bigger and smaller days", Modifier.weight(1f)) { nav.push(uk.matty77o.leanline.ui.Route.Insights) }
+                    InsightTile("🔍", "Patterns", "What Lemy has learned", Modifier.weight(1f)) { nav.push(uk.matty77o.leanline.ui.Route.Insights) }
                 }
             }
             item {

@@ -58,19 +58,6 @@ fun InsightsScreen(vm: AppViewModel) {
     var auto by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.autoShow(ctx)) }
     var notify by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.notify(ctx)) }
     SubPage("${uk.matty77o.leanline.lemy.LemyName.value}'s insights", { nav.pop() }, "Patterns and tips from your own food, movement, sleep, weight and mood") {
-        item {
-            AppCard {
-                Text("🎬 ${uk.matty77o.leanline.lemy.LemyName.value}'s stories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Short tours of your data: one in the morning, one in the evening, and a detailed one every Sunday that you can save as a PDF.", color = Muted, style = MaterialTheme.typography.bodyMedium)
-                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week") .plus(listOfNotNull(uk.matty77o.leanline.insights.LemyInsights.wrappedYear()?.let { uk.matty77o.leanline.engine.LemyStory.Kind.YEAR to "🎁 $it Wrapped" })).forEach { (k, l) ->
-                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
-                    }
-                }
-                ToggleCardRow("Play automatically once each morning and evening", auto) { auto = it; uk.matty77o.leanline.insights.LemyInsights.setAutoShow(ctx, it) }
-                ToggleCardRow("Notify me when a story is ready", notify) { notify = it; uk.matty77o.leanline.insights.LemyInsights.setNotify(ctx, it) }
-            }
-        }
         val ln = learnedNotes
         if (!ln.isNullOrEmpty()) {
             item { Text("Learned on your phone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp)) }
@@ -94,6 +81,19 @@ fun InsightsScreen(vm: AppViewModel) {
         if (r == null) item { Note("Working it out…", Modifier.padding(horizontal = 24.dp)) }
         else if (r.isEmpty()) item { AppCard { Text("Nothing to flag right now. Keep logging and I'll spot patterns as they appear.", color = Muted) } }
         else r.forEach { rec -> item(key = rec.id) { InsightCard(rec) } }
+        item {
+            AppCard {
+                Text("🎬 ${uk.matty77o.leanline.lemy.LemyName.value}'s stories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Short tours of your data: one in the morning, one in the evening, and a detailed one every Sunday that you can save as a PDF.", color = Muted, style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    listOf(uk.matty77o.leanline.engine.LemyStory.Kind.MORNING to "🌅 Morning", uk.matty77o.leanline.engine.LemyStory.Kind.EVENING to "🌙 Evening", uk.matty77o.leanline.engine.LemyStory.Kind.WEEK to "📅 Your week") .plus(listOfNotNull(uk.matty77o.leanline.insights.LemyInsights.wrappedYear()?.let { uk.matty77o.leanline.engine.LemyStory.Kind.YEAR to "🎁 $it Wrapped" })).forEach { (k, l) ->
+                        uk.matty77o.leanline.ui.TonalPillButton(onClick = { ctx.startActivity(uk.matty77o.leanline.insights.StoryActivity.intent(ctx, k)) }) { Text(l) }
+                    }
+                }
+                ToggleCardRow("Play automatically once each morning and evening", auto) { auto = it; uk.matty77o.leanline.insights.LemyInsights.setAutoShow(ctx, it) }
+                ToggleCardRow("Notify me when a story is ready", notify) { notify = it; uk.matty77o.leanline.insights.LemyInsights.setNotify(ctx, it) }
+            }
+        }
         item { AppCard(onClick = { nav.push(Route.Health) }) { Text("Update your goals and health", style = MaterialTheme.typography.titleMedium); Text("Insights change with your answers.", color = Muted) } }
         item { Note("Patterns compare your own days and show what tends to go together, not what causes what. General nutrition and fitness guidance, not medical advice. Lemy never suggests insulin or medication changes.", Modifier.padding(horizontal = 24.dp)) }
     }
