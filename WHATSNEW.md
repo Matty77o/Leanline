@@ -3,6 +3,16 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- 🧠 Lemy learns more about you, all on your phone, and shares it in Insights under "Learned on your phone":
+  - 📝 Spots a day that looks unfinished (a usual meal missing) and leaves it out when working out your real calorie burn.
+  - 💧 Learns how your scales swing after salty, carby or late-eating days, and adds it to "Why the scales moved".
+  - 📅 Gives a likely window for your goal date from your real weekly losses, not just one date.
+  - 👟 Forecasts today's steps from your usual for that weekday (your budget still only goes up as real steps come in).
+  - 🍫 Finds the times of the week you usually eat more, so you can plan for them.
+  - 😴 Checks whether short nights lead to bigger days for you, and only says so if the pattern is clear.
+  - 🔎 Search learns which food you pick for which words, so yours come first.
+  - 🚶 With a CGM: how much a walk after eating, or a short night, changes your rise. Information only.
+  - 🛒 Warns when something in What have I got will run out in the next few days, with a one-tap Add to your shopping list.
 - 🥛 Drinks are in ml, everywhere: coffee and milk, Irn Bru, juice and the rest switch to ml by themselves, stay in ml when you change them later, and the right weight is worked out for UK food data that's per 100 g. Tap a cup, glass, mug, can or pint to fill it in. Drinks get the stricter drink traffic lights.
 - 🍳 How was it cooked? Pick boiled, steamed, roasted, grilled, fried, air fried, microwaved or stewed, and whether you weighed it raw or cooked: the weight is converted for the label (grilled chicken shrinks, rice swells). Add the oil if it was fried.
 - 🍝 Recipes with parts on the plate (rice and meatballs, chicken and potatoes) ask how much of each you had, plus how much of the sauce.

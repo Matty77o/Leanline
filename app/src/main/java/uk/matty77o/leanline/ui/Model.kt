@@ -84,7 +84,9 @@ data class DashboardModel(
     /** Your real calorie burn, learned on the phone from your diary and weight trend (null until there's enough). */
     val realBurn: uk.matty77o.leanline.engine.Learn.Burn? = null,
     /** The formula's maintenance, for comparing with [realBurn]. */
-    val formulaMaintenance: Double = 0.0
+    val formulaMaintenance: Double = 0.0,
+    /** Goal date likely range from your real weekly losses (days from today: early, most likely, late), when there's enough. */
+    val goalRange: GoalRange? = null
 ) {
     /** Your weight as the scales say it (latest clean, else latest normal weigh-in). This is what's shown as "your weight". */
     val nowKg get() = profile.startWeightKg - actualLostKg
@@ -120,6 +122,8 @@ object Glucose {
         return all.filter { it.epochMs in start..end }.minByOrNull { kotlin.math.abs(it.epochMs - target) }
     }
 }
+
+data class GoalRange(val earlyDays: Int?, val likelyDays: Int?, val lateDays: Int?, val weeks: Int, val kgPerWeek: Double)
 
 object Calc {
     fun metabolic(p: ProfileEntity, weeklyEx: Double, bodyFat: Double?, strideM: Double? = null, bodyFatMeasured: Boolean = false) =
@@ -319,6 +323,22 @@ object Calc {
             (m.maintenance(latest.trend) - recent.values.average()) * 7 / rho to "your average logged intake (${recent.size} days)"
         } else targets.plannedKgPerWeek to "your calorie target"
         val prediction = Predictor.predict(m, latest.trend, p.targetWeightKg, Trend.rate(weighIns), planned, basis)
+        // Likely range for the goal date: bootstrap of your real weekly losses over up to 12 weeks (Learned.rateRange).
+        val goalRange = runCatching {
+            if (trend.size < 2) null else {
+                fun on(d: Long): Double? {
+                    val a = trend.lastOrNull { it.epochDay <= d } ?: return null; val b = trend.firstOrNull { it.epochDay >= d } ?: return null
+                    return if (a.epochDay == b.epochDay) a.trend else if (b.epochDay - a.epochDay > 14) null
+                    else a.trend + (b.trend - a.trend) * (d - a.epochDay) / (b.epochDay - a.epochDay)
+                }
+                val last = trend.last().epochDay
+                val weekly = (12 downTo 1).mapNotNull { k -> val x = on(last - 7L * k); val y = on(last - 7L * (k - 1)); if (x != null && y != null) x - y else null }
+                uk.matty77o.leanline.engine.Learned.rateRange(weekly)?.let { r ->
+                    fun days(rate: Double) = if (rate <= 0.01) null else Predictor.simulate(m, latest.trend, p.targetWeightKg, rate, "").daysToTarget
+                    GoalRange(days(r.high), days(r.mid), days(r.low), r.weeks, r.mid)
+                }
+            }
+        }.getOrNull()
 
         val lost = p.startWeightKg - latest.trend
         val totalToLose = (p.startWeightKg - p.targetWeightKg).coerceAtLeast(0.01)
@@ -354,7 +374,7 @@ object Calc {
             borrows.filter { it.day + 1 == today }.sumOf { it.kcal },
             scaleChange = scaleChange,
             feastRecovery = recovery,
-            realBurn = realBurn, formulaMaintenance = formulaMaint,
+            realBurn = realBurn, formulaMaintenance = formulaMaint, goalRange = goalRange,
             // Your latest clean weigh-in if you've done one in the last 4 days, else your latest normal one.
             actualLostKg = p.startWeightKg - (weights.filter { uk.matty77o.leanline.engine.WeighContext.decode(it.context).clean && it.epochDay >= today - 3 }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg
                 ?: weights.filter { it.morningKg == null && uk.matty77o.leanline.engine.WeighContext.decode(it.context).emptyStomach != false }.maxWithOrNull(compareBy({ it.epochDay }, { it.minuteOfDay }))?.kg

@@ -441,7 +441,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val allLogsHistory = today.flatMapLatest { dao.logsBetween(it - 28, it) }
     private val ex28 = today.flatMapLatest { dao.exercisesBetween(it - 28, it) }
     // 9 weeks of calories by day, for learning your real calorie burn.
-    private val intake63 = today.flatMapLatest { dao.logsBetween(it - 63, it) }.map { l -> l.groupBy { it.epochDay }.mapValues { (_, e) -> e.sumOf { it.kcal } } }
+    // Days that look incomplete (a usual meal missing, or far under your usual) are left out (Learned.missed).
+    private val intake63 = today.flatMapLatest { dao.logsBetween(it - 120, it) }.map { l ->
+        val days = dayLogs(l)
+        val skip = uk.matty77o.leanline.engine.Learned.incompleteDays(days)
+        days.filter { it.epochDay >= Dates.today() - 63 && it.epochDay !in skip }.associate { it.epochDay to it.kcal }
+    }
+    private fun dayLogs(l: List<FoodLogEntity>) = l.groupBy { it.epochDay }.map { (d, e) ->
+        uk.matty77o.leanline.engine.Learned.DayLog(d, e.sumOf { it.kcal }, e.map { it.meal }.toSet(), e.maxOf { it.minuteOfDay }) }
     val todayExercises = todayEx.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val recentExercises = ex28.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -917,6 +924,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else -> dao.insertFood(food)
         }
         dao.touchFood(id, System.currentTimeMillis())
+        notePick(id)
         // Drinks are measured in ml. Pack labels for drinks are per 100 ml; UK food data is per 100 g, so those ml are
         // turned into grams with the drink's density first (milk is a little heavier than water).
         val liquid = uk.matty77o.leanline.engine.Liquids.isLiquid(food.name, food.isLiquid)
@@ -975,10 +983,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (to == Dates.today()) refreshWidget()
     }
 
-    suspend fun searchLocal(q: String) = if (q.isBlank()) library.value else dao.searchLocal(q.trim())
+    /** Your library first, reordered by what you've picked before for these words (Learned.rerank). */
+    suspend fun searchLocal(q: String): List<FoodEntity> {
+        if (q.isBlank()) return library.value
+        noteQuery(q)
+        return uk.matty77o.leanline.engine.Learned.rerank(dao.searchLocal(q.trim()), { it.id }, q, searchPicks())
+    }
 
     fun searchOnline(q: String) {
         if (q.isBlank()) return
+        noteQuery(q)
         search.value = SearchState.Loading
         viewModelScope.launch {
             search.value = try { SearchState.Results(OpenFoodFacts.searchUk(q), q) }
@@ -1346,7 +1360,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             n.kcal - out, uk.matty77o.leanline.engine.BodyComposition.fatMassKg(dash.metabolic.body(dash.trendKg)),
             a.kg - (a.morningKg ?: a.kg), b.kg - (b.morningKg ?: b.kg))
         val title = "${uk.matty77o.leanline.ui.signedKg(b.kg - a.kg)} from ${Dates.uk(a.epochDay)} ${Dates.time(a.minuteOfDay)} to ${Dates.uk(b.epochDay)} ${Dates.time(b.minuteOfDay)}"
-        title to uk.matty77o.leanline.engine.ScaleChange.explain(b.kg - a.kg, inputs)
+        val base = uk.matty77o.leanline.engine.ScaleChange.explain(b.kg - a.kg, inputs)
+        // Your own pattern, learned from past weigh-ins: what the day before usually does to your reading.
+        val learned = runCatching { waterModel() }.getOrNull()?.let { w ->
+            val prevDay = dao.logsRange(b.epochDay - 1, b.epochDay - 1)
+            if (prevDay.sumOf { it.kcal } < 800) return@let null
+            val past = dao.logsRange(b.epochDay - 29, b.epochDay - 2).groupBy { it.epochDay }.values.filter { d -> d.sumOf { it.kcal } >= 800 }
+            if (past.size < 7) return@let null
+            val effect = w.predict(prevDay.sumOf { it.salt } - past.map { d -> d.sumOf { it.salt } }.average(),
+                prevDay.sumOf { it.carbs } - past.map { d -> d.sumOf { it.carbs } }.average(),
+                prevDay.filter { it.minuteOfDay >= 20 * 60 }.sumOf { it.kcal }, java.time.LocalDate.ofEpochDay(b.epochDay).dayOfWeek.value >= 6)
+            if (kotlin.math.abs(effect) < 0.15) null
+            else uk.matty77o.leanline.engine.Factor("Your usual water swing (learned)", effect,
+                "From ${w.n} of your weigh-ins: after a day like yesterday (salt, carbs, late eating) your scales usually read about ${uk.matty77o.leanline.ui.signedKg(effect)} off your trend. Water, not fat.", "water")
+        }
+        title to (base + listOfNotNull(learned))
     }
 
     // ---------- body: measurements and progress photos ----------
@@ -1402,6 +1430,120 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         uk.matty77o.leanline.engine.Learn.usualPortion(mine.map { Triple(it.grams, it.epochDay, it.meal) }, t, meal.name)
     }
 
+    data class LearnedNote(val id: String, val emoji: String, val title: String, val body: String)
+
+    /** A day that looks incomplete next to your normal days (a usual meal missing, or far fewer calories). */
+    suspend fun missedFor(day: Long): uk.matty77o.leanline.engine.Learned.Missed? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        if (day > t) return@withContext null
+        val days = dayLogs(dao.logsRange(day - 60, day))
+        val d = days.firstOrNull { it.epochDay == day } ?: uk.matty77o.leanline.engine.Learned.DayLog(day, 0.0, emptySet(), 0)
+        uk.matty77o.leanline.engine.Learned.missed(days, d, day < t, if (day == t) Dates.nowMinute() else 1440)?.takeIf { it.looksIncomplete }
+    }
+
+    /** How your weigh-ins move with salt, carbs and late eating (learned, Learned.waterModel). */
+    suspend fun waterModel(): uk.matty77o.leanline.engine.Learned.WaterModel? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val dash = dashboard.value ?: return@withContext null
+        val t = Dates.today()
+        val trend = dash.trend.associate { it.epochDay to it.trend }
+        val logs = dao.logsRange(t - 180, t).groupBy { it.epochDay }
+        val ws = dao.allWeights().filter { it.epochDay >= t - 180 && it.morningKg == null && it.minuteOfDay < 12 * 60 }
+            .groupBy { it.epochDay }.mapNotNull { (d, l) ->
+                val tr = trend[d] ?: return@mapNotNull null
+                val prev = logs[d - 1] ?: return@mapNotNull null
+                if (prev.sumOf { it.kcal } < 800) return@mapNotNull null
+                uk.matty77o.leanline.engine.Learned.WeighDay(d, l.minByOrNull { it.minuteOfDay }!!.kg - tr, prev.sumOf { it.salt }, prev.sumOf { it.carbs },
+                    prev.filter { it.minuteOfDay >= 20 * 60 }.sumOf { it.kcal } + (logs[d]?.filter { it.minuteOfDay < l.minOf { w -> w.minuteOfDay } }?.sumOf { it.kcal } ?: 0.0),
+                    java.time.LocalDate.ofEpochDay(d).dayOfWeek.value >= 6)
+            }
+        uk.matty77o.leanline.engine.Learned.waterModel(ws)
+    }
+
+    // ---------- smarter search: what you pick for which words ----------
+    @Volatile private var lastQuery: Pair<String, Long>? = null
+    private val pickPrefs get() = getApplication<Application>().getSharedPreferences("search_picks", Context.MODE_PRIVATE)
+    fun noteQuery(q: String) { if (q.isNotBlank()) lastQuery = q to System.currentTimeMillis() }
+    private fun notePick(foodId: Long) {
+        val (q, at) = lastQuery ?: return
+        if (System.currentTimeMillis() - at > 15 * 60_000L || foodId == 0L) return
+        lastQuery = null
+        val e = pickPrefs.edit()
+        q.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 2 }.take(4).forEach { w ->
+            val k = "$w|$foodId"; e.putFloat(k, pickPrefs.getFloat(k, 0f) * 0.9f + 1f)
+        }
+        e.apply()
+    }
+    /** Learned picks as word → food → strength. */
+    fun searchPicks(): Map<String, Map<Long, Double>> = pickPrefs.all.mapNotNull { (k, v) ->
+        val i = k.lastIndexOf('|'); val id = k.substring(i + 1).toLongOrNull() ?: return@mapNotNull null
+        Triple(k.substring(0, i), id, (v as? Float)?.toDouble() ?: return@mapNotNull null)
+    }.groupBy { it.first }.mapValues { (_, l) -> l.associate { it.second to it.third } }
+
+    /** What's in What have I got that will run out within [days] at the rate you're using it, not already on the list. */
+    suspend fun runningOut(days: Double = 3.0): List<uk.matty77o.leanline.engine.Learned.RunOut> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val logs = dao.logsRange(t - 28, t)
+        val onList = dao.shoppingNow().filter { !it.done }.map { it.name.lowercase() }
+        dao.pantryNow().mapNotNull { p ->
+            val key = p.name.lowercase()
+            if (onList.any { it.contains(key) || key.contains(it) }) return@mapNotNull null
+            val used = logs.filter { l -> l.name.lowercase().let { it.contains(key) || (key.length > 4 && key.contains(it)) } }.map { it.epochDay to it.grams }
+            uk.matty77o.leanline.engine.Learned.runOut(p.name, p.gramsLeft, used, t)?.takeIf { it.daysLeft <= days }
+        }.sortedBy { it.daysLeft }
+    }
+
+    /** Everything Lemy has learned about you, as short cards (Insights). */
+    suspend fun learned(): List<LearnedNote> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val out = mutableListOf<LearnedNote>()
+        val logs = dao.logsRange(t - 70, t)
+        fun hour(h: Int) = when { h == 0 || h == 24 -> "midnight"; h == 12 -> "noon"; h < 12 -> "${h}am"; else -> "${h - 12}pm" }
+        uk.matty77o.leanline.engine.Learned.missed(dayLogs(logs), dayLogs(logs).firstOrNull { it.epochDay == t - 1 }
+            ?: uk.matty77o.leanline.engine.Learned.DayLog(t - 1, 0.0, emptySet(), 0), true)?.takeIf { it.looksIncomplete }?.let { m ->
+            out += LearnedNote("missed", "📝", "Yesterday looks unfinished",
+                (if (m.missingMeals.isNotEmpty()) "No ${m.missingMeals.joinToString(" or ") { it.lowercase() }} logged. " else "") +
+                "${f0(m.kcal)} kcal against your usual ${f0(m.usualKcal)}. If you missed something, add it; " +
+                "either way it's left out when Lemy learns your real calorie burn.")
+        }
+        val days = dao.daysRange(t - 70, t)
+        uk.matty77o.leanline.engine.Learned.stepForecast(days.mapNotNull { d -> d.steps?.let { d.epochDay to it } }.toMap(), t)?.let { f ->
+            val dow = java.time.LocalDate.ofEpochDay(t).dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
+            out += LearnedNote("steps", "👟", "Today's steps: about ${"%,d".format(java.util.Locale.UK, f.steps)}",
+                "That's your usual $dow (from the last ${f.basedOn}). Your budget only goes up as the real steps come in, so nothing is counted early.")
+        }
+        uk.matty77o.leanline.engine.Learned.snackRisks(logs.map { uk.matty77o.leanline.engine.Learned.Eaten(it.epochDay, it.minuteOfDay, it.kcal) }, t).firstOrNull()?.let { r ->
+            val day = java.time.DayOfWeek.of(r.dayOfWeek ?: 1).getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)
+            out += LearnedNote("snackrisk", "🍫", "${day}s, ${hour(r.fromHour)} to ${hour(r.toHour)}",
+                "You usually eat about ${f0(r.extraKcal)} kcal more then than at the same time on other days (${r.times} of the last few ${day}s). " +
+                "Planning a snack you enjoy for then can help.")
+        }
+        val kcalByDay = dayLogs(logs).associate { it.epochDay to it.kcal }
+        val skip = uk.matty77o.leanline.engine.Learned.incompleteDays(dayLogs(logs))
+        val pairs = days.mapNotNull { d -> d.sleepHours?.let { s -> kcalByDay[d.epochDay]?.takeIf { d.epochDay < t && d.epochDay !in skip && it >= 800 }?.let { s to it } } }
+        uk.matty77o.leanline.engine.Learned.sleepLink(pairs)?.let { s ->
+            out += LearnedNote("sleep", "😴", "Short nights, bigger days",
+                "After nights under ${d1(s.shortNightHours)} hours you eat about ${f0(s.extraKcal)} kcal more (${s.n} nights). Sleep can be worth protecting.")
+        }
+        waterModel()?.let { w ->
+            val parts = listOfNotNull(
+                (w.perSaltG * 3).takeIf { kotlin.math.abs(it) >= 0.1 }?.let { "${uk.matty77o.leanline.ui.signedKg(it)} the morning after 3 g more salt than usual" },
+                w.perCarbs100g.takeIf { kotlin.math.abs(it) >= 0.1 }?.let { "${uk.matty77o.leanline.ui.signedKg(it)} after 100 g more carbs" },
+                w.perLate500.takeIf { kotlin.math.abs(it) >= 0.1 }?.let { "${uk.matty77o.leanline.ui.signedKg(it)} after 500 kcal late in the evening" },
+                w.weekend.takeIf { kotlin.math.abs(it) >= 0.1 }?.let { "${uk.matty77o.leanline.ui.signedKg(it)} at weekends" })
+            if (parts.isNotEmpty()) out += LearnedNote("water", "💧", "How your scales swing",
+                "From ${w.n} weigh-ins: ${parts.joinToString("; ")}. That's water, not fat, and it goes again.")
+        }
+        glucoseModel()?.let { g ->
+            g.walk15?.takeIf { it <= -0.2 }?.let { out += LearnedNote("walk", "🚶", "Walks after meals",
+                "With a 15-minute walk in the 2 hours after eating, your rise is usually about ${uk.matty77o.leanline.ui.d1(-it)} mmol/L lower (${g.walkMeals} meals). Information only.") }
+            g.sleepHourLess?.takeIf { it >= 0.2 }?.let { out += LearnedNote("sleepglu", "🌙", "Sleep and your glucose",
+                "After an hour less sleep, meals usually take you about ${uk.matty77o.leanline.ui.d1(it)} mmol/L higher. Information only.") }
+        }
+        runningOut().take(3).forEach { r -> out += LearnedNote("run_" + r.name, "🛒", "${r.name} is running low",
+            "At your usual ${f0(r.perDay)} g a day, it lasts about ${if (r.daysLeft < 1) "less than a day" else "${f0(r.daysLeft)} day${if (r.daysLeft >= 1.5) "s" else ""}"}. Add it from your shopping list.") }
+        out
+    }
+
     @Volatile private var glucoseModelCache: Pair<Long, uk.matty77o.leanline.engine.Learn.GlucoseModel?>? = null
     /**
      * Your own glucose pattern, learned from meals in the last 120 days that have CGM readings around them (ridge
@@ -1416,6 +1558,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val readings = cgm.map { uk.matty77o.leanline.engine.FoodGlucose.Reading(it.epochMs, it.mmol) }.sortedBy { it.ms }
             // A meal: everything logged within 30 minutes of its first item, with nothing else eaten in the 2 hours after.
             val logs = dao.logsRange(t - 120, t).filter { it.kcal > 0 }.sortedWith(compareBy({ it.epochDay }, { it.minuteOfDay }))
+            val ex = dao.exercisesRange(t - 120, t)
+            val sleep = dao.daysRange(t - 120, t).associate { it.epochDay to it.sleepHours }
             val meals = mutableListOf<List<FoodLogEntity>>()
             logs.forEach { l -> val last = meals.lastOrNull()
                 if (last != null && last[0].epochDay == l.epochDay && l.minuteOfDay - last[0].minuteOfDay <= 30) meals[meals.size - 1] = last + l else meals += listOf(l) }
@@ -1423,8 +1567,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val data = clean.mapNotNull { m ->
                 val s = uk.matty77o.leanline.engine.FoodGlucose.summarise(listOf(uk.matty77o.leanline.engine.FoodGlucose.Time(ms(m[0].epochDay, m[0].minuteOfDay), false)), readings, 1)
                     ?: return@mapNotNull null
+                val at = m[0].minuteOfDay
+                val active = ex.filter { it.epochDay == m[0].epochDay && it.minuteOfDay in at..(at + 120) }.sumOf { it.minutes }
                 uk.matty77o.leanline.engine.Learn.Meal(m.sumOf { it.carbs }, m.sumOf { it.sugars }, m.sumOf { it.fibre }, m.sumOf { it.fat }, m.sumOf { it.protein },
-                    m[0].minuteOfDay, s.avgRise)
+                    at, s.avgRise, active, sleep[m[0].epochDay])
             }
             uk.matty77o.leanline.engine.Learn.glucoseModel(data)
         }

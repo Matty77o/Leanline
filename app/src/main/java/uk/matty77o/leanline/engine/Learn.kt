@@ -123,22 +123,36 @@ object Learn {
     }
 
     // ---------------------------------------------------------------- 4. glucose and food patterns
-    data class Meal(val carbs: Double, val sugars: Double, val fibre: Double, val fat: Double, val protein: Double, val minute: Int, val rise: Double)
+    data class Meal(val carbs: Double, val sugars: Double, val fibre: Double, val fat: Double, val protein: Double, val minute: Int, val rise: Double,
+                    /** Minutes of walking or exercise starting within 2 hours after the meal. */
+                    val activeMinAfter: Double = 0.0,
+                    /** Sleep the night before, when known. */
+                    val sleepHours: Double? = null)
 
     class GlucoseModel(private val w: DoubleArray, private val mu: DoubleArray, private val sd: DoubleArray, val meals: Int, val rmse: Double) {
-        fun predict(carbs: Double, sugars: Double, fibre: Double, fat: Double, protein: Double, minute: Int): Double {
-            val x = features(carbs, sugars, fibre, fat, protein, minute)
+        /** How much the rise changes per unit of feature [j] (0 carbs … 7 active minutes, 8 sleep hours), in mmol/L. */
+        fun perUnit(j: Int) = w[j + 1] / sd[j]
+        /** Change in the rise from a 15-minute walk after eating (negative = lower), or null with too few walks to tell. */
+        var walkMeals = 0
+        val walk15: Double? get() = if (walkMeals >= 5) perUnit(7) * 15 else null
+        /** Change in the rise after an hour less sleep. */
+        var sleepMeals = 0
+        val sleepHourLess: Double? get() = if (sleepMeals >= 10) -perUnit(8) else null
+
+        fun predict(carbs: Double, sugars: Double, fibre: Double, fat: Double, protein: Double, minute: Int, activeMinAfter: Double = 0.0, sleepHours: Double? = null): Double {
+            val x = features(carbs, sugars, fibre, fat, protein, minute, activeMinAfter, sleepHours ?: mu[8])
             var y = w[0]
             for (i in x.indices) y += w[i + 1] * (x[i] - mu[i]) / sd[i]
             return y.coerceAtLeast(0.0)
         }
     }
 
-    private fun features(carbs: Double, sugars: Double, fibre: Double, fat: Double, protein: Double, minute: Int): DoubleArray {
+    private fun features(carbs: Double, sugars: Double, fibre: Double, fat: Double, protein: Double, minute: Int, active: Double, sleep: Double): DoubleArray {
         val h = minute / 60.0
         return doubleArrayOf(carbs, sugars, fibre, fat, protein,
             if (h < 11) 1.0 else 0.0, // morning: many people rise more after breakfast
-            if (h >= 21 || h < 4) 1.0 else 0.0)
+            if (h >= 21 || h < 4) 1.0 else 0.0,
+            active.coerceIn(0.0, 90.0), sleep.coerceIn(3.0, 11.0))
     }
 
     /**
@@ -147,7 +161,9 @@ object Learn {
      */
     fun glucoseModel(meals: List<Meal>, lambda: Double = 3.0): GlucoseModel? {
         if (meals.size < 12) return null
-        val X = meals.map { features(it.carbs, it.sugars, it.fibre, it.fat, it.protein, it.minute) }
+        val sleepKnown = meals.mapNotNull { it.sleepHours }
+        val sleepMean = if (sleepKnown.isEmpty()) 7.0 else sleepKnown.average()
+        val X = meals.map { features(it.carbs, it.sugars, it.fibre, it.fat, it.protein, it.minute, it.activeMinAfter, it.sleepHours ?: sleepMean) }
         val y = meals.map { it.rise }
         val p = X[0].size
         val mu = DoubleArray(p) { j -> X.sumOf { it[j] } / X.size }
@@ -160,8 +176,11 @@ object Learn {
         val wv = solve(A, bv) ?: return null
         val w = DoubleArray(p + 1).also { it[0] = yMean; for (i in 0 until p) it[i + 1] = wv[i] }
         val m = GlucoseModel(w, mu, sd, meals.size, 0.0)
-        val rmse = sqrt(meals.sumOf { val e = m.predict(it.carbs, it.sugars, it.fibre, it.fat, it.protein, it.minute) - it.rise; e * e } / meals.size)
-        return GlucoseModel(w, mu, sd, meals.size, rmse)
+        val rmse = sqrt(meals.sumOf { val e = m.predict(it.carbs, it.sugars, it.fibre, it.fat, it.protein, it.minute, it.activeMinAfter, it.sleepHours) - it.rise; e * e } / meals.size)
+        return GlucoseModel(w, mu, sd, meals.size, rmse).also { g ->
+            g.walkMeals = meals.count { it.activeMinAfter >= 10 }
+            g.sleepMeals = sleepKnown.size
+        }
     }
 
     /** Gaussian elimination with partial pivoting. */

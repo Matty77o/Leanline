@@ -64,6 +64,7 @@ fun ShoppingScreen(vm: AppViewModel) {
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("Add to list") }
             }
         }
+        item(key = "runningout") { RunningOutCard(vm, pantry.size, items.size) }
         if (items.isEmpty()) item { uk.matty77o.leanline.ui.EmptyState("🛒", "Your list is empty", "Add things above, send a recipe's ingredients here, or plan the week's meals and Lemy fills it in.") }
         if (recipes.isNotEmpty()) item {
             AppCard {
@@ -124,6 +125,27 @@ fun ShoppingScreen(vm: AppViewModel) {
                     }
                 } }
                 if (items.isNotEmpty()) Note("Tap to tick, swipe left to remove.")
+            }
+        }
+    }
+}
+
+/** Things in What have I got that will run out in the next few days at the rate you use them (learned). Tap to add. */
+@Composable
+private fun RunningOutCard(vm: AppViewModel, pantryCount: Int, listCount: Int) {
+    var list by remember(pantryCount, listCount) { mutableStateOf<List<uk.matty77o.leanline.engine.Learned.RunOut>>(emptyList()) }
+    LaunchedEffect(pantryCount, listCount) { list = runCatching { vm.runningOut() }.getOrDefault(emptyList()) }
+    if (list.isEmpty()) return
+    AppCard {
+        CardTitle("Running low soon", "learned from your diary")
+        list.take(5).forEach { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(if (r.daysLeft < 1) "Less than a day left" else "About ${uk.matty77o.leanline.ui.f0(r.daysLeft)} day${if (r.daysLeft >= 1.5) "s" else ""} left",
+                        style = MaterialTheme.typography.bodySmall, color = uk.matty77o.leanline.ui.Muted)
+                }
+                uk.matty77o.leanline.ui.TonalPillButton(onClick = { vm.addShopping(r.name) }) { Text("Add") }
             }
         }
     }

@@ -591,6 +591,10 @@ private fun Prediction(m: DashboardModel) = AppCard {
         Stat("per month", "${f2(p.monthlyLossKg)} kg", Modifier.weight(1f))
     }
     Spacer(Modifier.height(8.dp))
+    m.goalRange?.takeIf { it.likelyDays != null }?.let { g ->
+        KeyValue("Likely window (learned)", "${g.earlyDays?.let { Dates.uk(Dates.today() + it) } ?: "-"} to ${g.lateDays?.let { Dates.uk(Dates.today() + it) } ?: "later"}",
+            "8 in 10 chance, from your real weekly losses over ${g.weeks} weeks. Most likely ${Dates.uk(Dates.today() + g.likelyDays!!)}.")
+    }
     KeyValue("Conservative", p.conservative.daysToTarget?.let { Dates.uk(Dates.today() + it) } ?: "-")
     KeyValue("Best case", p.best.daysToTarget?.let { Dates.uk(Dates.today() + it) } ?: "-")
     Expandable("Why this date") {

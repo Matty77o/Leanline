@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
+        "🧠 Lemy learns more about you, all on your phone, and shares it in Insights under \"Learned on your phone\":",
         "🥛 Drinks are in ml, everywhere: coffee and milk, Irn Bru, juice and the rest switch to ml by themselves, stay in ml when you change them later, and the right weight is worked out for UK food data that's per 100 g. Tap a cup, glass, mug, can or pint to fill it in. Drinks get the stricter drink traffic lights.",
         "🍳 How was it cooked? Pick boiled, steamed, roasted, grilled, fried, air fried, microwaved or stewed, and whether you weighed it raw or cooked: the weight is converted for the label (grilled chicken shrinks, rice swells). Add the oil if it was fried.",
         "🍝 Recipes with parts on the plate (rice and meatballs, chicken and potatoes) ask how much of each you had, plus how much of the sauce.",

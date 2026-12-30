@@ -132,6 +132,7 @@ fun DiaryScreen(vm: AppViewModel, m: DashboardModel) {
         // Plan ahead: future days hold planned food (counted only once ticked); copy a day or a meal anywhere.
         item { PlanAndCopy(vm, m, day, logs.isNotEmpty()) }
         if (!rest) item { DiaryNutritionSummary(total, m) }
+        if (!rest) item(key = "missed") { MissedNote(vm, day, logs.size) }
         else item { uk.matty77o.leanline.ui.Note(if (feastDay != null && !onBreakNow && restEnd <= System.currentTimeMillis()) "${feastDay.emoji} ${feastDay.name}: unlimited, no need to log. Anything you do log is just for you." else if (onBreakNow) "On a break: no calories or targets until it ends. Logging is optional." else "Rest mode after a seizure: no calories or targets until the pause ends. Logging is optional.") }
         item {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -914,3 +915,18 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
 
 /** "ml" for drinks, "g" for everything else. */
 internal fun unitOf(liquid: Boolean) = if (liquid) "ml" else "g"
+
+/** A day that looks unfinished next to your normal days (learned on the phone). Never changes anything itself. */
+@Composable
+private fun MissedNote(vm: AppViewModel, day: Long, count: Int) {
+    var m by remember(day, count) { mutableStateOf<uk.matty77o.leanline.engine.Learned.Missed?>(null) }
+    androidx.compose.runtime.LaunchedEffect(day, count) { m = runCatching { vm.missedFor(day) }.getOrNull() }
+    val x = m ?: return
+    if (x.missingMeals.isEmpty() && day == Dates.today()) return
+    uk.matty77o.leanline.ui.AppCard {
+        Text("📝 " + (if (x.missingMeals.isNotEmpty()) "No ${x.missingMeals.joinToString(" or ") { it.lowercase() }} logged yet" else "This day looks unfinished"),
+            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text("You usually log it, and your days are usually around ${f0(x.usualKcal)} kcal. If you missed something, add it. " +
+            "Unfinished days are left out when Lemy learns your real calorie burn.", style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
+}

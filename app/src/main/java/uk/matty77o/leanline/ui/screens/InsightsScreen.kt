@@ -53,6 +53,8 @@ fun InsightsScreen(vm: AppViewModel) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var patterns by remember { mutableStateOf<List<uk.matty77o.leanline.engine.Patterns.Pattern>?>(null) }
     LaunchedEffect(Unit) { patterns = runCatching { uk.matty77o.leanline.insights.LemyInsights.snapshot(ctx, force = true).patterns }.getOrDefault(emptyList()) }
+    var learnedNotes by remember { mutableStateOf<List<AppViewModel.LearnedNote>?>(null) }
+    LaunchedEffect(dash != null) { if (dash != null) learnedNotes = runCatching { vm.learned() }.getOrDefault(emptyList()) }
     var auto by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.autoShow(ctx)) }
     var notify by remember { mutableStateOf(uk.matty77o.leanline.insights.LemyInsights.notify(ctx)) }
     SubPage("${uk.matty77o.leanline.lemy.LemyName.value}'s insights", { nav.pop() }, "Patterns and tips from your own food, movement, sleep, weight and mood") {
@@ -68,6 +70,15 @@ fun InsightsScreen(vm: AppViewModel) {
                 ToggleCardRow("Play automatically once each morning and evening", auto) { auto = it; uk.matty77o.leanline.insights.LemyInsights.setAutoShow(ctx, it) }
                 ToggleCardRow("Notify me when a story is ready", notify) { notify = it; uk.matty77o.leanline.insights.LemyInsights.setNotify(ctx, it) }
             }
+        }
+        val ln = learnedNotes
+        if (!ln.isNullOrEmpty()) {
+            item { Text("Learned on your phone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp)) }
+            ln.forEach { n -> item(key = "learn_" + n.id) { AppCard {
+                Text("${n.emoji} ${n.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(n.body, style = MaterialTheme.typography.bodyMedium, color = Muted)
+            } } }
+            item { Note("Worked out on your phone from your own diary, weigh-ins, steps and sleep. No AI, and nothing is sent anywhere.", Modifier.padding(horizontal = 24.dp)) }
         }
         item { Text("Patterns in your data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 24.dp, top = 12.dp)) }
         val ps = patterns

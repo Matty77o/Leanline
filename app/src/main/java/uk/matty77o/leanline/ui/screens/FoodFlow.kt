@@ -820,7 +820,9 @@ private fun LearnedGlucoseCard(vm: AppViewModel, n: uk.matty77o.leanline.engine.
         uk.matty77o.leanline.ui.KeyValue("Meals like this", "about +${uk.matty77o.leanline.ui.d1(rise)} mmol/L",
             "Typical rise in the 2 hours after, give or take ${uk.matty77o.leanline.ui.d1(m.rmse)}",
             if (rise >= 3) OneUi.Red else if (rise >= 1.5) OneUi.Orange else OneUi.Green)
-        Note("Learned on your phone from your own meals and CGM readings: carbs, sugars, fibre, fat, protein and time of day. " +
+        m.walk15?.takeIf { it <= -0.2 }?.let { Text("🚶 A 15-minute walk afterwards usually means about ${uk.matty77o.leanline.ui.d1(-it)} mmol/L less for you.",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
+        Note("Learned on your phone from your own meals and CGM readings: carbs, sugars, fibre, fat, protein, time of day, walks after and sleep. " +
             "For your information only. Insulin, activity and illness aren't in it. Not treatment or insulin advice; talk to your diabetes team about patterns.")
     }
 }
