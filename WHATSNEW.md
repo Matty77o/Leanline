@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- **Fixed: cheating the exercise lock.** Tuck jump burpees no longer count if you just squat and stand up: you have to get down to the floor and your feet have to leave the ground on the jump. Sky punches only count when your arm goes straight up above your head, not when you wave or wiggle your arms in front of you.
 - **Stories like Snapchat.** Once you've watched a story it leaves the row on Today, and comes back when there's a new one. With nothing new to watch, the row disappears. You can rewatch any of them in Me → Lemy's insights.
 - **Long-press shortcuts.** Hold Lemy's icon for Scan a barcode, +250 ml water, Start a walk or Weigh in, without going through the app first.
 - **Quick Settings tiles.** Add "+250 ml water" and "Start a walk" to the panel you pull down from the top of the screen. Water is added straight away, with today's total shown on the tile.

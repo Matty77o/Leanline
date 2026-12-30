@@ -270,7 +270,8 @@ internal fun PoseCamera(onBody: (Body) -> Unit) {
                     if (pose.allPoseLandmarks.isNotEmpty()) latest.value(Body(
                         pt(PoseLandmark.LEFT_SHOULDER), pt(PoseLandmark.RIGHT_SHOULDER), pt(PoseLandmark.LEFT_HIP), pt(PoseLandmark.RIGHT_HIP),
                         pt(PoseLandmark.LEFT_KNEE), pt(PoseLandmark.RIGHT_KNEE), pt(PoseLandmark.LEFT_ANKLE), pt(PoseLandmark.RIGHT_ANKLE),
-                        pt(PoseLandmark.LEFT_WRIST), pt(PoseLandmark.RIGHT_WRIST)))
+                        pt(PoseLandmark.LEFT_WRIST), pt(PoseLandmark.RIGHT_WRIST),
+                        pt(PoseLandmark.LEFT_ELBOW), pt(PoseLandmark.RIGHT_ELBOW)))
                 }.addOnCompleteListener { proxy.close() }
             }
             runCatching {

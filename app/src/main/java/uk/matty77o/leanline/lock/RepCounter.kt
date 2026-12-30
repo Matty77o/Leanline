@@ -11,7 +11,8 @@ data class Pt(val x: Float, val y: Float, val seen: Float = 1f)
 data class Body(
     val lShoulder: Pt?, val rShoulder: Pt?, val lHip: Pt?, val rHip: Pt?,
     val lKnee: Pt?, val rKnee: Pt?, val lAnkle: Pt?, val rAnkle: Pt?,
-    val lWrist: Pt?, val rWrist: Pt?
+    val lWrist: Pt?, val rWrist: Pt?,
+    val lElbow: Pt? = null, val rElbow: Pt? = null
 )
 
 enum class Move(val label: String, val how: String, val met: Double, val repSeconds: Double, val paired: Boolean = false, val gentle: Boolean = false) {
@@ -63,6 +64,8 @@ class RepCounter(val move: Move) {
         private set
     // Burpees/squats: where your shoulders sit when you're standing, and your standing torso size.
     private var standShoulderY: Float? = null
+    // Where your feet are when you stand: a jump has to actually lift them off the floor.
+    private var standAnkleY: Float? = null
     private var tuckDone = false
     private val burpee get() = move == Move.BURPEES || move == Move.TUCK_JUMP_BURPEES
     private var skateBase: Float? = null
@@ -108,12 +111,14 @@ class RepCounter(val move: Move) {
         if (!shoulders || !hips) {
             // Dropping to the floor often takes you out of view: if you were on the way down, that counts as down.
             val sy = standShoulderY; val ly = lastShoulderY
-            if (burpee && !phaseOpen && sy != null && ly != null && ly > sy + standTorso * 0.35f) {
+            // (Only when you were already well on the way down and stay out of view for a moment, not a quick duck.)
+            if (burpee && !phaseOpen && sy != null && ly != null && ly > sy + standTorso * 0.45f && held("bp-gone", true, 4)) {
                 phaseOpen = true; next = "Now jump back up"; hint = null; return false
             }
             if (!(burpee && phaseOpen)) hint = "Step back so I can see you, head to hips at least."
             return false
         }
+        held("bp-gone", false)
         val sw = dist(b.lShoulder!!, b.rShoulder!!).coerceAtLeast(1f)
         val shoulderY = (b.lShoulder.y + b.rShoulder.y) / 2
         val hipY = (b.lHip!!.y + b.rHip!!.y) / 2
@@ -228,9 +233,17 @@ class RepCounter(val move: Move) {
             }
             Move.SKY_PUNCHES -> {
                 if (!ok(b.lWrist) || !ok(b.rWrist)) { hint = "Step back so I can see your hands above your head."; return false }
-                val top = shoulderY - torso * 0.6f
-                val lUp = held("sp-lu", b.lWrist!!.y < top, 2); val lDown = held("sp-ld", b.lWrist.y > shoulderY, 2)
-                val rUp = held("sp-ru", b.rWrist!!.y < top, 2); val rDown = held("sp-rd", b.rWrist.y > shoulderY, 2)
+                // A real sky punch: the arm goes straight up above the head, more or less over its own shoulder, with the
+                // elbow lifted above the shoulder and the arm nearly straight. Waving or wiggling your arms in front of you,
+                // or a half punch at face height, doesn't count. Back down means the fist returns to the chest.
+                fun punched(w: Pt, e: Pt?, sh: Pt): Boolean {
+                    val high = w.y < shoulderY - torso * 0.75f && abs(w.x - sh.x) < sw * 1.2f
+                    if (e == null || e.seen < 0.5f) return high
+                    return high && e.y < shoulderY - torso * 0.25f && angle(sh, e, w) > 145.0
+                }
+                fun lowered(w: Pt, e: Pt?) = w.y > shoulderY - torso * 0.1f && (e == null || e.seen < 0.5f || e.y > shoulderY - torso * 0.05f)
+                val lUp = held("sp-lu", punched(b.lWrist!!, b.lElbow, b.lShoulder!!), 2); val lDown = held("sp-ld", lowered(b.lWrist, b.lElbow), 2)
+                val rUp = held("sp-ru", punched(b.rWrist!!, b.rElbow, b.rShoulder!!), 2); val rDown = held("sp-rd", lowered(b.rWrist, b.rElbow), 2)
                 if (!leftUp && lUp) { leftUp = true; reps++ } else if (leftUp && lDown) leftUp = false
                 if (!rightUp && rUp) { rightUp = true; reps++ } else if (rightUp && rDown) rightUp = false
                 next = "Punch the sky, then back to your chest"
@@ -308,18 +321,28 @@ class RepCounter(val move: Move) {
                 val dx = abs((b.lShoulder.x + b.rShoulder.x) / 2 - (b.lHip.x + b.rHip.x) / 2)
                 val upright = torso > dx * 1.5f
                 val kneesLow = !ok(b.lKnee) || !ok(b.rKnee) || (b.lKnee!!.y > hipY + torso * 0.5f && b.rKnee!!.y > hipY + torso * 0.5f)
+                val anklesSeen = ok(b.lAnkle) && ok(b.rAnkle)
+                val ankleY = if (anklesSeen) (b.lAnkle!!.y + b.rAnkle!!.y) / 2 else null
                 if (upright && kneesLow && (standTorso == 0f || torso > standTorso * 0.85f)) {
                     standTorso = maxOf(standTorso * 0.98f, torso)
                     val sy = standShoulderY
-                    standShoulderY = if (sy == null) shoulderY else if (shoulderY < sy + standTorso * 0.25f) sy * 0.9f + shoulderY * 0.1f else sy
+                    // Only learn "standing" from standing up tall, so half squats can't slowly drag it down.
+                    standShoulderY = if (sy == null) shoulderY else if (shoulderY < sy + standTorso * 0.08f) sy * 0.9f + shoulderY * 0.1f else sy
+                    if (ankleY != null && !phaseOpen) standAnkleY = standAnkleY?.let { a -> if (ankleY > a - standTorso * 0.05f) a * 0.9f + ankleY * 0.1f else a } ?: ankleY
                 }
                 val sy = standShoulderY ?: shoulderY
                 val st = if (standTorso > 0f) standTorso else torso
-                val down = shoulderY > sy + st * 0.6f || torso < dx * 0.8f
+                // Down means the floor part of a burpee: the body lying flat (side-on), or, facing the camera, shoulders right
+                // down low with the body pointing at you (plank). A squat keeps you upright, so it never counts as down.
+                val down = torso < dx * 0.8f || (shoulderY > sy + st * 1.1f && torso < st * 0.45f)
                 val up = upright && shoulderY < sy + st * 0.25f
                 val isDown = held("bp-down", down); val isUp = held("bp-up", up)
                 // Tuck jump: up off the ground (shoulders above standing height) with both knees pulled up towards the hips.
-                val tucked = move == Move.TUCK_JUMP_BURPEES && ok(b.lKnee) && ok(b.rKnee) && shoulderY < sy - st * 0.12f &&
+                // You have to leave the floor: feet clearly above where they stand (or, if your feet are out of view,
+                // shoulders well above standing height). Standing up quickly from a squat isn't a jump.
+                val sa = standAnkleY
+                val airborne = if (ankleY != null && sa != null) ankleY < sa - st * 0.15f && shoulderY < sy - st * 0.08f else shoulderY < sy - st * 0.25f
+                val tucked = move == Move.TUCK_JUMP_BURPEES && ok(b.lKnee) && ok(b.rKnee) && airborne &&
                     b.lKnee!!.y < hipY + torso * 0.35f && b.rKnee!!.y < hipY + torso * 0.35f
                 if (held("tj-tuck", tucked, 2) && phaseOpen) tuckDone = true
                 if (!phaseOpen && isDown) { phaseOpen = true; tuckDone = false }

@@ -306,4 +306,56 @@ class RepCounterTest {
         repeat(3) { ms.hold(half, 8); ms.hold(st, 8) }
         assertEquals(3, ms.reps)
     }
+
+    // ---- Cheats that mustn't count ----
+    private val deepSquat = Body(Pt(260f, 360f), Pt(340f, 360f), Pt(270f, 520f), Pt(330f, 520f), Pt(210f, 530f), Pt(390f, 530f),
+        Pt(260f, 640f), Pt(340f, 640f), Pt(240f, 600f), Pt(360f, 600f))
+    // Coming up fast from the squat with knees still bent: shoulders back to standing, feet still on the floor.
+    private val risingBent = Body(Pt(260f, 190f), Pt(340f, 190f), Pt(270f, 380f), Pt(330f, 380f), Pt(250f, 440f), Pt(350f, 440f),
+        Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 300f), Pt(370f, 300f))
+
+    @Test fun squattingAndStandingIsNotATuckJumpBurpee() {
+        val c = RepCounter(Move.TUCK_JUMP_BURPEES)
+        c.hold(stand, 10)
+        repeat(5) { c.hold(deepSquat, 8); c.hold(risingBent, 4); c.hold(stand, 8) }
+        assertEquals(0, c.reps)
+    }
+
+    @Test fun halfSquatsCantDragStandingDown() {
+        val c = RepCounter(Move.TUCK_JUMP_BURPEES)
+        c.hold(stand, 10)
+        val halfSquat = Body(Pt(260f, 240f), Pt(340f, 240f), Pt(270f, 430f), Pt(330f, 430f), Pt(260f, 545f), Pt(340f, 545f),
+            Pt(260f, 640f), Pt(340f, 640f), Pt(230f, 400f), Pt(370f, 400f))
+        repeat(20) { c.hold(halfSquat, 6); c.hold(stand, 3) }
+        repeat(3) { c.hold(deepSquat, 8); c.hold(risingBent, 4); c.hold(stand, 8) }
+        assertEquals(0, c.reps)
+    }
+
+    @Test fun wigglingArmsInFrontIsNotASkyPunch() {
+        val c = RepCounter(Move.SKY_PUNCHES)
+        // Hands waving about in front of the face, elbows down at chest height.
+        repeat(6) {
+            c.hold(stand.copy(lWrist = Pt(280f, 110f), rWrist = Pt(320f, 130f), lElbow = Pt(250f, 260f), rElbow = Pt(350f, 260f)), 3)
+            c.hold(stand.copy(lWrist = Pt(290f, 160f), rWrist = Pt(310f, 100f), lElbow = Pt(250f, 260f), rElbow = Pt(350f, 260f)), 3)
+        }
+        assertEquals(0, c.reps)
+    }
+
+    @Test fun properSkyPunchesWithElbowsCount() {
+        val c = RepCounter(Move.SKY_PUNCHES)
+        val chest = stand.copy(lWrist = Pt(270f, 230f), rWrist = Pt(330f, 230f), lElbow = Pt(240f, 300f), rElbow = Pt(360f, 300f))
+        repeat(3) {
+            c.hold(chest.copy(lWrist = Pt(255f, 20f), lElbow = Pt(258f, 110f)), 3); c.hold(chest, 3)
+            c.hold(chest.copy(rWrist = Pt(345f, 20f), rElbow = Pt(342f, 110f)), 3); c.hold(chest, 3)
+        }
+        assertEquals(6, c.reps)
+    }
+
+    @Test fun bentArmHalfPunchDoesNotCount() {
+        val c = RepCounter(Move.SKY_PUNCHES)
+        val chest = stand.copy(lWrist = Pt(270f, 230f), rWrist = Pt(330f, 230f), lElbow = Pt(240f, 300f), rElbow = Pt(360f, 300f))
+        // Fist up by the face but the elbow is out to the side at shoulder height: a bent arm, not a punch.
+        repeat(4) { c.hold(chest.copy(lWrist = Pt(255f, 40f), lElbow = Pt(170f, 190f)), 3); c.hold(chest, 3) }
+        assertEquals(0, c.reps)
+    }
 }
