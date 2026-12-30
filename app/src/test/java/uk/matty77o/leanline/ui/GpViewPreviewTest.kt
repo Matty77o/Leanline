@@ -20,6 +20,9 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h891dp-xhdpi")
 class GpViewPreviewTest {
+    // The app sets this at start-up; the tests use a plain Application, so set it here to draw Lemy's real icon.
+    @org.junit.Before fun logo() { uk.matty77o.leanline.report.DoctorReport.appContext = androidx.test.core.app.ApplicationProvider.getApplicationContext() }
+
     @Test fun pages() {
         val d = uk.matty77o.leanline.report.ReportRenderTest().sample()
         val dir = File("build/lemy-preview").apply { mkdirs() }

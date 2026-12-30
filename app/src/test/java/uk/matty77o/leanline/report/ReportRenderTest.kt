@@ -24,6 +24,9 @@ import kotlin.random.Random
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = android.app.Application::class)
 class ReportRenderTest {
+    // The app sets this at start-up; the tests use a plain Application, so set it here to draw Lemy's real icon.
+    @org.junit.Before fun logo() { uk.matty77o.leanline.report.DoctorReport.appContext = androidx.test.core.app.ApplicationProvider.getApplicationContext() }
+
     private val zone = ZoneId.of("UTC")
     private val from = java.time.LocalDate.of(2030, 1, 7).toEpochDay()
     private val to = from + 27

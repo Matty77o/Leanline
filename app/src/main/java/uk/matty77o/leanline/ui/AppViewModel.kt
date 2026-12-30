@@ -678,6 +678,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- report for your doctor ----------
     suspend fun buildReport(fromDay: Long, toDay: Long): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         // Saved in the app's own files so earlier reports stay available to reopen and share.
+        uk.matty77o.leanline.report.DoctorReport.appContext = getApplication()
         uk.matty77o.leanline.report.DoctorReport.write(reportsDir(), null, reportData(fromDay, toDay))
     }
 
