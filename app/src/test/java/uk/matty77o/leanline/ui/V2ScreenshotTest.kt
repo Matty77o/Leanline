@@ -162,6 +162,47 @@ class V2ScreenshotTest {
     @Test fun storyWins() = story(2)
     @Test fun storyEnd() = story(3)
 
+    // LemyPoints, with made-up example recipes.
+    private fun lpRecipe(name: String, meal: String, kcal: Double, protein: Double, sat: Double, sugar: Double, fibre: Double, salt: Double,
+                         stars: Double = 0.0, ratings: Int = 0, place: String? = null) =
+        uk.matty77o.leanline.net.LemyPointsCloud.Recipe("u-$name", name, if (place != null) "@$place" else "English", meal, 2, 25,
+            listOf("Chop everything.", "Cook for 20 minutes, stirring now and then.", "Season and serve."), "Sample cook", 0, 3, 0, false,
+            listOf(uk.matty77o.leanline.net.LemyPointsCloud.Ingredient("Example chicken breast", 250.0,
+                uk.matty77o.leanline.engine.Nutrients(kcal * 0.6, protein * 0.8, 2.0, sat * 0.5, 0.0, 0.0, 0.0, salt * 0.3)),
+                uk.matty77o.leanline.net.LemyPointsCloud.Ingredient("Example mixed vegetables", 300.0,
+                uk.matty77o.leanline.engine.Nutrients(kcal * 0.267, protein * 0.13, 1.0, sat * 0.33, 10.0, sugar * 0.67, fibre * 0.67, salt * 0.5))),
+            stars, ratings)
+    private val lpList = listOf(
+        lpRecipe("Example chicken and vegetable stir-fry", "dinner", 420.0, 38.0, 2.0, 9.0, 7.0, 1.4, 4.6, 12),
+        lpRecipe("Example lentil soup", "lunch", 300.0, 18.0, 0.8, 6.0, 9.0, 1.2, 4.2, 5),
+        lpRecipe("Example quark with strawberries", "snack", 104.0, 15.0, 0.1, 10.0, 3.8, 0.1),
+        lpRecipe("Example Greens soup", "lunch", 146.0, 10.0, 0.5, 3.8, 5.3, 1.6, place = "Pret"),
+    )
+
+    @Composable
+    private fun LpHome() = androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        androidx.compose.material3.Text("LemyPoints", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 24.dp))
+        uk.matty77o.leanline.ui.screens.LpHero(2, 11.0, listOf("F", "S", "S", "M", "T", "W", "T").mapIndexed { i, d -> d to (i % 3 != 1) })
+        Box(Modifier.padding(horizontal = 16.dp)) { PillRow(listOf("Lemy's", "Everyone's", "Yours"), 1) {} }
+        uk.matty77o.leanline.ui.screens.LpChipRow { listOf("All", "Breakfast", "Lunch", "Dinner", "Snack", "🍽️ Eating out").forEachIndexed { i, l -> Pill(l, i == 0) {} } }
+        lpList.chunked(2).forEach { uk.matty77o.leanline.ui.screens.LpTileRow(it) {} }
+    }
+
+    @Composable
+    private fun LpDetail() = androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().padding(top = 24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+        item { uk.matty77o.leanline.ui.screens.LpDetailHeader(lpList[0]) }
+        item { AppCard { uk.matty77o.leanline.ui.screens.LpBreakdown(lpList[0]) } }
+        item { AppCard { uk.matty77o.leanline.ui.screens.LpIngredients(lpList[0]) } }
+        item { AppCard { uk.matty77o.leanline.ui.screens.LpMethod(lpList[0].steps, uk.matty77o.leanline.ui.screens.lpMealColour(lpList[0])) } }
+    }
+
+    @Test fun lpHomeLight() = shot("v2-lp-home-light") { LpHome() }
+    @Config(qualifiers = "+night") @Test fun lpHomeDark() = shot("v2-lp-home-dark") { LpHome() }
+    @Test fun lpDetailLight() = shot("v2-lp-recipe-light") { LpDetail() }
+    @Config(qualifiers = "+night") @Test fun lpDetailDark() = shot("v2-lp-recipe-dark") { LpDetail() }
+
     @Test fun sugarRings() = shot("v2-rings-sugar") {
         val h = hero.copy(sugars = 18.0, sugarsT = 30.0, fibre = 14.0, fibreT = 30.0,
             layout = uk.matty77o.leanline.engine.TodayRings.Layout(uk.matty77o.leanline.engine.TodayRings.Metric.SUGARS,

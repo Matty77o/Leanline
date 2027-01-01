@@ -101,20 +101,8 @@ fun LemyPointsToday(vm: AppViewModel, logs: List<FoodLogEntity>, onOpen: (() -> 
     val meals = lp.map { it.foodId ?: it.name.hashCode().toLong() }.toSet().size
     var week by remember { mutableStateOf<List<Pair<Long, Int>>>(emptyList()) }
     LaunchedEffect(logs.size) { week = runCatching { vm.lemyPointsWeek() }.getOrDefault(emptyList()) }
-    AppCard(onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("LemyPoints meals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(if (meals == 0) "Proven healthy meals, ready to cook or pick up" else
-                    "$meals today · ${f0(lp.sumOf { it.lemyPoints ?: 0.0 })} LP", style = MaterialTheme.typography.bodyMedium, color = Muted)
-            }
-            Box(Modifier.size(52.dp).clip(CircleShape).background(OneUi.Green.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                Text("$meals", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = OneUi.Green)
-            }
-        }
-        if (week.any { it.second > 0 }) uk.matty77o.leanline.ui.MiniBars(week.map { it.second.toDouble() }, uk.matty77o.leanline.ui.dayLetters(week.last().first, week.size),
-            OneUi.Green, caption = "LemyPoints meals, last 7 days", modifier = Modifier.padding(top = 10.dp))
-    }
+    val letters = if (week.isEmpty()) emptyList() else uk.matty77o.leanline.ui.dayLetters(week.last().first, week.size)
+    LpHero(meals, lp.sumOf { it.lemyPoints ?: 0.0 }, week.mapIndexed { i, (_, c) -> letters.getOrElse(i) { "" } to (c > 0) }, onClick = onOpen)
 }
 
 private val MEALS = listOf("all" to "All", "breakfast" to "Breakfast", "lunch" to "Lunch", "dinner" to "Dinner", "snack" to "Snack")
@@ -167,7 +155,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
             }
         }
         if (tab <= 1) item {
-            FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LpChipRow {
                 MEALS.forEach { (k, l) -> Pill(l, meal == k && !places) { meal = k; places = false } }
                 Pill("🍽️ Eating out", places) { places = !places }
             }
@@ -178,7 +166,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
                 item { Note(if (places) "Healthy picks from places with real healthy choices, using each item's official nutrition." else
                     "${shown.size} of Lemy's own recipes that are LemyPoints meals, healthiest first. Nutrition from UK food data (CoFID).",
                     Modifier.padding(horizontal = 24.dp)) }
-                shown.forEach { r -> item(key = r.uid) { RecipeRow(r) { nav.push(Route.LemyPointsRecipe(r, community = false)) } } }
+                shown.chunked(2).forEach { pair -> item(key = pair.first().uid) { LpTileRow(pair) { r -> nav.push(Route.LemyPointsRecipe(r, community = false)) } } }
             }
             1, 3 -> {
                 if (!available) item { uk.matty77o.leanline.ui.EmptyState("🌍", "Everyone's recipes aren't in this copy",
@@ -189,9 +177,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
                             singleLine = true, shape = RoundedCornerShape(28.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
                     }
                     if (tab == 1) item {
-                        FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LemyPointsCloud.Sort.entries.forEach { s -> Pill(s.label, sort == s) { sort = s } }
-                        }
+                        LpChipRow { LemyPointsCloud.Sort.entries.forEach { s -> Pill(s.label, sort == s) { sort = s } } }
                     }
                     if (tab == 3) item { Note("Moderator view: everything, hidden ones too, most reported first.", Modifier.padding(horizontal = 24.dp)) }
                     val list = community
@@ -200,7 +186,9 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
                         list == null -> item { AppCard { Text("Getting recipes…", style = MaterialTheme.typography.titleMedium) } }
                         list.isEmpty() -> item { uk.matty77o.leanline.ui.EmptyState("🥄", if (query.isBlank()) "Nothing here yet" else "Nothing for “$query”",
                             "Recipes people share appear here.") }
-                        else -> list.forEach { r -> item(key = r.uid) { RecipeRow(r, moderation = tab == 3) { nav.push(Route.LemyPointsRecipe(r, community = true)) } } }
+                        else -> list.chunked(2).forEach { pair -> item(key = pair.first().uid) {
+                            LpTileRow(pair, note = { r -> if (tab == 3 && (r.reports > 0 || r.hidden)) (if (r.hidden) "Hidden · " else "") + "${r.reports} report${if (r.reports == 1) "" else "s"}" else null }) { r ->
+                                nav.push(Route.LemyPointsRecipe(r, community = true)) } } }
                     }
                 }
             }
@@ -224,7 +212,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
                     val list = mine
                     if (list == null) item { Note("Checking…", Modifier.padding(horizontal = 24.dp)) }
                     else if (list.isEmpty()) item { Note("Nothing shared yet.", Modifier.padding(horizontal = 24.dp)) }
-                    else list.forEach { r -> item(key = "up_" + r.uid) { RecipeRow(r) { nav.push(Route.LemyPointsRecipe(r, community = true)) } } }
+                    else list.chunked(2).forEach { pair -> item(key = "up_" + pair.first().uid) { LpTileRow(pair) { r -> nav.push(Route.LemyPointsRecipe(r, community = true)) } } }
                 }
             }
         }
@@ -313,28 +301,8 @@ fun LemyPointsRecipeScreen(vm: AppViewModel, route: Route.LemyPointsRecipe) {
         busy = false; vm.message.value = msg } }
 
     SubPage(r.name, { nav.pop() }, when { r.place != null -> "A healthy pick at ${r.place}"; r.author == "Lemy" -> "One of Lemy's recipes"; else -> "by ${r.author}" }) {
-        item {
-            AppCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LpBadge(r.points, n.kcal, big = true)
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("${LemyPoints.shown(r.points, n.kcal)} LemyPoints a portion", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("${f0(n.kcal)} kcal" + (if (r.place == null) " · makes ${r.portions}" else "") + (if (r.minutes > 0) " · ${r.minutes} min" else ""),
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
-                        if (r.ratings > 0) Row(verticalAlignment = Alignment.CenterVertically) { Stars(r.stars, 14)
-                            Text(" ${f1(r.stars)} from ${r.ratings}", style = MaterialTheme.typography.bodySmall, color = Muted) }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                KeyValue("From calories", "+${f1(b.energy)}")
-                if (b.satFat >= 0.05) KeyValue("Saturated fat (${f1(n.satFat)} g)", "+${f1(b.satFat)}")
-                if (b.sugars >= 0.05) KeyValue("Sugars (${f1(n.sugars)} g)", "+${f1(b.sugars)}")
-                if (b.salt >= 0.05) KeyValue("Salt (${f1(n.salt)} g)", "+${f1(b.salt)}")
-                if (b.protein >= 0.05) KeyValue("Protein (${f1(n.protein)} g)", "−${f1(b.protein)}", valueColor = OneUi.Green)
-                if (b.fibre >= 0.05) KeyValue("Fibre (${f1(n.fibre)} g)", "−${f1(b.fibre)}", valueColor = OneUi.Green)
-            }
-        }
+        item { LpDetailHeader(r) }
+        item { AppCard { LpBreakdown(r) } }
         item {
             AppCard {
                 CardTitle("Log a portion")
@@ -346,21 +314,11 @@ fun LemyPointsRecipeScreen(vm: AppViewModel, route: Route.LemyPointsRecipe) {
                 Note("Logged from here, it counts as a LemyPoints meal. Changing the ingredients in your copy makes it your own version, without LemyPoints.")
             }
         }
-        if (r.place == null) item {
-            AppCard {
-                CardTitle("Ingredients", "for ${r.portions} portion${if (r.portions == 1) "" else "s"}")
-                r.ingredients.forEach { i ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                        Text(i.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text("${f0(i.grams)} g", style = MaterialTheme.typography.bodyLarge, color = Muted)
-                    }
-                }
-            }
-        }
+        if (r.place == null) item { AppCard { LpIngredients(r) } }
         if (r.steps.isNotEmpty()) item {
             AppCard {
-                CardTitle(if (r.place != null) "Where the numbers come from" else "Method")
-                r.steps.forEachIndexed { i, s -> Text(if (r.place != null) s else "${i + 1}. $s", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 4.dp)) }
+                if (r.place != null) { CardTitle("Where the numbers come from"); r.steps.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Muted) } }
+                else LpMethod(r.steps, lpMealColour(r))
             }
         }
         if (route.community) item {
