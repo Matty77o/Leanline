@@ -1,3 +1,6 @@
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
 
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -237,17 +240,17 @@ fun lemyPointsSealed(cert: String): String {
     val f = rootProject.file("app/lemypoints.sealed")
     if (pw.isEmpty() || !f.exists()) return ""
     return runCatching {
-        fun sha(s: String) = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
+        fun sha(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
         fun hex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
         val (n, ct) = f.readText().trim().split(":")
         val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
         c.init(javax.crypto.Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(sha("LemyPoints-v1:$pw"), "AES"), javax.crypto.spec.GCMParameterSpec(128, hex(n)))
         c.updateAAD("lemypoints".toByteArray())
         val plain = c.doFinal(hex(ct))
-        val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val e = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
         e.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(sha("LemyPoints-app:" + cert.uppercase()), "AES"), javax.crypto.spec.GCMParameterSpec(128, iv))
         e.updateAAD("lemypoints".toByteArray())
-        java.util.Base64.getEncoder().encodeToString(iv + e.doFinal(plain))
+        Base64.getEncoder().encodeToString(iv + e.doFinal(plain))
     }.getOrElse { "" }
 }
