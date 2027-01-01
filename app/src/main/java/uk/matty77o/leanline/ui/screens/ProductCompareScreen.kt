@@ -337,7 +337,7 @@ fun CompareTable(a: FoundProduct, b: FoundProduct) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             listOf(a, b).forEachIndexed { i, p ->
-                Row(Modifier.width(92.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.width(104.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     SideDot(i, 8.dp)
                     Text(p.name, style = MaterialTheme.typography.labelSmall, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp))
                 }
@@ -350,7 +350,7 @@ fun CompareTable(a: FoundProduct, b: FoundProduct) {
             Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(m.first, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    listOf(x, y).forEachIndexed { i, v -> ValuePill(v, m.second, best == i, Modifier.width(92.dp)) }
+                    listOf(x, y).forEachIndexed { i, v -> ValuePill(v, m.second, best == i, Modifier.width(104.dp)) }
                 }
                 if (top != null) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     listOf(x, y).forEachIndexed { i, v ->
@@ -372,9 +372,9 @@ private fun ValuePill(v: Double?, unit: String, best: Boolean, modifier: Modifie
         Text(
             (v?.let { (if (unit == "kcal") it.toInt().toString() else d1(it)) + " " + unit } ?: "—") + if (best) " ✓" else "",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (best) FontWeight.Bold else FontWeight.Medium),
-            color = if (best) OneUi.Green else MaterialTheme.colorScheme.onSurface,
+            color = if (best) OneUi.Green else MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(if (best) OneUi.Green.copy(alpha = 0.15f) else Color.Transparent)
-                .padding(horizontal = 10.dp, vertical = 4.dp))
+                .padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }
 
