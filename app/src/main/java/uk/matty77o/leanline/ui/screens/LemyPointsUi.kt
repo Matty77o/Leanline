@@ -1,6 +1,7 @@
 package uk.matty77o.leanline.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -64,47 +65,92 @@ fun lpMealColour(r: LemyPointsCloud.Recipe): Color = when {
 /** A small rounded label. */
 @Composable
 fun LpChip(text: String, colour: Color, strong: Boolean = false) {
-    Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+    Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
         color = if (strong) Color.White else colour,
-        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (strong) colour else colour.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 5.dp))
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (strong) colour else colour.copy(alpha = 0.16f)).padding(horizontal = 9.dp, vertical = 3.dp))
 }
 
-/** The top of LemyPoints: today's LemyPoints meals, and which of the last 7 days had one. */
+/** The top of LemyPoints, compact: today's count in a ring, and the last 7 days as small dots. */
 @Composable
 fun LpHero(mealsToday: Int, pointsToday: Double, week: List<Pair<String, Boolean>>, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val green = OneUi.Green
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(28.dp)).background(green.copy(alpha = 0.13f))
-        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(20.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("LemyPoints meals", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(if (mealsToday == 0) "None yet today. Pick one below." else "${f0(pointsToday)} LP from $mealsToday meal${if (mealsToday == 1) "" else "s"} today",
-                    style = MaterialTheme.typography.bodyMedium, color = Muted)
-            }
-            Box(Modifier.size(64.dp).clip(CircleShape).background(green), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$mealsToday", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp)
-                    Text("today", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = 11.sp)
-                }
-            }
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(24.dp)).background(green.copy(alpha = 0.12f))
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(if (mealsToday > 0) green else green.copy(alpha = 0.22f)), contentAlignment = Alignment.Center) {
+            Text("$mealsToday", color = if (mealsToday > 0) Color.White else green, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        if (week.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            week.forEach { (label, had) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(30.dp).clip(CircleShape).background(if (had) green else green.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                        if (had) Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(if (mealsToday == 0) "No LemyPoints meals yet today" else "$mealsToday LemyPoints meal${if (mealsToday == 1) "" else "s"} today",
+                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (mealsToday > 0) Text("${f0(pointsToday)} LP", fontSize = 12.sp, color = Muted)
+            if (week.isNotEmpty()) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                week.forEach { (label, had) ->
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(if (had) green else Color.Transparent)
+                        .then(if (had) Modifier else Modifier.border(1.5.dp, green.copy(alpha = 0.45f), CircleShape)), contentAlignment = Alignment.Center) {
+                        Text(label, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (had) Color.White else green.copy(alpha = 0.8f), lineHeight = 9.sp)
                     }
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = Muted, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
     }
 }
 
+/** A segmented switch: one rounded track with the chosen part raised. */
+@Composable
+fun LpSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp)) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                .clickable { onSelect(i) }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Text(o, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else Muted)
+            }
+        }
+    }
+}
+
+/** A small filter chip. */
+@Composable
+fun LpFilter(text: String, selected: Boolean, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (selected) accent else MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp))
+}
+
+/** A slim search box. */
+@Composable
+fun LpSearch(value: String, onChange: (String) -> Unit, hint: String) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)
+        .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("🔍", fontSize = 14.sp)
+        Box(Modifier.weight(1f).padding(start = 10.dp)) {
+            if (value.isEmpty()) Text(hint, fontSize = 14.sp, color = Muted, maxLines = 1)
+            androidx.compose.foundation.text.BasicTextField(value, onChange, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary), modifier = Modifier.fillMaxWidth())
+        }
+        if (value.isNotEmpty()) Text("✕", fontSize = 14.sp, color = Muted, modifier = Modifier.clickable { onChange("") }.padding(start = 8.dp))
+    }
+}
+
+/** A small, quiet empty message. */
+@Composable
+fun LpEmpty(emoji: String, title: String, body: String) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(emoji, fontSize = 30.sp)
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Text(body, fontSize = 13.sp, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
 /** A row of filter chips that scrolls sideways instead of wrapping. */
 @Composable
 fun LpChipRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** A recipe as a tile: a coloured picture area with its points, then the name and the basics. */
@@ -112,19 +158,19 @@ fun LpChipRow(content: @Composable RowScope.() -> Unit) {
 fun LpTile(r: LemyPointsCloud.Recipe, modifier: Modifier = Modifier, note: String? = null, onClick: () -> Unit) {
     val n = r.perPortion
     val c = lpMealColour(r)
-    Column(modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().height(92.dp).background(c.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Text(lpEmoji(r), fontSize = 40.sp)
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(70.dp).background(c.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Text(lpEmoji(r), fontSize = 30.sp)
             Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { LpChip("${LemyPoints.shown(r.points, n.kcal)} LP", lpColour(r.points, n.kcal), strong = true) }
             if (r.place != null) Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { LpChip(r.place!!, OneUi.Teal) }
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(r.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(r.name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 minLines = 2, lineHeight = 18.sp)
-            Text("${f0(n.kcal)} kcal" + (if (r.minutes > 0) " · ${r.minutes} min" else ""), style = MaterialTheme.typography.bodySmall, color = Muted,
-                modifier = Modifier.padding(top = 2.dp))
-            if (r.ratings > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                Text("★", color = OneUi.Amber, fontSize = 13.sp); Text(" ${uk.matty77o.leanline.ui.d1(r.stars)} (${r.ratings})", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+                Text("${f0(n.kcal)} kcal" + (if (r.minutes > 0) " · ${r.minutes}m" else ""), fontSize = 12.sp, color = Muted, maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false))
+                if (r.ratings > 0) { Text("  ★", color = OneUi.Amber, fontSize = 12.sp); Text(uk.matty77o.leanline.ui.d1(r.stars), fontSize = 12.sp, color = Muted) }
             }
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = OneUi.Red, modifier = Modifier.padding(top = 2.dp)) }
         }
@@ -134,7 +180,7 @@ fun LpTile(r: LemyPointsCloud.Recipe, modifier: Modifier = Modifier, note: Strin
 /** Two tiles a row. */
 @Composable
 fun LpTileRow(pair: List<LemyPointsCloud.Recipe>, note: (LemyPointsCloud.Recipe) -> String? = { null }, onClick: (LemyPointsCloud.Recipe) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         pair.forEach { r -> LpTile(r, Modifier.weight(1f), note(r)) { onClick(r) } }
         if (pair.size == 1) Spacer(Modifier.weight(1f))
     }

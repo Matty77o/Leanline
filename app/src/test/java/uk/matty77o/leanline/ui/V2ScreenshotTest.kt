@@ -180,14 +180,30 @@ class V2ScreenshotTest {
     )
 
     @Composable
-    private fun LpHome() = androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 24.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-        androidx.compose.material3.Text("LemyPoints", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 24.dp))
-        uk.matty77o.leanline.ui.screens.LpHero(2, 11.0, listOf("F", "S", "S", "M", "T", "W", "T").mapIndexed { i, d -> d to (i % 3 != 1) })
-        Box(Modifier.padding(horizontal = 16.dp)) { PillRow(listOf("Lemy's", "Everyone's", "Yours"), 1) {} }
-        uk.matty77o.leanline.ui.screens.LpChipRow { listOf("All", "Breakfast", "Lunch", "Dinner", "Snack", "🍽️ Eating out").forEachIndexed { i, l -> Pill(l, i == 0) {} } }
-        lpList.chunked(2).forEach { uk.matty77o.leanline.ui.screens.LpTileRow(it) {} }
+    private fun LpHome() = androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, 1.3f)) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+            androidx.compose.material3.Text("LemyPoints", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+            uk.matty77o.leanline.ui.screens.LpHero(0, 0.0, listOf("S", "S", "M", "T", "W", "T", "F").mapIndexed { i, d -> d to (i == 3 || i == 5) })
+            uk.matty77o.leanline.ui.screens.LpSegmented(listOf("Lemy's", "Everyone's", "Yours"), 0) {}
+            uk.matty77o.leanline.ui.screens.LpChipRow { listOf("All", "Breakfast", "Lunch", "Dinner", "Snack", "Eating out").forEachIndexed { i, l -> uk.matty77o.leanline.ui.screens.LpFilter(l, i == 0) {} } }
+            androidx.compose.material3.Text("49 recipes · healthiest first", fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+            lpList.chunked(2).forEach { uk.matty77o.leanline.ui.screens.LpTileRow(it) {} }
+        }
     }
+
+    @Composable
+    private fun LpEveryone() = androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, 1.3f)) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+            uk.matty77o.leanline.ui.screens.LpHero(2, 9.0, listOf("S", "S", "M", "T", "W", "T", "F").mapIndexed { i, d -> d to (i > 3) })
+            uk.matty77o.leanline.ui.screens.LpSegmented(listOf("Lemy's", "Everyone's", "Yours"), 1) {}
+            uk.matty77o.leanline.ui.screens.LpSearch("", {}, "Search recipes, places or people")
+            uk.matty77o.leanline.ui.screens.LpChipRow { listOf("Healthiest", "Top rated", "Newest", "Most cooked").forEachIndexed { i, l -> uk.matty77o.leanline.ui.screens.LpFilter(l, i == 0) {} } }
+            uk.matty77o.leanline.ui.screens.LpEmpty("🥄", "Nothing shared yet", "Be the first: share a recipe from Yours.")
+        }
+    }
+    @Config(qualifiers = "+night") @Test fun lpEveryoneDark() = shot("v2-lp-everyone-dark") { LpEveryone() }
 
     @Composable
     private fun LpDetail() = androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().padding(top = 24.dp),

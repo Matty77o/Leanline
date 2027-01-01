@@ -149,42 +149,38 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
     SubPage("LemyPoints", { nav.pop() }, "Proven healthy meals") {
         item { LemyPointsToday(vm, logs) }
         item {
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                PillRow(listOf("Lemy's", "Everyone's", "Yours") + if (moderator) listOf("Moderate") else emptyList(), tab) { tab = it }
-            }
+            LpSegmented(listOf("Lemy's", "Everyone's", "Yours") + if (moderator) listOf("Mod") else emptyList(), tab) { tab = it }
         }
         if (tab <= 1) item {
             LpChipRow {
-                MEALS.forEach { (k, l) -> Pill(l, meal == k && !places) { meal = k; places = false } }
-                Pill("🍽️ Eating out", places) { places = !places }
+                MEALS.forEach { (k, l) -> LpFilter(l, meal == k && !places) { meal = k; places = false } }
+                LpFilter("Eating out", places) { places = !places }
             }
         }
         when (tab) {
             0 -> {
                 val shown = builtIn.filter { r -> if (places) r.place != null else r.place == null && (meal == "all" || r.meal == meal) }
-                item { Note(if (places) "Healthy picks from places with real healthy choices, using each item's official nutrition." else
-                    "${shown.size} of Lemy's own recipes that are LemyPoints meals, healthiest first. Nutrition from UK food data (CoFID).",
-                    Modifier.padding(horizontal = 24.dp)) }
+                item { Text(if (places) "Healthy picks with official nutrition" else "${shown.size} recipes · healthiest first",
+                    fontSize = 12.sp, color = Muted, modifier = Modifier.padding(horizontal = 24.dp)) }
                 shown.chunked(2).forEach { pair -> item(key = pair.first().uid) { LpTileRow(pair) { r -> nav.push(Route.LemyPointsRecipe(r, community = false)) } } }
             }
             1, 3 -> {
-                if (!available) item { uk.matty77o.leanline.ui.EmptyState("🌍", "Everyone's recipes aren't in this copy",
+                if (!available) item { LpEmpty("🌍", "Everyone's recipes aren't in this copy",
                     "Sharing and browsing recipes needs the official Lemy app from the website or Google Play.") }
                 else {
                     item {
-                        TextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), placeholder = { Text("Search recipes, places or people") },
-                            singleLine = true, shape = RoundedCornerShape(28.dp), colors = uk.matty77o.leanline.ui.filledFieldColors())
+                        LpSearch(query, { query = it }, "Search recipes, places or people")
                     }
                     if (tab == 1) item {
-                        LpChipRow { LemyPointsCloud.Sort.entries.forEach { s -> Pill(s.label, sort == s) { sort = s } } }
+                        LpChipRow { LemyPointsCloud.Sort.entries.forEach { s -> LpFilter(s.label, sort == s) { sort = s } } }
                     }
                     if (tab == 3) item { Note("Moderator view: everything, hidden ones too, most reported first.", Modifier.padding(horizontal = 24.dp)) }
                     val list = community
                     when {
                         error != null -> item { AppCard { Text(error!!, color = OneUi.Red); uk.matty77o.leanline.ui.TonalPillButton(onClick = { refresh++ }, modifier = Modifier.padding(top = 8.dp)) { Text("Try again") } } }
-                        list == null -> item { AppCard { Text("Getting recipes…", style = MaterialTheme.typography.titleMedium) } }
-                        list.isEmpty() -> item { uk.matty77o.leanline.ui.EmptyState("🥄", if (query.isBlank()) "Nothing here yet" else "Nothing for “$query”",
-                            "Recipes people share appear here.") }
+                        list == null -> item { Text("Getting recipes…", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) }
+                        list.isEmpty() -> item { LpEmpty("🥄", if (query.isBlank()) "Nothing shared yet" else "Nothing for “$query”",
+                            if (query.isBlank()) "Be the first: share a recipe from Yours." else "Try another word.") }
                         else -> list.chunked(2).forEach { pair -> item(key = pair.first().uid) {
                             LpTileRow(pair, note = { r -> if (tab == 3 && (r.reports > 0 || r.hidden)) (if (r.hidden) "Hidden · " else "") + "${r.reports} report${if (r.reports == 1) "" else "s"}" else null }) { r ->
                                 nav.push(Route.LemyPointsRecipe(r, community = true)) } } }
@@ -193,7 +189,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
             }
             else -> {
                 item { CardTitleRow("Your recipes", "share one if you'd like others to have it") }
-                if (myRecipes.isEmpty()) item { uk.matty77o.leanline.ui.EmptyState("📝", "No recipes yet", "Make one from Add food → New recipe.") }
+                if (myRecipes.isEmpty()) item { LpEmpty("📝", "No recipes yet", "Make one from Add food → New recipe.") }
                 myRecipes.forEach { r -> item(key = "my_${r.id}") {
                     AppCard(onClick = { nav.push(Route.RecipeEditor(r.id)) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
