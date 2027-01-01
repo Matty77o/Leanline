@@ -1,6 +1,6 @@
 # Lemy privacy policy
 
-_Last updated: 30 December 2026 (version 4)_
+_Last updated: 1 January 2027 (version 5)_
 
 Lemy is a calorie, activity and wellbeing app for adults. It is made by Matthew Wood ("we"). Contact: open an issue at https://github.com/Matty77o/Lemy/issues.
 
@@ -33,6 +33,15 @@ Android's own backup may include this data if you have turned backup on for your
 | Weather (off unless you turn it on in Connections) | Only the town you type, and then its rough position rounded to about 10 km. Never your GPS, and nothing about you or your diary | Open-Meteo (geocoding-api.open-meteo.com, api.open-meteo.com) |
 
 Weather data is by Open-Meteo.com (CC BY 4.0). The daily weather it returns is kept on your phone. Turning weather off deletes it.
+
+## LemyPoints recipes
+
+Browsing everyone's recipes reads them from Lemy's recipe database (a MySQL database hosted by filess.io). Nothing about
+you is sent to browse. If you choose to **share** one of your recipes, this is uploaded: the recipe's name, cuisine, meal,
+portions, minutes, ingredients with their nutrition per 100 g, your method and the nickname you type. Nothing from your
+diary, weight or health, and no account. Your phone makes a random ID, kept only on it, so you can delete your own
+uploads and like or report a recipe once; only a one-way scrambled form of it is stored. Shared recipes can be seen by
+everyone using Lemy. Delete yours any time from LemyPoints → Yours.
 
 ## Lemy's learning
 

@@ -3,6 +3,8 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- 🟢 LemyPoints: one number for how filling your food is for its calories. Saturated fat, sugar and salt add points; protein and fibre take some off. See today's total on Today, and points on every food you add. Fewer points within your calories is the goal; a day under your safe minimum never counts as a win.
+- 🍲 LemyPoints recipes: Lemy's own recipes sorted by points, and everyone's recipes. Share yours (name, ingredients, method and a nickname only), like, report, and log a portion in one tap. Delete your uploads any time.
 - 🧠 Lemy learns more about you, all on your phone, and shares it in Insights under "Learned on your phone":
   - 📝 Spots a day that looks unfinished (a usual meal missing) and leaves it out when working out your real calorie burn.
   - 💧 Learns how your scales swing after salty, carby or late-eating days, and adds it to "Why the scales moved".

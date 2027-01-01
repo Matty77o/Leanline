@@ -835,7 +835,7 @@ private fun FoodTools() {
     if (more) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { more = false }, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text("Food tools", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 12.dp))
-            (listOf(Triple("📷", "Snap a meal", Route.Connections as Route?), Triple("🧾", "Takeaway order", null as Route?)) + all).chunked(3).forEach { row ->
+            (listOf(Triple("📷", "Snap a meal", Route.Connections as Route?), Triple("🧾", "Takeaway order", null as Route?), Triple("🟢", "LemyPoints", Route.LemyPoints as Route?)) + all).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (e, l, r) ->
                         // Every tile the same size, whether its name takes one line or two.

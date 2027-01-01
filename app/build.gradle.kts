@@ -97,6 +97,10 @@ android {
         val certs = listOf("E70536A0E1EA3C6049B445F98FBD67E97EA5FF5F829CAC29E422C4BE5CB72D55",
             System.getenv("PLAY_SIGNING_SHA256").orEmpty().replace(":", "").uppercase()).filter { it.isNotBlank() }
         buildConfigField("String", "SIGNING_CERTS", "\"${certs.joinToString(",")}\"")
+        // LemyPoints community recipes database. The address is kept in the repo only encrypted (app/lemypoints.sealed,
+        // AES-GCM with a key from the signing password, which only CI has). Release builds unseal it and seal it again for
+        // the app, bound to Lemy's signing certificate. Builds without the password just don't have community recipes.
+        buildConfigField("String", "LP_DB", "\"${lemyPointsSealed(certs.first())}\"")
     }
 
     // Two versions, both with Lemy Plus and adverts: "github" (sideloaded, updates itself from GitHub releases)
@@ -225,4 +229,25 @@ tasks.withType<Test>().configureEach {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
+}
+
+/** Unseals the LemyPoints address with the CI signing password and seals it again for the app (see defaultConfig). */
+fun lemyPointsSealed(cert: String): String {
+    val pw = System.getenv("LEANLINE_STORE_PASSWORD")?.trim().orEmpty()
+    val f = rootProject.file("app/lemypoints.sealed")
+    if (pw.isEmpty() || !f.exists()) return ""
+    return runCatching {
+        fun sha(s: String) = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
+        fun hex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        val (n, ct) = f.readText().trim().split(":")
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(sha("LemyPoints-v1:$pw"), "AES"), javax.crypto.spec.GCMParameterSpec(128, hex(n)))
+        c.updateAAD("lemypoints".toByteArray())
+        val plain = c.doFinal(hex(ct))
+        val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
+        val e = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        e.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(sha("LemyPoints-app:" + cert.uppercase()), "AES"), javax.crypto.spec.GCMParameterSpec(128, iv))
+        e.updateAAD("lemypoints".toByteArray())
+        java.util.Base64.getEncoder().encodeToString(iv + e.doFinal(plain))
+    }.getOrElse { "" }
 }

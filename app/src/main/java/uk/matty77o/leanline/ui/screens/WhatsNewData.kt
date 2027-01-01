@@ -3,6 +3,8 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
+        "🟢 LemyPoints: one number for how filling your food is for its calories. Saturated fat, sugar and salt add points; protein and fibre take some off. See today's total on Today, and points on every food you add. Fewer points within your calories is the goal; a day under your safe minimum never counts as a win.",
+        "🍲 LemyPoints recipes: Lemy's own recipes sorted by points, and everyone's recipes. Share yours (name, ingredients, method and a nickname only), like, report, and log a portion in one tap. Delete your uploads any time.",
         "🧠 Lemy learns more about you, all on your phone, and shares it in Insights under \"Learned on your phone\":",
         "🥛 Drinks are in ml, everywhere: coffee and milk, Irn Bru, juice and the rest switch to ml by themselves, stay in ml when you change them later, and the right weight is worked out for UK food data that's per 100 g. Tap a cup, glass, mug, can or pint to fill it in. Drinks get the stricter drink traffic lights.",
         "🍳 How was it cooked? Pick boiled, steamed, roasted, grilled, fried, air fried, microwaved or stewed, and whether you weighed it raw or cooked: the weight is converted for the label (grilled chicken shrinks, rice swells). Add the oil if it was fried.",

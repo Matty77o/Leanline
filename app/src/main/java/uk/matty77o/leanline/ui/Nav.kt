@@ -61,6 +61,8 @@ sealed interface Route {
     data object Health : Route
     data object Strength : Route
     data object Insights : Route
+    data object LemyPoints : Route
+    data class LemyPointsRecipe(val recipe: uk.matty77o.leanline.net.LemyPointsCloud.Recipe, val community: Boolean) : Route
     data class EarnCalories(val kcal: Int, val quick: Boolean = false, val wanted: Int = kcal, /** Burning off grams of the focus (sugar, fat…) instead. */ val burnGrams: Double? = null) : Route
 }
 

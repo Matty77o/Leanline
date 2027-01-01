@@ -405,6 +405,8 @@ private fun Root(vm: AppViewModel) {
                             is Route.ToiletEdit -> uk.matty77o.leanline.ui.screens.ToiletEditScreen(vm, route)
                             is Route.RecipeEditor -> uk.matty77o.leanline.ui.screens.RecipeEditorScreen(vm, route)
                             Route.Recipes -> uk.matty77o.leanline.ui.screens.YourRecipesScreen(vm)
+                            Route.LemyPoints -> uk.matty77o.leanline.ui.screens.LemyPointsScreen(vm, m)
+                            is Route.LemyPointsRecipe -> uk.matty77o.leanline.ui.screens.LemyPointsRecipeScreen(vm, route)
                         }
                 }
                 val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720

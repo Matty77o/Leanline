@@ -205,6 +205,11 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
                     "prediction" -> item(key = key) { Prediction(m) }
                 }
             }
+            // LemyPoints: fewer points for your calories.
+            if (!simple) item(key = "lemypoints") {
+                val tl by vm.todayLogsState.collectAsState()
+                LemyPointsToday(vm, tl, m.targets.kcal) { nav.push(Route.LemyPoints) }
+            }
             // Caffeine, alcohol and 5 A Day from what's logged (NHS figures).
             if (simple) item(key = "more") {
                 uk.matty77o.leanline.ui.SoftPillButton(onClick = { showMore = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {

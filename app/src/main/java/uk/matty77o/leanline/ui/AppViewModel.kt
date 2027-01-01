@@ -1205,6 +1205,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveWorldRecipe(r); message.value = "Saved ${r.name} to your recipes"
     }
 
+    // ---------- LemyPoints ----------
+    /** One of your recipes, ready to share (same uid every time, so sharing again updates it). */
+    suspend fun lemyPointsFromMine(id: Long, cuisine: String, meal: String, minutes: Int, steps: List<String>, author: String): uk.matty77o.leanline.net.LemyPointsCloud.Recipe? {
+        val meta = dao.recipe(id) ?: return null; val food = dao.foodById(id) ?: return null
+        val items = dao.recipeItemsNow(id)
+        return uk.matty77o.leanline.net.LemyPointsCloud.Recipe(meta.uid, food.name, cuisine, meal, meta.portions, minutes, steps, author, 0, 0, 0, true,
+            items.map { uk.matty77o.leanline.net.LemyPointsCloud.Ingredient(it.name, it.grams, it.per100()) })
+    }
+
+    /** Saves a community recipe as one of yours (same name reused). Returns its id. */
+    suspend fun saveLemyPointsRecipe(r: uk.matty77o.leanline.net.LemyPointsCloud.Recipe): Long {
+        dao.recipeNames().firstOrNull { it.name.equals(r.name, true) }?.let { return it.id }
+        val id = newRecipe(r.name, r.portions)
+        dao.putRecipeItems(r.ingredients.map { i -> val n = i.per100
+            uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = id, name = i.name, grams = i.grams, kcal = n.kcal, protein = n.protein, fat = n.fat,
+                satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt) })
+        recalcRecipe(id)
+        return id
+    }
+
+    /** Saves (if needed) and logs one portion of a recipe to [meal] today. */
+    fun logLemyPointsPortion(r: uk.matty77o.leanline.net.LemyPointsCloud.Recipe, meal: uk.matty77o.leanline.engine.Meal, community: Boolean) = viewModelScope.launch {
+        val id = saveLemyPointsRecipe(r)
+        val food = dao.foodById(id) ?: return@launch
+        logFood(food, food.servingG ?: (r.ingredients.sumOf { it.grams } / r.portions.coerceAtLeast(1)), meal, Dates.today())
+        if (community) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { uk.matty77o.leanline.net.LemyPointsCloud.vote(getApplication(), r.uid, "use") } }
+        message.value = "Logged 1 portion of ${r.name}"
+    }
+
+    /** Lemy's own recipes as LemyPoints recipes (nutrition from UK food data). */
+    suspend fun lemyPointsBuiltIn(): List<uk.matty77o.leanline.net.LemyPointsCloud.Recipe> = worldRecipes().filter { r -> r.ingredients.all { it.food != null } }.map { r ->
+        uk.matty77o.leanline.net.LemyPointsCloud.Recipe("lemy-" + r.name.lowercase().hashCode(), r.name, r.cuisine, r.meals.firstOrNull() ?: "dinner", r.portions, r.minutes,
+            r.steps, "Lemy", 0, 0, 0, false, r.ingredients.map { i -> val f = i.food!!
+                uk.matty77o.leanline.net.LemyPointsCloud.Ingredient(i.shop, i.grams,
+                    uk.matty77o.leanline.engine.Nutrients(f.kcal, f.protein, f.fat, f.satFat, f.carbs, f.sugars, f.fibre ?: 0.0, f.salt)) })
+    }.sortedBy { it.points }
+
     // ---------- weekly meal plan ----------
     val weekPlan = kotlinx.coroutines.flow.MutableStateFlow<uk.matty77o.leanline.data.WeekPlanStore.Plan?>(null)
     val weekPlanBusy = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)

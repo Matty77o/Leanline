@@ -67,6 +67,15 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check the LemyPoints recipes database
+        continue-on-error: true
+        env:
+          LEANLINE_STORE_PASSWORD: ${{ secrets.LEANLINE_STORE_PASSWORD }}
+        run: |
+          [ -n "$LEANLINE_STORE_PASSWORD" ] || { echo "No signing password: skipped"; exit 0; }
+          pip install --quiet pymysql cryptography >/dev/null 2>&1
+          python3 scripts/lemypoints_check.py
+
       - name: Build release APK (GitHub) and app bundle (Google Play)
         env:
           LEANLINE_STORE_PASSWORD: ${{ secrets.LEANLINE_STORE_PASSWORD }}

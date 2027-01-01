@@ -197,6 +197,7 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                     Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("New recipe", maxLines = 1)
                 }
                 uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Recipes) }, modifier = Modifier.weight(1f)) { Text("Your recipes", maxLines = 1) }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.LemyPoints) }, modifier = Modifier.weight(1f)) { Text("LemyPoints", maxLines = 1) }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }
@@ -351,6 +352,9 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                     Text(n?.let { f0(it.kcal) } ?: "-", style = MaterialTheme.typography.displaySmall, color = OneUi.Blue)
                     Text(" kcal", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
                 }
+                n?.let { x -> val lp = uk.matty77o.leanline.engine.LemyPoints.of(x)
+                    Text("🟢 ${uk.matty77o.leanline.engine.LemyPoints.label(lp, x.kcal)}" + (if (x.kcal >= 20) " · ${f1(lp / x.kcal * 100)} per 100 kcal" else ""),
+                        style = MaterialTheme.typography.titleSmall, color = lpColour(lp), modifier = Modifier.padding(top = 4.dp)) }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     listOf(Triple("Protein", n?.protein, OneUi.Blue), Triple("Carbs", n?.carbs, OneUi.Teal), Triple("Fat", n?.fat, OneUi.Amber), Triple("Sugars", n?.sugars, OneUi.Pink))
                         .forEach { (l, v, c) ->
