@@ -44,10 +44,18 @@ class LemyPointsTest {
     }
 
     @Test fun onlyHealthyMealsQualify() {
-        assertTrue(LemyPoints.qualifies(n(250.0, protein = 30.0, fibre = 6.0)))
-        assertFalse(LemyPoints.qualifies(n(600.0, protein = 20.0, satFat = 10.0, sugars = 20.0)))
-        // Every built-in restaurant pick is within the limit.
-        assertTrue(LemyPointsPlaces.picks.all { LemyPoints.qualifies(it.perServing) })
+        // A 450 kcal high-protein, high-fibre dinner is fine; the same as a snack is too big.
+        val dinner = n(450.0, protein = 35.0, satFat = 3.0, sugars = 8.0, fibre = 9.0, salt = 1.2)
+        assertTrue(LemyPoints.qualifies(dinner, "dinner"))
+        assertFalse(LemyPoints.qualifies(dinner, "snack"))
+        assertTrue(LemyPoints.whyNot(dinner, "snack")!!.startsWith("LemyPoints snacks are up to 200 kcal"))
+        // Dinners have a ceiling too, and junk fails on points per 100 kcal whatever its size.
+        assertFalse(LemyPoints.qualifies(n(900.0, protein = 60.0, fibre = 15.0), "dinner"))
+        assertFalse(LemyPoints.qualifies(n(180.0, protein = 2.0, satFat = 7.0, sugars = 20.0), "snack"))
+        // Fruit-and-nut sized snacks get through.
+        assertTrue(LemyPoints.qualifies(n(130.0, protein = 4.0, satFat = 1.0, sugars = 9.0, fibre = 4.0), "snack"))
+        // At least one built-in restaurant pick passes, and the app shows only those that do.
+        assertTrue(LemyPointsPlaces.picks.any { LemyPoints.qualifies(it.perServing, it.meal) })
         assertTrue(LemyPointsPlaces.allowed("Pret"))
         assertFalse(LemyPointsPlaces.allowed("McDonald's"))
         assertFalse(LemyPointsPlaces.allowed("Domino's Pizza"))

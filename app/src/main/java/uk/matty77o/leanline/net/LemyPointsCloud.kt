@@ -34,10 +34,10 @@ object LemyPointsCloud {
         val total: Nutrients get() = Nutrients.sum(ingredients.map { it.per100.scale(it.grams / 100.0) })
         val perPortion: Nutrients get() = total.scale(1.0 / portions.coerceAtLeast(1))
         val points: Double get() = LemyPoints.of(perPortion)
-        val qualifies: Boolean get() = LemyPoints.qualifies(perPortion) && (place == null || uk.matty77o.leanline.engine.LemyPointsPlaces.allowed(place!!))
+        val qualifies: Boolean get() = LemyPoints.qualifies(perPortion, meal) && (place == null || uk.matty77o.leanline.engine.LemyPointsPlaces.allowed(place!!))
     }
 
-    enum class Sort(val label: String) { LOWEST("Fewest points"), RATED("Top rated"), NEWEST("Newest"), USED("Most cooked") }
+    enum class Sort(val label: String) { LOWEST("Healthiest"), RATED("Top rated"), NEWEST("Newest"), USED("Most cooked") }
 
     /** Whether this copy of Lemy can reach the community database (release builds that are genuine copies). */
     fun available(ctx: Context) = BuildConfig.LP_DB.isNotBlank() && uk.matty77o.leanline.plus.Integrity.genuine(ctx)
@@ -125,7 +125,7 @@ object LemyPointsCloud {
         if (mineOnly) { val p = ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE)
             p.edit().putInt("best_ratings", maxOf(p.getInt("best_ratings", 0), full.maxOfOrNull { it.ratings } ?: 0)).apply() }
         // Points are recalculated here, so sort again by the real numbers.
-        if (sort == Sort.LOWEST) full.sortedBy { it.points } else full
+        if (sort == Sort.LOWEST) full.sortedBy { LemyPoints.per100Kcal(it.perPortion) } else full
     }
 
     private fun head(rs: java.sql.ResultSet, me: String) = Recipe(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
@@ -177,8 +177,7 @@ object LemyPointsCloud {
             throw Refused("Part of the method isn't allowed. Check the wording and try again.")
         if (!valid(r)) throw Refused("Some ingredients have missing or impossible nutrition. Check them in the recipe first.")
         r.place?.let { if (!uk.matty77o.leanline.engine.LemyPointsPlaces.allowed(it)) throw Refused("LemyPoints doesn't include $it. It's for places with healthy choices.") }
-        if (!LemyPoints.qualifies(r.perPortion)) throw Refused("This comes to ${LemyPoints.label(r.points, r.perPortion.kcal)} a portion. " +
-            "LemyPoints is only for meals of ${LemyPoints.MAX_PER_PORTION.toInt()} LP or under, so it can't be shared. It's still yours to cook and log as normal.")
+        LemyPoints.whyNot(r.perPortion, r.meal)?.let { throw Refused("$it So it can't go on LemyPoints, but it's still yours to cook and log as normal.") }
         if (uploadsToday(ctx) >= 10) throw Refused("That's 10 uploads today. Try again tomorrow.")
         val me = owner(ctx)
         withDb { c ->

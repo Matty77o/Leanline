@@ -1260,11 +1260,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Lemy's own recipes as LemyPoints recipes (nutrition from UK food data); only those at 8 LP a portion or under. */
     suspend fun lemyPointsBuiltIn(): List<uk.matty77o.leanline.net.LemyPointsCloud.Recipe> = worldRecipes().filter { r -> r.ingredients.all { it.food != null } }.map { r ->
-        uk.matty77o.leanline.net.LemyPointsCloud.Recipe("lemy-" + r.name.lowercase().hashCode(), r.name, r.cuisine, r.meals.firstOrNull() ?: "dinner", r.portions, r.minutes,
+        // Its meal: the first of the recipe's meals it counts as a LemyPoints meal for.
+        val perPortion = r.perPortion
+        val meal = r.meals.firstOrNull { uk.matty77o.leanline.engine.LemyPoints.qualifies(perPortion, it) } ?: r.meals.firstOrNull() ?: "dinner"
+        uk.matty77o.leanline.net.LemyPointsCloud.Recipe("lemy-" + r.name.lowercase().hashCode(), r.name, r.cuisine, meal, r.portions, r.minutes,
             r.steps, "Lemy", 0, 0, 0, false, r.ingredients.map { i -> val f = i.food!!
                 uk.matty77o.leanline.net.LemyPointsCloud.Ingredient(i.shop, i.grams,
                     uk.matty77o.leanline.engine.Nutrients(f.kcal, f.protein, f.fat, f.satFat, f.carbs, f.sugars, f.fibre ?: 0.0, f.salt)) })
-    }.filter { it.qualifies }.sortedBy { it.points } + lemyPointsPlacePicks()
+    }.filter { it.qualifies }.sortedBy { uk.matty77o.leanline.engine.LemyPoints.per100Kcal(it.perPortion) } + lemyPointsPlacePicks()
 
     // ---------- weekly meal plan ----------
     val weekPlan = kotlinx.coroutines.flow.MutableStateFlow<uk.matty77o.leanline.data.WeekPlanStore.Plan?>(null)

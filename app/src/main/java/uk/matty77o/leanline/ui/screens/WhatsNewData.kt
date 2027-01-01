@@ -3,7 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
-        "🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks, all at 8 LP a portion or under. Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.",
+        "🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks. Snacks up to 200 kcal, breakfasts 400, lunches 550 and dinners 700, all with healthy calories (3.3 LemyPoints per 100 kcal or under; 4.5 for snacks). Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.",
         "🍲 Share your recipes to LemyPoints if you like (it's optional), rate recipes with stars, report anything that shouldn't be there, and share a recipe by link or QR code. Scan a LemyPoints QR code with the barcode scanner to open it.",
         "🍽️ Eating out: healthy picks with official nutrition (starting with Pret soups), and you can share healthy restaurant meals. Burger, fried chicken, pizza and kebab places aren't included.",
         "💡 Adding something bigger? Lemy suggests a LemyPoints meal of about the same calories, just as an idea. Plus new LemyPoints badges.",

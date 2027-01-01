@@ -363,7 +363,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                 // LemyPoints only for LemyPoints meals (a LemyPoints recipe, unchanged).
                 if (isLemyPoints) n?.let { x -> val lp = uk.matty77o.leanline.engine.LemyPoints.of(x)
                     Text("🟢 ${uk.matty77o.leanline.engine.LemyPoints.label(lp, x.kcal)} · a LemyPoints meal",
-                        style = MaterialTheme.typography.titleSmall, color = lpColour(lp), modifier = Modifier.padding(top = 4.dp)) }
+                        style = MaterialTheme.typography.titleSmall, color = lpColour(lp, x.kcal), modifier = Modifier.padding(top = 4.dp)) }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     listOf(Triple("Protein", n?.protein, OneUi.Blue), Triple("Carbs", n?.carbs, OneUi.Teal), Triple("Fat", n?.fat, OneUi.Amber), Triple("Sugars", n?.sugars, OneUi.Pink))
                         .forEach { (l, v, c) ->

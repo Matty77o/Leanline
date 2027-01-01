@@ -65,16 +65,19 @@ import uk.matty77o.leanline.ui.f1
 import uk.matty77o.leanline.ui.mealForNow
 import uk.matty77o.leanline.ui.toDoubleUk
 
-/** The colour for points per portion (everything on LemyPoints is 8 or under): green under 5, amber above. */
-fun lpColour(p: Double) = when { p < 5 -> OneUi.Green; p <= LemyPoints.MAX_PER_PORTION -> OneUi.Amber; else -> OneUi.Red }
+/** The colour for how healthy the calories are (points per 100 kcal): green up to 2.7, amber up to 3.3, red above. */
+fun lpColour(points: Double, kcal: Double = 100.0): androidx.compose.ui.graphics.Color {
+    val d = if (kcal > 0) points / kcal * 100 else 0.0
+    return when { d <= 2.7 -> OneUi.Green; d <= 3.3 -> OneUi.Amber; d <= 4.5 && kcal <= 200 -> OneUi.Amber; else -> OneUi.Red }
+}
 
 /** A round LemyPoints badge. */
 @Composable
 fun LpBadge(points: Double, kcal: Double = 100.0, big: Boolean = false) {
-    Box(Modifier.size(if (big) 76.dp else 48.dp).clip(CircleShape).background(lpColour(points).copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(if (big) 76.dp else 48.dp).clip(CircleShape).background(lpColour(points, kcal).copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${LemyPoints.shown(points, kcal)}", fontWeight = FontWeight.Bold, fontSize = if (big) 28.sp else 18.sp, color = lpColour(points))
-            Text("LP", fontSize = if (big) 12.sp else 10.sp, color = lpColour(points), fontWeight = FontWeight.SemiBold)
+            Text("${LemyPoints.shown(points, kcal)}", fontWeight = FontWeight.Bold, fontSize = if (big) 28.sp else 18.sp, color = lpColour(points, kcal))
+            Text("LP", fontSize = if (big) 12.sp else 10.sp, color = lpColour(points, kcal), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -173,7 +176,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
             0 -> {
                 val shown = builtIn.filter { r -> if (places) r.place != null else r.place == null && (meal == "all" || r.meal == meal) }
                 item { Note(if (places) "Healthy picks from places with real healthy choices, using each item's official nutrition." else
-                    "${shown.size} of Lemy's own recipes at ${LemyPoints.MAX_PER_PORTION.toInt()} LP a portion or under, fewest first. Nutrition from UK food data (CoFID).",
+                    "${shown.size} of Lemy's own recipes that are LemyPoints meals, healthiest first. Nutrition from UK food data (CoFID).",
                     Modifier.padding(horizontal = 24.dp)) }
                 shown.forEach { r -> item(key = r.uid) { RecipeRow(r) { nav.push(Route.LemyPointsRecipe(r, community = false)) } } }
             }
@@ -273,7 +276,7 @@ private fun HowPointsWork() {
     AppCard {
         CardTitle("How LemyPoints work")
         Text("LemyPoints are only for meals that are proven healthy: Lemy's recipes, recipes people share, and healthy picks from restaurants, " +
-            "all at ${LemyPoints.MAX_PER_PORTION.toInt()} LP a portion or under. Every 33 kcal is a point; saturated fat, sugar and salt add points, and " +
+            "that meet the rules: ${LemyPoints.RULES} Every 33 kcal is a point; saturated fat, sugar and salt add points, and " +
             "protein and fibre take some off. Anything else you eat is logged as normal and just doesn't have LemyPoints.",
             style = MaterialTheme.typography.bodyMedium, color = Muted)
     }
@@ -447,7 +450,7 @@ fun ShareDialog(vm: AppViewModel, recipeId: Long, onDone: (String?) -> Unit) {
     uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { if (!busy) onDone(null) }, title = { Text("Share to LemyPoints") },
         text = {
             Column {
-                Text("LemyPoints is for proven healthy meals (${LemyPoints.MAX_PER_PORTION.toInt()} LP a portion or under). Shared: the recipe's name, portions, " +
+                Text("LemyPoints is for proven healthy meals. ${LemyPoints.RULES} Shared: the recipe's name, portions, " +
                     "ingredients with their nutrition, your method and a nickname. Nothing from your diary or health, and no account. You can delete it at any time.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 TextField(nick, { nick = it.take(30) }, label = { Text("Nickname shown") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
