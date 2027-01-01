@@ -880,15 +880,17 @@ private fun PlanAndCopy(vm: AppViewModel, m: DashboardModel, day: Long, hasLogs:
                 val items = planned.filter { it.meal == meal.name }
                 if (items.isNotEmpty()) {
                     Text(meal.label, style = MaterialTheme.typography.labelLarge, color = Muted, modifier = Modifier.padding(top = 10.dp))
-                    items.forEach { p ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    items.forEach { p -> androidx.compose.runtime.key(p.id) {
+                        uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deletePlannedWithUndo(p) }) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(p.name, style = MaterialTheme.typography.bodyLarge)
                                 Text("${f0(p.grams)} ${unitOf(p.isLiquid)} · ${f0(p.kcal)} kcal", style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
                             if (day <= today) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.eatPlanned(p) }) { Text("Eaten ✓") }
-                            IconButton(onClick = { vm.deletePlanned(p) }) { Icon(Icons.Rounded.Close, "Remove from plan", tint = Muted) }
                         }
+                        }
+                    }
                     }
                 }
             }

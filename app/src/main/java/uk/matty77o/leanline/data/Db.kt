@@ -65,6 +65,7 @@ interface LeanDao {
     @Insert suspend fun insertExercise(e: ExerciseEntity): Long
     @androidx.room.Update suspend fun updateExercise(e: ExerciseEntity)
     @Query("SELECT * FROM exercise WHERE id = :id") fun exercise(id: Long): Flow<ExerciseEntity?>
+    @Query("SELECT * FROM exercise WHERE id = :id") suspend fun exerciseById(id: Long): ExerciseEntity?
     @Query("SELECT * FROM exercise WHERE epochDay = :day") suspend fun exercisesOn(day: Long): List<ExerciseEntity>
     /** Walks with both a measured distance and the steps taken, for learning your stride. */
     @Query("SELECT * FROM exercise WHERE distanceKm IS NOT NULL AND sessionSteps IS NOT NULL AND epochDay >= :from") suspend fun walksWithSteps(from: Long): List<ExerciseEntity>

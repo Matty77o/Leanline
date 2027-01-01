@@ -139,16 +139,19 @@ fun BodyScreen(vm: AppViewModel, m: DashboardModel) {
         }
         if (list.isNotEmpty()) item {
             AppCard {
-                CardTitle("History")
+                CardTitle("History", "swipe left to delete")
                 list.reversed().take(12).forEach { e ->
                     val parts = listOfNotNull(e.waistCm?.let { "waist ${cm(it)}" }, e.hipsCm?.let { "hips ${cm(it)}" }, e.chestCm?.let { "chest ${cm(it)}" },
                         e.armCm?.let { "arm ${cm(it)}" }, e.thighCm?.let { "thigh ${cm(it)}" }, e.neckCm?.let { "neck ${cm(it)}" })
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    androidx.compose.runtime.key(e.epochDay, e.hashCode()) {
+                    uk.matty77o.leanline.ui.SwipeRow(removeLabel = "Delete", onRemove = { vm.deleteMeasurementWithUndo(e) }) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(Dates.uk(e.epochDay), style = MaterialTheme.typography.bodyLarge)
                             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteMeasurement(e) }) { Text("Delete") }
+                    }
+                    }
                     }
                 }
             }

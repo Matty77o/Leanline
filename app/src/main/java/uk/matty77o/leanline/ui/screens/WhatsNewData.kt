@@ -3,6 +3,7 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
+        "👆 Swipe everywhere: swipe left to remove (with Undo) and right to edit on weigh-ins, workouts, recipe ingredients, What have I got, measurements and planned foods, as well as the Diary and shopping list. Choices like Today / Tomorrow are now a sliding switch.",
         "🥚 7 new snacks that are LemyPoints snacks: edamame, egg and cherry tomatoes, a tuna and pepper pot, cottage cheese and tomatoes, quark with strawberries, chicken and pepper strips, and king prawns with tomatoes.",
         "🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks. Snacks up to 200 kcal, breakfasts 400, lunches 550 and dinners 700, all with healthy calories (3.3 LemyPoints per 100 kcal or under). Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.",
         "🍲 Share your recipes to LemyPoints if you like (it's optional), rate recipes with stars, report anything that shouldn't be there, and share a recipe by link or QR code. Scan a LemyPoints QR code with the barcode scanner to open it.",

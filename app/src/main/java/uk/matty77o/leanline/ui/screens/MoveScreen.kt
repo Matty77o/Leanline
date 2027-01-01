@@ -147,6 +147,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
         onWalk = { nav.push(Route.Track) },
         onEarn = { nav.push(Route.NeedMore) },
         onWorkout = { nav.push(Route.ExerciseDetail(it)) },
+        onRemoveWorkout = { vm.deleteExerciseByIdWithUndo(it) },
         onHourly = { nav.push(Route.Reminders) },
         onLock = { nav.push(Route.Lemy) },
         onPlan = { nav.push(Route.Strength) },
@@ -156,7 +157,7 @@ fun MoveScreen(vm: AppViewModel, m: DashboardModel) {
 @Composable
 fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () -> Unit, onEarn: () -> Unit,
                 onWorkout: (Long) -> Unit, onHourly: () -> Unit, onLock: () -> Unit, onPlan: () -> Unit = {}, onDance: () -> Unit = {},
-                onBreak: () -> Unit = {}, onEndBreak: () -> Unit = {}) {
+                onBreak: () -> Unit = {}, onEndBreak: () -> Unit = {}, onRemoveWorkout: ((Long) -> Unit)? = null) {
     TabPage("Move", "Steps, workouts and ${uk.matty77o.leanline.lemy.LemyName.value}'s challenges") {
         d.breakEndsAtMs?.let { end -> item(key = "break") { BreakCard(end, onEndBreak) } }
         if (!d.exercisePaused && d.tailor.tailored) item(key = "tailor") { TailorCard(d.tailor) }
@@ -212,7 +213,9 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                         ?.let { "≈" + (if (it < 10) String.format(java.util.Locale.UK, "%.1f", it) else f0(it)) + " g " + uk.matty77o.leanline.engine.FuelBurn.word(d.focus) } ?: "${f0(d.today.sumOf { it.kcal })} kcal"))
                 uk.matty77o.leanline.engine.FuelBurn.note(d.focus)?.let { if (d.today.isNotEmpty()) Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if (d.today.isEmpty()) Text(if (d.exercisePaused) "No new workouts can be started during this safety pause. Your previous workout records remain available." else "Nothing yet. ${uk.matty77o.leanline.lemy.LemyName.value}'s lock reps and quick burns land here automatically.", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                d.today.forEach { w ->
+                d.today.forEach { w -> androidx.compose.runtime.key(w.id) {
+                    // Swipe left to remove (with Undo), right to open it.
+                    val rowContent: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onWorkout(w.id) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(OneUi.Blue.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -233,7 +236,10 @@ fun MoveContent(d: MoveData, onSteps: () -> Unit, onAdd: () -> Unit, onWalk: () 
                             }
                         } ?: Text("${f0(w.kcal)} kcal", style = MaterialTheme.typography.titleMedium)
                     }
-                }
+                    }
+                    if (onRemoveWorkout != null) uk.matty77o.leanline.ui.SwipeRow(onRemove = { onRemoveWorkout(w.id) }, onEdit = { onWorkout(w.id) }, editLabel = "Open") { rowContent() }
+                    else rowContent()
+                } }
             }
         }
         item {

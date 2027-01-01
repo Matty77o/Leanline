@@ -104,19 +104,21 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
                     }
                 }
                 if (items.isEmpty()) Note("Add ingredients by searching, scanning their barcodes or entering them from the label.", Modifier.padding(14.dp))
-                items.forEachIndexed { i, it ->
+                items.forEachIndexed { i, it -> androidx.compose.runtime.key(it.id) {
+                    // Swipe left to remove (with Undo), right to change the amount.
+                    uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deleteIngredientWithUndo(it) }, onEdit = { editing = it }, editLabel = "Change") {
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { editing = it }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(it.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${f0(it.grams)} g · tap to change", style = MaterialTheme.typography.bodySmall, color = Muted)
+                            Text("${f0(it.grams)} g · tap to change, swipe to remove", style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         val fxI = uk.matty77o.leanline.ui.focusNutrient()
                         val fvI = fxI?.let { f -> uk.matty77o.leanline.engine.TodayRings.foodValue(f, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre)?.times(it.grams / 100) }
                         Text(if (fxI != null && fvI != null) uk.matty77o.leanline.engine.TodayRings.foodText(fxI, fvI) else "${f0(it.kcal * it.grams / 100)} kcal", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                        IconButton(onClick = { vm.deleteIngredient(it) }) { Icon(Icons.Rounded.DeleteOutline, "Remove", tint = Muted) }
+                    }
                     }
                     if (i < items.size - 1) RowDivider(14.dp)
-                }
+                } }
             }
         }
         if (items.isNotEmpty()) item {

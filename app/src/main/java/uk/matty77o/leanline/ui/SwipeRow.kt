@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +47,8 @@ fun SwipeRow(
     onEdit: (() -> Unit)? = null,
     editLabel: String = "Edit",
     modifier: Modifier = Modifier,
+    /** For things that can't be undone (a whole recipe): the row springs back and [onRemove] asks first. */
+    confirmFirst: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -53,7 +56,7 @@ fun SwipeRow(
     val edit by rememberUpdatedState(onEdit)
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { v ->
         when (v) {
-            SwipeToDismissBoxValue.EndToStart -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); remove(); true }
+            SwipeToDismissBoxValue.EndToStart -> { haptic.performHapticFeedback(HapticFeedbackType.LongPress); remove(); !confirmFirst }
             SwipeToDismissBoxValue.StartToEnd -> { edit?.let { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); it() }; false }
             else -> false
         }
@@ -79,5 +82,24 @@ fun SwipeRow(
             }
         }) {
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) { content() }
+    }
+}
+
+/** A whole card you can swipe: left to remove, right to edit. Same look and margins as AppCard. */
+@Composable
+fun SwipeCard(
+    onRemove: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    removeLabel: String = "Remove",
+    editLabel: String = "Edit",
+    confirmFirst: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+        SwipeRow(removeLabel, onRemove, onEdit, editLabel, Modifier.clip(CardShape), confirmFirst) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()
+                .then(if (onClick != null) Modifier.bouncyClick(onClick) else Modifier).padding(22.dp), content = content)
+        }
     }
 }

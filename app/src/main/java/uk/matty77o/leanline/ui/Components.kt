@@ -3,6 +3,8 @@ package uk.matty77o.leanline.ui
 import androidx.compose.ui.semantics.contentDescription
 
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 
 import androidx.compose.runtime.collectAsState
 
@@ -459,7 +461,7 @@ fun MoreText(text: String, modifier: Modifier = Modifier, style: androidx.compos
 fun Pill(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Box(modifier.clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick).padding(horizontal = 8.dp, vertical = 11.dp),
+    Box(modifier.clip(RoundedCornerShape(50)).background(bg).bouncyClick(onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center) { FitText(text, MaterialTheme.typography.labelLarge, fg, minSize = 11.sp) }
 }
 
@@ -491,9 +493,21 @@ fun ButtonText(text: String) = FitText(text, MaterialTheme.typography.labelLarge
 
 @Composable
 fun PillRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A segmented switch: one soft track, with the chosen option as a filled pill that slides across.
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).padding(3.dp)) {
         // Longer labels get a little more room, so "Tomorrow" doesn't shrink next to "Today".
-        options.forEachIndexed { i, s -> Pill(s, i == selected, Modifier.weight(s.length.coerceIn(3, 14) + 5f)) { onSelect(i) } }
+        options.forEachIndexed { i, s ->
+            val on = i == selected
+            val bg by androidx.compose.animation.animateColorAsState(if (on) MaterialTheme.colorScheme.primary else Color.Transparent, label = "seg")
+            val fg by androidx.compose.animation.animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "segText")
+            Box(Modifier.weight(s.length.coerceIn(3, 14) + 5f).clip(RoundedCornerShape(50)).background(bg)
+                .clickable { if (!on) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onSelect(i) }
+                .semantics { this.selected = on; role = androidx.compose.ui.semantics.Role.Tab }
+                .padding(horizontal = 6.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                FitText(s, MaterialTheme.typography.labelLarge.copy(fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium), fg, minSize = 11.sp)
+            }
+        }
     }
 }
 

@@ -234,8 +234,9 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                 var allW by remember { mutableStateOf(false) }
                 val list = weights.reversed().take(if (allW) 60 else 5)
                 if (list.isEmpty()) Note("No weigh-ins yet", Modifier.padding(20.dp))
-                list.forEachIndexed { i, w ->
-                    var confirm by remember(w.id) { mutableStateOf(false) }
+                list.forEachIndexed { i, w -> androidx.compose.runtime.key(w.id) {
+                    // Swipe left to delete (with Undo), right to edit.
+                    uk.matty77o.leanline.ui.SwipeRow(removeLabel = "Delete", onRemove = { vm.deleteWeightWithUndo(w) }, onEdit = { editing = w }) {
                     Row(Modifier.fillMaxWidth().clickable { editing = w }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${f1(w.kg)} kg" + (w.bodyFatPct?.let { " · ${f1(it)}% fat" } ?: ""), style = MaterialTheme.typography.bodyLarge)
@@ -247,11 +248,10 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
                             else if (w.source == "Manual" && w.epochDay >= Dates.today() - 14)
                                 Text("Tap to say if you'd eaten, been to the toilet and what you wore", style = MaterialTheme.typography.bodySmall, color = OneUi.Blue)
                         }
-                        if (confirm) uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteWeight(w) }) { Text("Delete", color = OneUi.Red) }
-                        else IconButton(onClick = { confirm = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete", tint = Muted) }
+                    }
                     }
                     if (i < list.size - 1) RowDivider(20.dp)
-                }
+                } }
                 if (weights.size > 5) uk.matty77o.leanline.ui.SoftPillButton(onClick = { allW = !allW }, modifier = Modifier.padding(start = 8.dp)) { Text(if (allW) "Show fewer" else "Show all ${minOf(weights.size, 60)}") }
             }
         }

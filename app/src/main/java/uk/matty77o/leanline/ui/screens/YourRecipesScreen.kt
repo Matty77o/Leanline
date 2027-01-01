@@ -47,17 +47,19 @@ fun YourRecipesScreen(vm: AppViewModel) {
             }
         } else item {
             GroupCard {
-                recipes.forEachIndexed { i, r ->
-                    Row(Modifier.fillMaxWidth().clickable { nav.push(Route.RecipeEditor(r.id)) }.padding(start = 20.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                recipes.forEachIndexed { i, r -> androidx.compose.runtime.key(r.id) {
+                    // A whole recipe can't come back, so swiping asks first.
+                    uk.matty77o.leanline.ui.SwipeRow(removeLabel = "Delete", onRemove = { deleting = r }, onEdit = { nav.push(Route.RecipeEditor(r.id)) }, confirmFirst = true) {
+                    Row(Modifier.fillMaxWidth().clickable { nav.push(Route.RecipeEditor(r.id)) }.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(r.name, style = MaterialTheme.typography.bodyLarge)
                             Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.PersonTag(vm.ownerOf(r)) }
                         }
-                        IconButton(onClick = { deleting = r }) { Icon(Icons.Rounded.DeleteOutline, "Delete ${r.name}", tint = OneUi.Red) }
+                    }
                     }
                     if (i < recipes.size - 1) RowDivider(20.dp)
-                }
+                } }
             }
         }
         item { Note("Deleting a recipe doesn't change your diary: anything you've already logged from it stays. With household sync on, it's deleted on the other phone too.",

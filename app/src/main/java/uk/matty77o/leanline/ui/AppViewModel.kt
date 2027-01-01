@@ -971,6 +971,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         deleteLog(l)
         undo.value = "Removed ${l.name}" to { viewModelScope.launch { dao.insertLog(l); if (l.epochDay == Dates.today()) refreshWidget() }; Unit }
     }
+    // Swipe-to-remove everywhere: each one deletes straight away and offers Undo, which puts it back exactly as it was.
+    fun deletePlannedWithUndo(p: PlannedFoodEntity) { deletePlanned(p); undo.value = "Removed ${p.name} from the plan" to { viewModelScope.launch { dao.insertPlanned(p) }; Unit } }
+    fun deleteWeightWithUndo(w: WeightEntity) { deleteWeight(w); undo.value = "Removed the ${uk.matty77o.leanline.ui.f1(w.kg)} kg weigh-in" to { viewModelScope.launch { dao.insertWeight(w); refreshWidget() }; Unit } }
+    fun deleteExerciseWithUndo(e: ExerciseEntity) { deleteExercise(e); undo.value = "Removed that workout" to { viewModelScope.launch { dao.insertExercise(e) }; Unit } }
+    fun deleteExerciseByIdWithUndo(id: Long) = viewModelScope.launch { dao.exerciseById(id)?.let { deleteExerciseWithUndo(it) } }
+    fun deleteIngredientWithUndo(i: uk.matty77o.leanline.data.RecipeItemEntity) { deleteIngredient(i)
+        undo.value = "Removed ${i.name}" to { viewModelScope.launch { dao.saveRecipeItem(i); recalcRecipe(i.recipeFoodId) }; Unit } }
+    fun deleteMeasurementWithUndo(m: uk.matty77o.leanline.data.MeasurementEntity) { deleteMeasurement(m); undo.value = "Removed that measurement" to { viewModelScope.launch { dao.saveMeasurement(m) }; Unit } }
+    fun deletePantryWithUndo(i: uk.matty77o.leanline.data.PantryItemEntity) { deletePantry(i); undo.value = "Removed ${i.name}" to { viewModelScope.launch { dao.savePantry(i) }; Unit } }
+
     /** Change amount (nutrients rescale), time or meal of a logged item. */
     fun editLog(l: FoodLogEntity, grams: Double, minute: Int, meal: Meal) = viewModelScope.launch {
         val f = if (l.grams > 0) grams / l.grams else 1.0

@@ -151,7 +151,8 @@ fun PantryScreen(vm: AppViewModel) {
         }
         here.forEach { i ->
             item(key = i.id) {
-                AppCard(onClick = { editing = i }) {
+                // Swipe left to remove (with Undo), right to edit.
+                uk.matty77o.leanline.ui.SwipeCard(onRemove = { vm.deletePantryWithUndo(i) }, onEdit = { editing = i }, onClick = { editing = i }) {
                     val g = i.portion(); val k = g / 100
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -175,7 +176,6 @@ fun PantryScreen(vm: AppViewModel) {
                         uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.logFood(vm.pantryFood(i), g, Meal.SNACKS, Dates.today()) }) { ButtonText("Eat one") }
                         uk.matty77o.leanline.ui.SoftPillButton(onClick = { ateSome = i }) { ButtonText("Ate some") }
                         uk.matty77o.leanline.ui.SoftPillButton(onClick = { recipeFor = i }) { ButtonText("Add to recipe") }
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
                 }
             }
@@ -184,13 +184,14 @@ fun PantryScreen(vm: AppViewModel) {
             AppCard {
                 CardTitle("Used up")
                 Text("${uk.matty77o.leanline.lemy.LemyName.value} won't suggest these. Restock when you buy more, or remove them.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                usedUp.forEach { i ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                usedUp.forEach { i -> androidx.compose.runtime.key(i.id) {
+                    uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deletePantryWithUndo(i) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                         Text(i.name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.savePantry(i.copy(count = 1, gramsLeft = uk.matty77o.leanline.engine.PantryStock.unit(stock(i)))) }) { ButtonText("Restock") }
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deletePantry(i) }) { ButtonText("Remove") }
                     }
-                }
+                    }
+                } }
             }
         }
         val snacks = vm.snacksInStock()
