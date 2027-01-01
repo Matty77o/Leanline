@@ -25,7 +25,7 @@ class WeekPlanRenderTest {
 
     @Test fun everyRecipeHasRealNutrition() = runBlocking {
         val all = WorldRecipes.all(ctx)
-        assertEquals("a recipe has an ingredient missing from CoFID", 74, all.size)
+        assertEquals("a recipe has an ingredient missing from CoFID", 81, all.size)
         all.forEach { r -> assertTrue(r.name, r.perPortion.kcal > 20 && r.steps.isNotEmpty()) }
         WorldRecipes.MEALS.forEach { m -> assertTrue(m, all.count { m in it.meals } >= 7) }
     }

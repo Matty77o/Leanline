@@ -3478,6 +3478,216 @@
    "steps": [
     "Peel and segment the oranges; serve with a few almonds."
    ]
+  },
+  {
+   "name": "Edamame beans",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 10,
+   "ingredients": [
+    {
+     "shop": "Edamame beans (frozen)",
+     "grams": 120,
+     "code": "13667",
+     "cofid": "Beans, edamame, frozen, boiled in unsalted water"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Boil the frozen edamame for 4 minutes.",
+    "Drain and eat warm or cold. Add lemon or chilli if you like, not salt."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "Boiled egg and cherry tomatoes",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 12,
+   "ingredients": [
+    {
+     "shop": "Eggs",
+     "grams": 60,
+     "code": "12940",
+     "cofid": "Eggs, chicken, whole, boiled"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 100,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Boil the egg for 9 minutes, then cool in cold water and peel.",
+    "Halve it and eat with the cherry tomatoes and black pepper."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "Tuna, pepper and celery pot",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Tuna in spring water or brine, drained",
+     "grams": 80,
+     "code": "16416",
+     "cofid": "Tuna, canned in brine, drained"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 80,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    },
+    {
+     "shop": "Celery",
+     "grams": 50,
+     "code": "13636",
+     "cofid": "Celery, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Dice the pepper and celery.",
+    "Mix with the drained tuna, lemon juice and black pepper."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "Cottage cheese and cherry tomatoes",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 3,
+   "ingredients": [
+    {
+     "shop": "Reduced-fat cottage cheese",
+     "grams": 150,
+     "code": "12550",
+     "cofid": "Cheese, cottage, plain, reduced fat"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 80,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Halve the tomatoes and spoon over the cottage cheese.",
+    "Finish with black pepper and chives or basil."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "Quark with strawberries",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 3,
+   "ingredients": [
+    {
+     "shop": "Quark",
+     "grams": 100,
+     "code": "12174",
+     "cofid": "Cheese, Quark"
+    },
+    {
+     "shop": "Strawberries",
+     "grams": 100,
+     "code": "14324",
+     "cofid": "Strawberries, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Slice the strawberries.",
+    "Stir half into the quark and put the rest on top."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "Chicken and red pepper strips",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 5,
+   "ingredients": [
+    {
+     "shop": "Cooked chicken breast, no skin",
+     "grams": 60,
+     "code": "18323",
+     "cofid": "Chicken, breast, grilled without skin, meat only"
+    },
+    {
+     "shop": "Red pepper",
+     "grams": 100,
+     "code": "13524",
+     "cofid": "Pepper, capsicum, red, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Slice the pepper into strips.",
+    "Eat with cold sliced chicken breast, with a squeeze of lemon or a pinch of paprika."
+   ],
+   "meals": [
+    "snack"
+   ]
+  },
+  {
+   "name": "King prawns and cherry tomatoes",
+   "cuisine": "Snack",
+   "portions": 1,
+   "minutes": 3,
+   "ingredients": [
+    {
+     "shop": "Cooked king prawns",
+     "grams": 100,
+     "code": "16389",
+     "cofid": "Prawns, king, purchased cooked"
+    },
+    {
+     "shop": "Cherry tomatoes",
+     "grams": 100,
+     "code": "13519",
+     "cofid": "Tomatoes, cherry, raw"
+    }
+   ],
+   "extras": [
+    "Lemon, black pepper, herbs or spices"
+   ],
+   "steps": [
+    "Rinse the prawns and halve the tomatoes.",
+    "Toss together with lemon juice, black pepper and parsley."
+   ],
+   "meals": [
+    "snack"
+   ]
   }
  ]
 }

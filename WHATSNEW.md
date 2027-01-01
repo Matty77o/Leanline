@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- 🥚 7 new snacks that are LemyPoints snacks: edamame, egg and cherry tomatoes, a tuna and pepper pot, cottage cheese and tomatoes, quark with strawberries, chicken and pepper strips, and king prawns with tomatoes.
 - 🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks. Snacks up to 200 kcal, breakfasts 400, lunches 550 and dinners 700, all with healthy calories (3.3 LemyPoints per 100 kcal or under). Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.
 - 🍲 Share your recipes to LemyPoints if you like (it's optional), rate recipes with stars, report anything that shouldn't be there, and share a recipe by link or QR code. Scan a LemyPoints QR code with the barcode scanner to open it.
 - 🍽️ Eating out: healthy picks with official nutrition (starting with Pret soups), and you can share healthy restaurant meals. Burger, fried chicken, pizza and kebab places aren't included.
