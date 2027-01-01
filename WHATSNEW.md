@@ -3,6 +3,8 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- **Food tools look the part.** Every tool has its own colour, and its emoji now sits in a soft glowing bubble, in the Diary shortcuts, under More, and at the top of each tool's page.
+- **Compare products, redesigned.** Pick two products side by side with a VS badge, search with one box, and see each nutrient as a pair of bars with the better one ticked.
 - 👆 Swipe everywhere: swipe left to remove (with Undo) and right to edit on weigh-ins, workouts, recipe ingredients, What have I got, measurements and planned foods, as well as the Diary and shopping list. Choices like Today / Tomorrow are now a sliding switch.
 - 🥚 7 new snacks that are LemyPoints snacks: edamame, egg and cherry tomatoes, a tuna and pepper pot, cottage cheese and tomatoes, quark with strawberries, chicken and pepper strips, and king prawns with tomatoes.
 - 🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks. Snacks up to 200 kcal, breakfasts 400, lunches 550 and dinners 700, all with healthy calories (3.3 LemyPoints per 100 kcal or under). Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.

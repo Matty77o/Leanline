@@ -47,7 +47,7 @@ fun RestaurantScreen(vm: AppViewModel, m: DashboardModel) {
     var q by remember { mutableStateOf("") }
     val left = (m.targets.kcal - m.eaten.kcal)
     SubPage(chain?.name ?: "Eating out", { if (chain != null) { chain = null; q = "" } else nav.pop() },
-        "${f0(left.coerceAtLeast(0.0))} kcal left today") {
+        "${f0(left.coerceAtLeast(0.0))} kcal left today", look = uk.matty77o.leanline.ui.Tools.EatingOut) {
         item {
             androidx.compose.material3.TextField(q, { q = it }, singleLine = true, shape = RoundedCornerShape(50), leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 placeholder = { Text(if (chain == null) "Search restaurants or dishes" else "Search ${chain!!.name}") },

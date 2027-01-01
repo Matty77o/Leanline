@@ -75,7 +75,7 @@ fun WeekPlanScreen(vm: AppViewModel) {
     val p = plan
 
     SubPage("Week's meals", { nav.pop() }, p?.let { "Week of " + LocalDate.ofEpochDay(it.monday).format(DateTimeFormatter.ofPattern("d MMMM", Locale.UK)) }
-        ?: "Breakfast, lunch, dinner and a snack each day") {
+        ?: "Breakfast, lunch, dinner and a snack each day", look = uk.matty77o.leanline.ui.Tools.Planner) {
         busy?.let { b -> item {
             AppCard { Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp); Spacer(Modifier.width(14.dp))

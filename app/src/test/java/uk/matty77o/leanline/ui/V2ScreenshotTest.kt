@@ -214,6 +214,43 @@ class V2ScreenshotTest {
         item { AppCard { uk.matty77o.leanline.ui.screens.LpMethod(lpList[0].steps, uk.matty77o.leanline.ui.screens.lpMealColour(lpList[0])) } }
     }
 
+    private fun exampleProduct(name: String, brand: String, kcal: Double, protein: Double, fat: Double, sat: Double, carbs: Double, sugar: Double, fibre: Double, salt: Double) =
+        uk.matty77o.leanline.net.FoundProduct("2030000000000", name, brand, "400 g", "1 bowl (45 g)", 45.0, false, false, kcal, protein, fat, sat, carbs, sugar, fibre, salt, null,
+            true, false, emptyList(), null, null, listOf("en:cereals"))
+
+    @Composable
+    private fun Compare(both: Boolean) = androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().padding(top = 24.dp)) {
+        val a = exampleProduct("Example oat cereal", "Sample Foods", 372.0, 11.2, 7.0, 1.2, 60.1, 8.4, 9.0, 0.05)
+        val b = exampleProduct("Example honey hoops", "Sample Mills", 390.0, 7.9, 3.4, 0.9, 78.0, 24.5, 5.1, 0.6)
+        item { uk.matty77o.leanline.ui.Tools.Compare.let { look ->
+            Column(Modifier.padding(start = 26.dp, bottom = 12.dp)) {
+                uk.matty77o.leanline.ui.ToolEmoji(look, 64.dp, androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                androidx.compose.material3.Text("Compare products", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 14.dp))
+            } } }
+        item { uk.matty77o.leanline.ui.screens.CompareSlots(listOf(a, if (both) b else null), 1) {} }
+        if (both) item { uk.matty77o.leanline.ui.screens.CompareTable(a, b) }
+        else item { uk.matty77o.leanline.ui.screens.CompareSearch(1, "honey hoops", {}, false, null, listOf(b, exampleProduct("Example multigrain hoops", "Sample Mills", 381.0, 8.1, 3.9, 0.8, 74.0, 19.0, 6.4, 0.5)), {}, {}) }
+    }
+    @Config(qualifiers = "+night") @Test fun compareSearchDark() = shot("v2-compare-search-dark") { Compare(false) }
+    @Config(qualifiers = "+night") @Test fun compareTableDark() = shot("v2-compare-table-dark") { Compare(true) }
+    @Test fun compareTableLight() = shot("v2-compare-table-light") { Compare(true) }
+
+    @Composable
+    private fun FoodToolsSheet() = Column(Modifier.fillMaxSize().padding(20.dp).padding(top = 40.dp)) {
+        val T = uk.matty77o.leanline.ui.Tools
+        androidx.compose.foundation.layout.Row(Modifier.padding(bottom = 24.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            listOf(T.Planner to "Planner", T.Shopping to "Shopping", T.EatingOut to "Eating out", T.More to "More").forEach { (l, n) ->
+                uk.matty77o.leanline.ui.ToolTile(l, n, Modifier.weight(1f), height = 100.dp) {} }
+        }
+        androidx.compose.material3.Text("Food tools", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 14.dp))
+        uk.matty77o.leanline.ui.ToolGrid(listOf(T.Snap to "Snap a meal", T.TakeawayOrder to "Takeaway order", T.LemyPoints to "LemyPoints",
+            T.MealExercise to "Meal & exercise", T.RecipeIdeas to "Recipe ideas", T.FoodInsights to "Food insights", T.Habits to "Habits",
+            T.MealPlan to "Meal plan", T.TakeawayNight to "Takeaway night", T.RecipeLink to "Recipe from a link", T.Compare to "Compare products",
+            T.UkFoods to "UK foods", T.SnackGames to "Snack games")) {}
+    }
+    @Config(qualifiers = "+night") @Test fun foodToolsDark() = shot("v2-food-tools-dark") { FoodToolsSheet() }
+    @Test fun foodToolsLight() = shot("v2-food-tools-light") { FoodToolsSheet() }
+
     @Test fun lpHomeLight() = shot("v2-lp-home-light") { LpHome() }
     @Config(qualifiers = "+night") @Test fun lpHomeDark() = shot("v2-lp-home-dark") { LpHome() }
     @Test fun lpDetailLight() = shot("v2-lp-recipe-light") { LpDetail() }

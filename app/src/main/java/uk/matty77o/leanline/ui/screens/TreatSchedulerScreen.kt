@@ -87,7 +87,7 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
     val gate = remember { uk.matty77o.leanline.data.ExerciseGate.blocked(ctx) }
     fun persist() = saveWants(ctx, wants.toList()).also { plan = null }
 
-    SubPage("Meal & exercise scheduler", { nav.pop() }, "Have the foods you want and still lose weight") {
+    SubPage("Meal & exercise scheduler", { nav.pop() }, "Have the foods you want and still lose weight", look = uk.matty77o.leanline.ui.Tools.MealExercise) {
         if (quiet) {
             item { AppCard { Text("This is paused for 48 hours after a seizure. Eat what you need; nothing has to be balanced out.", style = MaterialTheme.typography.bodyLarge) } }
             return@SubPage

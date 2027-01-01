@@ -177,14 +177,19 @@ fun PlusBadge(size: Dp, modifier: Modifier = Modifier) {
 
 /** Sub-page with a back arrow. */
 @Composable
-fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, content: LazyListScope.() -> Unit) {
+fun SubPage(title: String, onBack: () -> Unit, subtitle: String? = null, look: ToolLook? = null, content: LazyListScope.() -> Unit) {
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
+    if (look != null) ToolHeaderGlow(look, Modifier.align(Alignment.TopCenter).graphicsLayer {
+        // The glow scrolls away with the header.
+        translationY = if (state.firstVisibleItemIndex > 0) -10_000f else -state.firstVisibleItemScrollOffset.toFloat()
+    })
     LazyColumn(Modifier.align(Alignment.TopCenter).widthIn(max = 760.dp).fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp)) {
                 HeaderButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", Modifier.padding(start = 16.dp, top = 4.dp), onBack)
-                Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 26.dp, end = 24.dp, top = 24.dp))
+                if (look != null) Box(Modifier.padding(start = 26.dp, top = 22.dp)) { ToolEmoji(look, 64.dp, RoundedCornerShape(22.dp)) }
+                Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 26.dp, end = 24.dp, top = if (look != null) 14.dp else 24.dp))
                 if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = Muted, modifier = Modifier.padding(start = 26.dp, end = 24.dp, top = 6.dp))
                 Spacer(Modifier.height(18.dp))
             }

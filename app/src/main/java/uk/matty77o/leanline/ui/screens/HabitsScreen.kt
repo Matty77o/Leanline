@@ -89,7 +89,7 @@ fun HabitsScreen(vm: AppViewModel) {
     var custom by remember { mutableStateOf(Habits.custom(ctx)) }
     var adding by remember { mutableStateOf(false) }
 
-    SubPage("Habits", { nav.pop() }, "Small things, every day") {
+    SubPage("Habits", { nav.pop() }, "Small things, every day", look = uk.matty77o.leanline.ui.Tools.Habits) {
         item {
             AppCard {
                 CardTitle("Ticks itself")

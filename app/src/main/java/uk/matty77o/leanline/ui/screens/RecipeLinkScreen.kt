@@ -37,7 +37,7 @@ fun RecipeLinkScreen(vm: AppViewModel) {
     var shareId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<AppViewModel.LinkImport?>(null) }
-    SubPage("Recipe from a link", { nav.pop() }, "BBC Good Food, Jamie Oliver, Tesco Real Food and most recipe sites") {
+    SubPage("Recipe from a link", { nav.pop() }, "BBC Good Food, Jamie Oliver, Tesco Real Food and most recipe sites", look = uk.matty77o.leanline.ui.Tools.RecipeLink) {
         item {
             AppCard {
                 CardTitle("Paste the recipe's link")

@@ -55,7 +55,7 @@ fun CoFidScreen(vm: AppViewModel, meal: Meal, day: Long) {
             loading = false
         }
     }
-    SubPage("UK food composition", { nav.pop() }, "Official CoFID 2021 · offline generic foods") {
+    SubPage("UK food composition", { nav.pop() }, "Official CoFID 2021 · offline generic foods", look = uk.matty77o.leanline.ui.Tools.UkFoods) {
         item {
             AppCard {
                 androidx.compose.material3.TextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search UK foods") },

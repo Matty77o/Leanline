@@ -52,7 +52,7 @@ fun ShoppingScreen(vm: AppViewModel) {
     val pantry by vm.pantry.collectAsState()
     val stockOf = { p: uk.matty77o.leanline.data.PantryItemEntity -> uk.matty77o.leanline.engine.PantryStock.Item(p.name, p.brand, p.barcode, p.portionG, p.packG, p.count, p.gramsLeft) }
     val left = items.count { !it.done }
-    SubPage("Shopping list", { nav.pop() }, if (items.isEmpty()) "Add items or a recipe's ingredients" else "$left to get · ${items.size - left} done") {
+    SubPage("Shopping list", { nav.pop() }, if (items.isEmpty()) "Add items or a recipe's ingredients" else "$left to get · ${items.size - left} done", look = uk.matty77o.leanline.ui.Tools.Shopping) {
         item {
             AppCard {
                 CardTitle("Add an item")

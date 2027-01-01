@@ -71,7 +71,7 @@ fun FoodInsightsScreen(m: DashboardModel) {
     val loggedDays = logs.map { it.epochDay }.toSet()
     fun fmt(v: Double) = if (n.unit == "units" || (n.unit == "g" && v < 10)) String.format(Locale.UK, "%.1f", v) else f0(v)
 
-    SubPage("Food insights", { nav.pop() }, "Where it comes from, and when") {
+    SubPage("Food insights", { nav.pop() }, "Where it comes from, and when", look = uk.matty77o.leanline.ui.Tools.FoodInsights) {
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 PillRow(listOf("This week", "This month"), span) { span = it }

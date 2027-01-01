@@ -146,7 +146,7 @@ fun LemyPointsScreen(vm: AppViewModel, @Suppress("UNUSED_PARAMETER") m: uk.matty
         }
     }
 
-    SubPage("LemyPoints", { nav.pop() }, "Proven healthy meals") {
+    SubPage("LemyPoints", { nav.pop() }, "Proven healthy meals", look = uk.matty77o.leanline.ui.Tools.LemyPoints) {
         item { LemyPointsToday(vm, logs) }
         item {
             LpSegmented(listOf("Lemy's", "Everyone's", "Yours") + if (moderator) listOf("Mod") else emptyList(), tab) { tab = it }

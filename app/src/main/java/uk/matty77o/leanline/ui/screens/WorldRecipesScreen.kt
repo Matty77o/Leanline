@@ -61,7 +61,7 @@ fun WorldRecipesScreen(vm: AppViewModel, m: DashboardModel) {
         .sortedByDescending { vm.haveOf(it, pantry).toDouble() / it.ingredients.size }
     val hidden = forMeal.size - shown.size
 
-    SubPage("Recipe ideas", { nav.pop() }, "From around the world, best first for what you've got") {
+    SubPage("Recipe ideas", { nav.pop() }, "From around the world, best first for what you've got", look = uk.matty77o.leanline.ui.Tools.RecipeIdeas) {
         item {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -49,7 +49,7 @@ fun TakeawayScreen(vm: AppViewModel) {
         today -> "Today"
         else -> LocalDate.ofEpochDay(d).let { it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.UK) + " " + it.dayOfMonth }
     }
-    SubPage("Takeaway nights", { nav.pop() }, "Plan it, save up for it, enjoy it") {
+    SubPage("Takeaway nights", { nav.pop() }, "Plan it, save up for it, enjoy it", look = uk.matty77o.leanline.ui.Tools.TakeawayNight) {
         item {
             AppCard {
                 CardTitle("Plan a takeaway")

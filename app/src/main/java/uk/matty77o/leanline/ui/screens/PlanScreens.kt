@@ -142,7 +142,7 @@ fun MealPlanScreen(vm: AppViewModel, m: DashboardModel) {
     val target = m.baseKcal
     val weekLabel = LocalDate.ofEpochDay(start).let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.SHORT, Locale.UK)}" }
 
-    SubPage("Meal plan", { nav.pop() }, "Week of $weekLabel") {
+    SubPage("Meal plan", { nav.pop() }, "Week of $weekLabel", look = uk.matty77o.leanline.ui.Tools.MealPlan) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.planWeekStart.value = start - 7 }, modifier = Modifier.weight(1f)) { uk.matty77o.leanline.ui.ButtonText("‹ Last") }
