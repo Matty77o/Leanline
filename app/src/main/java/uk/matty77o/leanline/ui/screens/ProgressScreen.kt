@@ -257,7 +257,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
         }
     }
     if (logOpen) LogWeightDialog(vm, today, onDismiss = { logOpen = false }) { kg, bf, min, c -> vm.addWeight(kg, bf, today, min, c); logOpen = false }
-    editing?.let { w -> LogWeightDialog(vm, w.epochDay, w, onDismiss = { editing = null }) { kg, bf, min, c -> vm.editWeight(w, kg, bf, min, c); editing = null } }
+    editing?.let { w -> LogWeightDialog(vm, w.epochDay, w, onDismiss = { editing = null }, onRemove = { vm.deleteWeightWithUndo(w); editing = null }) { kg, bf, min, c -> vm.editWeight(w, kg, bf, min, c); editing = null } }
 }
 
 /**
@@ -266,6 +266,7 @@ fun ProgressScreen(vm: AppViewModel, m: DashboardModel) {
  */
 @Composable
 fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.data.WeightEntity? = null, onDismiss: () -> Unit,
+                    onRemove: (() -> Unit)? = null,
                     onSave: (kg: Double, bodyFat: Double?, minute: Int, ctx: uk.matty77o.leanline.engine.WeighContext) -> Unit) {
     val haptic = LocalHapticFeedback.current
     var kg by remember { mutableStateOf(existing?.kg?.let { f2(it) } ?: "") }
@@ -332,7 +333,9 @@ fun LogWeightDialog(vm: AppViewModel, day: Long, existing: uk.matty77o.leanline.
             }
         },
         confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onSave(v!!, bfv, minute, uk.matty77o.leanline.engine.WeighContext(empty, toilet, clothes)) }, enabled = valid) { Text("Save") } },
-        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
+        dismissButton = { androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            if (onRemove != null) uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = onRemove) { Text("Remove") }
+            uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } } })
 }
 
 /** Weekly and monthly averages of your scale readings, with the change from the period before. */

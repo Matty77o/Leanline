@@ -53,6 +53,7 @@ fun ReportScreen(vm: AppViewModel) {
     val prof by vm.profile.collectAsState()
     val hp = prof?.healthProfile()
     var saved by remember { mutableStateOf(vm.savedReports()) }
+    var deletingReport by remember { mutableStateOf<java.io.File?>(null) }
     // One free doctor's report a month; Plus makes it unlimited. Re-sending one you've made is always free.
     val plus by uk.matty77o.leanline.plus.Plus.active.collectAsState()
     var canMake by remember { mutableStateOf(uk.matty77o.leanline.plus.Plus.reportAvailable(ctx)) }
@@ -74,6 +75,10 @@ fun ReportScreen(vm: AppViewModel) {
             .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, file.nameWithoutExtension)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share report"))
     }
+    deletingReport?.let { f -> uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { deletingReport = null }, title = { Text("Delete this report?") },
+        text = { Text("It's removed from this phone. Copies you've already sent aren't affected.") },
+        confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { f.delete(); saved = vm.savedReports(); deletingReport = null }) { Text("Delete") } },
+        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { deletingReport = null }) { Text("Cancel") } }) }
     SubPage("Report for your doctor", { nav.pop() }, "A PDF to share with your GP or diabetes team") {
         item {
             AppCard {
@@ -128,14 +133,15 @@ fun ReportScreen(vm: AppViewModel) {
         if (saved.isNotEmpty()) item {
             AppCard {
                 CardTitle("Earlier reports")
-                saved.take(10).forEach { f ->
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                saved.take(10).forEach { f -> androidx.compose.runtime.key(f.name) {
+                    uk.matty77o.leanline.ui.SwipeRow(removeLabel = "Delete", onRemove = { deletingReport = f }, confirmFirst = true) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(f.nameWithoutExtension.removePrefix("Lemy report "), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         if (emailOk) uk.matty77o.leanline.ui.SoftPillButton(onClick = { email(f) }) { Text("Email GP") }
                         uk.matty77o.leanline.ui.SoftPillButton(onClick = { share(f) }) { Text("Share") }
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { f.delete(); saved = vm.savedReports() }) { Text("Delete", color = Muted) }
                     }
-                }
+                    }
+                } }
             }
         }
         item { Note("It only shows what's in your records. Each item is marked as recorded, entered by you, or an estimate. Medication and health background follow your choices in Goals and health. Lemy never includes insulin or medication advice.", Modifier.padding(horizontal = 24.dp)) }

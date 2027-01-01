@@ -1961,6 +1961,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dao.insertStrength(s); message.value = "Logged ${s.sets} × ${s.reps} ${s.exercise}"
     }
     fun deleteStrength(s: uk.matty77o.leanline.data.StrengthEntity) = viewModelScope.launch { dao.deleteStrength(s) }
+    fun deleteStrengthWithUndo(s: uk.matty77o.leanline.data.StrengthEntity) { deleteStrength(s); undo.value = "Removed ${s.exercise}" to { viewModelScope.launch { dao.insertStrength(s) }; Unit } }
 
     // ---------- what have I got ----------
     val pantry = dao.pantry().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

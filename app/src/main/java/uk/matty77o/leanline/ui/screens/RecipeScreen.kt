@@ -157,6 +157,8 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
         uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { editing = null }, title = { Text(item.name) },
             text = { NumField("Amount", g, { g = it }, suffix = "g") },
             confirmButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { g.toDoubleUk()?.takeIf { it > 0 }?.let { vm.updateIngredient(item.copy(grams = it)) }; editing = null }) { Text("Save") } },
-            dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { editing = null }) { Text("Cancel") } })
+            dismissButton = { androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = { vm.deleteIngredientWithUndo(item); editing = null }) { Text("Remove") }
+                uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = { editing = null }) { Text("Cancel") } } })
     }
 }

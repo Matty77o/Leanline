@@ -374,7 +374,8 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
     val rows = remember { androidx.compose.runtime.mutableStateListOf(*uk.matty77o.leanline.engine.MedWeight.entries(text).toTypedArray()) }
     fun save() = onChange(uk.matty77o.leanline.engine.MedWeight.format(rows))
     Text("Medicines (optional)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-    rows.forEachIndexed { i, e ->
+    rows.forEachIndexed { i, e -> androidx.compose.runtime.key(i, rows.size) {
+        uk.matty77o.leanline.ui.SwipeRow(onRemove = { rows.removeAt(i); save() }, removeLabel = "Remove medicine") {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             TextFieldRow("Medicine ${i + 1}", e.name, { rows[i] = e.copy(name = it); save() })
             TextFieldRow("Started or last changed (dd/mm/yyyy)", e.since, { rows[i] = e.copy(since = it); save() })
@@ -383,9 +384,10 @@ private fun MedicineList(text: String, onChange: (String) -> Unit) {
                 TextFieldRow("Dose (e.g. 500 mg)", e.dose, { rows[i] = e.copy(dose = it); save() }, Modifier.weight(1f))
                 TextFieldRow("How often", e.often, { rows[i] = e.copy(often = it); save() }, Modifier.weight(1f))
             }
-            uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.removeAt(i); save() }) { Text("Remove", color = OneUi.Red) }
         }
-    }
+        }
+    } }
+    if (rows.isNotEmpty()) Note("Swipe a medicine left to remove it.")
     uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.add(uk.matty77o.leanline.engine.MedWeight.Entry("")) }) { Text("+ Add a medicine") }
     Note("Or paste a list like \"Sertraline 50 mg once a day, Humalog\" into the first box and it's split up when you come back.")
 }

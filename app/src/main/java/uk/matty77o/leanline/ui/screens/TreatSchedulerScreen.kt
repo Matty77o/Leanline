@@ -96,17 +96,18 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
             AppCard {
                 CardTitle("Foods you want in the next 7 days")
                 if (wants.isEmpty()) Text("Add the takeaways, treats or meals you're looking forward to, with their calories.", style = MaterialTheme.typography.bodyMedium, color = Muted)
-                wants.forEachIndexed { i, w ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                wants.forEachIndexed { i, w -> androidx.compose.runtime.key(w.name, i) {
+                    uk.matty77o.leanline.ui.SwipeRow(onRemove = { wants.removeAt(i); persist() }) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(w.name, style = MaterialTheme.typography.bodyLarge)
                             Text((w.day?.let { dayNames[it].format(DateTimeFormatter.ofPattern("EEEE", Locale.UK)) } ?: "Any day") +
                                 (if (w.times > 1) " · ${w.times} times" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
                         }
                         Text(if (w.kcal > 0) "${f0(w.kcal)} kcal" else "add kcal", color = if (w.kcal > 0) Muted else OneUi.Red, style = MaterialTheme.typography.bodyMedium)
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { wants.removeAt(i); persist() }) { Text("Remove") }
                     }
-                }
+                    }
+                } }
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     uk.matty77o.leanline.ui.PillButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text("Add a food") }
                     uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pasting = true }, modifier = Modifier.weight(1f)) { Text("Type a list") }

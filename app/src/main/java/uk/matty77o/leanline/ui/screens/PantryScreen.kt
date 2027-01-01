@@ -208,13 +208,14 @@ fun PantryScreen(vm: AppViewModel) {
 
     if (typing) PantryEditDialog(PantryItemEntity(place = PLACES[place].first, name = "", kcal = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0, sugars = 0.0), isNew = true,
         onDismiss = { typing = false }, onSave = { vm.savePantry(it); typing = false })
-    editing?.let { e -> PantryEditDialog(e, isNew = e.id == 0L, onDismiss = { editing = null }, onSave = { vm.savePantry(it); editing = null }) }
+    editing?.let { e -> PantryEditDialog(e, isNew = e.id == 0L, onDismiss = { editing = null }, onSave = { vm.savePantry(it); editing = null },
+        onRemove = if (e.id == 0L) null else ({ vm.deletePantryWithUndo(e); editing = null })) }
     recipeFor?.let { r -> AddToRecipeDialog(vm, r) { recipeFor = null } }
     ateSome?.let { i -> AteSomeDialog(vm, i) { ateSome = null } }
 }
 
 @Composable
-private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss: () -> Unit, onSave: (PantryItemEntity) -> Unit) {
+private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss: () -> Unit, onSave: (PantryItemEntity) -> Unit, onRemove: (() -> Unit)? = null) {
     var name by remember { mutableStateOf(start.name) }
     var brand by remember { mutableStateOf(start.brand) }
     var portion by remember { mutableStateOf(start.portionG?.let { f0(it) } ?: "") }
@@ -259,7 +260,9 @@ private fun PantryEditDialog(start: PantryItemEntity, isNew: Boolean, onDismiss:
                     sugars = sugars.toDoubleUk() ?: 0.0, protein = protein.toDoubleUk() ?: 0.0, fat = fat.toDoubleUk() ?: 0.0, isSnack = snack))
             }) { Text("Save") }
         },
-        dismissButton = { uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } })
+        dismissButton = { androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            if (onRemove != null) uk.matty77o.leanline.ui.DialogPill(danger = true, onClick = onRemove) { Text("Remove") }
+            uk.matty77o.leanline.ui.DialogPill(danger = false, onClick = onDismiss) { Text("Cancel") } } })
 }
 
 @Composable

@@ -187,13 +187,14 @@ fun StrengthScreen(vm: AppViewModel) {
             if (log.isNotEmpty()) item {
                 AppCard {
                     CardTitle("Recent sets")
-                    log.take(12).forEach { s ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    log.take(12).forEach { s -> androidx.compose.runtime.key(s.id) {
+                        uk.matty77o.leanline.ui.SwipeRow(onRemove = { vm.deleteStrengthWithUndo(s) }) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("${Dates.uk(s.epochDay).substring(0, 5)}  ${s.exercise}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Text("${s.sets}×${s.reps}" + if (s.weightKg > 0) " @ ${uk.matty77o.leanline.ui.f1(s.weightKg)} kg" else "", style = MaterialTheme.typography.bodyMedium)
-                            uk.matty77o.leanline.ui.SoftPillButton(onClick = { vm.deleteStrength(s) }) { Text("✕", color = Muted) }
                         }
-                    }
+                        }
+                    } }
                 }
             }
         }

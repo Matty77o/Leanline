@@ -206,12 +206,11 @@ private fun CheckMeal(vm: AppViewModel, photo: java.io.File, rows: MutableList<P
         }
         rows.forEachIndexed { i, r ->
             item(key = "row$i") {
-                AppCard {
+                uk.matty77o.leanline.ui.SwipeCard(onRemove = { rows.removeAt(i) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text((r.label ?: r.aiName).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (r.label == null) Text(when (r.confidence) { "high" -> "Sure"; "medium" -> "Fairly sure"; else -> "Not sure" }, style = MaterialTheme.typography.labelMedium,
                             color = when (r.confidence) { "high" -> OneUi.Green; "medium" -> OneUi.Orange; else -> OneUi.Red })
-                        uk.matty77o.leanline.ui.SoftPillButton(onClick = { rows.removeAt(i) }) { Text("✕", color = Muted) }
                     }
                     r.note?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                     if (r.loading) Text("Finding it in UK food data…", color = Muted, style = MaterialTheme.typography.bodySmall)

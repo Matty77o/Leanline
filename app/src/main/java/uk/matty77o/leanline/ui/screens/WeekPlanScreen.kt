@@ -165,8 +165,10 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
             Text("Who's eating, and what don't they like?", style = MaterialTheme.typography.labelLarge)
             people.forEachIndexed { i, (name, dis, kcal) ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                    androidx.compose.material3.TextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-                    if (people.size > 1) uk.matty77o.leanline.ui.SoftPillButton(onClick = { people.removeAt(i) }) { Text("Remove") }
+                    androidx.compose.material3.TextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                        // Remove sits inside the name box as a small ✕, not a separate button.
+                        trailingIcon = if (people.size > 1) ({ androidx.compose.material3.IconButton(onClick = { people.removeAt(i) }) {
+                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Remove ${name.ifBlank { "this person" }}") } }) else null)
                 }
                 androidx.compose.material3.TextField(dis, { people[i] = Triple(name, it, kcal) }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
                     placeholder = { Text("e.g. fish, mushrooms, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
