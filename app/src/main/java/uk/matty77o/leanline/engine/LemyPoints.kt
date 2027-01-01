@@ -14,6 +14,9 @@ import kotlin.math.roundToInt
  */
 object LemyPoints {
     const val KCAL_PER_POINT = 33.0
+    /** LemyPoints is for proven healthy meals: nothing over this per portion is shared or shown as a LemyPoints meal. */
+    const val MAX_PER_PORTION = 8.0
+    fun qualifies(perPortion: Nutrients) = of(perPortion) <= MAX_PER_PORTION
 
     data class Breakdown(val energy: Double, val satFat: Double, val sugars: Double, val salt: Double, val protein: Double, val fibre: Double) {
         val total: Double get() = (energy + satFat + sugars + salt - protein - fibre).coerceAtLeast(0.0)

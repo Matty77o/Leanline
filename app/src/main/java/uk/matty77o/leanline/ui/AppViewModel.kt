@@ -874,7 +874,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         items.forEach { l ->
             if (toDay > Dates.today()) dao.insertPlanned(PlannedFoodEntity(epochDay = toDay, minuteOfDay = l.minuteOfDay, meal = l.meal, foodId = l.foodId,
                 name = l.name, grams = l.grams, kcal = l.kcal, protein = l.protein, fat = l.fat, satFat = l.satFat, carbs = l.carbs, sugars = l.sugars,
-                fibre = l.fibre, salt = l.salt, polyols = l.polyols, isLiquid = l.isLiquid))
+                fibre = l.fibre, salt = l.salt, polyols = l.polyols, isLiquid = l.isLiquid, lemyPoints = l.lemyPoints))
             else {
                 dao.insertLog(l.copy(id = 0, epochDay = toDay))
                 if (toDay == Dates.today()) useFromPantry(l.name, l.foodId?.let { dao.foodById(it) }?.barcode, l.grams)
@@ -930,6 +930,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val liquid = uk.matty77o.leanline.engine.Liquids.isLiquid(food.name, food.isLiquid)
         val n: Nutrients = override ?: Nutrition.forQuantity(food.per100(), if (liquid) uk.matty77o.leanline.engine.Liquids.gramsFor(grams, food.name, food.isLiquid) else grams)
         val shownName = displayName(food) + (note?.let { " ($it)" } ?: "")
+        // Only LemyPoints meals (a LemyPoints recipe or restaurant pick, unchanged) get LemyPoints.
+        val lp = if (food.source == "RECIPE" && dao.recipe(id)?.lpUid != null) uk.matty77o.leanline.engine.LemyPoints.of(n) else null
         // A future day: it's a plan, not eaten yet. Nothing counts and nothing comes off What have I got until it's ticked.
         if (day > Dates.today()) {
             dao.insertPlanned(PlannedFoodEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = shownName,
@@ -940,7 +942,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         dao.insertLog(FoodLogEntity(epochDay = day, minuteOfDay = minute, meal = meal.name, foodId = id, name = shownName,
             grams = grams, kcal = n.kcal, protein = n.protein, fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars,
-            fibre = n.fibre, salt = n.salt, polyols = n.polyols, isLiquid = liquid))
+            fibre = n.fibre, salt = n.salt, polyols = n.polyols, isLiquid = liquid, lemyPoints = lp))
         // Take it off What have I got: the food itself, or for a recipe each ingredient in proportion to what you had.
         val notes = if (day < Dates.today() - 1) emptyList() else if (food.source == "RECIPE") {
             // A recipe's ingredients are what was used to cook it: the whole lot comes off What have I got the first
@@ -1153,9 +1155,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val g = if (uk.matty77o.leanline.engine.Liquids.isLiquid(f.name, f.isLiquid)) uk.matty77o.leanline.engine.Liquids.gramsFor(grams, f.name, f.isLiquid) else grams
         dao.saveRecipeItem(uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = recipeId, name = displayName(f), grams = g, kcal = n.kcal, protein = n.protein,
             fat = n.fat, satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt, polyols = n.polyols))
-        recalcRecipe(recipeId)
+        notLemyPoints(recipeId); recalcRecipe(recipeId)
     }
-    fun updateIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.saveRecipeItem(i); recalcRecipe(i.recipeFoodId) }
+    /** A LemyPoints recipe whose ingredients change is now your own version: it no longer gives LemyPoints until shared again. */
+    private suspend fun notLemyPoints(recipeId: Long) { dao.recipe(recipeId)?.takeIf { it.lpUid != null }?.let { dao.saveRecipe(it.copy(lpUid = null)) } }
+    suspend fun markLemyPoints(recipeId: Long, uid: String) { dao.recipe(recipeId)?.let { dao.saveRecipe(it.copy(lpUid = uid)) } }
+    fun updateIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.saveRecipeItem(i); notLemyPoints(i.recipeFoodId); recalcRecipe(i.recipeFoodId) }
     /** Deletes a recipe and its ingredients. Anything already logged from it stays in the diary. */
     fun deleteRecipe(id: Long) = viewModelScope.launch {
         val r = dao.recipe(id) ?: return@launch
@@ -1164,7 +1169,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message.value = "Recipe deleted."
     }
     val recipeList = dao.recipeNamesFlow().stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
-    fun deleteIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.deleteRecipeItem(i); recalcRecipe(i.recipeFoodId) }
+    fun deleteIngredient(i: uk.matty77o.leanline.data.RecipeItemEntity) = viewModelScope.launch { dao.deleteRecipeItem(i); notLemyPoints(i.recipeFoodId); recalcRecipe(i.recipeFoodId) }
     fun saveRecipeMeta(id: Long, name: String, portions: Int, cooked: Double?) = viewModelScope.launch {
         val old = dao.recipe(id)
         dao.saveRecipe(old?.copy(portions = portions.coerceAtLeast(1), cookedWeightG = cooked) ?: uk.matty77o.leanline.data.RecipeEntity(id, portions.coerceAtLeast(1), cooked)); dao.foodById(id)?.let { dao.insertFood(it.copy(name = name)) }
@@ -1216,11 +1221,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Saves a community recipe as one of yours (same name reused). Returns its id. */
     suspend fun saveLemyPointsRecipe(r: uk.matty77o.leanline.net.LemyPointsCloud.Recipe): Long {
-        dao.recipeNames().firstOrNull { it.name.equals(r.name, true) }?.let { return it.id }
-        val id = newRecipe(r.name, r.portions)
+        dao.recipeByLpUid(r.uid)?.let { return it.foodId }
+        val taken = dao.recipeNames().any { it.name.equals(r.name, true) }
+        val id = newRecipe(if (taken) "${r.name} (LemyPoints)" else r.name, r.portions)
         dao.putRecipeItems(r.ingredients.map { i -> val n = i.per100
             uk.matty77o.leanline.data.RecipeItemEntity(recipeFoodId = id, name = i.name, grams = i.grams, kcal = n.kcal, protein = n.protein, fat = n.fat,
                 satFat = n.satFat, carbs = n.carbs, sugars = n.sugars, fibre = n.fibre, salt = n.salt) })
+        markLemyPoints(id, r.uid)
         recalcRecipe(id)
         return id
     }
@@ -1234,13 +1241,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message.value = "Logged 1 portion of ${r.name}"
     }
 
-    /** Lemy's own recipes as LemyPoints recipes (nutrition from UK food data). */
+    /** LemyPoints meals per day for the last 7 days (today last). */
+    suspend fun lemyPointsWeek(): List<Pair<Long, Int>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val t = Dates.today()
+        val byDay = dao.logsRange(t - 6, t).filter { it.lemyPoints != null }.groupBy { it.epochDay }
+        (t - 6..t).map { d -> d to (byDay[d]?.map { it.foodId ?: it.name.hashCode().toLong() }?.toSet()?.size ?: 0) }
+    }
+
+    /** Marks one of your recipes as a LemyPoints recipe once it's shared. */
+    fun sharedToLemyPoints(recipeId: Long, uid: String) = viewModelScope.launch { markLemyPoints(recipeId, uid) }
+
+    /** Restaurant picks with full official nutrition (see LemyPointsPlaces). */
+    fun lemyPointsPlacePicks(): List<uk.matty77o.leanline.net.LemyPointsCloud.Recipe> = uk.matty77o.leanline.engine.LemyPointsPlaces.picks.map { p ->
+        uk.matty77o.leanline.net.LemyPointsCloud.Recipe("pick-" + (p.place + p.name).lowercase().hashCode(), "${p.place} ${p.name}", "@" + p.place, p.meal, 1, 0,
+            listOf("Official nutrition per serving from ${p.source}"), p.place, 0, 0, 0, false,
+            listOf(uk.matty77o.leanline.net.LemyPointsCloud.Ingredient("${p.name} (1 serving)", 100.0, p.perServing)))
+    }.filter { it.qualifies }
+
+    /** Lemy's own recipes as LemyPoints recipes (nutrition from UK food data); only those at 8 LP a portion or under. */
     suspend fun lemyPointsBuiltIn(): List<uk.matty77o.leanline.net.LemyPointsCloud.Recipe> = worldRecipes().filter { r -> r.ingredients.all { it.food != null } }.map { r ->
         uk.matty77o.leanline.net.LemyPointsCloud.Recipe("lemy-" + r.name.lowercase().hashCode(), r.name, r.cuisine, r.meals.firstOrNull() ?: "dinner", r.portions, r.minutes,
             r.steps, "Lemy", 0, 0, 0, false, r.ingredients.map { i -> val f = i.food!!
                 uk.matty77o.leanline.net.LemyPointsCloud.Ingredient(i.shop, i.grams,
                     uk.matty77o.leanline.engine.Nutrients(f.kcal, f.protein, f.fat, f.satFat, f.carbs, f.sugars, f.fibre ?: 0.0, f.salt)) })
-    }.sortedBy { it.points }
+    }.filter { it.qualifies }.sortedBy { it.points } + lemyPointsPlacePicks()
 
     // ---------- weekly meal plan ----------
     val weekPlan = kotlinx.coroutines.flow.MutableStateFlow<uk.matty77o.leanline.data.WeekPlanStore.Plan?>(null)
@@ -1660,12 +1684,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val hcWater = days.associate { it.epochDay to it.hcWaterMl }
             val waterDays = dao.allWater().groupBy { it.epochDay }.filter { (d, l) -> l.sumOf { it.ml } + (hcWater[d] ?: 0) >= target }.keys
             val ex = dao.allExercises()
+            val lpLogs = dao.allLogs().filter { it.lemyPoints != null }
             val p = dashboard.value?.profile
             val stats = uk.matty77o.leanline.engine.Achievements.Stats(t, logged, weighs, waterDays,
                 ex.count { it.notes.startsWith("${uk.matty77o.leanline.lemy.LemyName.value}'s lock") }, ex.count { it.notes.startsWith("I need more calories") },
                 ex.map { it.epochDay }.toSet(), dashboard.value?.lostKg ?: 0.0, uk.matty77o.leanline.motivate.PepTalkPrefs.streak(ctx),
                 dao.allMeasurements().size, dao.photosNow().size, days.filter { (it.steps ?: 0) >= 10_000 }.map { it.epochDay }.toSet(),
-                p?.let { it.startWeightKg - it.targetWeightKg } ?: 0.0)
+                p?.let { it.startWeightKg - it.targetWeightKg } ?: 0.0,
+                lpLogs.map { it.epochDay }.toSet(), lpLogs.map { it.epochDay to (it.foodId ?: it.name.hashCode().toLong()) }.toSet().size,
+                ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE).getInt("shared_count", 0),
+                ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE).getInt("best_ratings", 0))
             val badges = uk.matty77o.leanline.engine.Achievements.badges(stats)
             val pause = seizurePauseDays().filter { it <= t }.toSet()
             // Celebrate anything new since last time (the first look just records what's already earned).

@@ -182,6 +182,8 @@ dependencies {
     // Household sync to your own MySQL database. 5.1.49 is the last driver that runs on Android's older java.sql,
     // and supports MySQL 8 logins (caching_sha2_password) too.
     implementation("mysql:mysql-connector-java:5.1.49")
+    // QR codes for sharing LemyPoints recipes (drawing only; scanning uses ML Kit).
+    implementation("com.google.zxing:core:3.5.3")
 
     // Google code scanner: camera barcode scanning without the app needing camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")

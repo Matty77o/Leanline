@@ -3,8 +3,10 @@ package uk.matty77o.leanline.ui.screens
 /** Generated from WHATSNEW.md (the release notes) by scripts/whatsnew.py, so the app and GitHub always match. */
 internal val WHATS_NEW: List<Triple<String, String, List<String>>> = listOf(
     Triple("💫", "Lemy 4.0: the glow-up", listOf(
-        "🟢 LemyPoints: one number for how filling your food is for its calories. Saturated fat, sugar and salt add points; protein and fibre take some off. See today's total on Today, and points on every food you add. Fewer points within your calories is the goal; a day under your safe minimum never counts as a win.",
-        "🍲 LemyPoints recipes: Lemy's own recipes sorted by points, and everyone's recipes. Share yours (name, ingredients, method and a nickname only), like, report, and log a portion in one tap. Delete your uploads any time.",
+        "🟢 LemyPoints: proven healthy meals. Lemy's recipes, recipes people share and healthy restaurant picks, all at 8 LP a portion or under. Log one and it counts as a LemyPoints meal (see them on Today, in the Diary and in a 7-day chart). Everything else you eat is logged as normal, just without LemyPoints.",
+        "🍲 Share your recipes to LemyPoints if you like (it's optional), rate recipes with stars, report anything that shouldn't be there, and share a recipe by link or QR code. Scan a LemyPoints QR code with the barcode scanner to open it.",
+        "🍽️ Eating out: healthy picks with official nutrition (starting with Pret soups), and you can share healthy restaurant meals. Burger, fried chicken, pizza and kebab places aren't included.",
+        "💡 Adding something bigger? Lemy suggests a LemyPoints meal of about the same calories, just as an idea. Plus new LemyPoints badges.",
         "🧠 Lemy learns more about you, all on your phone, and shares it in Insights under \"Learned on your phone\":",
         "🥛 Drinks are in ml, everywhere: coffee and milk, Irn Bru, juice and the rest switch to ml by themselves, stay in ml when you change them later, and the right weight is worked out for UK food data that's per 100 g. Tap a cup, glass, mug, can or pint to fill it in. Drinks get the stricter drink traffic lights.",
         "🍳 How was it cooked? Pick boiled, steamed, roasted, grilled, fried, air fried, microwaved or stewed, and whether you weighed it raw or cooked: the weight is converted for the label (grilled chicken shrinks, rice swells). Add the oil if it was fried.",

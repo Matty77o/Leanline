@@ -41,7 +41,8 @@ you is sent to browse. If you choose to **share** one of your recipes, this is u
 portions, minutes, ingredients with their nutrition per 100 g, your method and the nickname you type. Nothing from your
 diary, weight or health, and no account. Your phone makes a random ID, kept only on it, so you can delete your own
 uploads and like or report a recipe once; only a one-way scrambled form of it is stored. Shared recipes can be seen by
-everyone using Lemy. Delete yours any time from LemyPoints → Yours.
+everyone using Lemy. Delete yours any time from LemyPoints → Yours. Star ratings and reports are stored against that
+scrambled ID, never your name. Shared restaurant meals contain only the place, the item, its nutrition and your nickname.
 
 ## Lemy's learning
 

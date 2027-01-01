@@ -15,7 +15,11 @@ object Achievements {
         val measurements: Int,
         val photos: Int,
         val stepDays10k: Set<Long>,
-        val goalKg: Double                  // start weight minus target
+        val goalKg: Double,                 // start weight minus target
+        val lpMealDays: Set<Long> = emptySet(),   // days with a LemyPoints meal
+        val lpMeals: Int = 0,                      // LemyPoints meals logged
+        val lpShared: Int = 0,                     // recipes you've shared to LemyPoints
+        val lpBestRatings: Int = 0                 // most ratings any of your shared recipes has had
     )
 
     data class Badge(val id: String, val title: String, val detail: String, val emoji: String, val earned: Boolean, val progress: Double)
@@ -53,6 +57,13 @@ object Achievements {
         out += b("tape", "Tape measure out", "Log your waist", "📏", s.measurements.toDouble(), 1.0)
         out += b("photo4", "Then and now", "Take 4 progress photos", "📸", s.photos.toDouble(), 4.0)
         listOf(1, 10).forEach { n -> out += b("10k$n", if (n == 1) "10,000 steps" else "10k steps x10", "Walk 10,000 steps in a day" + if (n > 1) " $n times" else "", "👟", s.stepDays10k.size.toDouble(), n.toDouble()) }
+        out += b("lp1", "First LemyPoints meal", "Have a LemyPoints meal", "🟢", s.lpMeals.toDouble(), 1.0)
+        listOf(10, 50).forEach { n -> out += b("lp$n", "$n LemyPoints meals", "Have $n LemyPoints meals", "🥗", s.lpMeals.toDouble(), n.toDouble()) }
+        // A LemyPoints week: a LemyPoints meal on 5 days out of 7.
+        val bestWeek = s.lpMealDays.maxOfOrNull { d -> (d - 6..d).count { it in s.lpMealDays } } ?: 0
+        out += b("lpweek", "LemyPoints week", "Have a LemyPoints meal on 5 days in a week", "📅", bestWeek.toDouble(), 5.0)
+        out += b("lpshare", "Recipe sharer", "Share a recipe to LemyPoints", "🍲", s.lpShared.toDouble(), 1.0)
+        out += b("lprated", "Crowd pleaser", "Get 10 ratings on a recipe you shared", "⭐", s.lpBestRatings.toDouble(), 10.0)
         return out
     }
 }

@@ -42,4 +42,22 @@ class LemyPointsTest {
         assertTrue(LemyPointsCloud.textOk("Season the fish itself, then stir"))
         assertFalse(LemyPointsCloud.textOk("shit soup"))
     }
+
+    @Test fun onlyHealthyMealsQualify() {
+        assertTrue(LemyPoints.qualifies(n(250.0, protein = 30.0, fibre = 6.0)))
+        assertFalse(LemyPoints.qualifies(n(600.0, protein = 20.0, satFat = 10.0, sugars = 20.0)))
+        // Every built-in restaurant pick is within the limit.
+        assertTrue(LemyPointsPlaces.picks.all { LemyPoints.qualifies(it.perServing) })
+        assertTrue(LemyPointsPlaces.allowed("Pret"))
+        assertFalse(LemyPointsPlaces.allowed("McDonald's"))
+        assertFalse(LemyPointsPlaces.allowed("Domino's Pizza"))
+        assertFalse(LemyPointsPlaces.allowed("Joe's Kebab House"))
+    }
+
+    @Test fun links() {
+        val u = "123e4567-e89b-12d3-a456-426614174000"
+        assertEquals(u, LemyPointsCloud.uidFrom(LemyPointsCloud.link(u)))
+        assertEquals(u, LemyPointsCloud.uidFrom("lemy://recipe/$u"))
+        assertEquals(null, LemyPointsCloud.uidFrom("5012345678900"))
+    }
 }

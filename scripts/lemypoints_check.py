@@ -23,6 +23,9 @@ try:
             uid CHAR(36) NOT NULL, pos INT NOT NULL, name VARCHAR(120) NOT NULL, grams DOUBLE NOT NULL,
             kcal DOUBLE NOT NULL, protein DOUBLE NOT NULL, fat DOUBLE NOT NULL, satfat DOUBLE NOT NULL, carbs DOUBLE NOT NULL,
             sugars DOUBLE NOT NULL, fibre DOUBLE NOT NULL, salt DOUBLE NOT NULL, PRIMARY KEY (uid, pos)) CHARACTER SET utf8mb4""")
+        k.execute("""CREATE TABLE IF NOT EXISTS lp_ratings (
+            uid CHAR(36) NOT NULL, voter CHAR(64) NOT NULL, stars TINYINT NOT NULL, at BIGINT NOT NULL,
+            PRIMARY KEY (uid, voter)) CHARACTER SET utf8mb4""")
         k.execute("""CREATE TABLE IF NOT EXISTS lp_votes (
             uid CHAR(36) NOT NULL, voter CHAR(64) NOT NULL, kind VARCHAR(10) NOT NULL, at BIGINT NOT NULL,
             PRIMARY KEY (uid, voter, kind)) CHARACTER SET utf8mb4""")

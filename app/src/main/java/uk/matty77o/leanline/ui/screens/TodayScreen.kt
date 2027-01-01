@@ -208,7 +208,7 @@ fun TodayScreen(m: DashboardModel, vm: AppViewModel) {
             // LemyPoints: fewer points for your calories.
             if (!simple) item(key = "lemypoints") {
                 val tl by vm.todayLogsState.collectAsState()
-                LemyPointsToday(vm, tl, m.targets.kcal) { nav.push(Route.LemyPoints) }
+                LemyPointsToday(vm, tl) { nav.push(Route.LemyPoints) }
             }
             // Caffeine, alcohol and 5 A Day from what's logged (NHS figures).
             if (simple) item(key = "more") {

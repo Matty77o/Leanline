@@ -164,7 +164,9 @@ class LeanApp : Application() {
 }
 
 /** Things the widget asks the app to open. */
-object OpenRequest { val quickAdd = kotlinx.coroutines.flow.MutableStateFlow(false); val page = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
+object OpenRequest { val quickAdd = kotlinx.coroutines.flow.MutableStateFlow(false); val page = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    /** A LemyPoints recipe to open, from a shared link or QR code. */
+    val lemyPointsUid = kotlinx.coroutines.flow.MutableStateFlow<String?>(null) }
 
 /** An update APK waiting for the "install unknown apps" permission. */
 object PendingInstall { var file: File? = null }
@@ -189,6 +191,7 @@ class MainActivity : ComponentActivity() {
 
     /** From the home-screen widget: open straight to adding food. */
     private fun handleOpen(i: android.content.Intent?) {
+        uk.matty77o.leanline.net.LemyPointsCloud.uidFrom(i?.dataString)?.let { OpenRequest.lemyPointsUid.value = it; i?.data = null }
         when (val o = i?.getStringExtra("open")) {
             "quick_add" -> OpenRequest.quickAdd.value = true
             "in_range", "dance", "strength", "track", "scan", "weigh" -> OpenRequest.page.value = o
@@ -290,6 +293,18 @@ private fun Root(vm: AppViewModel) {
         if (wantPage != null) OpenRequest.page.value = null
     }
     LaunchedEffect(Unit) { vm.checkUpdate(false) }
+    // A shared LemyPoints recipe (link or QR code): fetch it and open it.
+    val wantRecipe by OpenRequest.lemyPointsUid.collectAsState()
+    val ctxLink = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(wantRecipe) {
+        val uid = wantRecipe ?: return@LaunchedEffect
+        OpenRequest.lemyPointsUid.value = null
+        if (!uk.matty77o.leanline.net.LemyPointsCloud.available(ctxLink)) { vm.message.value = "Shared recipes need the official Lemy app."; return@LaunchedEffect }
+        vm.message.value = "Opening the shared recipe…"
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { uk.matty77o.leanline.net.LemyPointsCloud.get(ctxLink, uid) } }
+            .onSuccess { r -> if (r != null) nav.push(Route.LemyPointsRecipe(r, community = true)) else vm.message.value = "That recipe isn't on LemyPoints any more." }
+            .onFailure { vm.message.value = uk.matty77o.leanline.net.LemyPointsCloud.friendly(it) }
+    }
 
     CompositionLocalProvider(LocalNav provides nav) {
         Surface(Modifier.fillMaxSize().pointerInput(Unit) {

@@ -107,10 +107,15 @@ private val ALL_FIELDS = setOf("energy", "protein", "fat", "saturates", "carbohy
 
 fun scanBarcode(ctx: Context, onCode: (String) -> Unit, onError: (String) -> Unit) {
     val opts = GmsBarcodeScannerOptions.Builder()
-        .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+        .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E, Barcode.FORMAT_QR_CODE)
         .enableAutoZoom().build()
     GmsBarcodeScanning.getClient(ctx, opts).startScan()
-        .addOnSuccessListener { b -> b.rawValue?.let(onCode) ?: onError("Couldn't read that barcode") }
+        .addOnSuccessListener { b ->
+            val raw = b.rawValue
+            // A LemyPoints recipe QR code: open the recipe instead of looking up a product.
+            val uid = uk.matty77o.leanline.net.LemyPointsCloud.uidFrom(raw)
+            if (uid != null) { uk.matty77o.leanline.OpenRequest.lemyPointsUid.value = uid; onError("Opening the LemyPoints recipe…") }
+            else raw?.let(onCode) ?: onError("Couldn't read that barcode") }
         .addOnFailureListener { onError(it.message ?: "Scanner unavailable") }
 }
 
@@ -277,6 +282,8 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     val food = r.food
     var grams by remember { mutableStateOf(f0(food.servingG ?: 100.0).replace(",", "")) }
     var meal by remember { mutableStateOf(r.meal) }
+    var isLemyPoints by remember { mutableStateOf(false) }
+    LaunchedEffect(food.id) { isLemyPoints = food.source == "RECIPE" && food.id != 0L && vm.recipeMeta(food.id)?.lpUid != null }
     // Your usual amount (learned from your own logs) fills in first, until you change it.
     var usual by remember { mutableStateOf<uk.matty77o.leanline.engine.Learn.Portion?>(null) }
     LaunchedEffect(food.id, food.name) {
@@ -338,6 +345,7 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
     SubPage(AppViewModel.displayName(food), { nav.pop() }, food.packageSize) {
         item { FoodGlucoseCard(vm, food.id.takeIf { it != 0L }, AppViewModel.displayName(food)) }
         if (r.recipeId == null) item { LearnedGlucoseCard(vm, n) }
+        if (r.recipeId == null && !isLemyPoints && (n?.kcal ?: 0.0) >= 250) item { LemyPointsIdeas(vm, meal, n!!.kcal) }
         item { SwapsCard(food, r) }
         item {
             AppCard {
@@ -352,8 +360,9 @@ fun PortionScreen(vm: AppViewModel, r: Route.Portion) {
                     Text(n?.let { f0(it.kcal) } ?: "-", style = MaterialTheme.typography.displaySmall, color = OneUi.Blue)
                     Text(" kcal", style = MaterialTheme.typography.titleMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
                 }
-                n?.let { x -> val lp = uk.matty77o.leanline.engine.LemyPoints.of(x)
-                    Text("🟢 ${uk.matty77o.leanline.engine.LemyPoints.label(lp, x.kcal)}" + (if (x.kcal >= 20) " · ${f1(lp / x.kcal * 100)} per 100 kcal" else ""),
+                // LemyPoints only for LemyPoints meals (a LemyPoints recipe, unchanged).
+                if (isLemyPoints) n?.let { x -> val lp = uk.matty77o.leanline.engine.LemyPoints.of(x)
+                    Text("🟢 ${uk.matty77o.leanline.engine.LemyPoints.label(lp, x.kcal)} · a LemyPoints meal",
                         style = MaterialTheme.typography.titleSmall, color = lpColour(lp), modifier = Modifier.padding(top = 4.dp)) }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                     listOf(Triple("Protein", n?.protein, OneUi.Blue), Triple("Carbs", n?.carbs, OneUi.Teal), Triple("Fat", n?.fat, OneUi.Amber), Triple("Sugars", n?.sugars, OneUi.Pink))

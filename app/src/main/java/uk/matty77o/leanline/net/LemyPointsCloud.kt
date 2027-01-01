@@ -27,13 +27,17 @@ object LemyPointsCloud {
         val uid: String, val name: String, val cuisine: String, val meal: String, val portions: Int, val minutes: Int,
         val steps: List<String>, val author: String, val likes: Int, val uses: Int, val created: Long, val mine: Boolean,
         val ingredients: List<Ingredient>,
+        val stars: Double = 0.0, val ratings: Int = 0, val reports: Int = 0, val hidden: Boolean = false,
     ) {
+        /** A restaurant or takeaway pick rather than a home recipe ("@Pret"). */
+        val place: String? get() = cuisine.takeIf { it.startsWith("@") }?.drop(1)
         val total: Nutrients get() = Nutrients.sum(ingredients.map { it.per100.scale(it.grams / 100.0) })
         val perPortion: Nutrients get() = total.scale(1.0 / portions.coerceAtLeast(1))
         val points: Double get() = LemyPoints.of(perPortion)
+        val qualifies: Boolean get() = LemyPoints.qualifies(perPortion) && (place == null || uk.matty77o.leanline.engine.LemyPointsPlaces.allowed(place!!))
     }
 
-    enum class Sort(val label: String) { LOWEST("Fewest points"), LIKED("Most liked"), NEWEST("Newest"), USED("Most cooked") }
+    enum class Sort(val label: String) { LOWEST("Fewest points"), RATED("Top rated"), NEWEST("Newest"), USED("Most cooked") }
 
     /** Whether this copy of Lemy can reach the community database (release builds that are genuine copies). */
     fun available(ctx: Context) = BuildConfig.LP_DB.isNotBlank() && uk.matty77o.leanline.plus.Integrity.genuine(ctx)
@@ -74,6 +78,9 @@ object LemyPointsCloud {
                 uid CHAR(36) NOT NULL, pos INT NOT NULL, name VARCHAR(120) NOT NULL, grams DOUBLE NOT NULL,
                 kcal DOUBLE NOT NULL, protein DOUBLE NOT NULL, fat DOUBLE NOT NULL, satfat DOUBLE NOT NULL, carbs DOUBLE NOT NULL,
                 sugars DOUBLE NOT NULL, fibre DOUBLE NOT NULL, salt DOUBLE NOT NULL, PRIMARY KEY (uid, pos)) CHARACTER SET utf8mb4""")
+            s.execute("""CREATE TABLE IF NOT EXISTS lp_ratings (
+                uid CHAR(36) NOT NULL, voter CHAR(64) NOT NULL, stars TINYINT NOT NULL, at BIGINT NOT NULL,
+                PRIMARY KEY (uid, voter)) CHARACTER SET utf8mb4""")
             s.execute("""CREATE TABLE IF NOT EXISTS lp_votes (
                 uid CHAR(36) NOT NULL, voter CHAR(64) NOT NULL, kind VARCHAR(10) NOT NULL, at BIGINT NOT NULL,
                 PRIMARY KEY (uid, voter, kind)) CHARACTER SET utf8mb4""")
@@ -93,25 +100,41 @@ object LemyPointsCloud {
 
     // ---------------------------------------------------------------- reading
     /** Up to [limit] recipes, filtered by [query] (name or author) and [meal]. Hidden and broken recipes are skipped. */
-    fun list(ctx: Context, query: String = "", meal: String? = null, sort: Sort = Sort.LOWEST, limit: Int = 60, mineOnly: Boolean = false): List<Recipe> = withDb { c ->
+    fun list(ctx: Context, query: String = "", meal: String? = null, sort: Sort = Sort.LOWEST, limit: Int = 60, mineOnly: Boolean = false,
+             admin: Boolean = false, places: Boolean? = null): List<Recipe> = withDb { c ->
         val me = owner(ctx)
-        val where = mutableListOf(if (mineOnly) "owner = ?" else "hidden = 0")
-        if (query.isNotBlank()) where += "(name LIKE ? OR author LIKE ?)"
-        if (meal != null) where += "meal = ?"
-        val order = when (sort) { Sort.LOWEST -> "points ASC"; Sort.LIKED -> "likes DESC, points ASC"; Sort.NEWEST -> "created DESC"; Sort.USED -> "uses DESC, points ASC" }
-        val sql = "SELECT uid, name, cuisine, meal, portions, minutes, steps, author, likes, uses, created, owner FROM lp_recipes WHERE " +
-            where.joinToString(" AND ") + " ORDER BY $order LIMIT ?"
+        val where = mutableListOf(when { mineOnly -> "r.owner = ?"; admin -> "1 = 1"; else -> "r.hidden = 0" })
+        if (query.isNotBlank()) where += "(r.name LIKE ? OR r.author LIKE ? OR r.cuisine LIKE ?)"
+        if (meal != null) where += "r.meal = ?"
+        if (places == true) where += "r.cuisine LIKE '@%'" else if (places == false) where += "r.cuisine NOT LIKE '@%'"
+        val order = when (sort) { Sort.LOWEST -> "r.points ASC"; Sort.RATED -> "avg_stars DESC, n_ratings DESC, r.points ASC"
+            Sort.NEWEST -> "r.created DESC"; Sort.USED -> "r.uses DESC, r.points ASC" }
+        val sql = "SELECT r.uid, r.name, r.cuisine, r.meal, r.portions, r.minutes, r.steps, r.author, r.likes, r.uses, r.created, r.owner, " +
+            "COALESCE(g.s, 0) AS avg_stars, COALESCE(g.n, 0) AS n_ratings, r.reports, r.hidden FROM lp_recipes r " +
+            "LEFT JOIN (SELECT uid, AVG(stars) AS s, COUNT(*) AS n FROM lp_ratings GROUP BY uid) g ON g.uid = r.uid WHERE " +
+            where.joinToString(" AND ") + " ORDER BY " + (if (admin) "r.reports DESC, " else "") + "$order LIMIT ?"
         val heads = c.prepareStatement(sql).use { st ->
             var i = 1
             if (mineOnly) st.setString(i++, me)
-            if (query.isNotBlank()) { val q = "%" + query.trim().replace("%", "").replace("_", "").take(40) + "%"; st.setString(i++, q); st.setString(i++, q) }
+            if (query.isNotBlank()) { val q = "%" + query.trim().replace("%", "").replace("_", "").take(40) + "%"; st.setString(i++, q); st.setString(i++, q); st.setString(i++, q) }
             if (meal != null) st.setString(i++, meal)
             st.setInt(i, limit.coerceIn(1, 200))
-            st.executeQuery().use { rs -> buildList { while (rs.next()) add(Recipe(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                rs.getInt(5), rs.getInt(6), runCatching { JSONArray(rs.getString(7)).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList()),
-                rs.getString(8), rs.getInt(9), rs.getInt(10), rs.getLong(11), rs.getString(12) == me, emptyList())) } }
+            st.executeQuery().use { rs -> buildList { while (rs.next()) add(head(rs, me)) } }
         }
-        if (heads.isEmpty()) return@withDb emptyList()
+        val full = withIngredients(c, heads).filter { valid(it) && (admin || mineOnly || it.qualifies) }
+        if (mineOnly) { val p = ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE)
+            p.edit().putInt("best_ratings", maxOf(p.getInt("best_ratings", 0), full.maxOfOrNull { it.ratings } ?: 0)).apply() }
+        // Points are recalculated here, so sort again by the real numbers.
+        if (sort == Sort.LOWEST) full.sortedBy { it.points } else full
+    }
+
+    private fun head(rs: java.sql.ResultSet, me: String) = Recipe(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+        rs.getInt(5), rs.getInt(6), runCatching { JSONArray(rs.getString(7)).let { a -> (0 until a.length()).map { a.getString(it) } } }.getOrDefault(emptyList()),
+        rs.getString(8), rs.getInt(9), rs.getInt(10), rs.getLong(11), rs.getString(12) == me, emptyList(),
+        rs.getDouble(13), rs.getInt(14), rs.getInt(15), rs.getInt(16) != 0)
+
+    private fun withIngredients(c: Connection, heads: List<Recipe>): List<Recipe> {
+        if (heads.isEmpty()) return emptyList()
         val ings = HashMap<String, MutableList<Ingredient>>()
         heads.chunked(50).forEach { part ->
             c.prepareStatement("SELECT uid, name, grams, kcal, protein, fat, satfat, carbs, sugars, fibre, salt FROM lp_ingredients WHERE uid IN (" +
@@ -121,9 +144,17 @@ object LemyPointsCloud {
                     Nutrients(rs.getDouble(4), rs.getDouble(5), rs.getDouble(6), rs.getDouble(7), rs.getDouble(8), rs.getDouble(9), rs.getDouble(10), rs.getDouble(11))) }
             }
         }
-        val full = heads.map { it.copy(ingredients = ings[it.uid].orEmpty()) }.filter { valid(it) }
-        // Points are recalculated here, so sort again by the real numbers.
-        if (sort == Sort.LOWEST) full.sortedBy { it.points } else full
+        return heads.map { it.copy(ingredients = ings[it.uid].orEmpty()) }
+    }
+
+    /** One recipe by its id (for shared links and QR codes), or null if it's gone or hidden. */
+    fun get(ctx: Context, uid: String): Recipe? = withDb { c ->
+        val me = owner(ctx)
+        val h = c.prepareStatement("SELECT r.uid, r.name, r.cuisine, r.meal, r.portions, r.minutes, r.steps, r.author, r.likes, r.uses, r.created, r.owner, " +
+            "COALESCE((SELECT AVG(stars) FROM lp_ratings WHERE uid = r.uid), 0), (SELECT COUNT(*) FROM lp_ratings WHERE uid = r.uid), r.reports, r.hidden " +
+            "FROM lp_recipes r WHERE r.uid = ?").use { st -> st.setString(1, uid); st.executeQuery().use { rs -> if (rs.next()) head(rs, me) else null } }
+            ?: return@withDb null
+        withIngredients(c, listOf(h)).firstOrNull()?.takeIf { valid(it) && (!it.hidden || it.mine) }
     }
 
     /** A recipe is only shown if it has ingredients, sensible amounts and possible nutrition for each ingredient. */
@@ -145,6 +176,9 @@ object LemyPointsCloud {
         if (r.steps.any { !textOk(it) } || r.ingredients.any { !textOk(it.name) })
             throw Refused("Part of the method isn't allowed. Check the wording and try again.")
         if (!valid(r)) throw Refused("Some ingredients have missing or impossible nutrition. Check them in the recipe first.")
+        r.place?.let { if (!uk.matty77o.leanline.engine.LemyPointsPlaces.allowed(it)) throw Refused("LemyPoints doesn't include $it. It's for places with healthy choices.") }
+        if (!LemyPoints.qualifies(r.perPortion)) throw Refused("This comes to ${LemyPoints.label(r.points, r.perPortion.kcal)} a portion. " +
+            "LemyPoints is only for meals of ${LemyPoints.MAX_PER_PORTION.toInt()} LP or under, so it can't be shared. It's still yours to cook and log as normal.")
         if (uploadsToday(ctx) >= 10) throw Refused("That's 10 uploads today. Try again tomorrow.")
         val me = owner(ctx)
         withDb { c ->
@@ -174,6 +208,9 @@ object LemyPointsCloud {
             } catch (e: Exception) { runCatching { c.rollback() }; throw e } finally { runCatching { c.autoCommit = true } }
         }
         countUpload(ctx)
+        val p = ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE)
+        val ids = p.getStringSet("shared_uids", emptySet()).orEmpty() + r.uid
+        p.edit().putStringSet("shared_uids", ids).putInt("shared_count", ids.size).apply()
         return r.uid
     }
 
@@ -203,6 +240,43 @@ object LemyPointsCloud {
             }
         }
         added
+    }
+
+    /** Rates a recipe 1 to 5 stars (once per phone; rating again changes it). Not your own. */
+    fun rate(ctx: Context, uid: String, stars: Int) = withDb { c ->
+        c.prepareStatement("REPLACE INTO lp_ratings (uid, voter, stars, at) VALUES (?,?,?,?)").use { st ->
+            st.setString(1, uid); st.setString(2, voter(ctx, uid)); st.setInt(3, stars.coerceIn(1, 5)); st.setLong(4, System.currentTimeMillis()); st.executeUpdate() }
+        ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE).edit().putInt("stars_$uid", stars.coerceIn(1, 5)).apply()
+    }
+    fun myStars(ctx: Context, uid: String) = ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE).getInt("stars_$uid", 0)
+
+    // ---------------------------------------------------------------- moderator (Matt)
+    /** SHA-256 of "lemypoints-mod:" + the moderator PIN. */
+    private const val MOD_HASH = "e650b0d16df934a7b8dd700b8be990233c68074722764e1dba0190120b6578ba"
+    @Volatile var moderator = false; private set
+    fun unlock(pin: String): Boolean { moderator = hex(sha("lemypoints-mod:" + pin.trim())) == MOD_HASH; return moderator }
+    fun lock() { moderator = false }
+
+    fun setHidden(uid: String, hidden: Boolean) = withDb { c -> check(moderator)
+        c.prepareStatement("UPDATE lp_recipes SET hidden = ?, reports = IF(? = 0, 0, reports) WHERE uid = ?").use { st ->
+            st.setInt(1, if (hidden) 1 else 0); st.setInt(2, if (hidden) 1 else 0); st.setString(3, uid); st.executeUpdate() }
+        if (!hidden) c.prepareStatement("DELETE FROM lp_votes WHERE uid = ? AND kind = 'report'").use { it.setString(1, uid); it.executeUpdate() }
+    }
+    fun modDelete(uid: String) = withDb { c -> check(moderator)
+        listOf("lp_recipes", "lp_ingredients", "lp_votes", "lp_ratings").forEach { t -> c.prepareStatement("DELETE FROM $t WHERE uid = ?").use { it.setString(1, uid); it.executeUpdate() } }
+    }
+    fun modEdit(uid: String, name: String, steps: List<String>) = withDb { c -> check(moderator)
+        c.prepareStatement("UPDATE lp_recipes SET name = ?, steps = ? WHERE uid = ?").use { st ->
+            st.setString(1, name.trim().take(80)); st.setString(2, JSONArray(steps.map { it.take(500) }.take(30)).toString()); st.setString(3, uid); st.executeUpdate() }
+    }
+
+    // ---------------------------------------------------------------- links and QR codes
+    const val LINK = "https://matty77o.github.io/lemy/r/#"
+    fun link(uid: String) = LINK + uid
+    /** The recipe id in a LemyPoints link (web link or lemy://recipe/…), or null. */
+    fun uidFrom(text: String?): String? {
+        val t = text?.trim() ?: return null
+        return Regex("(?:matty77o\\.github\\.io/lemy/r/?#|lemy://recipe/)([0-9a-fA-F-]{36})").find(t)?.groupValues?.get(1)
     }
 
     fun likedHere(ctx: Context, uid: String) = ctx.getSharedPreferences("lemypoints", Context.MODE_PRIVATE).getBoolean("liked_$uid", false)

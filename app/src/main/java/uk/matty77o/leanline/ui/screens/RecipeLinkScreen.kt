@@ -34,6 +34,7 @@ fun RecipeLinkScreen(vm: AppViewModel) {
     val clip = LocalClipboardManager.current
     var url by remember { mutableStateOf(clip.getText()?.text?.takeIf { it.startsWith("http") }.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
+    var shareId by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<AppViewModel.LinkImport?>(null) }
     SubPage("Recipe from a link", { nav.pop() }, "BBC Good Food, Jamie Oliver, Tesco Real Food and most recipe sites") {
@@ -68,8 +69,13 @@ fun RecipeLinkScreen(vm: AppViewModel) {
                     uk.matty77o.leanline.ui.PillButton(onClick = { nav.replace(Route.RecipeEditor(r.recipeId)) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                         Text("Check and edit the recipe")
                     }
+                    // Optional: share it to LemyPoints (only healthy ones, 8 LP a portion or under, can go on).
+                    if (uk.matty77o.leanline.net.LemyPointsCloud.available(androidx.compose.ui.platform.LocalContext.current))
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { shareId = r.recipeId }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            Text("Share to LemyPoints") }
                 }
             }
         }
     }
+    shareId?.let { id -> ShareDialog(vm, id) { msg -> shareId = null; msg?.let { vm.message.value = it } } }
 }

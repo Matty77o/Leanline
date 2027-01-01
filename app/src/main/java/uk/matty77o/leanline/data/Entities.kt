@@ -111,7 +111,9 @@ data class FoodLogEntity(
     val carbs: Double, val sugars: Double, val fibre: Double, val salt: Double,
     val polyols: Double = 0.0,
     /** Measured in ml (a drink): then [grams] holds the ml. */
-    val isLiquid: Boolean = false
+    val isLiquid: Boolean = false,
+    /** LemyPoints for this entry when it's a LemyPoints meal (a LemyPoints recipe or restaurant pick); null for everything else. */
+    val lemyPoints: Double? = null
 ) {
     fun nutrients() = Nutrients(kcal, protein, fat, satFat, carbs, sugars, fibre, salt, polyols)
 }
@@ -237,7 +239,9 @@ data class RecipeEntity(
      * The recipe's ingredients (the amounts used to make it) have come off What have I got. That happens once, the first
      * time anyone logs it, and travels with household sync so the other phone doesn't take them off again.
      */
-    val stockTaken: Boolean = false
+    val stockTaken: Boolean = false,
+    /** The LemyPoints recipe this is (Lemy's, everyone's, or yours once shared). Cleared when its ingredients change. */
+    val lpUid: String? = null
 )
 
 /** An ingredient. Nutrients are per 100 g of the ingredient (snapshot). */

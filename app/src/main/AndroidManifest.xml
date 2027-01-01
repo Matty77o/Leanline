@@ -68,6 +68,19 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
+            <!-- LemyPoints recipe links and QR codes open the recipe in Lemy. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="matty77o.github.io" android:pathPrefix="/lemy/r" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="lemy" android:host="recipe" />
+            </intent-filter>
         </activity>
         <!-- Live app icon: the launcher shows one of these, with the ring filled to today's calories (like Duolingo). -->
         <activity-alias android:name=".Launcher_p0" android:targetActivity=".MainActivity" android:exported="true"

@@ -65,6 +65,9 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
     var loaded by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<RecipeItemEntity?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    var lpUid by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(r.id, items.size, sharing) { if (!sharing) { kotlinx.coroutines.delay(300); lpUid = vm.recipeMeta(r.id)?.lpUid } }
     LaunchedEffect(r.id) {
         vm.food(r.id)?.let { name = it.name }
         vm.recipeMeta(r.id)?.let { portions = it.portions.toString(); cooked = it.cookedWeightG?.let { c -> f0(c).replace(",", "") } ?: "" }
@@ -133,9 +136,15 @@ fun RecipeEditorScreen(vm: AppViewModel, r: Route.RecipeEditor) {
             }
         }
         item {
+            val ctxShare = androidx.compose.ui.platform.LocalContext.current
+            if (lpUid != null) Note("🟢 A LemyPoints recipe: logging it counts as a LemyPoints meal. Changing an ingredient makes it your own version.",
+                Modifier.padding(horizontal = 24.dp))
+            else if (items.isNotEmpty() && uk.matty77o.leanline.net.LemyPointsCloud.available(ctxShare))
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { sharing = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Share to LemyPoints (optional)") }
             uk.matty77o.leanline.ui.SoftPillButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Delete recipe", color = uk.matty77o.leanline.ui.OneUi.Red) }
         }
     }
+    if (sharing) ShareDialog(vm, r.id) { msg -> sharing = false; msg?.let { vm.message.value = it } }
     if (confirmDelete) uk.matty77o.leanline.ui.LemyDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Delete ${name.ifBlank { "this recipe" }}?") },
         text = { Text("The recipe and its ingredients are removed. Anything you've already logged from it stays in your diary.") },
         // Leaves without saving, so the recipe isn't put back

@@ -254,7 +254,8 @@ private fun MealCard(vm: AppViewModel, meal: Meal, day: Long, items: List<FoodLo
                 val fTotal = fx?.let { m -> items.sumOf { uk.matty77o.leanline.engine.TodayRings.foodValue(m, it.carbs, it.sugars, it.fat, it.satFat, it.salt, it.protein, it.fibre) ?: 0.0 } }
                 Text(
                     if (items.isEmpty()) suggested?.let { "Suggested " + (fx?.let { f -> uk.matty77o.leanline.engine.TodayRings.mealShare(f, targets, it) }?.let { t -> "$t · " } ?: "") + "${f0(it)} kcal" } ?: "Nothing logged"
-                    else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal",
+                    else (if (fx != null && fTotal != null) uk.matty77o.leanline.engine.TodayRings.foodText(fx, fTotal).replaceFirstChar { it.uppercase() } + " · " else "") + "${f0(items.sumOf { it.kcal })} kcal" +
+                        (items.mapNotNull { it.lemyPoints }.takeIf { it.isNotEmpty() }?.let { " · 🟢 ${f0(it.sum())} LP" } ?: ""),
                     style = MaterialTheme.typography.bodyMedium, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // Macros as one tidy line underneath instead of a long wrapping sentence.
                 if (items.isNotEmpty()) uk.matty77o.leanline.ui.FitLine("C ${f0(items.sumOf { it.carbs })} g  ·  P ${f0(items.sumOf { it.protein })} g  ·  F ${f0(items.sumOf { it.fat })} g",
@@ -362,7 +363,7 @@ private fun LogRow(vm: AppViewModel, l: FoodLogEntity, targets: Targets, onDelet
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable { details = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(l.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} ${unitOf(l.isLiquid)}") + " · ${Dates.time(l.minuteOfDay)}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text((if (l.name.endsWith("(takeaway)")) "${f0(l.grams)} portion · calories only" else "${f0(l.grams)} ${unitOf(l.isLiquid)}") + " · ${Dates.time(l.minuteOfDay)}" + (l.lemyPoints?.let { " · 🟢 ${uk.matty77o.leanline.engine.LemyPoints.label(it, l.kcal)}" } ?: ""), style = MaterialTheme.typography.bodySmall, color = Muted)
             // A high-sugar snack logged while glucose was under 3.9.
             val hypo by vm.hypoIds.collectAsState()
             if (l.id in hypo) Row(Modifier.padding(top = 4.dp)) { uk.matty77o.leanline.ui.Tag("HYPO TREATMENT", OneUi.Red) }
