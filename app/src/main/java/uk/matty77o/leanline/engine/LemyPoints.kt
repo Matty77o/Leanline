@@ -16,12 +16,11 @@ object LemyPoints {
     const val KCAL_PER_POINT = 33.0
     /**
      * What makes a LemyPoints meal, by meal: a calorie ceiling for a portion (snacks small, lunches medium, dinners a bit
-     * more but not huge) and a ceiling on points per 100 kcal (how healthy the calories are). Snacks get a little more
-     * room per 100 kcal because they're small and often fruit, whose natural sugar counts as sugar on labels.
+     * more but not huge) and the same ceiling on points per 100 kcal (how healthy the calories are) for every meal.
      */
     data class Limit(val maxKcal: Double, val maxPer100Kcal: Double)
     val LIMITS = mapOf(
-        "snack" to Limit(200.0, 4.5),
+        "snack" to Limit(200.0, 3.3),
         "breakfast" to Limit(400.0, 3.3),
         "lunch" to Limit(550.0, 3.3),
         "dinner" to Limit(700.0, 3.3),
@@ -50,7 +49,7 @@ object LemyPoints {
     }
 
     /** One line for the rules. */
-    const val RULES = "Snacks up to 200 kcal, breakfasts up to 400, lunches up to 550 and dinners up to 700, with no more than 3.3 LemyPoints per 100 kcal (4.5 for snacks)."
+    const val RULES = "Snacks up to 200 kcal, breakfasts up to 400, lunches up to 550 and dinners up to 700, with no more than 3.3 LemyPoints per 100 kcal."
 
     data class Breakdown(val energy: Double, val satFat: Double, val sugars: Double, val salt: Double, val protein: Double, val fibre: Double) {
         val total: Double get() = (energy + satFat + sugars + salt - protein - fibre).coerceAtLeast(0.0)

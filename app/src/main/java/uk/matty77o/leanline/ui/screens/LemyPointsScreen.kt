@@ -68,7 +68,7 @@ import uk.matty77o.leanline.ui.toDoubleUk
 /** The colour for how healthy the calories are (points per 100 kcal): green up to 2.7, amber up to 3.3, red above. */
 fun lpColour(points: Double, kcal: Double = 100.0): androidx.compose.ui.graphics.Color {
     val d = if (kcal > 0) points / kcal * 100 else 0.0
-    return when { d <= 2.7 -> OneUi.Green; d <= 3.3 -> OneUi.Amber; d <= 4.5 && kcal <= 200 -> OneUi.Amber; else -> OneUi.Red }
+    return when { d <= 2.7 -> OneUi.Green; d <= 3.3 -> OneUi.Amber; else -> OneUi.Red }
 }
 
 /** A round LemyPoints badge. */
