@@ -874,7 +874,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         items.forEach { l ->
             if (toDay > Dates.today()) dao.insertPlanned(PlannedFoodEntity(epochDay = toDay, minuteOfDay = l.minuteOfDay, meal = l.meal, foodId = l.foodId,
                 name = l.name, grams = l.grams, kcal = l.kcal, protein = l.protein, fat = l.fat, satFat = l.satFat, carbs = l.carbs, sugars = l.sugars,
-                fibre = l.fibre, salt = l.salt, polyols = l.polyols, isLiquid = l.isLiquid, lemyPoints = l.lemyPoints))
+                fibre = l.fibre, salt = l.salt, polyols = l.polyols, isLiquid = l.isLiquid))
             else {
                 dao.insertLog(l.copy(id = 0, epochDay = toDay))
                 if (toDay == Dates.today()) useFromPantry(l.name, l.foodId?.let { dao.foodById(it) }?.barcode, l.grams)
