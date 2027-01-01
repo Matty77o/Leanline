@@ -61,7 +61,6 @@ import uk.matty77o.leanline.ui.PillRow
 import uk.matty77o.leanline.ui.Route
 import uk.matty77o.leanline.ui.SubPage
 import uk.matty77o.leanline.ui.f0
-import uk.matty77o.leanline.ui.f1
 import uk.matty77o.leanline.ui.mealForNow
 import uk.matty77o.leanline.ui.toDoubleUk
 
@@ -249,7 +248,7 @@ private fun RecipeRow(r: LemyPointsCloud.Recipe, moderation: Boolean = false, on
                 Text(listOfNotNull(r.place ?: r.cuisine.takeIf { it.isNotBlank() }, if (r.minutes > 0) "${r.minutes} min" else null, "${f0(n.kcal)} kcal a portion")
                     .joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (r.ratings > 0) Row(verticalAlignment = Alignment.CenterVertically) { Stars(r.stars, 13)
-                    Text(" ${f1(r.stars)} (${r.ratings})", style = MaterialTheme.typography.bodySmall, color = Muted) }
+                    Text(" ${uk.matty77o.leanline.ui.d1(r.stars)} (${r.ratings})", style = MaterialTheme.typography.bodySmall, color = Muted) }
                 if ((r.author != "Lemy" && r.place == null) || r.mine) Text("by ${r.author}" + (if (r.uses > 0) " · cooked ${r.uses}×" else "") +
                     (if (r.mine) " · yours" else ""), style = MaterialTheme.typography.bodySmall, color = Muted)
                 if (moderation && (r.reports > 0 || r.hidden)) Text((if (r.hidden) "Hidden · " else "") + "${r.reports} report${if (r.reports == 1) "" else "s"}",

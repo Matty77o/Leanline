@@ -33,12 +33,12 @@ import uk.matty77o.leanline.net.LemyPointsCloud
 import uk.matty77o.leanline.ui.Muted
 import uk.matty77o.leanline.ui.OneUi
 import uk.matty77o.leanline.ui.f0
-import uk.matty77o.leanline.ui.f1
 import java.util.Locale
 
 /** A picture for a recipe, from what's in it (or its meal). */
 fun lpEmoji(r: LemyPointsCloud.Recipe): String {
-    val n = (r.name + " " + r.ingredients.joinToString(" ") { it.name }).lowercase(Locale.UK)
+    val name = r.name.lowercase(Locale.UK)
+    val all = (r.name + " " + r.ingredients.joinToString(" ") { it.name }).lowercase(Locale.UK)
     val byWord = listOf(
         "soup|broth|çorba|skink" to "🍲", "curry|masala|dal|tikka|korma" to "🍛", "prawn" to "🍤", "salmon|fish|cod|haddock|tuna|kipper|mackerel" to "🐟",
         "chicken|tavuk" to "🍗", "egg|omelette|menemen|frittata" to "🥚", "pasta|penne|spaghetti|noodle" to "🍝", "rice|risotto|pilav|congee" to "🍚",
@@ -46,7 +46,9 @@ fun lpEmoji(r: LemyPointsCloud.Recipe): String {
         "strawberr|raspberr|berry|blueberr" to "🍓", "porridge|oat|weetabix|muesli" to "🥣", "toast|sandwich|tost" to "🍞", "pepper" to "🫑",
         "potato|stovies|jacket" to "🥔", "tomato" to "🍅", "cheese|quark|cottage" to "🧀", "stir-fry|stir fry" to "🥢", "yoghurt|yogurt" to "🥛",
     )
-    byWord.firstOrNull { (w, _) -> Regex(w).containsMatchIn(n) }?.let { return it.second }
+    // The name first ("quark with strawberries" is a snack, not a chicken dish), then the ingredients.
+    byWord.firstOrNull { (w, _) -> Regex(w).containsMatchIn(name) }?.let { return it.second }
+    byWord.firstOrNull { (w, _) -> Regex(w).containsMatchIn(all) }?.let { return it.second }
     return when (r.meal) { "breakfast" -> "🍳"; "lunch" -> "🥙"; "snack" -> "🍎"; else -> "🍽️" }
 }
 
@@ -122,7 +124,7 @@ fun LpTile(r: LemyPointsCloud.Recipe, modifier: Modifier = Modifier, note: Strin
             Text("${f0(n.kcal)} kcal" + (if (r.minutes > 0) " · ${r.minutes} min" else ""), style = MaterialTheme.typography.bodySmall, color = Muted,
                 modifier = Modifier.padding(top = 2.dp))
             if (r.ratings > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                Text("★", color = OneUi.Amber, fontSize = 13.sp); Text(" ${f1(r.stars)} (${r.ratings})", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("★", color = OneUi.Amber, fontSize = 13.sp); Text(" ${uk.matty77o.leanline.ui.d1(r.stars)} (${r.ratings})", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = OneUi.Red, modifier = Modifier.padding(top = 2.dp)) }
         }
@@ -156,13 +158,13 @@ fun LpDetailHeader(r: LemyPointsCloud.Recipe) {
         }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LpChip("${f0(n.kcal)} kcal", c)
-            LpChip("${f1(LemyPoints.per100Kcal(n))} per 100 kcal", lpColour(r.points, n.kcal))
+            LpChip("${uk.matty77o.leanline.ui.d1(LemyPoints.per100Kcal(n))} per 100 kcal", lpColour(r.points, n.kcal))
             if (r.minutes > 0) LpChip("${r.minutes} min", c)
             if (r.place == null && r.portions > 1) LpChip("Serves ${r.portions}", c)
             LpChip(r.meal.replaceFirstChar { it.uppercase() }, c)
         }
         if (r.ratings > 0) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-            Stars(r.stars, 16); Text("  ${f1(r.stars)} from ${r.ratings} rating${if (r.ratings == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = Muted)
+            Stars(r.stars, 16); Text("  ${uk.matty77o.leanline.ui.d1(r.stars)} from ${r.ratings} rating${if (r.ratings == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
     }
 }
@@ -179,14 +181,14 @@ fun LpBreakdown(r: LemyPointsCloud.Recipe) {
     Column {
         Text("Where the points come from", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
-        BarLine("Adds", "+${f1(adds.sumOf { it.second })}", adds, top)
-        if (takes.isNotEmpty()) { Spacer(Modifier.height(10.dp)); BarLine("Takes off", "−${f1(takes.sumOf { it.second })}", takes, top) }
+        BarLine("Adds", "+${uk.matty77o.leanline.ui.d1(adds.sumOf { it.second })}", adds, top)
+        if (takes.isNotEmpty()) { Spacer(Modifier.height(10.dp)); BarLine("Takes off", "−${uk.matty77o.leanline.ui.d1(takes.sumOf { it.second })}", takes, top) }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             (adds + takes).forEach { (l, v, c) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(c))
-                    Text(" $l ${f1(v)}", style = MaterialTheme.typography.labelMedium, color = Muted)
+                    Text(" $l ${uk.matty77o.leanline.ui.d1(v)}", style = MaterialTheme.typography.labelMedium, color = Muted)
                 }
             }
         }
@@ -195,7 +197,7 @@ fun LpBreakdown(r: LemyPointsCloud.Recipe) {
             grams.forEach { (l, v) ->
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${f1(v)} g", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text("${uk.matty77o.leanline.ui.d1(v)} g", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                     Text(l, style = MaterialTheme.typography.labelSmall, color = Muted, maxLines = 1)
                 }
             }
@@ -212,7 +214,7 @@ private fun BarLine(label: String, value: String, parts: List<Triple<String, Dou
             val rest = (1 - parts.sumOf { it.second } / top).toFloat()
             if (rest > 0.001f) Spacer(Modifier.weight(rest))
         }
-        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(52.dp).padding(start = 8.dp))
+        Text(value, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(64.dp).padding(start = 8.dp), maxLines = 1)
     }
 }
 
