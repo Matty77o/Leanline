@@ -168,7 +168,7 @@ private fun MakePlanDialog(vm: AppViewModel, onClose: () -> Unit) {
                     androidx.compose.material3.TextField(name, { people[i] = Triple(it, dis, kcal) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.weight(1f), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                         // Remove sits inside the name box as a small ✕, not a separate button.
                         trailingIcon = if (people.size > 1) ({ androidx.compose.material3.IconButton(onClick = { people.removeAt(i) }) {
-                            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Close, "Remove ${name.ifBlank { "this person" }}") } }) else null)
+                            androidx.compose.material3.Text("✕", color = uk.matty77o.leanline.ui.Muted) } }) else null)
                 }
                 androidx.compose.material3.TextField(dis, { people[i] = Triple(name, it, kcal) }, label = { Text("${name.ifBlank { "They" }} doesn't like…") },
                     placeholder = { Text("e.g. fish, mushrooms, olives") }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), colors = uk.matty77o.leanline.ui.filledFieldColors(), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
