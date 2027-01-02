@@ -266,8 +266,8 @@ class V2ScreenshotTest {
         }
     }
     @Config(qualifiers = "+night") @Test fun addFoodButtonsNormal() = shot("v2-addfood-buttons-normal") { AddFoodButtons(1f) }
-    @Config(qualifiers = "w360dp-h740dp-xxhdpi-night") @Test fun addFoodButtonsBigText() = shot("v2-addfood-buttons-bigtext") { AddFoodButtons(1.3f) }
-    @Config(qualifiers = "w320dp-h640dp-xhdpi-night") @Test fun addFoodButtonsSmallPhone() = shot("v2-addfood-buttons-smallphone") { AddFoodButtons(1.5f) }
+    @Config(qualifiers = "w360dp-h740dp-night-xxhdpi") @Test fun addFoodButtonsBigText() = shot("v2-addfood-buttons-bigtext") { AddFoodButtons(1.3f) }
+    @Config(qualifiers = "w320dp-h640dp-night-xhdpi") @Test fun addFoodButtonsSmallPhone() = shot("v2-addfood-buttons-smallphone") { AddFoodButtons(1.5f) }
 
     @Test fun lpHomeLight() = shot("v2-lp-home-light") { LpHome() }
     @Config(qualifiers = "+night") @Test fun lpHomeDark() = shot("v2-lp-home-dark") { LpHome() }
