@@ -646,9 +646,9 @@ private fun SeizurePauseCard(vm: AppViewModel, endMs: Long, last: uk.matty77o.le
             Text("Call 999 for a first seizure, one lasting 5 minutes or more, seizures that repeat without recovery, a serious injury or trouble breathing.",
                 style = MaterialTheme.typography.bodyMedium, color = OneUi.Red, modifier = Modifier.padding(top = 8.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.extendSeizureRestriction() }, modifier = Modifier.weight(1f)) { Text("Extend 48 h") }
-            uk.matty77o.leanline.ui.TonalPillButton(onClick = onLog, modifier = Modifier.weight(1f)) { Text("Log another") }
+        uk.matty77o.leanline.ui.AdaptiveRow(Modifier.fillMaxWidth().padding(top = 4.dp), spacing = 10.dp) {
+            uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.extendSeizureRestriction() }) { Text("Extend 48 h") }
+            uk.matty77o.leanline.ui.TonalPillButton(onClick = onLog) { Text("Log another") }
         }
     }
 }

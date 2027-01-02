@@ -3,6 +3,7 @@
 Install Lemy.apk over the previous version: your diary, weigh-ins and history are all kept.
 
 ## 💫 Lemy 4.0: the glow-up
+- **Fits every phone.** Button rows (like New recipe, Your recipes and LemyPoints when adding food) no longer cut words off on small screens or with big text: they move onto a second line instead.
 - **Food tools look the part.** Every tool has its own colour, and its emoji now sits in a soft glowing bubble, in the Diary shortcuts, under More, and at the top of each tool's page.
 - **Compare products, redesigned.** Pick two products side by side with a VS badge, search with one box, and see each nutrient as a pair of bars with the better one ticked.
 - 👆 Swipe everywhere: swipe left to remove (with Undo) and right to edit on weigh-ins, workouts, recipe ingredients, What have I got, measurements and planned foods, as well as the Diary and shopping list. Choices like Today / Tomorrow are now a sliding switch.

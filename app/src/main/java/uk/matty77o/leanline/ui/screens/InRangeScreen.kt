@@ -118,9 +118,9 @@ fun InRangeScreen(vm: AppViewModel) {
                         if (type1) "" else " (This matters most with type 1 diabetes.)", style = MaterialTheme.typography.bodyMedium)
                     if (ketonesOk == false) Text("Then don't exercise now. Follow the plan your diabetes team gave you for high sugar and ketones, and get urgent help if you feel unwell or are being sick.",
                         color = OneUi.Red, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                    else Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        uk.matty77o.leanline.ui.PillButton(onClick = { ketonesOk = true }, modifier = Modifier.weight(1f)) { Text("Under 0.6") }
-                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { ketonesOk = false }, modifier = Modifier.weight(1f)) { Text("Higher / not checked") }
+                    else uk.matty77o.leanline.ui.AdaptiveRow(Modifier.fillMaxWidth().padding(top = 10.dp), spacing = 10.dp) {
+                        uk.matty77o.leanline.ui.PillButton(onClick = { ketonesOk = true }) { Text("Under 0.6", textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        uk.matty77o.leanline.ui.OutlinePillButton(onClick = { ketonesOk = false }) { Text("Higher / not checked", textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     }
                 }
             }

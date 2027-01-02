@@ -108,9 +108,9 @@ fun TreatSchedulerScreen(vm: AppViewModel, m: DashboardModel) {
                     }
                     }
                 } }
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    uk.matty77o.leanline.ui.PillButton(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text("Add a food") }
-                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pasting = true }, modifier = Modifier.weight(1f)) { Text("Type a list") }
+                uk.matty77o.leanline.ui.AdaptiveRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    uk.matty77o.leanline.ui.PillButton(onClick = { adding = true }) { Text("Add a food") }
+                    uk.matty77o.leanline.ui.OutlinePillButton(onClick = { pasting = true }) { Text("Type a list") }
                 }
             }
         }

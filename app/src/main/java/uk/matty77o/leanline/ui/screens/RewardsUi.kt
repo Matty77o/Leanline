@@ -122,11 +122,11 @@ fun ForfeitCard(vm: AppViewModel, f: RewardsPrefs.Forfeit, check: Rewards.TaskCh
                 color = Muted, modifier = Modifier.padding(top = 6.dp))
         }
         val kcalPenalty = f.penalty == Rewards.Penalty.CARRY_OVER
-        if (!applied || kcalPenalty) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+        if (!applied || kcalPenalty) uk.matty77o.leanline.ui.AdaptiveRow(Modifier.padding(top = 10.dp)) {
             (tokens[Rewards.Kind.PASS] ?: 0).takeIf { it > 0 }?.let { n ->
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.PASS) }, modifier = Modifier.weight(1f)) { Text("🎟️ Pass ($n)") } }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.PASS) }) { Text("🎟️ Pass ($n)") } }
             (tokens[Rewards.Kind.SHIELD] ?: 0).takeIf { it > 0 }?.let { n ->
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.SHIELD) }, modifier = Modifier.weight(1f)) { Text("🛡️ Shield ($n)") } }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { vm.usePass(Rewards.Kind.SHIELD) }) { Text("🛡️ Shield ($n)") } }
         }
     }
 }

@@ -251,6 +251,24 @@ class V2ScreenshotTest {
     @Config(qualifiers = "+night") @Test fun foodToolsDark() = shot("v2-food-tools-dark") { FoodToolsSheet() }
     @Test fun foodToolsLight() = shot("v2-food-tools-light") { FoodToolsSheet() }
 
+    @Composable
+    private fun AddFoodButtons(scale: Float) = androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, scale)) {
+        Column(Modifier.fillMaxSize().padding(top = 40.dp)) {
+            androidx.compose.material3.Text("Add to dinner", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 26.dp, vertical = 12.dp))
+            TonalPillButton(onClick = {}, modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) { androidx.compose.material3.Text("Snap your food (set up AI photos first)", textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            AdaptiveRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                OutlinePillButton(onClick = {}, contentPadding = pad) { androidx.compose.material3.Text("New recipe") }
+                OutlinePillButton(onClick = {}, contentPadding = pad) { androidx.compose.material3.Text("Your recipes") }
+                OutlinePillButton(onClick = {}, contentPadding = pad) { androidx.compose.material3.Text("LemyPoints") }
+            }
+        }
+    }
+    @Config(qualifiers = "+night") @Test fun addFoodButtonsNormal() = shot("v2-addfood-buttons-normal") { AddFoodButtons(1f) }
+    @Config(qualifiers = "w360dp-h740dp-xxhdpi-night") @Test fun addFoodButtonsBigText() = shot("v2-addfood-buttons-bigtext") { AddFoodButtons(1.3f) }
+    @Config(qualifiers = "w320dp-h640dp-xhdpi-night") @Test fun addFoodButtonsSmallPhone() = shot("v2-addfood-buttons-smallphone") { AddFoodButtons(1.5f) }
+
     @Test fun lpHomeLight() = shot("v2-lp-home-light") { LpHome() }
     @Config(qualifiers = "+night") @Test fun lpHomeDark() = shot("v2-lp-home-dark") { LpHome() }
     @Test fun lpDetailLight() = shot("v2-lp-recipe-light") { LpDetail() }

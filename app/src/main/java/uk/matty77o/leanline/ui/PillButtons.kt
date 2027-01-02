@@ -125,3 +125,64 @@ fun SoftPillButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: 
                    contentPadding: PaddingValues? = null, interactionSource: MutableInteractionSource? = null,
                    content: @Composable RowScope.() -> Unit) =
     MorphPill(Kind.SOFT, onClick, modifier, enabled, colors, border, contentPadding, content)
+
+/**
+ * A row of buttons that fits any phone: they share one line when their names fit at full size, and otherwise
+ * move onto extra lines (each line still filling the width) rather than cutting words off. Works with large
+ * text settings and narrow screens. Put the buttons straight inside, without weights.
+ */
+@Composable
+fun AdaptiveRow(modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 8.dp, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { items, c ->
+        val gap = spacing.roundToPx()
+        val maxW = if (c.hasBoundedWidth) c.maxWidth else items.sumOf { it.maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity) } + gap * (items.size - 1)
+        val want = items.map { it.maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity).coerceAtMost(maxW) }
+        val rows = adaptiveRows(want, maxW, gap)
+        val widths = rows.map { row ->
+            val used = row.sumOf { want[it] } + gap * (row.size - 1)
+            val extra = (maxW - used).coerceAtLeast(0)
+            val total = row.sumOf { want[it] }.coerceAtLeast(1)
+            var left = maxW - gap * (row.size - 1)
+            row.mapIndexed { i, idx ->
+                val w = if (i == row.lastIndex) left else (want[idx] + extra.toLong() * want[idx] / total).toInt()
+                left -= w
+                w.coerceAtLeast(0)
+            }
+        }
+        // Buttons on the same line share the tallest height, so a line looks even.
+        val heights = rows.mapIndexed { ri, row -> row.mapIndexed { i, idx -> items[idx].maxIntrinsicHeight(widths[ri][i]) }.maxOrNull() ?: 0 }
+        val rowsFinal = rows.mapIndexed { ri, row ->
+            row.mapIndexed { i, idx ->
+                items[idx].measure(androidx.compose.ui.unit.Constraints(minWidth = widths[ri][i], maxWidth = widths[ri][i], minHeight = heights[ri], maxHeight = maxOf(heights[ri], c.maxHeight)))
+            }
+        }
+        val h = rowsFinal.sumOf { r -> r.maxOfOrNull { it.height } ?: 0 } + gap * (rows.size - 1).coerceAtLeast(0)
+        layout(maxW, h) {
+            var y = 0
+            rowsFinal.forEachIndexed { ri, r ->
+                var x = 0
+                r.forEach { p -> p.placeRelative(x, y); x += p.width + gap }
+                y += r.maxOfOrNull { it.height }?.plus(gap) ?: 0
+            }
+        }
+    }
+}
+
+/** Packs widths into lines, in order, then evens them out so a lone button isn't left dangling when it needn't be. */
+internal fun adaptiveRows(want: List<Int>, maxW: Int, gap: Int): List<List<Int>> {
+    if (want.isEmpty()) return emptyList()
+    if (want.sum() + gap * (want.size - 1) <= maxW) return listOf(want.indices.toList())
+    val rows = mutableListOf<MutableList<Int>>()
+    var cur = mutableListOf<Int>(); var used = 0
+    want.forEachIndexed { i, w ->
+        val need = if (cur.isEmpty()) w else used + gap + w
+        if (cur.isNotEmpty() && need > maxW) { rows += cur; cur = mutableListOf(i); used = w } else { cur += i; used = need }
+    }
+    if (cur.isNotEmpty()) rows += cur
+    // e.g. 3 buttons as [2][1]: try [1][2] (the first, usually the main one, alone on top) if that fits.
+    if (rows.size == 2 && rows[0].size == 2 && rows[1].size == 1) {
+        val tail = listOf(rows[0][1], rows[1][0])
+        if (tail.sumOf { want[it] } + gap <= maxW) return listOf(listOf(rows[0][0]), tail)
+    }
+    return rows
+}

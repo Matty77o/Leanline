@@ -194,15 +194,15 @@ fun AddFoodScreen(vm: AppViewModel, r: Route.AddFood) {
                 else nav.push(Route.Connections)
             }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
                 Icon(Icons.Rounded.PhotoCamera, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
-                Text(if (uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) "Snap your food" else "Snap your food (set up AI photos first)", maxLines = 1)
+                Text(if (uk.matty77o.leanline.net.FoodPhoto.configured(ctx)) "Snap your food" else "Snap your food (set up AI photos first)", textAlign = TextAlign.Center)
             }
             // A full-width button (the old text link was easy to miss)
-            if (r.recipeId == null) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { newRecipe = true }, modifier = Modifier.weight(1.4f)) {
-                    Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("New recipe", maxLines = 1)
+            if (r.recipeId == null) uk.matty77o.leanline.ui.AdaptiveRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { newRecipe = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("New recipe", textAlign = TextAlign.Center)
                 }
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Recipes) }, modifier = Modifier.weight(1f)) { Text("Your recipes", maxLines = 1) }
-                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.LemyPoints) }, modifier = Modifier.weight(1f)) { Text("LemyPoints", maxLines = 1) }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.Recipes) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) { Text("Your recipes", textAlign = TextAlign.Center) }
+                uk.matty77o.leanline.ui.OutlinePillButton(onClick = { nav.push(Route.LemyPoints) }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) { Text("LemyPoints", textAlign = TextAlign.Center) }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OneUi.Blue, modifier = Modifier.padding(horizontal = 28.dp)) }
         }
